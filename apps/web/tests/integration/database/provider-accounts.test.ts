@@ -39,6 +39,11 @@ const calls = { createSubaccount: 0, createApiKey: 0, createTwimlApp: 0, verify:
 let remoteSubaccounts: { sid: string; friendlyName: string | null; status: string | null }[] = [];
 let verifyAnswer = { ok: true, error: null as string | null, metadata: {} as Record<string, unknown> };
 let onVerify: (() => Promise<void>) | null = null;
+// What the carrier holds beneath the parent, by name, and whether it shows a subaccount's secret.
+const carrier = {
+  subaccounts: [] as { sid: string; friendlyName: string | null; status: string | null }[],
+  withholdSecrets: false,
+};
 
 vi.mock('@/lib/api/client', async (original) => ({
   ...(await original<typeof import('@/lib/api/client')>()),
@@ -57,13 +62,18 @@ vi.mock('@/lib/adapters/telephony', async (original) => {
       return remoteSubaccounts;
     },
     provisioner: {
-      async createSubaccount() {
+      async findSubaccounts(input: { friendlyName: string }) {
+        return carrier.subaccounts.filter((row) => row.friendlyName === input.friendlyName);
+      },
+      async createSubaccount(input: { friendlyName: string }) {
         calls.createSubaccount += 1;
         const sid = `AC${randomUUID().replace(/-/g, '')}`;
-        return { sid, signingSecret: `signs-${sid}` };
+        carrier.subaccounts.push({ sid, friendlyName: input.friendlyName, status: 'active' });
+        return { sid, signingSecret: carrier.withholdSecrets ? null : `signs-${sid}` };
       },
       async subaccountSigningSecret(input: { subaccountSid: string }) {
         calls.readSigningSecret += 1;
+        if (carrier.withholdSecrets) throw new Error('Twilio withholds subaccount Auth Tokens from this credential.');
         return `signs-${input.subaccountSid}`;
       },
       async createApiKey() {
@@ -427,12 +437,24 @@ describe('provisioning an organization', () => {
     expect((await tenant.db.rpc('telephony_signing_secret' as never, { p_account_sid: account } as never)).error).not.toBeNull();
   });
 
-  it('repairs a missing signing secret when provisioning is resumed', async () => {
+  it('reads nothing again for a complete account, and repairs a missing signing secret when resumed', async () => {
     Object.assign(calls, { createSubaccount: 0, readSigningSecret: 0 });
+    await provisionTelephonySubaccount(staff, { organizationId: tenant.organizationId });
+    expect(calls).toMatchObject({ createSubaccount: 0, readSigningSecret: 0 });
 
+    // The secret is lost (a subaccount kept without one is `pending`, as the migration records it).
+    const { rows: lost } = await pg.query(
+      `select id, secret_id from public.organization_provider_resources
+        where organization_id = $1 and resource_type = 'twilio_subaccount'`,
+      [tenant.organizationId],
+    );
+    await pg.query(`update public.organization_provider_resources set secret_id = null, status = 'pending' where id = $1`, [lost[0].id]);
+    await pg.query('delete from vault.secrets where id = $1', [lost[0].secret_id]);
     await provisionTelephonySubaccount(staff, { organizationId: tenant.organizationId });
 
     expect(calls).toMatchObject({ createSubaccount: 0, readSigningSecret: 1 });
+    const [standing] = await listProviderOrganizationStandings(staff, { providerKey: 'twilio', organizationId: tenant.organizationId });
+    expect(standing.bindingStatus).toBe('active');
   });
 
   it('hands a business\u2019s own calling credential to the operations role, whole or not at all', async () => {
@@ -542,6 +564,122 @@ describe('provisioning an organization', () => {
     await provisionTelephonySubaccount(staff, { organizationId: third.organizationId });
     await provisionTelephonySubaccount(staff, { organizationId: third.organizationId });
     expect(calls.createSubaccount).toBe(1);
+  });
+});
+
+describe('provisioning under partial failure', () => {
+  const resources = async (organizationId: string) =>
+    (
+      await pg.query(
+        `select resource_type, external_id, status, secret_id is not null as has_secret
+           from public.organization_provider_resources where organization_id = $1 order by created_at`,
+        [organizationId],
+      )
+    ).rows;
+  const standingOf = async (organizationId: string) =>
+    (await listProviderOrganizationStandings(staff, { providerKey: 'twilio', organizationId }))[0];
+
+  it('keeps a subaccount whose secret was withheld, fails truthfully, and finishes it on retry without a second one', async () => {
+    const org = await newTenant('acct-withheld');
+    Object.assign(calls, { createSubaccount: 0 });
+    carrier.withholdSecrets = true;
+    try {
+      await expect(provisionTelephonySubaccount(staff, { organizationId: org.organizationId })).rejects.toThrow(/withholds/);
+    } finally {
+      carrier.withholdSecrets = false;
+    }
+
+    const [subaccount] = await resources(org.organizationId);
+    expect(subaccount).toMatchObject({ resource_type: 'twilio_subaccount', status: 'pending', has_secret: false });
+    const failed = await standingOf(org.organizationId);
+    expect(failed).toMatchObject({ bindingStatus: 'failed', externalAccountId: subaccount.external_id });
+    expect(failed.lastError).toMatch(/withholds/);
+
+    // The carrier cannot verify anything for it while it has no secret.
+    await pg.query('begin');
+    try {
+      await pg.query('set local role voice_webhook');
+      const { rows } = await pg.query('select public.telephony_signing_secret($1) as secret', [subaccount.external_id]);
+      expect(rows[0].secret).toBeNull();
+    } finally {
+      await pg.query('rollback');
+    }
+
+    await provisionTelephonySubaccount(staff, { organizationId: org.organizationId });
+    await provisionTelephonySubaccount(staff, { organizationId: org.organizationId });
+
+    expect(calls.createSubaccount).toBe(1);
+    const done = await standingOf(org.organizationId);
+    expect(done).toMatchObject({ bindingStatus: 'active', externalAccountId: subaccount.external_id, lastError: null });
+    expect((await resources(org.organizationId)).every((row) => row.status === 'active')).toBe(true);
+  });
+
+  it('recovers the one orphaned subaccount named for the organization', async () => {
+    const org = await newTenant('acct-orphan');
+    const orphan = sid('AC').slice(0, 34);
+    carrier.subaccounts.push({ sid: orphan, friendlyName: `gold-org-${org.organizationId}`, status: 'active' });
+    Object.assign(calls, { createSubaccount: 0 });
+
+    await provisionTelephonySubaccount(staff, { organizationId: org.organizationId });
+
+    expect(calls.createSubaccount).toBe(0);
+    expect(await standingOf(org.organizationId)).toMatchObject({ bindingStatus: 'active', externalAccountId: orphan });
+  });
+
+  it('refuses to choose between two candidates, and records nothing', async () => {
+    const org = await newTenant('acct-twins');
+    const name = `gold-org-${org.organizationId}`;
+    carrier.subaccounts.push({ sid: sid('AC').slice(0, 34), friendlyName: name, status: 'active' });
+    carrier.subaccounts.push({ sid: sid('AC').slice(0, 34), friendlyName: name, status: 'active' });
+    Object.assign(calls, { createSubaccount: 0 });
+
+    await expect(provisionTelephonySubaccount(staff, { organizationId: org.organizationId })).rejects.toThrow(/2 subaccounts named/);
+
+    expect(calls.createSubaccount).toBe(0);
+    expect(await resources(org.organizationId)).toEqual([]);
+    expect((await standingOf(org.organizationId)).bindingStatus).toBe('failed');
+  });
+
+  it('never records one subaccount for two organizations', async () => {
+    const org = await newTenant('acct-taken');
+    const theirs = await standingOf(tenant.organizationId);
+    // Somebody else's subaccount carrying this organization's name is still somebody else's.
+    carrier.subaccounts.push({ sid: theirs.externalAccountId!, friendlyName: `gold-org-${org.organizationId}`, status: 'active' });
+
+    await expect(provisionTelephonySubaccount(staff, { organizationId: org.organizationId })).rejects.toThrow(/already recorded/);
+    expect(await resources(org.organizationId)).toEqual([]);
+  });
+
+  it('lets one of two simultaneous attempts run, and creates one subaccount', async () => {
+    const org = await newTenant('acct-race');
+    Object.assign(calls, { createSubaccount: 0 });
+
+    const outcomes = await Promise.allSettled([
+      provisionTelephonySubaccount(staff, { organizationId: org.organizationId }),
+      provisionTelephonySubaccount(staff, { organizationId: org.organizationId }),
+    ]);
+
+    expect(outcomes.some((outcome) => outcome.status === 'fulfilled')).toBe(true);
+    for (const outcome of outcomes) {
+      if (outcome.status === 'rejected') expect(String(outcome.reason)).toMatch(/still running/);
+    }
+    expect(calls.createSubaccount).toBe(1);
+    expect((await resources(org.organizationId)).filter((row) => row.resource_type === 'twilio_subaccount')).toHaveLength(1);
+  });
+
+  it('refuses a new subaccount when verification found the credential is never shown secrets', async () => {
+    const org = await newTenant('acct-unreadable');
+    const record = (metadata: string) =>
+      asOperator(() => pg.query('select public.record_provider_account_verification($1, true, null, $2::jsonb)', [accountId, metadata]));
+    await record('{"signing_secrets_readable": false}');
+    Object.assign(calls, { createSubaccount: 0 });
+    try {
+      await expect(provisionTelephonySubaccount(staff, { organizationId: org.organizationId })).rejects.toThrow(/Auth Token/);
+    } finally {
+      await record('{}');
+    }
+    expect(calls.createSubaccount).toBe(0);
+    expect(await resources(org.organizationId)).toEqual([]);
   });
 });
 

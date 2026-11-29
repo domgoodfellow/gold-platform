@@ -143,6 +143,7 @@ const RPC_CAPABILITIES: Record<string, string> = {
   "store_provider_account_credential": "platform.providers",
   "set_provider_account_status": "platform.providers",
   "begin_provider_binding": "platform.providers",
+  "claim_provider_provisioning": "platform.providers",
   "record_provider_binding_reconciliation": "platform.providers",
   "platform_provider_organization_overview": "platform.providers",
   "upsert_platform_provider_service": "platform.providers",

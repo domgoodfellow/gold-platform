@@ -32,6 +32,14 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-11-29
+
+- Provisioning a business's calling account records the Twilio subaccount the moment it exists, before its signing secret is obtained. A failed attempt no longer loses the subaccount, and a retry finishes it rather than creating another. A subaccount Twilio already holds under the business's name is recovered when it is the only one; two or more are refused and listed. Only one attempt runs at a time.
+- A calling account is active only when its subaccount and signing secret, API key and application are all recorded; the database refuses anything less. Existing incomplete accounts are marked failed, and becoming active clears the last error.
+- Twilio does not show a subaccount's Auth Token (its webhook signing secret) to a parent API key. Verification now records whether the parent credential can read it. Provisioning refuses to create a subaccount it could not finish, and the Twilio account page says which credential to store.
+- Provision no longer reports "Provisioned" after a failure. Success shows a toast, and the page re-reads the account's status and last error after every attempt.
+- An AI receptionist's transfer redirects the call with the business's API key, never with the signing secret.
+
 ## 2026-11-24
 
 - Every operator page spaces its parts the same way: the page frame sets one gap between its regions (header, local navigation, toolbar, sections, working surface), following the Display density (12, 16 or 24 px), and no part adds its own margin. A page header with nothing visible no longer leaves an empty band above the content.

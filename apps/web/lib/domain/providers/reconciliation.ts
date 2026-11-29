@@ -7,7 +7,9 @@ import type { ProviderOrganizationStanding } from './accounts';
  * **Pure on purpose.** It takes two lists and returns findings; it reads nothing, writes nothing
  * and calls no one, so every situation an operator will meet is a plain test. Acting on a finding
  * is never this file's job — a scope the provider has and GOLD does not is *reported*, never
- * adopted, and a scope GOLD expects and the provider lacks is *reported*, never recreated.
+ * adopted here, and a scope GOLD expects and the provider lacks is *reported*, never recreated.
+ * A stray scope that is unambiguously one organization's is reported as such; recovering it is
+ * that organization's provisioning, which checks the same facts again at the provider.
  *
  * **Only bindings under the account being reconciled are judged against its remote list.** A
  * bootstrap binding (no provider account, provisioned from the deployment's own credential)
@@ -31,7 +33,17 @@ export type TenantFinding = {
   detail: string | null;
 };
 
-export type UnmanagedRemote = { sid: string; friendlyName: string | null; status: string | null };
+export type UnmanagedRemote = {
+  sid: string;
+  friendlyName: string | null;
+  status: string | null;
+  /**
+   * The organization this scope was evidently made for: it carries that organization's name, it
+   * is the only open scope that does, and the organization records none. Provisioning that
+   * organization again recovers it. Null when nothing matches or the match is ambiguous.
+   */
+  belongsTo: { organizationId: string; organizationName: string } | null;
+};
 
 export type Reconciliation = {
   findings: TenantFinding[];
@@ -92,6 +104,20 @@ export function compareWithRemote(input: {
     return { organizationId: row.organizationId, health: 'in_sync', detail: null };
   });
 
-  const unmanaged = input.remote.filter((row) => !known.has(row.sid));
+  const strays = input.remote.filter((row) => !known.has(row.sid));
+  const open = strays.filter((row) => row.status !== 'closed');
+  const unmanaged = strays.map((row): UnmanagedRemote => {
+    const owner = input.standings.find(
+      (standing) => !standing.externalAccountId && input.expectedName(standing.organizationId) === row.friendlyName,
+    );
+    const alone = open.filter((other) => other.friendlyName === row.friendlyName).length === 1;
+    return {
+      ...row,
+      belongsTo:
+        owner && alone && row.status !== 'closed'
+          ? { organizationId: owner.organizationId, organizationName: owner.organizationName }
+          : null,
+    };
+  });
   return { findings, unmanaged };
 }

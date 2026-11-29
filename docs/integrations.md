@@ -1446,6 +1446,20 @@ Use:
 
 Do not let browser input assert the authoritative sending number/address.
 
+### Organization calling accounts (Twilio)
+
+A business's calling account is a Twilio subaccount beneath a GildOps parent account, with its own signing secret, API key and TwiML application. Provisioning (`lib/domain/providers/twilio-provisioning.ts`) works through these steps:
+
+- **One attempt at a time.** `claim_provider_provisioning` claims the binding for a short lease. A second attempt while the first holds it is refused, and any settled status releases the claim.
+- **What exists is recorded first.** Creating the subaccount and obtaining its signing secret are separate results. A new subaccount is recorded `pending` and named on the binding before anything else is attempted. It becomes `active` only once its secret is stored. An API key works the same way; a key recorded without its secret is disabled and replaced.
+- **Retries recover rather than duplicate.** When the organization records no subaccount, provisioning looks for one beneath the parent named `gold-org-<organization id>`. Exactly one active match, owned by that parent and recorded by no other organization, is recovered. Two or more matches are refused and listed, and a suspended or locally disabled match is refused. A new subaccount is created only when there is no match. A subaccount belongs to one organization, and a binding has at most one live subaccount (database indexes).
+- **Active means complete.** The database refuses `active` for a Twilio binding unless its subaccount with signing secret, API key with secret, and application are all recorded and active. Becoming active clears the last error.
+- **Secrets stay apart.** The signing secret is the subaccount's own Auth Token, the secret Twilio signs that subaccount's webhooks with. It only verifies requests Twilio sends. Requests to Twilio and browser telephone tokens use the business's API key.
+- **The parent credential must be able to read signing secrets.** Twilio returns a subaccount's `auth_token` to requests authenticated with the parent's Auth Token. A subaccount created through a parent API key comes back without it (observed in production). Verification records `signing_secrets_readable` in the account metadata, and provisioning refuses to create a subaccount under a credential recorded as unable to read it. An API-key parent can still connect, list and reconcile.
+- **Connectivity is not readiness.** A verified provider account shows that GildOps can reach Twilio. The organization's binding status shows whether that business can call.
+
+Reconciliation reports a subaccount GildOps has not recorded and names the organization it belongs to when the match is unambiguous. It never adopts or closes anything itself; recovery is that organization's next provisioning attempt.
+
 ---
 
 ## Email providers

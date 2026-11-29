@@ -97,3 +97,32 @@ def test_uncertain_session_setup_is_visible_and_uses_fallback(monkeypatch):
     monkeypatch.setattr(voice_agent,'start_session',unavailable)
     assert voice_agent.connect_voice_agent(None,call_id='call',route_id='route',callback_url='https://app.test/voice/agent/events') is None
     assert writes==['admit_voice_agent_session','mark_voice_agent_uncertain']
+
+
+def _transfer(monkeypatch, *, account):
+    sent = []
+    session = {'id': 'session', 'organization_id': 'one', 'call_id': 'call', 'provider_account_id': 'account'}
+    target = {'account_sid': 'AC' + 'a' * 32, 'external_id': 'CA' + 'b' * 32, 'member_ids': ['member']}
+    monkeypatch.setattr(voice_agent, 'command', lambda s, f, a: target if f == 'claim_voice_agent_transfer' else session)
+    monkeypatch.setattr(voice_agent, 'read_provider_account_credential', lambda *a, **k: {'secret': 'secret'})
+    monkeypatch.setattr(voice_agent, 'verify_event', lambda **k: True)
+    monkeypatch.setattr(voice_agent, 'read_organization_telephony_credential', lambda settings, *, organization_id: account if organization_id == 'one' else None)
+    monkeypatch.setenv('TELEPHONY_CALLBACK_URL', 'https://api.test')
+    monkeypatch.setattr('httpx.post', lambda url, **k: sent.append((url, k['auth'])) or SimpleNamespace(status_code=200))
+    payload = {'session_id': 'session', 'organization_id': 'one', 'call_id': 'call', 'external_session_id': 'remote', 'event_id': 'event', 'type': 'transfer_requested'}
+    return sent, lambda: voice_agent.receive_voice_event(None, payload=payload, body=b'body', timestamp='1', signature='sig')
+
+
+def test_a_transfer_redirects_the_call_with_the_business_key_never_its_signing_secret(monkeypatch):
+    key = {'account_sid': 'AC' + 'a' * 32, 'api_key_sid': 'SK' + 'c' * 32, 'api_key_secret': 'key-secret', 'application_sid': 'AP' + 'd' * 32}
+    sent, run = _transfer(monkeypatch, account=key)
+    assert run()
+    assert sent == [(f"https://api.twilio.com/2010-04-01/Accounts/{'AC' + 'a' * 32}/Calls/{'CA' + 'b' * 32}.json", ('SK' + 'c' * 32, 'key-secret'))]
+
+
+def test_a_transfer_into_another_calling_account_is_refused(monkeypatch):
+    key = {'account_sid': 'AC' + 'e' * 32, 'api_key_sid': 'SK' + 'c' * 32, 'api_key_secret': 'key-secret', 'application_sid': 'AP' + 'd' * 32}
+    sent, run = _transfer(monkeypatch, account=key)
+    with pytest.raises(ValueError):
+        run()
+    assert sent == []

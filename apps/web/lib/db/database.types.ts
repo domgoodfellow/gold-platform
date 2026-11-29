@@ -8571,6 +8571,7 @@ export type Database = {
           organization_id: string
           provider_account_id: string | null
           provider_key: string
+          provisioning_claimed_until: string | null
           reconciliation_detail: string | null
           reconciliation_state: string | null
           status: string
@@ -8587,6 +8588,7 @@ export type Database = {
           organization_id: string
           provider_account_id?: string | null
           provider_key: string
+          provisioning_claimed_until?: string | null
           reconciliation_detail?: string | null
           reconciliation_state?: string | null
           status?: string
@@ -8603,6 +8605,7 @@ export type Database = {
           organization_id?: string
           provider_account_id?: string | null
           provider_key?: string
+          provisioning_claimed_until?: string | null
           reconciliation_detail?: string | null
           reconciliation_state?: string | null
           status?: string
@@ -16507,6 +16510,15 @@ export type Database = {
         Returns: string
       }
       claim_proposal_invite: { Args: { p_token: string }; Returns: string }
+      claim_provider_provisioning: {
+        Args: {
+          p_lease_seconds?: number
+          p_organization_id: string
+          p_provider_account_id?: string
+          p_provider_key: string
+        }
+        Returns: string
+      }
       claim_voice_agent_transfer: {
         Args: { p_session_id: string }
         Returns: Json

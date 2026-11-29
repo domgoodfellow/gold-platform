@@ -5,6 +5,12 @@ import type {
   TelephonyAccountOperations,
 } from './index';
 
+type RemoteRows = { subaccounts: { sid: string; friendly_name: string | null; status: string | null }[] };
+
+function toRemote(result: RemoteRows): RemoteSubaccount[] {
+  return result.subaccounts.map((row) => ({ sid: row.sid, friendlyName: row.friendly_name, status: row.status }));
+}
+
 /**
  * Twilio's parent account, addressed through `apps/api`.
  *
@@ -28,22 +34,18 @@ export function twilioAccountOperations(input: {
     verify: () => operate<ProviderAccountVerification>('verify'),
 
     async listSubaccounts(): Promise<RemoteSubaccount[]> {
-      const result = await operate<{
-        subaccounts: { sid: string; friendly_name: string | null; status: string | null }[];
-      }>('list_subaccounts');
-      return result.subaccounts.map((row) => ({
-        sid: row.sid,
-        friendlyName: row.friendly_name,
-        status: row.status,
-      }));
+      return toRemote(await operate<RemoteRows>('list_subaccounts'));
     },
 
     provisioner: {
+      async findSubaccounts(args) {
+        return toRemote(await operate<RemoteRows>('find_subaccounts', { friendly_name: args.friendlyName }));
+      },
       async createSubaccount(args) {
-        const created = await operate<{ sid: string; signing_secret: string }>('create_subaccount', {
+        const created = await operate<{ sid: string; signing_secret: string | null }>('create_subaccount', {
           friendly_name: args.friendlyName,
         });
-        return { sid: created.sid, signingSecret: created.signing_secret };
+        return { sid: created.sid, signingSecret: created.signing_secret || null };
       },
       async subaccountSigningSecret(args) {
         const found = await operate<{ signing_secret: string }>('subaccount_signing_secret', {

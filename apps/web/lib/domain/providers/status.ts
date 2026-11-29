@@ -41,6 +41,10 @@ export function providerReadiness(input: {
   if (!preferred.credentialSetAt) reasons.push(`${preferred.label} has no credential stored.`);
   if (preferred.verificationState === 'failed') reasons.push(`${preferred.label} failed verification: ${preferred.verificationError ?? 'no reason given'}.`);
   if (preferred.verificationState === 'unverified' && preferred.credentialSetAt) reasons.push(`${preferred.label} has not been verified.`);
+  if (preferred.verificationState === 'verified' && preferred.metadata?.signing_secrets_readable === false) {
+    // Connected is not the same as able to finish a business's calling account.
+    reasons.push(`${preferred.label} connects, but its credential cannot read a new calling account’s signing secret.`);
+  }
   if (!input.apiConfigured) reasons.push('This deployment cannot reach the API that uses account credentials.');
 
   if (reasons.length === 0) {

@@ -12,6 +12,16 @@ schema.
 
 **A failure is Twilio's own words.** A rewritten message is the one thing that makes a failing
 integration unreadable, and Twilio's error bodies carry no credential.
+
+**A subaccount's signing secret is its own Auth Token, and only the parent's Auth Token can read
+it.** Twilio signs a subaccount's webhooks with that subaccount's primary Auth Token. The Accounts
+resource discloses `auth_token` to a request authenticated with the parent's Auth Token; a
+request authenticated with an API key gets the account without it (seen in production: a
+subaccount created through a Main API key came back with no `auth_token`). So creating a
+subaccount and acquiring its secret are two facts, reported separately: `create_subaccount`
+returns the identifier even when the secret is withheld, so the caller can record what now exists
+before anything else can fail. `verify` reports whether this credential can read secrets at all,
+so provisioning can refuse before it creates something it cannot finish.
 """
 
 from __future__ import annotations
@@ -53,6 +63,18 @@ def _get(credential: dict, path: str, params: dict | None = None) -> dict:
         raise UpstreamRefused(f"Twilio could not be reached: {type(failure).__name__}") from failure
 
 
+def _secret_of(body: dict) -> str | None:
+    """The account's Auth Token when Twilio disclosed it to this credential, otherwise `None`."""
+    token = body.get("auth_token")
+    return token if isinstance(token, str) and token.strip() else None
+
+
+WITHHELD = (
+    "Twilio withholds subaccount Auth Tokens from this credential. Store the parent account's Auth "
+    "Token on this provider account, verify it, then retry."
+)
+
+
 def _post(credential: dict, path: str, form: dict[str, str]) -> dict:
     try:
         return _parse(httpx.post(f"{API}{path}", auth=_auth(credential), data=form, timeout=15.0))
@@ -87,7 +109,14 @@ def verify(credential: dict) -> dict:
     return {
         "ok": True,
         "error": None,
-        "metadata": {"friendly_name": body.get("friendly_name"), "type": body.get("type"), "status": body.get("status")},
+        "metadata": {
+            "friendly_name": body.get("friendly_name"),
+            "type": body.get("type"),
+            "status": body.get("status"),
+            # Whether this credential is shown Auth Tokens at all -- the fact provisioning needs to
+            # obtain a new calling account's signing secret. Only the answer, never the token.
+            "signing_secrets_readable": _secret_of(body) is not None,
+        },
     }
 
 
@@ -117,29 +146,53 @@ def list_subaccounts(credential: dict) -> list[dict]:
     raise UpstreamRefused("More subaccounts exist than one reconciliation reads.")
 
 
+def find_subaccounts(credential: dict, *, friendly_name: str) -> list[dict]:
+    """Every subaccount of this parent with exactly this name, closed ones left out.
+
+    How a retry finds a subaccount an earlier attempt created but never recorded: GildOps names
+    each one after its organization, so the name is the only link that survives a lost answer.
+    Ownership is checked here rather than trusted: only rows the parent owns are returned.
+    """
+    parent = credential["external_account_id"]
+    body = _get(credential, "/Accounts.json", {"FriendlyName": friendly_name, "PageSize": "50"})
+    found = []
+    for row in body.get("accounts", []):
+        sid = row.get("sid")
+        if not isinstance(sid, str) or sid == parent:
+            continue
+        if row.get("owner_account_sid") != parent or row.get("friendly_name") != friendly_name:
+            continue
+        if row.get("status") == "closed":
+            continue
+        found.append({"sid": sid, "friendly_name": row.get("friendly_name"), "status": row.get("status")})
+    return found
+
+
 def create_subaccount(credential: dict, *, friendly_name: str) -> dict:
+    """Create one subaccount. Its identifier always comes back; its signing secret only if disclosed.
+
+    Never raises because the secret was withheld: by then the subaccount exists at Twilio, and an
+    error here would lose the only record of it.
+    """
     body = _post(credential, "/Accounts.json", {"FriendlyName": friendly_name})
     if not isinstance(body.get("sid"), str):
         raise UpstreamRefused("Twilio created a subaccount with no identifier.")
-    if not isinstance(body.get("auth_token"), str) or not body["auth_token"]:
-        raise UpstreamRefused("Twilio created a subaccount with no signing secret.")
-    # The secret the carrier signs this subaccount's reports with. Returned once, to be stored in
-    # Vault beside the subaccount by the caller, exactly as a new API key's secret is.
-    return {"sid": body["sid"], "signing_secret": body["auth_token"]}
+    return {"sid": body["sid"], "signing_secret": _secret_of(body)}
 
 
 def subaccount_signing_secret(credential: dict, *, subaccount_sid: str) -> dict:
     """The signing secret of a subaccount that already exists beneath this parent.
 
-    For a subaccount made before its secret was kept, or whose storing failed part-way: the parent
-    may always ask again. A subaccount that is not this parent's is refused by the carrier.
+    For a subaccount whose secret was withheld at creation, or whose storing failed part-way. A
+    subaccount that is not this parent's is refused, whatever the carrier would answer.
     """
     body = _get(credential, f"/Accounts/{subaccount_sid}.json")
     if body.get("owner_account_sid") != credential["external_account_id"]:
         raise UpstreamRefused("That subaccount does not belong to this account.")
-    if not isinstance(body.get("auth_token"), str) or not body["auth_token"]:
-        raise UpstreamRefused("Twilio returned no signing secret for that subaccount.")
-    return {"signing_secret": body["auth_token"]}
+    secret = _secret_of(body)
+    if secret is None:
+        raise UpstreamRefused(WITHHELD)
+    return {"signing_secret": secret}
 
 
 def create_api_key(credential: dict, *, subaccount_sid: str, friendly_name: str) -> dict:
@@ -164,6 +217,9 @@ def create_twiml_app(credential: dict, *, subaccount_sid: str, friendly_name: st
 OPERATIONS = {
     "verify": lambda credential, args: verify(credential),
     "list_subaccounts": lambda credential, args: {"subaccounts": list_subaccounts(credential)},
+    "find_subaccounts": lambda credential, args: {
+        "subaccounts": find_subaccounts(credential, friendly_name=args["friendly_name"])
+    },
     "create_subaccount": lambda credential, args: create_subaccount(credential, friendly_name=args["friendly_name"]),
     "subaccount_signing_secret": lambda credential, args: subaccount_signing_secret(
         credential, subaccount_sid=args["subaccount_sid"]

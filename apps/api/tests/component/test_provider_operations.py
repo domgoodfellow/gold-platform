@@ -155,6 +155,95 @@ def test_listing_follows_pages_and_leaves_out_the_parent(monkeypatch) -> None:
     assert [row["sid"] for row in result["subaccounts"]] == ["ACone", "ACtwo"]
 
 
+def test_verification_reports_whether_this_credential_is_shown_signing_secrets(monkeypatch) -> None:
+    parent = CREDENTIAL["external_account_id"]
+    for body, readable in (
+        ({"status": "active", "owner_account_sid": parent}, False),
+        ({"status": "active", "owner_account_sid": parent, "auth_token": "parent-token"}, True),
+    ):
+        recorded: list[dict] = []
+        _as(monkeypatch, staff=True, recorded=recorded, upstream=lambda url, _b=body, **k: _Response(200, _b))
+
+        result = operate(SETTINGS, token="t", command=OperateCommand(ACCOUNT, "verify", {}))
+
+        assert result["ok"] is True
+        assert result["metadata"]["signing_secrets_readable"] is readable
+        # Only the answer is kept: the token itself never leaves this process.
+        assert "parent-token" not in str(result) and "parent-token" not in str(recorded)
+
+
+def test_a_subaccount_is_returned_even_when_its_signing_secret_is_withheld(monkeypatch) -> None:
+    _as(monkeypatch, staff=True)
+    monkeypatch.setattr(twilio.httpx, "post", lambda *a, **k: _Response(201, {"sid": "AC" + "d" * 32, "auth_token": None}))
+
+    result = operate(SETTINGS, token="t", command=OperateCommand(ACCOUNT, "create_subaccount", {"friendly_name": "gold-org-1"}))
+
+    assert result == {"sid": "AC" + "d" * 32, "signing_secret": None}
+
+
+def test_a_disclosed_signing_secret_is_returned_with_the_new_subaccount(monkeypatch) -> None:
+    _as(monkeypatch, staff=True)
+    monkeypatch.setattr(twilio.httpx, "post", lambda *a, **k: _Response(201, {"sid": "AC" + "d" * 32, "auth_token": "sub-token"}))
+
+    result = operate(SETTINGS, token="t", command=OperateCommand(ACCOUNT, "create_subaccount", {"friendly_name": "gold-org-1"}))
+
+    assert result["signing_secret"] == "sub-token"
+
+
+def test_a_withheld_signing_secret_is_refused_with_what_to_do(monkeypatch) -> None:
+    parent = CREDENTIAL["external_account_id"]
+    _as(
+        monkeypatch,
+        staff=True,
+        upstream=lambda url, **k: _Response(200, {"sid": "AC" + "d" * 32, "status": "active", "owner_account_sid": parent}),
+    )
+
+    with pytest.raises(ProviderRefusedError) as raised:
+        operate(SETTINGS, token="t", command=OperateCommand(ACCOUNT, "subaccount_signing_secret", {"subaccount_sid": "AC" + "d" * 32}))
+
+    assert "Auth Token" in str(raised.value)
+
+
+def test_another_parents_subaccount_never_yields_its_secret(monkeypatch) -> None:
+    _as(
+        monkeypatch,
+        staff=True,
+        upstream=lambda url, **k: _Response(200, {"status": "active", "owner_account_sid": "AC" + "c" * 32, "auth_token": "theirs"}),
+    )
+
+    with pytest.raises(ProviderRefusedError) as raised:
+        operate(SETTINGS, token="t", command=OperateCommand(ACCOUNT, "subaccount_signing_secret", {"subaccount_sid": "AC" + "d" * 32}))
+
+    assert "theirs" not in str(raised.value)
+
+
+def test_finding_by_name_keeps_only_open_subaccounts_this_parent_owns(monkeypatch) -> None:
+    parent = CREDENTIAL["external_account_id"]
+    seen: dict = {}
+
+    def upstream(url, params=None, **k):
+        seen["params"] = params
+        return _Response(
+            200,
+            {
+                "accounts": [
+                    {"sid": parent, "friendly_name": "gold-org-1", "owner_account_sid": parent, "status": "active"},
+                    {"sid": "ACmine", "friendly_name": "gold-org-1", "owner_account_sid": parent, "status": "active"},
+                    {"sid": "ACclosed", "friendly_name": "gold-org-1", "owner_account_sid": parent, "status": "closed"},
+                    {"sid": "ACtheirs", "friendly_name": "gold-org-1", "owner_account_sid": "AC" + "c" * 32, "status": "active"},
+                    {"sid": "ACother", "friendly_name": "gold-org-2", "owner_account_sid": parent, "status": "active"},
+                ]
+            },
+        )
+
+    _as(monkeypatch, staff=True, upstream=upstream)
+
+    result = operate(SETTINGS, token="t", command=OperateCommand(ACCOUNT, "find_subaccounts", {"friendly_name": "gold-org-1"}))
+
+    assert seen["params"]["FriendlyName"] == "gold-org-1"
+    assert result == {"subaccounts": [{"sid": "ACmine", "friendly_name": "gold-org-1", "status": "active"}]}
+
+
 def test_an_upstream_refusal_on_a_write_is_a_502_not_an_internal_error(monkeypatch) -> None:
     _as(monkeypatch, staff=True)
     monkeypatch.setattr(twilio.httpx, "post", lambda *a, **k: _Response(403, "not permitted"))

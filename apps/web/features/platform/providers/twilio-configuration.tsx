@@ -53,6 +53,11 @@ export function TwilioConfiguration({ account }: { account?: ProviderAccount }) 
         <DefinitionList>
           <Detail label="Verification">{account.verificationState}</Detail>
           <Detail label="Last verified">{when(account.lastVerifiedAt)}</Detail>
+          {typeof account.metadata?.signing_secrets_readable === 'boolean' ? (
+            <Detail label="Can finish calling accounts">
+              {account.metadata.signing_secrets_readable ? 'Yes' : 'No. Twilio withholds subaccount Auth Tokens from API keys; store the Auth Token.'}
+            </Detail>
+          ) : null}
           {account.verificationError ? <Detail label="Last error">{account.verificationError}</Detail> : null}
         </DefinitionList>
         {account.credentialSetAt ? <VerifyAccountButton accountId={account.id} /> : null}

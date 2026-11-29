@@ -223,6 +223,31 @@ export async function beginProviderBinding(
   return data as string;
 }
 
+/**
+ * Begins or resumes a binding and claims it for one provisioning attempt. A second attempt while
+ * the first holds the claim is refused (`providers.provisioning_in_progress`), so two presses of
+ * Provision cannot each create something at the provider. Any settled status releases it.
+ */
+export async function claimProviderProvisioning(
+  db: Db,
+  input: { organizationId: string; providerKey: string; providerAccountId?: string },
+): Promise<string> {
+  const { data, error } = await db.rpc('claim_provider_provisioning', {
+    p_organization_id: input.organizationId,
+    p_provider_key: input.providerKey,
+    p_provider_account_id: input.providerAccountId,
+  });
+
+  if (error?.code === '55P03') {
+    throw new DomainError(
+      'Another provisioning attempt for this organization is still running. Try again in a few minutes.',
+      'providers.provisioning_in_progress',
+    );
+  }
+  if (error) throw staffWriteError(error, 'begin a vendor binding');
+  return data as string;
+}
+
 export async function setProviderBindingStatus(
   db: Db,
   input: {
@@ -264,6 +289,12 @@ export async function recordProviderResource(
     p_status: input.status ?? 'active',
   });
 
+  if (error?.code === '23505') {
+    throw new DomainError(
+      `${input.externalId} is already recorded for another organization, or this organization already has one.`,
+      'providers.resource_taken',
+    );
+  }
   if (error) throw staffWriteError(error, 'record a vendor resource');
   return data as string;
 }

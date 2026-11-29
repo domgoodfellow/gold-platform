@@ -5,6 +5,7 @@ import type {
   ProvisionedApiKey,
   ProvisionedSubaccount,
   ProvisionedTwimlApp,
+  RemoteSubaccount,
   TelephonyProvider,
   TelephonyProvisioner,
 } from './index';
@@ -97,30 +98,55 @@ export function twilioProvisioner(config: { account: string; token: string }): T
     return (await response.json()) as Record<string, unknown>;
   }
 
+  async function get(path: string): Promise<Record<string, unknown>> {
+    const response = await fetch(`${API}${path}`, { headers: { Authorization: `Basic ${basic}` } });
+    if (!response.ok) {
+      throw new Error(`telephony provisioning refused (${response.status}): ${await response.text()}`);
+    }
+    return (await response.json()) as Record<string, unknown>;
+  }
+
+  const secretOf = (body: Record<string, unknown>): string | null =>
+    typeof body.auth_token === 'string' && body.auth_token.trim() ? body.auth_token : null;
+
   return {
+    async findSubaccounts(input): Promise<RemoteSubaccount[]> {
+      const query = new URLSearchParams({ FriendlyName: input.friendlyName, PageSize: '50' });
+      const body = await get(`/Accounts.json?${query.toString()}`);
+      const rows = Array.isArray(body.accounts) ? (body.accounts as Record<string, unknown>[]) : [];
+      return rows
+        .filter(
+          (row) =>
+            typeof row.sid === 'string' &&
+            row.sid !== config.account &&
+            row.owner_account_sid === config.account &&
+            row.friendly_name === input.friendlyName &&
+            row.status !== 'closed',
+        )
+        .map((row) => ({
+          sid: row.sid as string,
+          friendlyName: row.friendly_name as string,
+          status: typeof row.status === 'string' ? row.status : null,
+        }));
+    },
+
     async createSubaccount(input): Promise<ProvisionedSubaccount> {
       const body = await post('/Accounts.json', { FriendlyName: input.friendlyName });
       if (typeof body.sid !== 'string') {
         throw new Error('telephony provisioning created a subaccount with no identifier');
       }
-      if (typeof body.auth_token !== 'string' || !body.auth_token) {
-        throw new Error('telephony provisioning created a subaccount with no signing secret');
-      }
-      return { sid: body.sid, signingSecret: body.auth_token };
+      // The subaccount exists now whatever else is true; the caller records it before asking more.
+      return { sid: body.sid, signingSecret: secretOf(body) };
     },
 
     async subaccountSigningSecret(input): Promise<string> {
-      const response = await fetch(`${API}/Accounts/${input.subaccountSid}.json`, {
-        headers: { Authorization: `Basic ${basic}` },
-      });
-      if (!response.ok) {
-        throw new Error(`telephony provisioning refused (${response.status}): ${await response.text()}`);
+      const body = await get(`/Accounts/${input.subaccountSid}.json`);
+      if (body.owner_account_sid !== config.account) {
+        throw new Error('That subaccount does not belong to this account.');
       }
-      const body = (await response.json()) as Record<string, unknown>;
-      if (typeof body.auth_token !== 'string' || !body.auth_token) {
-        throw new Error('telephony provisioning returned no signing secret for that subaccount');
-      }
-      return body.auth_token;
+      const secret = secretOf(body);
+      if (!secret) throw new Error('Twilio returned no signing secret for that subaccount.');
+      return secret;
     },
 
     async createApiKey(input): Promise<ProvisionedApiKey> {

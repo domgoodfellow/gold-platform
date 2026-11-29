@@ -4,6 +4,7 @@ import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   beginProviderBinding,
+  claimProviderProvisioning,
   getProviderBinding,
   listProviderBindings,
   listProviderResources,
@@ -13,6 +14,7 @@ import {
 } from '@/lib/domain/providers/bindings';
 import { setCallingNumber } from '@/lib/domain/reception/telephony';
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
+import { activateCallingAccount } from '@/tests/support/calling-account';
 
 /**
  * Which external provider scope belongs to an organization, and where a generated secret lives.
@@ -83,19 +85,21 @@ describe('provider bindings and resources', () => {
     const bindingId = await beginProviderBinding(staff, { organizationId: tenant.organizationId, providerKey: 'twilio' });
     expect(bindingId).toBeTruthy();
 
+    const accountSid = `AC${randomUUID().replace(/-/g, '')}`;
     const resourceId = await recordProviderResource(staff, {
       organizationId: tenant.organizationId,
       providerKey: 'twilio',
       resourceType: 'twilio_subaccount',
-      externalId: `AC${randomUUID().replace(/-/g, '')}`,
+      externalId: accountSid,
     });
     expect(resourceId).toBeTruthy();
 
-    await setProviderBindingStatus(staff, {
-      organizationId: tenant.organizationId,
-      providerKey: 'twilio',
-      status: 'active',
-    });
+    // A calling account with only a subaccount and no secret is not one; `active` is refused.
+    await expect(
+      setProviderBindingStatus(staff, { organizationId: tenant.organizationId, providerKey: 'twilio', status: 'active', externalAccountId: accountSid }),
+    ).rejects.toThrow(/active only once/);
+
+    await activateCallingAccount(staff, { organizationId: tenant.organizationId, accountSid });
 
     const binding = await getProviderBinding(staff, { organizationId: tenant.organizationId, providerKey: 'twilio' });
     expect(binding?.status).toBe('active');
@@ -209,6 +213,65 @@ describe('provider bindings and resources', () => {
     const afterResume = await getProviderBinding(staff, { organizationId: other.organizationId, providerKey: 'resend' });
     expect(afterResume?.id).toBe(resumed);
     expect(afterResume?.status).toBe('provisioning');
+  });
+});
+
+describe('one provisioning attempt at a time, and a status that tells the truth', () => {
+  it('refuses a second claim while the first holds it, and any settled status releases it', async () => {
+    const fresh = await newTenant('providers-claim');
+    const input = { organizationId: fresh.organizationId, providerKey: 'twilio' };
+
+    const [first, second] = await Promise.allSettled([claimProviderProvisioning(staff, input), claimProviderProvisioning(staff, input)]);
+    const outcomes = [first.status, second.status].sort();
+    expect(outcomes).toEqual(['fulfilled', 'rejected']);
+    const refused = [first, second].find((outcome) => outcome.status === 'rejected') as PromiseRejectedResult;
+    expect(refused.reason).toMatchObject({ code: 'providers.provisioning_in_progress' });
+
+    // Still provisioning: the claim is kept.
+    await setProviderBindingStatus(staff, { ...input, status: 'provisioning', externalAccountId: `AC${randomUUID().replace(/-/g, '')}` });
+    await expect(claimProviderProvisioning(staff, input)).rejects.toMatchObject({ code: 'providers.provisioning_in_progress' });
+
+    await setProviderBindingStatus(staff, { ...input, status: 'failed', error: 'first failure' });
+    await expect(claimProviderProvisioning(staff, input)).resolves.toBeTruthy();
+
+    // A lapsed claim is claimable again.
+    await pg.query(
+      `update public.organization_provider_bindings set provisioning_claimed_until = now() - interval '1 second'
+        where organization_id = $1 and provider_key = 'twilio'`,
+      [fresh.organizationId],
+    );
+    await expect(claimProviderProvisioning(staff, input)).resolves.toBeTruthy();
+
+    // Nobody but platform staff may claim.
+    await expect(claimProviderProvisioning(fresh.db, input)).rejects.toThrow();
+  });
+
+  it('clears the last error once the account is complete and active', async () => {
+    const fresh = await newTenant('providers-recovered');
+    const input = { organizationId: fresh.organizationId, providerKey: 'twilio' };
+    await claimProviderProvisioning(staff, input);
+    await setProviderBindingStatus(staff, { ...input, status: 'failed', error: 'an earlier attempt' });
+    expect((await getProviderBinding(staff, input))?.lastError).toBe('an earlier attempt');
+
+    await activateCallingAccount(staff, { organizationId: fresh.organizationId, accountSid: `AC${randomUUID().replace(/-/g, '')}` });
+
+    const binding = await getProviderBinding(staff, input);
+    expect(binding).toMatchObject({ status: 'active', lastError: null });
+  });
+
+  it('records a subaccount for one organization only, and one live subaccount per binding', async () => {
+    const accountSid = `AC${randomUUID().replace(/-/g, '')}`;
+    const first = await newTenant('providers-owner');
+    const second = await newTenant('providers-claimant');
+    for (const org of [first, second]) await beginProviderBinding(staff, { organizationId: org.organizationId, providerKey: 'twilio' });
+
+    await recordProviderResource(staff, { organizationId: first.organizationId, providerKey: 'twilio', resourceType: 'twilio_subaccount', externalId: accountSid, status: 'pending' });
+    await expect(
+      recordProviderResource(staff, { organizationId: second.organizationId, providerKey: 'twilio', resourceType: 'twilio_subaccount', externalId: accountSid, status: 'pending' }),
+    ).rejects.toMatchObject({ code: 'providers.resource_taken' });
+    await expect(
+      recordProviderResource(staff, { organizationId: first.organizationId, providerKey: 'twilio', resourceType: 'twilio_subaccount', externalId: `AC${randomUUID().replace(/-/g, '')}`, status: 'pending' }),
+    ).rejects.toMatchObject({ code: 'providers.resource_taken' });
   });
 });
 

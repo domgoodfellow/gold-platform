@@ -106,12 +106,21 @@ export type TelephonyProvider = {
  * retry is `lib/domain/providers/`'s question, not this one's — each method here does the one
  * externally-visible thing its name says and nothing to check first.
  */
-/** `signingSecret` is what the carrier signs this scope's reports with. Stored once, never shown. */
-export type ProvisionedSubaccount = { sid: string; signingSecret: string };
+/**
+ * `signingSecret` is what the carrier signs this scope's reports with. Stored once, never shown.
+ * `null` when the carrier created the scope but withheld its secret from GOLD's credential: the
+ * scope exists either way, and must be recorded before anything else is attempted.
+ */
+export type ProvisionedSubaccount = { sid: string; signingSecret: string | null };
 export type ProvisionedApiKey = { sid: string; secret: string };
 export type ProvisionedTwimlApp = { sid: string };
 
 export type TelephonyProvisioner = {
+  /**
+   * The scopes beneath GOLD's account that carry exactly this name and are not closed. How a
+   * retry finds a scope an earlier attempt created but never recorded.
+   */
+  findSubaccounts(input: { friendlyName: string }): Promise<RemoteSubaccount[]>;
   createSubaccount(input: { friendlyName: string }): Promise<ProvisionedSubaccount>;
   /** The signing secret of a scope that already exists, for a provisioning run that is resuming. */
   subaccountSigningSecret(input: { subaccountSid: string }): Promise<string>;
@@ -172,6 +181,7 @@ export type TelephonyCredentialKind = {
  */
 export {
   TELEPHONY_RESOURCE_TYPES,
+  TELEPHONY_SIGNING_SECRET_WITHHELD,
   callbackBase,
   telephonyAccountOperations,
   telephonyBootstrapConfigured,

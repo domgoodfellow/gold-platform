@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { beginProviderBinding, recordProviderResource, setProviderBindingStatus } from '@/lib/domain/providers/bindings';
+import { recordProviderResource, setProviderBindingStatus } from '@/lib/domain/providers/bindings';
+import { activateCallingAccount } from '@/tests/support/calling-account';
 import { createCustomer } from '@/lib/domain/customers/customers';
 import { getCall, getCallRecording, listCallPage, placeCall } from '@/lib/domain/reception/calls';
 import {
@@ -122,14 +123,8 @@ function callingAccountOf(tenant: Tenant): string {
 
 /** A real provisioned number, through the one staff door that creates one. */
 async function seedNumber(tenant: Tenant, e164 = phone()): Promise<{ id: string; e164: string; resourceId: string }> {
-  await beginProviderBinding(staff, { organizationId: tenant.organizationId, providerKey: 'twilio' });
   // A business calls only from a calling account of its own, so the one a number lives in is active.
-  await setProviderBindingStatus(staff, {
-    organizationId: tenant.organizationId,
-    providerKey: 'twilio',
-    status: 'active',
-    externalAccountId: callingAccountOf(tenant),
-  });
+  await activateCallingAccount(staff, { organizationId: tenant.organizationId, accountSid: callingAccountOf(tenant) });
   const resourceId = await recordProviderResource(staff, {
     organizationId: tenant.organizationId,
     providerKey: 'twilio',

@@ -83,6 +83,14 @@ export const TELEPHONY_RESOURCE_TYPES = {
 } as const;
 
 /**
+ * Why a parent credential cannot finish a calling account, in the carrier's own terms. Twilio signs
+ * a subaccount's webhooks with that subaccount's Auth Token and discloses it only to a request
+ * authenticated with the parent's Auth Token, never to an API key.
+ */
+export const TELEPHONY_SIGNING_SECRET_WITHHELD =
+  "This account's credential cannot read a new calling account's signing secret: Twilio withholds subaccount Auth Tokens from API keys. Store the parent account's Auth Token on this Twilio account, verify it, then retry.";
+
+/**
  * Whether this deployment still holds GOLD's carrier account in its own environment — the
  * bootstrap path every binding used before a provider account could be recorded. Exposed as a
  * fact for the platform console; it reads no value out.

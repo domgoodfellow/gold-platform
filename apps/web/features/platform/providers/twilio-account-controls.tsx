@@ -157,13 +157,14 @@ export function ReconcileControl({
         <Alert>
           <AlertTitle>Subaccounts GildOps has no record of</AlertTitle>
           <AlertDescription>
-            <p>Reported only. GildOps does not adopt or close these; decide what each is at Twilio.</p>
+            <p>GildOps closes none of these. One named for an organization is recovered when that organization is provisioned again.</p>
             <ul className="mt-1 list-disc pl-4">
               {state.unmanaged.map((row) => (
                 <li key={row.sid}>
                   <span className="font-mono text-xs">{row.sid}</span>
                   {row.friendlyName ? ` “${row.friendlyName}”` : ''}
                   {row.status ? ` (${row.status})` : ''}
+                  {row.belongsTo ? ` · belongs to ${row.belongsTo.organizationName}` : ''}
                 </li>
               ))}
             </ul>

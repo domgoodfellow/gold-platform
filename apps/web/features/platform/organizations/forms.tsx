@@ -30,8 +30,12 @@ import {
 import { SelectField } from '@/components/controls/select-field';
 
 export function ProvisionTwilioForm({ organizationId }: { organizationId: string }) {
-  const [state, action, pending] = useActionState(provisionTwilioAction, PROVISION_TWILIO_INITIAL);
-  return <form action={action} className="flex flex-col gap-2"><input type="hidden" name="organizationId" value={organizationId} /><ErrorText>{state.error}</ErrorText>{state.provisioned ? <p className="text-sm text-muted-foreground">Provisioned.</p> : null}<Button type="submit" size="small" className="w-fit" disabled={pending}>{pending ? 'Provisioning…' : 'Provision Twilio subaccount'}</Button></form>;
+  const [state, action, pending] = useActionState(async (previous: typeof PROVISION_TWILIO_INITIAL, data: FormData) => {
+    const result = await provisionTwilioAction(previous, data);
+    if (result.provisioned && !result.error) toast.success('Calling account provisioned.');
+    return result;
+  }, PROVISION_TWILIO_INITIAL);
+  return <form action={action} className="flex flex-col gap-2"><input type="hidden" name="organizationId" value={organizationId} /><ErrorText role="alert">{state.error}</ErrorText><Button type="submit" size="small" className="w-fit" disabled={pending}>{pending ? 'Provisioning…' : 'Provision Twilio subaccount'}</Button></form>;
 }
 
 export function RegisterPhoneNumberForm({ organizationId }: { organizationId: string }) {

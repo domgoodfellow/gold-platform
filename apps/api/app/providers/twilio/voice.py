@@ -269,11 +269,13 @@ def voice_stream_twiml(connection_url: str, session_id: str, action: str | None 
     return tostring(response, encoding='unicode')
 
 
-def redirect_inbound_call(*, account_sid, auth_token, external_id, twiml):
+def redirect_inbound_call(*, credential, external_id, twiml):
+    """Point one live call at new instructions, authenticated with the business's own API key."""
     import re
     import httpx
+    account_sid = credential['account_sid']
     if not re.fullmatch(r'AC[0-9a-fA-F]{32}', account_sid) or not re.fullmatch(r'CA[0-9a-fA-F]{32}', external_id):
         raise ValueError('Invalid carrier binding')
-    response = httpx.post(f'https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Calls/{external_id}.json', auth=(account_sid, auth_token), data={'Twiml': twiml}, timeout=5.0, follow_redirects=False)
+    response = httpx.post(f'https://api.twilio.com/2010-04-01/Accounts/{account_sid}/Calls/{external_id}.json', auth=(credential['api_key_sid'], credential['api_key_secret']), data={'Twiml': twiml}, timeout=5.0, follow_redirects=False)
     if response.status_code != 200:
         raise RuntimeError('Carrier transfer was not acknowledged')

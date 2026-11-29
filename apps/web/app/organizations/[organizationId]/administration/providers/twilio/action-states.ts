@@ -11,6 +11,6 @@ export type ReconcileState = {
   counts: Record<string, number>;
   /** Attention items only: a scope GOLD expects and the provider lacks, or the reverse. */
   findings: { organizationId: string; health: string; detail: string | null }[];
-  unmanaged: { sid: string; friendlyName: string | null; status: string | null }[];
+  unmanaged: { sid: string; friendlyName: string | null; status: string | null; belongsTo: { organizationId: string; organizationName: string } | null }[];
 };
 export const RECONCILE_INITIAL: ReconcileState = { error: null, checkedAt: null, counts: {}, findings: [], unmanaged: [] };

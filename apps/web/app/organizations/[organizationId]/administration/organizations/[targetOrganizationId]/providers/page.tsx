@@ -58,6 +58,12 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
             <Detail label="Owned by GildOps account">
               {standing?.bindingId ? (account ? account.label : 'GildOps’ own credential (no account recorded)') : '—'}
             </Detail>
+            {account ? (
+              <Detail label="Account connection">
+                {account.verificationState === 'verified' ? 'Verified' : account.verificationState === 'failed' ? 'Failed verification' : 'Not verified'}
+                {account.verificationState === 'verified' && account.metadata?.signing_secrets_readable === false ? ' · Cannot read signing secrets' : null}
+              </Detail>
+            ) : null}
             <Detail label="Subaccount">{standing?.externalAccountId ?? '—'}</Detail>
             <Detail label="Resources">{standing?.resourceCount ?? 0}</Detail>
             <Detail label="Last verified">{when(standing?.lastVerifiedAt ?? null)}</Detail>

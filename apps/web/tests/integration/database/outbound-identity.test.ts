@@ -5,7 +5,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { loadCallingOptions } from '@/lib/application/communications/calling-options';
 import { addToCallList } from '@/lib/application/communications/call-list';
 import { createContact } from '@/lib/domain/contacts/contacts';
-import { beginProviderBinding, recordProviderResource, setProviderBindingStatus } from '@/lib/domain/providers/bindings';
+import { recordProviderResource } from '@/lib/domain/providers/bindings';
+import { activateCallingAccount } from '@/tests/support/calling-account';
 import { callContact, callListContacts, dialerContactCandidates, placeCall } from '@/lib/domain/reception/calls';
 import { currentMembershipId } from '@/lib/domain/reception/inbox';
 import {
@@ -106,8 +107,7 @@ async function colleague(tenant: Tenant, capabilities: string[]): Promise<Person
 
 /** A real provisioned number in an active calling account, through the one staff door that creates one. */
 async function seedNumber(tenant: Tenant, e164 = phone()): Promise<SeededNumber> {
-  await beginProviderBinding(staff, { organizationId: tenant.organizationId, providerKey: 'twilio' });
-  await setProviderBindingStatus(staff, { organizationId: tenant.organizationId, providerKey: 'twilio', status: 'active', externalAccountId: `AC${tenant.organizationId.replace(/-/g, '')}` });
+  await activateCallingAccount(staff, { organizationId: tenant.organizationId, accountSid: `AC${tenant.organizationId.replace(/-/g, '')}` });
   const resourceId = await recordProviderResource(staff, { organizationId: tenant.organizationId, providerKey: 'twilio', resourceType: 'twilio_phone_number', externalId: `PN${randomUUID().replace(/-/g, '').slice(0, 32)}` });
   const { data, error } = await staff.rpc('sync_phone_number', { p_organization_id: tenant.organizationId, p_provider_resource_id: resourceId, p_e164: e164 });
   if (error) throw error;
@@ -405,8 +405,7 @@ describe('what the Dialer is told about calling readiness', () => {
 
   it('says a business with no numbers has none', async () => {
     const tenant = await newTenant('ready-none');
-    await beginProviderBinding(staff, { organizationId: tenant.organizationId, providerKey: 'twilio' });
-    await setProviderBindingStatus(staff, { organizationId: tenant.organizationId, providerKey: 'twilio', status: 'active', externalAccountId: `AC${tenant.organizationId.replace(/-/g, '')}` });
+    await activateCallingAccount(staff, { organizationId: tenant.organizationId, accountSid: `AC${tenant.organizationId.replace(/-/g, '')}` });
     expect((await load(tenant, tenant)).blocker).toMatchObject({ kind: 'not-configured', code: 'no-numbers', setup: 'phone-numbers' });
   });
 });
