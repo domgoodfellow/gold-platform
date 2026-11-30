@@ -144,6 +144,7 @@ const RPC_CAPABILITIES: Record<string, string> = {
   "set_provider_account_status": "platform.providers",
   "begin_provider_binding": "platform.providers",
   "claim_provider_provisioning": "platform.providers",
+  "record_provider_operation": "platform.providers",
   "record_provider_binding_reconciliation": "platform.providers",
   "platform_provider_organization_overview": "platform.providers",
   "upsert_platform_provider_service": "platform.providers",

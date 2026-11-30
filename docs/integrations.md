@@ -1460,6 +1460,46 @@ A business's calling account is a Twilio subaccount beneath a GildOps parent acc
 
 Reconciliation reports a subaccount GildOps has not recorded and names the organization it belongs to when the match is unambiguous. It never adopts or closes anything itself; recovery is that organization's next provisioning attempt.
 
+### Managing the subaccounts beneath a parent account
+
+Twilio › Subaccounts (`lib/domain/providers/telephony-management.ts`) reads every subaccount Twilio reports beneath one parent account and classifies each against what GildOps records (`classifySubaccounts` in `reconciliation.ts`):
+
+- **Bound:** recorded, not disabled, for one organization. A bound subaccount that Twilio reports as closed is shown as a problem.
+- **Orphaned:** unrecorded, open, and the only one named for an organization that records none.
+- **Duplicate:** unrecorded, open, named for an organization that already records one, or one of several such.
+- **Unbound:** named for no organization, or recorded but disabled here.
+- **Closed:** unrecorded and closed. Closed subaccounts are history and never block provisioning.
+
+Rules for every change:
+
+- Each change reads Twilio again first and refuses the parent account. It checks parent ownership in `apps/api` (`app/providers/twilio/management.py`).
+- Closing compares the numbers the operator reviewed with what Twilio holds now, and refuses if they differ.
+- Local state follows only what Twilio reports afterwards:
+  - **Closing a bound subaccount** disables its record, its key, application and numbers, and fails the binding, so provisioning gives the organization a new subaccount.
+  - **Suspending** suspends the binding. **Reactivating** restores it, or fails it if the account is incomplete.
+  - **A bound subaccount closed outside GildOps** has its record released explicitly; nothing changes at Twilio.
+- A local resource status changed by hand never changes anything at Twilio.
+
+**Resolving duplicates** (`lib/application/platform/telephony-duplicates.ts`) runs in three steps:
+
+1. Every approved duplicate is checked now: owned by the parent, named for this organization, recorded by no organization, holding exactly what was reviewed.
+2. The chosen subaccount is recorded and finished through provisioning (`retainSubaccountSid`, under provisioning's claim).
+3. Each duplicate is closed and the closure confirmed by Twilio, one at a time.
+
+A duplicate that changed meanwhile is skipped and reported, and one already closed counts as closed, so a retry repeats nothing. When several subaccounts match, provisioning records only a short finding ("Several subaccounts carry this organization's name. Choose the one to keep."), and the organization page links to the resolution.
+
+### Numbers in a business's calling account
+
+Staff buy numbers from the organization's page in Administration; businesses cannot buy them. Owners assign numbers and set up routing in Communications as before.
+
+- **Search** shows Twilio's available numbers by country, type, area code, digits and voice or SMS, with Twilio's monthly price for that type. The first month is charged at purchase.
+- **Purchase** reads the price again and refuses if it differs from the one the operator confirmed. It buys into the organization's subaccount with `VoiceUrl` set to `/voice/inbound` and `StatusCallback` to `/voice/status` on `TELEPHONY_CALLBACK_URL`. It then records the provider resource and the Communications number, ready only when Twilio holds those callbacks.
+- **Lost answers:** a purchase whose response is lost is found again in the subaccount rather than bought twice.
+- **Reconciling** compares Twilio's numbers with GildOps' records: ready, calls not reaching GildOps (set callbacks), not registered (register), missing at Twilio, released.
+- **Releasing** removes the number at Twilio, confirms it is gone, then disables the resource and makes the number inactive. Its assignments stay as history.
+
+Every confirmed operation is recorded with `record_provider_operation` in GildOps' operating organization's `events`. The record holds identifiers only; payload keys that could hold a credential are refused.
+
 ---
 
 ## Email providers

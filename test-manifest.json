@@ -629,6 +629,7 @@
         "security"
       ]
     },
+    "apps/api/tests/component/test_twilio_management.py": {"category": "python-component", "concerns": ["providers", "security", "communications"], "note": "Subaccount and number operations against a faked Twilio over httpx: ownership before change, parent protection, observed state returned, closure final, search filters, pricing, purchase callbacks, confirmed release. No secret in any result."},
     "apps/api/tests/component/test_provider_operations.py": {
       "category": "python-component",
       "concerns": [
@@ -2491,6 +2492,11 @@
         "configuration"
       ],
       "note": "Also contains a source scan."
+    },
+    "apps/web/tests/integration/database/telephony-management.test.ts": {
+      "category": "database-integration",
+      "concerns": ["providers", "security", "tenant-isolation", "communications"],
+      "note": "Real database, in-memory carrier through the telephony adapter. Subaccount inventory, duplicate resolution (review drift, partial closure and retry, another organization's subaccount, two operators at once), lifecycle following the carrier, parent protection, closed-record release, audit permissions, and number search, purchase (price drift, lost and refused answers), reconciliation and release. Designates and restores its own operating organization."
     },
     "apps/web/tests/integration/database/provider-accounts.test.ts": {
       "category": "database-integration",

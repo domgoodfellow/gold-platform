@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { RemoteSubaccount, TelephonyProvisioner } from '@/lib/adapters/telephony';
 import { TELEPHONY_RESOURCE_TYPES, TELEPHONY_SIGNING_SECRET_WITHHELD } from '@/lib/adapters/telephony';
 import type { ProviderResource } from '@/lib/domain/providers/bindings';
-import { runTelephonyProvisioning, type ProvisioningStore } from '@/lib/domain/providers/twilio-provisioning';
-import { compareWithRemote } from '@/lib/domain/providers/reconciliation';
+import { SEVERAL_CANDIDATES, runTelephonyProvisioning, type ProvisioningStore } from '@/lib/domain/providers/twilio-provisioning';
+import { classifySubaccounts, compareWithRemote } from '@/lib/domain/providers/reconciliation';
 import { providerReadiness } from '@/lib/domain/providers/status';
 import type { ProviderAccount, ProviderOrganizationStanding } from '@/lib/domain/providers/accounts';
 
@@ -220,12 +220,52 @@ describe('provisioning a calling account', () => {
       ],
     });
 
-    const failure = await run(provisioner, store).catch((error: Error) => error);
-
-    expect(String(failure)).toContain(SUB);
-    expect(String(failure)).toContain(other);
+    // The finding is short; which subaccounts they are is read live where they are resolved.
+    await expect(run(provisioner, store)).rejects.toThrow(SEVERAL_CANDIDATES);
     expect(calls).toEqual(['find']);
     expect(rows).toEqual([]);
+  });
+
+  it('keeps the one an operator chose among several, and records only that one', async () => {
+    const other = `AC${'2'.repeat(32)}`;
+    const { store, rows, binding } = fakeStore();
+    const { provisioner, calls } = fakeCarrier({
+      remote: [
+        { sid: SUB, friendlyName: NAME, status: 'active' },
+        { sid: other, friendlyName: NAME, status: 'active' },
+      ],
+    });
+
+    await runTelephonyProvisioning({ provisioner, store, friendlyName: NAME, voiceUrl: 'https://api.test/voice/outbound', signingSecretsReadable: true, retainSubaccountSid: other });
+
+    expect(calls).not.toContain('createSubaccount');
+    expect(rows.filter((row) => row.resourceType === TELEPHONY_RESOURCE_TYPES.subaccount)).toMatchObject([{ externalId: other, status: 'active', config: { chosen: true } }]);
+    expect(binding).toEqual({ status: 'active', externalAccountId: other });
+  });
+
+  it('refuses a chosen subaccount that is no longer open, and never falls back to creating one', async () => {
+    const { store, rows } = fakeStore();
+    const { provisioner, calls } = fakeCarrier({ remote: [{ sid: SUB, friendlyName: NAME, status: 'active' }] });
+
+    await expect(
+      runTelephonyProvisioning({ provisioner, store, friendlyName: NAME, voiceUrl: 'https://api.test/voice/outbound', signingSecretsReadable: true, retainSubaccountSid: `AC${'5'.repeat(32)}` }),
+    ).rejects.toThrow('no longer open');
+    expect(calls).toEqual(['find']);
+    expect(rows).toEqual([]);
+  });
+
+  it('is not blocked by closed subaccounts carrying the name', async () => {
+    const { store, rows } = fakeStore();
+    const { provisioner } = fakeCarrier({
+      remote: [
+        { sid: `AC${'3'.repeat(32)}`, friendlyName: NAME, status: 'closed' },
+        { sid: `AC${'4'.repeat(32)}`, friendlyName: NAME, status: 'closed' },
+        { sid: SUB, friendlyName: NAME, status: 'active' },
+      ],
+    });
+
+    await run(provisioner, store);
+    expect(rows[0]).toMatchObject({ externalId: SUB, status: 'active' });
   });
 
   it('does not adopt a suspended candidate, or one this organization disabled', async () => {
@@ -361,5 +401,71 @@ describe('provider connectivity is not calling readiness', () => {
 
     const able = providerReadiness({ accounts: [{ ...account, metadata: { signing_secrets_readable: true } }], bootstrapConfigured: false, apiConfigured: true });
     expect(able.state).toBe('operational');
+  });
+});
+
+describe('the subaccount inventory', () => {
+  const name = (id: string) => `gold-org-${id}`;
+  const organizations = [
+    { id: 'bound', name: 'Bound Co' },
+    { id: 'orphan', name: 'Orphan Co' },
+    { id: 'twins', name: 'Twins Co' },
+    { id: 'extra', name: 'Extra Co' },
+    { id: 'disabled', name: 'Disabled Co' },
+  ];
+  const sid = (n: number) => `AC${String(n).padStart(32, '0')}`;
+
+  it('tells every kind apart and groups duplicates by organization', () => {
+    const { rows, duplicates } = classifySubaccounts({
+      expectedName: name,
+      organizations,
+      recorded: [
+        { externalId: sid(1), organizationId: 'bound', status: 'active' },
+        { externalId: sid(5), organizationId: 'extra', status: 'active' },
+        { externalId: sid(8), organizationId: 'disabled', status: 'disabled' },
+        { externalId: sid(9), organizationId: 'bound', status: 'disabled' },
+      ],
+      remote: [
+        { sid: sid(1), friendlyName: name('bound'), status: 'active' },
+        { sid: sid(2), friendlyName: name('orphan'), status: 'active' },
+        { sid: sid(3), friendlyName: name('twins'), status: 'active' },
+        { sid: sid(4), friendlyName: name('twins'), status: 'suspended' },
+        { sid: sid(5), friendlyName: name('extra'), status: 'active' },
+        { sid: sid(6), friendlyName: name('extra'), status: 'active' },
+        { sid: sid(7), friendlyName: name('orphan'), status: 'closed' },
+        { sid: sid(8), friendlyName: name('disabled'), status: 'active' },
+        { sid: sid(9), friendlyName: 'old', status: 'closed' },
+        { sid: sid(10), friendlyName: 'someone else', status: 'active' },
+      ],
+    });
+    const kind = (n: number) => rows.find((row) => row.sid === sid(n))!;
+
+    expect(kind(1)).toMatchObject({ kind: 'bound', organization: { id: 'bound' } });
+    expect(kind(2)).toMatchObject({ kind: 'orphaned', organization: { id: 'orphan' } });
+    expect(kind(3).kind).toBe('duplicate');
+    expect(kind(4).kind).toBe('duplicate');
+    expect(kind(5).kind).toBe('bound');
+    expect(kind(6)).toMatchObject({ kind: 'duplicate', organization: { id: 'extra' } });
+    // A closed one carrying the name is history: it neither duplicates nor blocks the orphan.
+    expect(kind(7).kind).toBe('closed');
+    expect(kind(8)).toMatchObject({ kind: 'unbound', disabledHere: true });
+    expect(kind(9)).toMatchObject({ kind: 'closed', disabledHere: true });
+    expect(kind(10)).toMatchObject({ kind: 'unbound', organization: null });
+
+    expect(duplicates.map((group) => [group.organization.id, group.boundSid, group.candidates])).toEqual([
+      ['extra', sid(5), [sid(6)]],
+      ['twins', null, [sid(3), sid(4)]],
+    ]);
+  });
+
+  it('keeps a bound subaccount bound when the carrier closed it, so it is reported rather than hidden', () => {
+    const { rows, duplicates } = classifySubaccounts({
+      expectedName: name,
+      organizations,
+      recorded: [{ externalId: sid(1), organizationId: 'bound', status: 'active' }],
+      remote: [{ sid: sid(1), friendlyName: name('bound'), status: 'closed' }],
+    });
+    expect(rows[0]).toMatchObject({ kind: 'bound', carrierStatus: 'closed' });
+    expect(duplicates).toEqual([]);
   });
 });

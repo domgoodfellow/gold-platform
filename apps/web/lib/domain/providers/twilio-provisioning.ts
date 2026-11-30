@@ -44,9 +44,15 @@ import {
  *
  * **Which vendor this is stays `lib/adapters/telephony/registry.ts`'s own subject.**
  */
+/**
+ * Recorded as the binding's failure when several open subaccounts carry the organization's name.
+ * Short on purpose: which ones they are, and what each holds, is read live where they are resolved.
+ */
+export const SEVERAL_CANDIDATES = 'Several subaccounts carry this organization’s name. Choose the one to keep.';
+
 export async function provisionTelephonySubaccount(
   db: Db,
-  input: { organizationId: string; providerAccountId?: string },
+  input: { organizationId: string; providerAccountId?: string; retainSubaccountSid?: string },
 ): Promise<{ subaccountSid: string; twimlAppSid: string }> {
   const { organizationId } = input;
   const providerKey = telephonyProviderKey();
@@ -104,6 +110,7 @@ export async function provisionTelephonySubaccount(
       friendlyName: telephonySubaccountName(organizationId),
       voiceUrl: `${voiceUrl}/voice/outbound`,
       signingSecretsReadable,
+      retainSubaccountSid: input.retainSubaccountSid,
       store: {
         resources: () => listProviderResources(db, { organizationId, providerKey }),
         record: (resourceType, externalId, status, config) =>
@@ -147,6 +154,8 @@ export async function runTelephonyProvisioning(input: {
   voiceUrl: string;
   /** `false` when verification found this credential is never shown signing secrets. */
   signingSecretsReadable: boolean | null;
+  /** The one subaccount an operator chose to keep when several carry this organization's name. */
+  retainSubaccountSid?: string;
 }): Promise<{ subaccountSid: string; twimlAppSid: string }> {
   const { provisioner, store, friendlyName } = input;
   const existing = await store.resources();
@@ -165,15 +174,18 @@ export async function runTelephonyProvisioning(input: {
   if (live[0]) {
     subaccount = { id: live[0].id, sid: live[0].externalId, status: live[0].status };
   } else {
-    const candidates = (await provisioner.findSubaccounts({ friendlyName })).filter(
+    const open = (await provisioner.findSubaccounts({ friendlyName })).filter(
       (candidate) => candidate.friendlyName === friendlyName && candidate.status !== 'closed',
     );
+    // With several, only the one an operator chose is a candidate; the rest are left for them.
+    const candidates = input.retainSubaccountSid
+      ? open.filter((candidate) => candidate.sid === input.retainSubaccountSid)
+      : open;
 
-    if (candidates.length > 1) {
-      throw new Error(
-        `${candidates.length} subaccounts named ${friendlyName} exist under this account (${candidates.map((row) => row.sid).join(', ')}). Close the extra ones at the carrier, then retry.`,
-      );
+    if (input.retainSubaccountSid && candidates.length === 0) {
+      throw new Error('The subaccount chosen to keep is no longer open beneath this account. Review the subaccounts again.');
     }
+    if (candidates.length > 1) throw new Error(SEVERAL_CANDIDATES);
 
     if (candidates.length === 1) {
       // Recovery: one subaccount the parent owns, carrying this organization's name, recorded by
@@ -185,7 +197,10 @@ export async function runTelephonyProvisioning(input: {
       if (found.status !== 'active') {
         throw new Error(`Subaccount ${found.sid} is ${found.status ?? 'in an unknown state'} at the carrier. Reactivate it, then retry.`);
       }
-      const id = await store.record(TELEPHONY_RESOURCE_TYPES.subaccount, found.sid, 'pending', { recovered: true });
+      const id = await store.record(TELEPHONY_RESOURCE_TYPES.subaccount, found.sid, 'pending', {
+        recovered: true,
+        ...(input.retainSubaccountSid ? { chosen: true } : {}),
+      });
       subaccount = { id, sid: found.sid, status: 'pending' };
     } else {
       if (input.signingSecretsReadable === false) throw new Error(TELEPHONY_SIGNING_SECRET_WITHHELD);

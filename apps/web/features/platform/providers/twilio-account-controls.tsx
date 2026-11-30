@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
@@ -107,12 +108,15 @@ const HEALTH_LABEL: Record<string, string> = {
 export function ReconcileControl({
   accountId,
   organizationNames,
+  subaccountsHref,
 }: {
   accountId: string;
   organizationNames: Record<string, string>;
+  subaccountsHref: string;
 }) {
   const [state, run, pending] = useActionState(reconcileTelephonyAction, RECONCILE_INITIAL);
-  const attention = state.findings.length + state.unmanaged.length;
+  const openUnmanaged = state.unmanaged.filter((row) => row.status !== 'closed').length;
+  const attention = state.findings.length + openUnmanaged;
 
   return (
     <div className="flex flex-col gap-3">
@@ -153,21 +157,11 @@ export function ReconcileControl({
           </AlertDescription>
         </Alert>
       ) : null}
-      {state.unmanaged.length > 0 ? (
+      {openUnmanaged > 0 ? (
         <Alert>
-          <AlertTitle>Subaccounts GildOps has no record of</AlertTitle>
+          <AlertTitle>{openUnmanaged} open {openUnmanaged === 1 ? 'subaccount is' : 'subaccounts are'} recorded for no organization</AlertTitle>
           <AlertDescription>
-            <p>GildOps closes none of these. One named for an organization is recovered when that organization is provisioned again.</p>
-            <ul className="mt-1 list-disc pl-4">
-              {state.unmanaged.map((row) => (
-                <li key={row.sid}>
-                  <span className="font-mono text-xs">{row.sid}</span>
-                  {row.friendlyName ? ` “${row.friendlyName}”` : ''}
-                  {row.status ? ` (${row.status})` : ''}
-                  {row.belongsTo ? ` · belongs to ${row.belongsTo.organizationName}` : ''}
-                </li>
-              ))}
-            </ul>
+            <Link href={subaccountsHref} className="underline underline-offset-4">Review subaccounts</Link>
           </AlertDescription>
         </Alert>
       ) : null}

@@ -61,6 +61,12 @@ vi.mock('@/lib/adapters/telephony', async (original) => {
     async listSubaccounts() {
       return remoteSubaccounts;
     },
+    // Managing what is beneath the account is `telephony-management.test.ts`'s subject.
+    inventory: new Proxy({} as TelephonyAccountOperations['inventory'], {
+      get: () => async () => {
+        throw new Error('not used by this suite');
+      },
+    }),
     provisioner: {
       async findSubaccounts(input: { friendlyName: string }) {
         return carrier.subaccounts.filter((row) => row.friendlyName === input.friendlyName);
@@ -633,7 +639,7 @@ describe('provisioning under partial failure', () => {
     carrier.subaccounts.push({ sid: sid('AC').slice(0, 34), friendlyName: name, status: 'active' });
     Object.assign(calls, { createSubaccount: 0 });
 
-    await expect(provisionTelephonySubaccount(staff, { organizationId: org.organizationId })).rejects.toThrow(/2 subaccounts named/);
+    await expect(provisionTelephonySubaccount(staff, { organizationId: org.organizationId })).rejects.toThrow(/Choose the one to keep/);
 
     expect(calls.createSubaccount).toBe(0);
     expect(await resources(org.organizationId)).toEqual([]);

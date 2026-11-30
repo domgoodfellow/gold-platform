@@ -16,10 +16,14 @@ import { ReadinessBadge, TenantHealthBadge } from '@/features/platform/providers
 import { ReconcileControl } from '@/features/platform/providers/twilio-account-controls';
 import { TwilioConfiguration } from '@/features/platform/providers/twilio-configuration';
 import { ProvisionTwilioForm } from '@/features/platform/organizations/forms';
+import type { SubaccountInventoryResult } from '@/lib/domain/providers/telephony-management';
+import type { ProviderAccount } from '@/lib/domain/providers/accounts';
+import { SubaccountInventoryView } from '@/features/platform/providers/subaccounts';
 
 const TABS = [
   ['overview', 'Overview'],
   ['accounts', 'Accounts'],
+  ['subaccounts', 'Subaccounts'],
   ['organizations', 'Organizations'],
 ] as const;
 export type Tab = (typeof TABS)[number][0];
@@ -28,7 +32,9 @@ function when(value: string | null): string {
   return value ? new Date(value).toLocaleString() : '—';
 }
 
-export function TwilioProviderScreen({ goldId, tab, model }: { goldId: string; tab: Tab; model: TwilioProviderModel }) {
+type Inventory = { accountId: string; result: SubaccountInventoryResult | null; error: string | null } | null;
+
+export function TwilioProviderScreen({ goldId, tab, model, inventory }: { goldId: string; tab: Tab; model: TwilioProviderModel; inventory: Inventory }) {
   const { accounts, standings, readiness, primary, attention, accountLabel, organizationNames,
     standingCountByAccount, activeBoundCount, unprovisionedCount, resourceTotal, bootstrapConfigured } = model;
 
@@ -165,10 +171,30 @@ export function TwilioProviderScreen({ goldId, tab, model }: { goldId: string; t
         </div>
       ) : null}
 
+      {tab === 'subaccounts' ? (
+        <div className="flex flex-col gap-4">
+          <SubaccountAccountPicker goldId={goldId} accounts={model.accounts} current={inventory?.accountId ?? null} />
+          {!inventory ? (
+            <p className="text-sm text-muted">Verify an active account to read its subaccounts.</p>
+          ) : inventory.error ? (
+            <Alert variant="destructive">
+              <AlertTitle>The carrier could not be read</AlertTitle>
+              <AlertDescription>{inventory.error}</AlertDescription>
+            </Alert>
+          ) : inventory.result ? (
+            <SubaccountInventoryView goldId={goldId} inventory={inventory.result} />
+          ) : null}
+        </div>
+      ) : null}
+
       {tab === 'organizations' ? (
         <div className="flex flex-col gap-4">
           {primary && primary.verificationState === 'verified' && primary.status === 'active' ? (
-            <ReconcileControl accountId={primary.id} organizationNames={organizationNames} />
+            <ReconcileControl
+              accountId={primary.id}
+              organizationNames={organizationNames}
+              subaccountsHref={platformHref(goldId, `providers/twilio?tab=subaccounts&account=${primary.id}`)}
+            />
           ) : (
             <p className="text-sm text-muted">Verify an active account to reconcile organizations against the provider.</p>
           )}
@@ -232,5 +258,26 @@ function TenantTable({
           : undefined
       }
     />
+  );
+}
+
+/** One link per parent account that can be read, when there is more than one. */
+function SubaccountAccountPicker({ goldId, accounts, current }: { goldId: string; accounts: ProviderAccount[]; current: string | null }) {
+  const manageable = accounts.filter((account) => account.status === 'active' && account.verificationState === 'verified');
+  if (manageable.length < 2) return null;
+  return (
+    <nav aria-label="Parent account" className="flex flex-wrap gap-2">
+      {manageable.map((account) => (
+        <ButtonLink
+          key={account.id}
+          href={platformHref(goldId, `providers/twilio?tab=subaccounts&account=${account.id}`)}
+          tone={account.id === current ? 'primary' : 'secondary'}
+          size="small"
+          aria-current={account.id === current ? 'page' : undefined}
+        >
+          {account.label}
+        </ButtonLink>
+      ))}
+    </nav>
   );
 }

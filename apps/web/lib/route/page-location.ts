@@ -162,6 +162,8 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   { id: 'record:platform-provider', scope: 'platform', kind: 'record', pattern: 'providers/[providerKey]', parent: 'platform:providers', record: 'providerKey' },
   { id: 'view:platform-twilio', scope: 'platform', kind: 'view', pattern: 'providers/twilio', parent: 'platform:providers', label: 'Twilio' },
   { id: 'view:platform-twilio-configure', scope: 'platform', kind: 'view', pattern: 'providers/twilio/configure', parent: 'view:platform-twilio', label: 'Edit' },
+  { id: 'view:platform-twilio-duplicates', scope: 'platform', kind: 'view', pattern: 'providers/twilio/subaccounts/resolve', parent: 'view:platform-twilio', label: 'Duplicates' },
+  { id: 'record:platform-twilio-subaccount', scope: 'platform', kind: 'record', pattern: 'providers/twilio/subaccounts/[subaccountSid]', parent: 'view:platform-twilio', record: 'subaccountSid' },
 ];
 
 const areaRoute = (segment: string) => {

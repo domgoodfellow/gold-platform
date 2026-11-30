@@ -155,12 +155,79 @@ export type RemoteSubaccount = {
   sid: string;
   friendlyName: string | null;
   status: string | null;
+  /** When the carrier created it and last changed it, as it reports them; absent from a name lookup. */
+  createdAt?: string | null;
+  updatedAt?: string | null;
+};
+
+/** One number held in a scope, as the carrier reports it now. */
+export type RemoteNumber = {
+  sid: string;
+  e164: string;
+  friendlyName: string | null;
+  /** Where the carrier sends an incoming call, and where it reports how that call went. */
+  voiceUrl: string | null;
+  statusCallback: string | null;
+  capabilities: { voice: boolean; sms: boolean; mms: boolean };
+  createdAt: string | null;
+};
+
+/** What one scope holds: its numbers, how many keys and applications, and its usage this month. */
+export type RemoteSubaccountDetail = {
+  subaccount: RemoteSubaccount;
+  numbers: RemoteNumber[];
+  apiKeyCount: number;
+  applicationCount: number;
+  usage: { amount: string | null; currency: string | null; since: string | null } | null;
+};
+
+export type NumberType = 'local' | 'mobile' | 'toll_free';
+
+/** A number the carrier offers to buy. */
+export type AvailableNumber = {
+  e164: string;
+  friendlyName: string | null;
+  locality: string | null;
+  region: string | null;
+  capabilities: { voice: boolean; sms: boolean; mms: boolean };
+};
+
+/** The carrier's monthly price per number type in one country, as decimal strings. */
+export type NumberPrices = {
+  currency: string | null;
+  prices: { numberType: NumberType; basePrice: string | null; currentPrice: string | null }[];
+};
+
+/**
+ * Managing the scopes beneath GOLD's account and the numbers inside them. Every method reads the
+ * carrier again before it acts and returns what the carrier then reports.
+ */
+export type TelephonyInventory = {
+  inspectSubaccount(input: { subaccountSid: string }): Promise<RemoteSubaccountDetail>;
+  updateSubaccount(input: {
+    subaccountSid: string;
+    friendlyName?: string;
+    status?: 'active' | 'suspended' | 'closed';
+  }): Promise<RemoteSubaccount>;
+  searchNumbers(input: {
+    country: string;
+    numberType: NumberType;
+    areaCode?: string;
+    contains?: string;
+    voice: boolean;
+    sms: boolean;
+  }): Promise<AvailableNumber[]>;
+  numberPrices(input: { country: string }): Promise<NumberPrices>;
+  purchaseNumber(input: { subaccountSid: string; e164: string; voiceUrl: string; statusCallback: string }): Promise<RemoteNumber>;
+  configureNumber(input: { subaccountSid: string; numberSid: string; voiceUrl: string; statusCallback: string }): Promise<RemoteNumber>;
+  releaseNumber(input: { subaccountSid: string; numberSid: string }): Promise<{ released: boolean }>;
 };
 
 export type TelephonyAccountOperations = {
   verify(): Promise<ProviderAccountVerification>;
   listSubaccounts(): Promise<RemoteSubaccount[]>;
   provisioner: TelephonyProvisioner;
+  inventory: TelephonyInventory;
 };
 
 /** How a GOLD account may authenticate, named by the capability so a form can offer the choice. */
@@ -186,6 +253,7 @@ export {
   telephonyAccountOperations,
   telephonyBootstrapConfigured,
   telephonyCredentialKinds,
+  telephonyNumberCallbacks,
   telephonyProvider,
   telephonyProviderKey,
   telephonyProvisioner,

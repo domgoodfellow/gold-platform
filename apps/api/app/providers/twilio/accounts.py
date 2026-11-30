@@ -63,6 +63,28 @@ def _get(credential: dict, path: str, params: dict | None = None) -> dict:
         raise UpstreamRefused(f"Twilio could not be reached: {type(failure).__name__}") from failure
 
 
+def _delete(credential: dict, path: str) -> int:
+    """The status Twilio answered a delete with; 404 is returned, not raised, so a repeat is safe."""
+    try:
+        response = httpx.delete(f"{API}{path}", auth=_auth(credential), timeout=15.0)
+    except httpx.HTTPError as failure:
+        raise UpstreamRefused(f"Twilio could not be reached: {type(failure).__name__}") from failure
+    if response.status_code >= 400 and response.status_code != 404:
+        raise UpstreamRefused(f"Twilio refused the request ({response.status_code}): {response.text[:300]}")
+    return response.status_code
+
+
+def account_row(row: dict) -> dict:
+    """A subaccount as GildOps reads it: identity, state and dates. Never its Auth Token."""
+    return {
+        "sid": row.get("sid"),
+        "friendly_name": row.get("friendly_name"),
+        "status": row.get("status"),
+        "date_created": row.get("date_created"),
+        "date_updated": row.get("date_updated"),
+    }
+
+
 def _secret_of(body: dict) -> str | None:
     """The account's Auth Token when Twilio disclosed it to this credential, otherwise `None`."""
     token = body.get("auth_token")
@@ -131,9 +153,7 @@ def list_subaccounts(credential: dict) -> list[dict]:
         body = _get(credential, path, params)
         for row in body.get("accounts", []):
             if row.get("sid") and row["sid"] != parent:
-                found.append(
-                    {"sid": row["sid"], "friendly_name": row.get("friendly_name"), "status": row.get("status")}
-                )
+                found.append(account_row(row))
         next_uri = body.get("next_page_uri")
         if not next_uri:
             return found

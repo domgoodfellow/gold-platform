@@ -121,3 +121,106 @@ export function compareWithRemote(input: {
   });
   return { findings, unmanaged };
 }
+
+/** What GOLD has recorded of one subaccount, in any organization. */
+export type RecordedSubaccount = {
+  externalId: string;
+  organizationId: string;
+  status: 'pending' | 'active' | 'failed' | 'disabled';
+};
+
+/**
+ * One subaccount the carrier reports beneath an account, and what it is to GOLD:
+ *
+ * - `bound`: recorded, not disabled, for one organization (`carrierStatus` may still say suspended
+ *   or closed, which is a finding of its own);
+ * - `orphaned`: unrecorded, open, and the only one named for an organization that records none;
+ * - `duplicate`: unrecorded, open, named for an organization that already records one or has
+ *   several such candidates;
+ * - `unbound`: unrecorded and open, named for no organization (or recorded but disabled here);
+ * - `closed`: unrecorded and closed at the carrier, which is history and blocks nothing.
+ */
+export type SubaccountKind = 'bound' | 'orphaned' | 'duplicate' | 'unbound' | 'closed';
+
+export type InventoryRow = {
+  sid: string;
+  friendlyName: string | null;
+  carrierStatus: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  kind: SubaccountKind;
+  /** The organization it is recorded for, or (orphaned, duplicate) named for. */
+  organization: { id: string; name: string } | null;
+  /** Recorded for an organization but disabled there by an operator. */
+  disabledHere: boolean;
+};
+
+export type DuplicateGroup = {
+  organization: { id: string; name: string };
+  /** The subaccount the organization already records, when it does. */
+  boundSid: string | null;
+  candidates: string[];
+};
+
+export type SubaccountInventory = { rows: InventoryRow[]; duplicates: DuplicateGroup[] };
+
+/**
+ * Every subaccount beneath one account, classified. Pure: it reads and writes nothing, so every
+ * case an operator meets is a plain test. Acting on a row is never this function's job.
+ */
+export function classifySubaccounts(input: {
+  remote: RemoteSubaccount[];
+  recorded: RecordedSubaccount[];
+  organizations: { id: string; name: string }[];
+  expectedName: (organizationId: string) => string;
+}): SubaccountInventory {
+  const recordBySid = new Map(input.recorded.map((row) => [row.externalId, row]));
+  const nameOf = new Map(input.organizations.map((org) => [org.id, org.name]));
+  const orgByExpectedName = new Map(input.organizations.map((org) => [input.expectedName(org.id), org]));
+  const liveFor = new Map<string, string>();
+  for (const row of input.recorded) if (row.status !== 'disabled') liveFor.set(row.organizationId, row.externalId);
+
+  const isOpen = (row: RemoteSubaccount) => row.status !== 'closed';
+  // Candidates for an organization: open, carrying its name, and recorded nowhere.
+  const candidatesByOrg = new Map<string, string[]>();
+  for (const row of input.remote) {
+    const owner = row.friendlyName ? orgByExpectedName.get(row.friendlyName) : undefined;
+    if (owner && isOpen(row) && !recordBySid.has(row.sid)) {
+      candidatesByOrg.set(owner.id, [...(candidatesByOrg.get(owner.id) ?? []), row.sid]);
+    }
+  }
+
+  const rows = input.remote.map((row): InventoryRow => {
+    const base = {
+      sid: row.sid,
+      friendlyName: row.friendlyName,
+      carrierStatus: row.status,
+      createdAt: row.createdAt ?? null,
+      updatedAt: row.updatedAt ?? null,
+    };
+    const record = recordBySid.get(row.sid);
+    if (record && record.status !== 'disabled') {
+      return { ...base, kind: 'bound', organization: { id: record.organizationId, name: nameOf.get(record.organizationId) ?? 'Unknown organization' }, disabledHere: false };
+    }
+    const disabledHere = Boolean(record);
+    if (!isOpen(row)) return { ...base, kind: 'closed', organization: null, disabledHere };
+    if (disabledHere) {
+      return { ...base, kind: 'unbound', organization: { id: record!.organizationId, name: nameOf.get(record!.organizationId) ?? 'Unknown organization' }, disabledHere };
+    }
+    const owner = row.friendlyName ? orgByExpectedName.get(row.friendlyName) : undefined;
+    if (!owner) return { ...base, kind: 'unbound', organization: null, disabledHere: false };
+    const candidates = candidatesByOrg.get(owner.id) ?? [];
+    const kind: SubaccountKind = liveFor.has(owner.id) || candidates.length > 1 ? 'duplicate' : 'orphaned';
+    return { ...base, kind, organization: { id: owner.id, name: owner.name }, disabledHere: false };
+  });
+
+  const duplicates: DuplicateGroup[] = [];
+  for (const [organizationId, candidates] of candidatesByOrg) {
+    const boundSid = liveFor.get(organizationId) ?? null;
+    if (candidates.length > 1 || (boundSid && candidates.length > 0)) {
+      duplicates.push({ organization: { id: organizationId, name: nameOf.get(organizationId) ?? 'Unknown organization' }, boundSid, candidates });
+    }
+  }
+  duplicates.sort((a, b) => a.organization.name.localeCompare(b.organization.name));
+  return { rows, duplicates };
+}

@@ -7,7 +7,6 @@ import { AppPage } from '@/components/layout/app-page';
 import { SectionHeading } from '@/components/surfaces/section';
 import { DataTable } from '@/components/display/table';
 import { DefinitionList, Detail } from '@/components/display/data';
-import { Card, CardContent, CardHeader, CardTitle } from '@gold/ui/components/card';
 import { getDb } from '@/lib/db/server';
 import { telephonyProviderKey } from '@/lib/adapters/telephony';
 import { getTenant } from '@/lib/domain/platform/tenants';
@@ -16,7 +15,14 @@ import { listProviderBindings, listProviderResources } from '@/lib/domain/provid
 import { localHealth } from '@/lib/domain/providers/reconciliation';
 import { TenantHealthBadge } from '@/features/platform/providers/health-badge';
 import { TenantWorkspaceHeader } from '@/features/platform/tenant-workspace';
-import { ProvisionTwilioForm, RegisterPhoneNumberForm, SetResourceStatusForm } from '@/features/platform/organizations/forms';
+import { ProvisionTwilioForm, ResourceStatusSelect } from '@/features/platform/organizations/forms';
+import { BuyNumberDialog, NumberRowActions } from '@/features/platform/organizations/numbers';
+import { loadNumberInventory, type NumberFinding, type NumberInventoryRow } from '@/lib/domain/providers/telephony-management';
+import { SEVERAL_CANDIDATES } from '@/lib/domain/providers/twilio-provisioning';
+import { ButtonLink } from '@/components/controls/button';
+import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
+import { Badge } from '@/components/display/data';
+import { GroupHeading } from '@/components/surfaces/section';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +44,15 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
     listProviderOrganizationStandings(db, { providerKey, organizationId }),
   ]);
   const account = standing?.providerAccountId ? await getProviderAccount(db, standing.providerAccountId) : null;
+  // Numbers are read from the carrier, so only for a calling account GildOps manages from here.
+  let numbers: { rows: NumberInventoryRow[]; error: string | null } | null = null;
+  if (standing?.bindingId && standing.externalAccountId && standing.providerAccountId && standing.bindingStatus !== 'failed') {
+    try {
+      numbers = { rows: (await loadNumberInventory(db, { organizationId })).rows, error: null };
+    } catch (error) {
+      numbers = { rows: [], error: error instanceof Error ? error.message : 'The carrier could not be read.' };
+    }
+  }
   const health = standing ? localHealth(standing) : 'not_provisioned';
   const canProvision = health === 'not_provisioned' || health === 'failed';
 
@@ -71,7 +86,15 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
             {standing?.lastError ? <Detail label="Last error">{standing.lastError}</Detail> : null}
             {standing?.reconciliationDetail ? <Detail label="Reconciliation">{standing.reconciliationDetail}</Detail> : null}
           </DefinitionList>
-          {canProvision ? (
+          {standing?.lastError === SEVERAL_CANDIDATES && account ? (
+            <ButtonLink
+              size="small"
+              className="w-fit"
+              href={platformHref(goldId, `providers/twilio/subaccounts/resolve?account=${account.id}&organization=${organizationId}`)}
+            >
+              Choose the subaccount to keep
+            </ButtonLink>
+          ) : canProvision ? (
             <div>
               <ProvisionTwilioForm organizationId={organizationId} />
               <p className="mt-1 text-sm text-muted">
@@ -82,25 +105,43 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
         </div>
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Register number</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <RegisterPhoneNumberForm organizationId={organizationId} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Update resource</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SetResourceStatusForm organizationId={organizationId} />
-          </CardContent>
-        </Card>
-      </div>
+      {numbers ? (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <SectionHeading>Phone numbers</SectionHeading>
+            {standing?.bindingStatus === 'active' ? <BuyNumberDialog organizationId={organizationId} /> : null}
+          </div>
+          {numbers.error ? (
+            <Alert variant="destructive">
+              <AlertTitle>The carrier could not be read</AlertTitle>
+              <AlertDescription>{numbers.error}</AlertDescription>
+            </Alert>
+          ) : (
+            <DataTable
+              rows={numbers.rows}
+              rowKey={(row) => row.sid}
+              empty="No numbers in this calling account."
+              columns={[
+                { key: 'number', header: 'Number', emphasis: 'primary', cell: (row) => row.e164 },
+                { key: 'finding', header: 'State', cell: (row) => <NumberFindingBadge finding={row.finding} /> },
+                {
+                  key: 'capabilities',
+                  header: 'Supports',
+                  cell: (row) => row.carrier ? (['voice', 'sms', 'mms'] as const).filter((key) => row.carrier!.capabilities[key]).map((key) => key.toUpperCase()).join(', ') || '—' : '—',
+                },
+                { key: 'assignments', header: 'Assigned to', numeric: true, cell: (row) => row.assignments },
+                { key: 'bought', header: 'Bought', cell: (row) => (row.carrier ? when(row.carrier.createdAt) : '—') },
+              ]}
+              actions={(row) => (
+                <NumberRowActions organizationId={organizationId} numberSid={row.sid} e164={row.e164} finding={row.finding} assignments={row.assignments} />
+              )}
+            />
+          )}
+        </section>
+      ) : null}
 
+      <section className="flex flex-col gap-3">
+        <GroupHeading>Recorded by GildOps</GroupHeading>
       <div>
         <DataTable
           rows={bindings}
@@ -126,8 +167,22 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
             { key: 'status', header: 'Status', cell: (row) => row.status },
             { key: 'verified', header: 'Last verified', cell: (row) => (row.lastVerifiedAt ? new Date(row.lastVerifiedAt).toLocaleString() : 'Not verified') },
           ]}
+          actions={(row) => <ResourceStatusSelect organizationId={organizationId} resourceId={row.id} status={row.status} />}
         />
       </div>
+      </section>
     </AppPage>
   );
+}
+
+const FINDING: Record<NumberFinding, { label: string; tone: 'neutral' | 'success' | 'danger' }> = {
+  ready: { label: 'Ready', tone: 'success' },
+  callbacks_wrong: { label: 'Calls not reaching GildOps', tone: 'danger' },
+  unregistered: { label: 'Not registered', tone: 'danger' },
+  missing_at_carrier: { label: 'Missing at carrier', tone: 'danger' },
+  released: { label: 'Released', tone: 'neutral' },
+};
+
+function NumberFindingBadge({ finding }: { finding: NumberFinding }) {
+  return <Badge tone={FINDING[finding].tone}>{FINDING[finding].label}</Badge>;
 }

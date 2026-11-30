@@ -77,7 +77,7 @@ def tenant_email_for(provider_key: str):
 
 def operations_for(provider_key: str) -> dict[str, Operation] | None:
     if provider_key == "twilio":
-        from app.providers.twilio.accounts import OPERATIONS
+        from app.providers.twilio.management import OPERATIONS
 
         return OPERATIONS
     if provider_key == "openai":

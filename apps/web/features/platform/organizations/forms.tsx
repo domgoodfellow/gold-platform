@@ -6,7 +6,6 @@ import { Button } from '@/components/controls/button';
 import { ErrorText, Hint, TextInput } from '@/components/controls/inputs';
 import {
   provisionTwilioAction,
-  registerPhoneNumberAction,
   setResourceStatusAction,
   saveAsTemplateAction,
 } from '@/app/organizations/[organizationId]/administration/organizations/[targetOrganizationId]/actions';
@@ -24,7 +23,6 @@ import { INDUSTRY_SUGGESTIONS } from '@/lib/domain/tenancy/industries';
 import {
   PROVISION_TWILIO_INITIAL,
   SAVE_TEMPLATE_INITIAL,
-  REGISTER_RESOURCE_INITIAL,
   SET_RESOURCE_STATUS_INITIAL,
 } from '@/app/organizations/[organizationId]/administration/organizations/[targetOrganizationId]/action-states';
 import { SelectField } from '@/components/controls/select-field';
@@ -38,14 +36,24 @@ export function ProvisionTwilioForm({ organizationId }: { organizationId: string
   return <form action={action} className="flex flex-col gap-2"><input type="hidden" name="organizationId" value={organizationId} /><ErrorText role="alert">{state.error}</ErrorText><Button type="submit" size="small" className="w-fit" disabled={pending}>{pending ? 'Provisioning…' : 'Provision Twilio subaccount'}</Button></form>;
 }
 
-export function RegisterPhoneNumberForm({ organizationId }: { organizationId: string }) {
-  const [state, action, pending] = useActionState(registerPhoneNumberAction, REGISTER_RESOURCE_INITIAL);
-  return <form action={action} className="flex max-w-sm flex-col gap-2"><input type="hidden" name="organizationId" value={organizationId} /><TextInput name="number" required placeholder="+14165550142" aria-label="Phone number" /><ErrorText>{state.error}</ErrorText>{state.recorded ? <p className="text-sm text-muted-foreground">Recorded.</p> : null}<Button type="submit" size="small" className="w-fit" disabled={pending}>{pending ? 'Recording…' : 'Register number'}</Button></form>;
-}
-
-export function SetResourceStatusForm({ organizationId }: { organizationId: string }) {
-  const [state, action, pending] = useActionState(setResourceStatusAction, SET_RESOURCE_STATUS_INITIAL);
-  return <form action={action} className="flex max-w-sm flex-col gap-2"><input type="hidden" name="organizationId" value={organizationId} /><TextInput name="resourceId" required placeholder="Resource ID" /><SelectField name="status" required aria-label="Status" options={[{ value: '', label: 'Status…' }, { value: 'active', label: 'Active / verified' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }, { value: 'disabled', label: 'Disabled' }]} /><TextInput name="errorDetail" placeholder="Error detail, if failed" /><ErrorText>{state.error}</ErrorText>{state.recorded ? <p className="text-sm text-muted-foreground">Recorded.</p> : null}<Button type="submit" size="small" className="w-fit" disabled={pending}>{pending ? 'Recording…' : 'Update resource'}</Button></form>;
+/** A resource's own record, set by hand. Local only: nothing at the carrier changes. */
+export function ResourceStatusSelect({ organizationId, resourceId, status }: { organizationId: string; resourceId: string; status: string }) {
+  const [state, action] = useActionState(setResourceStatusAction, SET_RESOURCE_STATUS_INITIAL);
+  return (
+    <form action={action} className="flex flex-col items-end gap-1">
+      <input type="hidden" name="organizationId" value={organizationId} />
+      <input type="hidden" name="resourceId" value={resourceId} />
+      <SelectField
+        name="status"
+        size="small"
+        aria-label="Recorded status"
+        defaultValue={status}
+        submitOnChange
+        options={[{ value: 'active', label: 'Active' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }, { value: 'disabled', label: 'Disabled' }]}
+      />
+      <ErrorText>{state.error}</ErrorText>
+    </form>
+  );
 }
 
 

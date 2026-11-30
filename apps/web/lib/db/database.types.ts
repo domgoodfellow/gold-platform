@@ -18804,6 +18804,16 @@ export type Database = {
         }
         Returns: string
       }
+      record_provider_operation: {
+        Args: {
+          p_action: string
+          p_organization_id?: string
+          p_payload?: Json
+          p_provider_account_id: string
+          p_subject: string
+        }
+        Returns: string
+      }
       record_provider_payment: {
         Args: {
           p_amount_minor: number

@@ -64,6 +64,17 @@ export function callbackBase(): string | null {
 }
 
 /**
+ * Where a business's number must send its calls: incoming calls to `/voice/inbound`, and how each
+ * call went to `/voice/status`. `null` when this deployment has no callback address, which makes a
+ * number impossible to set up rather than set up wrongly.
+ */
+export function telephonyNumberCallbacks(): { voiceUrl: string; statusCallback: string } | null {
+  const base = callbackBase();
+  if (!base?.startsWith('https://')) return null;
+  return { voiceUrl: `${base}/voice/inbound`, statusCallback: `${base}/voice/status` };
+}
+
+/**
  * The one place `platform_providers.key` and `organization_provider_resources.resource_type`
  * spell a carrier's name for this capability — so `lib/domain/providers/` can resolve *this
  * business's telephony scope* without importing the word itself. A domain file that
