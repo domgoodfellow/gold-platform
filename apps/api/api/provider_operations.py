@@ -1,9 +1,9 @@
 """Platform staff acting on a GOLD-owned provider account.
 
-**The credential never leaves this runtime.** The caller's own token proves who is asking
+**Credential disclosure is explicit.** The caller's own token proves who is asking
 (`require_caller`); `operate` then proves that person is platform staff by letting RLS answer,
-and only after that reads the account's stored credential through a machine role no human
-session can wear. The response carries the operation's result -- never the credential.
+and operating membership is checked before an operation. Explicit reveal uses an audited
+database command under that person's token; ordinary operations never return the account credential.
 
 Vercel's Python runtime routes a file under `api/` to a path. One file, one route.
 """
@@ -64,6 +64,8 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this name
         payload = json.dumps(body).encode()
         self.send_response(status)
         self.send_header("content-type", "application/json; charset=utf-8")
+        self.send_header("cache-control", "no-store")
+        self.send_header("pragma", "no-cache")
         self.send_header("content-length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)

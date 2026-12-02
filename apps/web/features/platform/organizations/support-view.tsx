@@ -27,7 +27,7 @@ export function SupportSessionOpener({ organizationId }: { organizationId: strin
       <input type="hidden" name="organizationId" value={organizationId} />
       <TextInput
         name="reason"
-        placeholder="Why are you opening this business? (optional)"
+        placeholder="Reason for support access (optional)"
         className="flex-1"
         aria-label="Reason"
       />

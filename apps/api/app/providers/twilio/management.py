@@ -22,7 +22,6 @@ from app.providers.providers import UpstreamRefused
 from app.providers.twilio import accounts
 from app.providers.twilio.accounts import _auth, _delete, _get, _post, account_row
 
-_ACCOUNT = re.compile(r"^AC[0-9a-fA-F]{32}$")
 _NUMBER = re.compile(r"^PN[0-9a-fA-F]{32}$")
 _E164 = re.compile(r"^\+[1-9][0-9]{7,14}$")
 _COUNTRY = re.compile(r"^[A-Z]{2}$")
@@ -34,15 +33,7 @@ PRICING = "https://pricing.twilio.com/v1"
 
 def _subaccount(credential: dict, sid: object) -> dict:
     """The subaccount `sid`, read with the parent's credential, or a refusal if it is not the parent's."""
-    if not isinstance(sid, str) or not _ACCOUNT.match(sid):
-        raise UpstreamRefused("That is not a subaccount identifier.")
-    parent = credential["external_account_id"]
-    if sid == parent:
-        raise UpstreamRefused("The parent account is not managed as a subaccount.")
-    body = _get(credential, f"/Accounts/{sid}.json")
-    if body.get("owner_account_sid") != parent:
-        raise UpstreamRefused("That subaccount does not belong to this account.")
-    return body
+    return accounts._owned_subaccount(credential, sid)
 
 
 def _number_row(row: dict) -> dict:

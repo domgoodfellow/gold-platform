@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
 import { platformParams, requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/platform-navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { getDb } from '@/lib/db/server';
@@ -35,7 +35,7 @@ export default async function SubaccountPage({
         title={inspection?.row.friendlyName ?? subaccountSid}
         crumbs={[
           ...platformAncestry(goldId, 'providers'),
-          { label: 'Vendors', href: platformHref(goldId, 'providers') },
+          { label: PROVIDERS_LABEL, href: platformHref(goldId, 'providers') },
           { label: 'Twilio', href: platformHref(goldId, 'providers/twilio') },
           { label: 'Subaccounts', href: platformHref(goldId, `providers/twilio?tab=subaccounts&account=${account}`) },
         ]}

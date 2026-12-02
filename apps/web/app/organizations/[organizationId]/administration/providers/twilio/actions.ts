@@ -1,11 +1,10 @@
 'use server';
 
-import { revalidatePlatform } from '@/lib/route/platform';
+import { requirePlatformCapability, revalidatePlatform } from '@/lib/route/platform';
 import { getDb } from '@/lib/db/server';
 import {
   getProviderAccount,
   setDefaultProviderAccount,
-  setProviderAccountStatus,
 } from '@/lib/domain/providers/accounts';
 import {
   configureTelephonyAccount,
@@ -26,6 +25,7 @@ function message(error: unknown): string {
 
 export async function saveTelephonyAccountAction(_: AccountFormState, form: FormData): Promise<AccountFormState> {
   try {
+    await requirePlatformCapability('platform.providers');
     const db = await getDb();
     await configureTelephonyAccount(db, {
       accountId: String(form.get('accountId') ?? '') || undefined,
@@ -44,6 +44,7 @@ export async function saveTelephonyAccountAction(_: AccountFormState, form: Form
 
 async function command(run: () => Promise<void>): Promise<AccountCommandState> {
   try {
+    await requirePlatformCapability('platform.providers');
     await run();
     revalidatePlatform();
     return { error: null, done: true };
@@ -72,15 +73,9 @@ export async function makeDefaultAccountAction(_: AccountCommandState, form: For
   return command(async () => setDefaultProviderAccount(await getDb(), { accountId: String(form.get('accountId') ?? '') }));
 }
 
-export async function setAccountStatusAction(_: AccountCommandState, form: FormData): Promise<AccountCommandState> {
-  const status = String(form.get('status') ?? '') === 'disabled' ? 'disabled' : 'active';
-  return command(async () =>
-    setProviderAccountStatus(await getDb(), { accountId: String(form.get('accountId') ?? ''), status }),
-  );
-}
-
 export async function reconcileTelephonyAction(_: ReconcileState, form: FormData): Promise<ReconcileState> {
   try {
+    await requirePlatformCapability('platform.providers');
     const db = await getDb();
     const result = await reconcileTelephonyAccount(db, { accountId: String(form.get('accountId') ?? '') });
     const counts: Record<string, number> = {};

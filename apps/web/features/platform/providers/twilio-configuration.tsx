@@ -5,6 +5,7 @@ import { telephonyCredentialKinds } from '@/lib/adapters/telephony';
 import type { ProviderAccount } from '@/lib/domain/providers/accounts';
 import { AccountStatusControl, MakeDefaultButton, VerifyAccountButton } from './twilio-account-controls';
 import { TwilioAccountForm } from './twilio-account-form';
+import { ProviderCredential } from './accounts/provider-credential';
 
 function when(value: string | null): string {
   return value ? new Date(value).toLocaleString() : 'Never';
@@ -15,8 +16,7 @@ function when(value: string | null): string {
  * full configuration route both render exactly this, so there is one set of fields, one set of
  * server actions and one set of validation — never a second settings implementation.
  *
- * Shows whether a credential exists and when it was set. It cannot show more: nothing in this
- * runtime can read one.
+ * Credential metadata loads normally; an explicit, audited Reveal request retrieves the value.
  */
 export function TwilioConfiguration({ account }: { account?: ProviderAccount }) {
   const kinds = telephonyCredentialKinds();
@@ -37,7 +37,7 @@ export function TwilioConfiguration({ account }: { account?: ProviderAccount }) 
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
         <GroupHeading>Account</GroupHeading>
-        <TwilioAccountForm kinds={kinds} account={account} />
+        <TwilioAccountForm key={account.id} kinds={kinds} account={account} />
       </section>
 
       <section className="flex flex-col gap-3">
@@ -46,6 +46,7 @@ export function TwilioConfiguration({ account }: { account?: ProviderAccount }) 
           <Detail label="Stored">{account.credentialSetAt ? <Badge>Set</Badge> : <Badge>None</Badge>}</Detail>
           <Detail label="Last set or replaced">{when(account.credentialSetAt)}</Detail>
         </DefinitionList>
+        {account.credentialSetAt ? <ProviderCredential key={`${account.id}:${account.credentialSetAt}`} accountId={account.id} /> : null}
       </section>
 
       <section className="flex flex-col gap-3">
@@ -66,8 +67,8 @@ export function TwilioConfiguration({ account }: { account?: ProviderAccount }) 
       <section className="flex flex-col gap-3">
         <GroupHeading>Provisioning</GroupHeading>
         <Hint>
-          New organizations are provisioned under the default account. An organization stays under the
-          account it began with.
+          The default is used when no parent account is selected. Existing organizations keep their
+          recorded parent account.
         </Hint>
         {account.isDefault ? <Badge>Default account</Badge> : account.status === 'active' ? <MakeDefaultButton accountId={account.id} /> : null}
       </section>

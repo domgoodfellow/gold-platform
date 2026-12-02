@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Section, SectionHeading } from '@/components/surfaces/section';
 import type { ProviderService } from '@/lib/domain/providers/services';
 import { ImplementationStateBadge } from '@/features/catalogue/implementation-state';
@@ -11,29 +10,22 @@ const VENDOR_STATUS_LABEL: Record<string, string> = {
 };
 
 /**
- * A Provider that has no account model of its own — Google, OpenAI, Anthropic today. Its
- * Provider Services, grouped by family, each carrying two independent facts (section 42):
+ * Provider services grouped by family, each carrying two independent facts:
  * `implementationState` is what GOLD runs; `vendorStatus` is the upstream service's own
  * maturity. The route keeps `PageHeader` itself (`workspace-shell.test.ts`'s one-page-identity
- * rule); this owns only the body below it. Twilio keeps its own telephony-specific operational
- * page rather than being forced through this shape — an account model this generic composition
- * does not assume.
+ * rule); this owns only the service catalogue body. Account settings are composed separately.
  */
 export function ProviderDetail({
   services,
-  accountSection,
 }: {
   services: ProviderService[];
-  /** Operational account detail — only for a Provider that actually has that model. */
-  accountSection?: ReactNode;
 }) {
   const families = [...new Set(services.map((service) => service.family))];
 
   return (
     <>
-      {accountSection}
 
-      <Section className="mt-6">
+      <Section>
         <SectionHeading>Services</SectionHeading>
         {services.length === 0 ? (
           <p className="mt-2 text-sm text-muted">No services catalogued yet.</p>

@@ -68,7 +68,7 @@ export function TwilioAccountForm({
           required={!account}
           placeholder={account?.credentialSetAt ? 'Stored — leave empty to keep it' : ''}
         />
-        <Hint>Stored in the secret store on save. It cannot be read back, by anyone.</Hint>
+        {account ? <Hint>Leave empty to keep the stored credential.</Hint> : null}
       </div>
       <ErrorText>{state.error}</ErrorText>
       <Button type="submit" className="w-fit" disabled={pending}>{pending ? 'Saving…' : account ? 'Save account' : 'Add account'}</Button>

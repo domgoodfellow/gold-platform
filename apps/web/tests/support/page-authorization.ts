@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-const directGuard = /require(Organization|OrganizationForBillingRecovery|PlatformArea|ConfigurationTarget|WorkspaceConfiguration|OperatingArea)\(/;
+const directGuard = /require(Organization|OrganizationForBillingRecovery|PlatformArea|PlatformScope|ConfigurationTarget|WorkspaceConfiguration|OperatingArea)\(/;
 const calendar = readFileSync(new URL('../../features/calendar/workspace-calendar-page.tsx', import.meta.url), 'utf8');
 
 export function hasOrganizationPageGuard(source: string): boolean {

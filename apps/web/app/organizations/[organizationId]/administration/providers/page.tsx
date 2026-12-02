@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { PROVIDERS_LABEL, PROVIDER_LABEL, platformAncestry, platformHref } from '@/lib/platform-navigation';
 import Link from 'next/link';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
@@ -54,15 +54,15 @@ export default async function ProvidersPage({ params }: PageProps<'/organization
 
   return (
     <AppPage>
-      <PageHeader title="Vendors" crumbs={platformAncestry(goldId, 'providers')} />
+      <PageHeader title={PROVIDERS_LABEL} crumbs={platformAncestry(goldId, 'providers')} />
       <DataTable
         rows={providers}
         rowKey={(provider) => provider.key}
-        empty="No vendors recorded."
+        empty={`No ${PROVIDERS_LABEL.toLowerCase()} recorded.}`}
         columns={[
           {
             key: 'provider',
-            header: 'Vendor',
+            header: PROVIDER_LABEL,
             emphasis: 'primary',
             cell: (provider) => (
               <Link
@@ -108,7 +108,7 @@ export default async function ProvidersPage({ params }: PageProps<'/organization
               const stages = stagesOf(provider.key);
               return (
                 <div>
-                  <Badge tone={stages.operational ? 'success' : 'neutral'}>{stages.operational ? 'Operational' : 'Not operational'}</Badge>
+                  <Badge tone={stages.operational ? 'success' : 'neutral'}>{stages.operational ? 'Setup complete' : 'Setup incomplete'}</Badge>
                   {stages.blocker ? <span className="mt-1 block text-xs text-muted-foreground">{stages.blocker}</span> : null}
                 </div>
               );

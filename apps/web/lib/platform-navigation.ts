@@ -13,6 +13,10 @@ import type { WorkspaceKey } from '@/lib/navigation';
  * GildOps' Finance (ADR-057), reached with Finance permissions and never with these.
  */
 export const ADMINISTRATION_LABEL = 'Administration';
+// ui-copy-allow: Providers is the canonical Administration record name (workstream 03).
+export const PROVIDERS_LABEL = 'Providers';
+// ui-copy-allow: Provider is the canonical Administration record name (workstream 03).
+export const PROVIDER_LABEL = 'Provider';
 
 export type PlatformGroupKey = 'product-registry' | 'integration-registry' | 'infrastructure' | 'reliability';
 
@@ -35,26 +39,44 @@ export type PlatformDestination = {
   label: string;
   /** Beneath `/organizations/{goldId}/administration`; the empty string is the overview. Read it with `platformHref`. */
   path: string;
-  /** The one platform permission that reaches this destination. */
-  requires: PlatformCapability;
+  /** Null for the common Dashboard, which requires any live platform permission. */
+  requires: PlatformCapability | null;
   /** The group it sits under. Absent means top level of Administration. */
   under?: PlatformGroupKey;
   /** A workspace whose own navigation also links here; see `PLATFORM_GROUPS`. */
   linkedFrom?: WorkspaceKey;
 };
 
-/** Registry order is landing order: a person without the overview lands on the first one they hold. */
+/** Every operator enters the same Dashboard; its content respects their individual permissions. */
 export const PLATFORM_DESTINATIONS: readonly PlatformDestination[] = [
-  { key: 'overview', label: 'Overview', path: '', requires: 'platform.health' },
+  { key: 'overview', label: 'Dashboard', path: '', requires: null },
   { key: 'organizations', label: 'Organizations', path: 'organizations', requires: 'platform.organizations' },
   { key: 'products', label: 'Products', path: 'catalog', requires: 'platform.catalogue', under: 'product-registry' },
   { key: 'meters', label: 'Meters', path: 'catalog/meters', requires: 'platform.catalogue', under: 'product-registry' },
   { key: 'connectors', label: 'Connectors', path: 'integrations', requires: 'platform.catalogue', under: 'integration-registry' },
-  { key: 'providers', label: 'Vendors', path: 'providers', requires: 'platform.providers', under: 'infrastructure' },
+  { key: 'providers', label: PROVIDERS_LABEL, path: 'providers', requires: 'platform.providers', under: 'infrastructure' },
   { key: 'ai-runtime', label: 'AI answering', path: 'ai-runtime', requires: 'platform.providers', under: 'infrastructure', linkedFrom: 'ai' },
   { key: 'failures', label: 'Failures', path: 'failures', requires: 'platform.health', under: 'reliability' },
   { key: 'billing-deliveries', label: 'Billing deliveries', path: 'billing-deliveries', requires: 'platform.health', under: 'reliability' },
 ];
+
+/** Organization administration views retain their own platform authority, independent of a tab. */
+export const PLATFORM_ORGANIZATION_VIEWS: readonly { key: string; label: string; suffix: string; requires: PlatformCapability }[] = [
+  { key: 'overview', label: 'Overview', suffix: '', requires: 'platform.organizations' },
+  { key: 'providers', label: PROVIDERS_LABEL, suffix: '/providers', requires: 'platform.providers' },
+  { key: 'connections', label: 'Connections', suffix: '/integrations', requires: 'platform.organizations' },
+  { key: 'usage', label: 'Usage', suffix: '/usage', requires: 'platform.organizations' },
+  { key: 'failures', label: 'Failures', suffix: '/failures', requires: 'platform.organizations' },
+];
+
+export function platformOrganizationViewsFor(permissions: ReadonlySet<PlatformCapability>) {
+  return PLATFORM_ORGANIZATION_VIEWS.filter((view) => permissions.has(view.requires));
+}
+
+export function platformOrganizationView(path: string) {
+  const match = /^organizations\/[^/]+(\/.*)?$/.exec(path);
+  return match ? PLATFORM_ORGANIZATION_VIEWS.find((view) => view.suffix === (match[1] ?? '')) : undefined;
+}
 
 /** The route segment Administration is served under, beneath GildOps' organization. */
 export const ADMINISTRATION_SEGMENT = 'administration';
@@ -69,7 +91,8 @@ export function platformHref(organizationId: string, path = ''): string {
 
 /** The destinations a set of permissions reaches, in registry order. */
 export function platformDestinationsFor(permissions: ReadonlySet<PlatformCapability>): PlatformDestination[] {
-  return PLATFORM_DESTINATIONS.filter((destination) => permissions.has(destination.requires));
+  if (permissions.size === 0) return [];
+  return PLATFORM_DESTINATIONS.filter((destination) => destination.requires === null || permissions.has(destination.requires));
 }
 
 /**
@@ -79,7 +102,9 @@ export function platformDestinationsFor(permissions: ReadonlySet<PlatformCapabil
  * A path that matches nothing takes the overview's permission — refusing is the safe answer for a
  * route nobody has classified.
  */
-export function platformRouteRequires(path: string): PlatformCapability {
+export function platformRouteRequires(path: string): PlatformCapability | null {
+  const view = platformOrganizationView(path);
+  if (view) return view.requires;
   const matches = PLATFORM_DESTINATIONS.filter((destination) =>
     destination.path === '' ? path === '' : path === destination.path || path.startsWith(`${destination.path}/`),
   );
@@ -90,7 +115,7 @@ export function platformRouteRequires(path: string): PlatformCapability {
 /**
  * The ancestor trail for a destination's own page, read from this registry rather than a page
  * hand-writing a group name. `Administration` always leads, linking to its root. The group
- * follows as an unlinked label, since a group opens no page of its own. The destination's own
+ * is omitted because a group opens no page of its own. The destination's own
  * page is never included — `PageHeader` appends it. A page nested further (a product, a
  * provider) extends this with its own crumb.
  */
@@ -98,7 +123,6 @@ export function platformAncestry(organizationId: string, destinationKey: string)
   const destination = PLATFORM_DESTINATIONS.find((candidate) => candidate.key === destinationKey);
   if (!destination) throw new Error(`No platform destination has the key "${destinationKey}".`);
   const trail: { label: string; href?: string }[] = [{ label: ADMINISTRATION_LABEL, href: platformHref(organizationId, '') }];
-  if (destination.under) trail.push({ label: PLATFORM_GROUPS.find((candidate) => candidate.key === destination.under)!.label });
   return trail;
 }
 

@@ -10,6 +10,20 @@ The `infra` stack (`pnpm db:start`, ports 54321/54322) is the working developmen
 
 ## Purpose
 
+### Administration acceptance
+
+`playwright.administration.config.ts` uses the verified loopback server and a disposable database
+with a configured operating organization. The spec creates and removes its own operator, roles,
+membership, provider accounts, Vault values, target organization and disclosure events. It checks
+masked-on-load Reveal/Hide, audited and non-cacheable API/RPC disclosure, live permission revocation,
+shared disable confirmation, explicit Twilio parent selection, supported generic account settings,
+independent organization-provider views and reduced-role Dashboards at 1440, 768 and 390px. It also
+compares Administration and CRM sidebar icon alignment, Dashboard icons and row heights in both
+expanded and collapsed states, and renders a saved dark/Expressive/compact preference. Screenshots stay under ignored
+`.artifacts/provider-credential/`. It does not verify live carriers, vendor credentials or Appearance
+preference editing. Provider-account authorization and machine-reader grants are separately tested
+against PostgreSQL; vendor behavior in the provisioning suites is simulated.
+
 ### Shared visual system acceptance
 
 `pnpm --filter @gold/web exec playwright test visual-system.spec.ts --config playwright.isolated.config.ts`

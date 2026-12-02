@@ -5,7 +5,7 @@ import { DataTable } from '@/components/display/table';
 import { GroupHeading, SectionHeading } from '@/components/surfaces/section';
 import { ButtonLink } from '@/components/controls/button';
 import { platformHref } from '@/lib/platform-navigation';
-import { telephonyNumberCallbacks } from '@/lib/adapters/telephony';
+import { telephonyNumberCallbacks, telephonyResourceLabel } from '@/lib/adapters/telephony';
 import type { InventoryRow, SubaccountKind } from '@/lib/domain/providers/reconciliation';
 import type { SubaccountInspection, SubaccountInventoryResult } from '@/lib/domain/providers/telephony-management';
 import { SubaccountLifecycle, SubaccountRowMenu } from './subaccount-controls';
@@ -26,12 +26,12 @@ function kindOf(row: InventoryRow): { label: string; tone: 'neutral' | 'success'
   return KIND[row.kind];
 }
 
-export function SubaccountKindBadge({ row }: { row: InventoryRow }) {
+function SubaccountKindBadge({ row }: { row: InventoryRow }) {
   const kind = kindOf(row);
   return <Badge tone={kind.tone}>{kind.label}</Badge>;
 }
 
-export function CarrierStatus({ status }: { status: string | null }) {
+function CarrierStatus({ status }: { status: string | null }) {
   return <Badge tone={status === 'active' ? 'success' : 'neutral'}>{status ? status[0].toUpperCase() + status.slice(1) : 'Unknown'}</Badge>;
 }
 
@@ -192,7 +192,7 @@ export function SubaccountDetailView({ goldId, inspection }: { goldId: string; i
             rowKey={(resource) => resource.id}
             empty="Nothing recorded."
             columns={[
-              { key: 'type', header: 'Resource', emphasis: 'primary', cell: (resource) => resource.resourceType },
+              { key: 'type', header: 'Resource', emphasis: 'primary', cell: (resource) => telephonyResourceLabel(resource.resourceType) },
               { key: 'external', header: 'External ID', cell: (resource) => <span className="font-mono text-xs">{resource.externalId}</span> },
               { key: 'status', header: 'Status', cell: (resource) => resource.status },
             ]}

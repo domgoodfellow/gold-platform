@@ -3,6 +3,7 @@ import { requirePlatformArea } from '@/lib/route/platform';
 import { platformAncestry, platformHref } from '@/lib/platform-navigation';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AppPage } from '@/components/layout/app-page';
 import { RecordHeader } from '@/components/headers/record-header';
 import { DefinitionList, Detail } from '@/components/display/data';
 import { Section, SectionHeading } from '@/components/surfaces/section';
@@ -23,13 +24,13 @@ export default async function ProductPage({
   }
 
   return (
-    <>
+    <AppPage width="form">
       <RecordHeader
         title={product.label}
         crumbs={[
           ...platformAncestry(goldId, 'products'),
           { label: 'Products', href: platformHref(goldId, 'catalog') },
-          { label: 'Line items', href: platformHref(goldId, 'catalog/products') },
+          { label: 'Legacy line items', href: platformHref(goldId, 'catalog/products') },
           { label: product.label },
         ]}
       />
@@ -48,10 +49,10 @@ export default async function ProductPage({
         </Detail>
       </DefinitionList>
 
-      <Section className="mt-10">
+      <Section>
         <SectionHeading>Presentation and sale state</SectionHeading>
         <ProductForm product={product} />
       </Section>
-    </>
+    </AppPage>
   );
 }

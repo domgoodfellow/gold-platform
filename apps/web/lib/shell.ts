@@ -24,6 +24,7 @@ import {
   platformDestinationsFor,
   platformHref,
   platformSubpath,
+  platformOrganizationView,
   type PlatformDestination,
 } from '@/lib/platform-navigation';
 import type { PlatformCapability } from '@/lib/domain/platform/permissions';
@@ -332,11 +333,24 @@ function workspaceContext(workspace: NavItem, organizationId: string): ContextNa
  */
 function administrationNavigation(sections: readonly ShellSection[], organizationId: string, path: string): ContextNavigation | null {
   const entry = projectedItems(sections).find((item) => item.key === 'administration');
-  if (!entry?.destinations || activeItemKey([{ key: 'administration', label: null, items: entry.destinations }], path) === null) return null;
+  if (!entry?.destinations) return null;
+  let items = entry.destinations;
+  const view = platformOrganizationView(platformSubpath(path) ?? '');
+  if (view?.key === 'providers') {
+    const owner = 'platform-providers';
+    const containsOwner = (item: NavItem): boolean => item.key === owner || (item.children ?? []).some(containsOwner);
+    if (!items.some(containsOwner)) return null;
+    const markOwner = (item: NavItem): NavItem => ({ ...item,
+      ...(item.key === owner ? { activeHrefs: [path] } : {}),
+      ...(item.children ? { children: item.children.map(markOwner) } : {}),
+    });
+    items = items.map(markOwner);
+  }
+  if (activeItemKey([{ key: 'administration', label: null, items }], path) === null) return null;
   return {
-    workspace: entry,
+    workspace: { ...entry, destinations: items },
     backHref: areaHref(organizationId, 'home'),
-    sections: [{ key: 'administration', label: entry.label, items: entry.destinations }],
+    sections: [{ key: 'administration', label: entry.label, items }],
   };
 }
 

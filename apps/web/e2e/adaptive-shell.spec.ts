@@ -159,7 +159,7 @@ test.describe('GildOps platform staff',()=>{
   });
   test('keeps canonical links, current state and browser history',async({page})=>{
     await page.goto(platformUrl('providers'));const nav=sidebar(page);
-    await expect(nav.getByRole('link',{name:'Vendors',exact:true})).toHaveAttribute('aria-current','page');
+    await expect(nav.getByRole('link',{name:'Providers',exact:true})).toHaveAttribute('aria-current','page');
     await nav.getByRole('button',{name:'Expand Product Registry'}).click();
     await nav.getByRole('link',{name:'Meters',exact:true}).focus();await page.keyboard.press('Enter');
     await expect(page).toHaveURL(platformUrl('catalog/meters'));await page.goBack();await expect(page).toHaveURL(platformUrl('providers'));
@@ -174,7 +174,7 @@ test.describe('GildOps platform staff',()=>{
     await page.setViewportSize({width,height:900});await page.goto(platformUrl('providers'));
     if(width<768)await page.getByRole('button',{name:/^(Toggle Sidebar|Menu)$/}).click();
     const nav=page.getByRole('navigation',{name:'This business'}).filter({visible:true});
-    await expect(nav.getByRole('link',{name:'Vendors',exact:true})).toHaveAttribute('aria-current','page');
+    await expect(nav.getByRole('link',{name:'Providers',exact:true})).toHaveAttribute('aria-current','page');
     if(width<768){
       await nav.getByRole('button',{name:'Expand Reliability'}).click();
       await expect(nav.getByRole('link',{name:'Failures',exact:true})).toBeVisible();

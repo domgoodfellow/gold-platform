@@ -1,4 +1,4 @@
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db/server';
@@ -11,7 +11,7 @@ import {
 } from '@/lib/domain/platform/permissions';
 import { callerOperatingOrganization, isOperatingOrganization } from '@/lib/domain/platform/operating-organization';
 import type { Organization } from '@/lib/domain/tenancy/organizations';
-import { platformDestinationsFor, platformHref } from '@/lib/platform-navigation';
+import { platformHref } from '@/lib/platform-navigation';
 import { requireOrganizationForBillingRecovery } from '@/lib/route/organization';
 
 /**
@@ -47,20 +47,16 @@ export async function platformParams<T extends { organizationId: string }>(param
  * than the boundary — a limited operator who types the URL is refused here, on the server, by the
  * same row.
  *
- * `landing` is for the overview, which is where a sign-in lands: somebody without its permission is
- * sent to the first destination they do hold rather than shown a 404 for the front door. Any other
- * area answers `notFound()`, so a route is not confirmed to somebody who may not reach it.
+ * Dashboard uses the common scope guard; every other area answers `notFound()` without its
+ * permission, so a route is not confirmed to somebody who may not reach it.
  */
 export async function requirePlatformArea(
   organizationId: string,
   required: PlatformCapability,
-  options: { landing?: boolean } = {},
 ): Promise<ReadonlySet<PlatformCapability>> {
   const { permissions } = await requirePlatformScope(organizationId);
   if (permissions.has(required)) return permissions;
 
-  const first = platformDestinationsFor(permissions)[0];
-  if (options.landing && first) redirect(platformHref(organizationId, first.path));
   notFound();
 }
 
@@ -91,7 +87,7 @@ export function revalidatePlatform(): void {
 /**
  * The capability guard a Platform **server action** runs for itself.
  *
- * `requirePlatformArea` is the route-shaped guard: it answers `notFound()`/`redirect()`, which a
+ * `requirePlatformArea` is the route-shaped guard: it answers `notFound()`, which a
  * server action that wraps its work in a try/catch would swallow into an error message. This one
  * proves the same three facts and throws a `DomainError` an action can report:
  *

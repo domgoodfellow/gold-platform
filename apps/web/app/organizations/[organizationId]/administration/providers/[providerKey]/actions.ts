@@ -1,10 +1,11 @@
 'use server';
 
-import { revalidatePlatform } from '@/lib/route/platform';
+import { requirePlatformCapability, revalidatePlatform } from '@/lib/route/platform';
 import { getDb } from '@/lib/db/server';
 import {
   getProviderAccount,
   recordProviderAccount,
+  revealProviderAccountCredential,
   setDefaultProviderAccount,
   setProviderAccountStatus,
   storeProviderAccountCredential,
@@ -25,6 +26,7 @@ function message(error: unknown): string {
 
 export async function saveProviderAccountAction(_: AccountFormState, form: FormData): Promise<AccountFormState> {
   try {
+    await requirePlatformCapability('platform.providers');
     const db = await getDb();
     const providerKey = String(form.get('providerKey') ?? '');
     const accountId = String(form.get('accountId') ?? '') || undefined;
@@ -55,11 +57,22 @@ export async function saveProviderAccountAction(_: AccountFormState, form: FormD
 
 async function command(run: () => Promise<void>): Promise<AccountCommandState> {
   try {
+    await requirePlatformCapability('platform.providers');
     await run();
     revalidatePlatform();
     return { error: null, done: true };
   } catch (error) {
     return { error: message(error), done: false };
+  }
+}
+
+/** Secrets are returned only by this deliberate request, never in account/page props. */
+export async function revealProviderCredentialAction(accountId: string): Promise<{ secret: string | null; error: string | null }> {
+  try {
+    await requirePlatformCapability('platform.providers');
+    return { secret: await revealProviderAccountCredential(await getDb(), accountId), error: null };
+  } catch {
+    return { secret: null, error: 'The credential could not be revealed. Check your access and try again.' };
   }
 }
 
@@ -75,7 +88,7 @@ export async function verifyProviderAccountAction(_: AccountCommandState, form: 
   // own words at the moment they press the button.
   const after = await getProviderAccount(db, accountId);
   if (after && after.verificationState !== 'verified') {
-    return { error: after.verificationError ?? 'The vendor did not accept this credential.', done: false };
+    return { error: after.verificationError ?? 'This credential could not be verified.', done: false };
   }
   return state;
 }

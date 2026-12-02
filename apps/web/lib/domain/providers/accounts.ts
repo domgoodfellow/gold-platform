@@ -11,9 +11,8 @@ import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
  * provisioned for one tenant beneath it, and a *resource* is one safe thing inside that scope. A
  * tenant's own authorization to an outside system is an `integration_connection` and is not here.
  *
- * **A credential goes in and never comes out.** `storeProviderAccountCredential` returns nothing
- * and no reader exists in this runtime: the row exposes `credentialSetAt`, which is the whole of
- * what a person may know about it. Using the credential happens in `apps/api`.
+ * Credential metadata never includes its value. Explicit reveal goes through the API and an
+ * audited database command, requiring platform.providers and operating membership (ADR-059).
  *
  * Every write is a narrow function, exactly as for bindings — staff hold no table grant.
  */
@@ -35,6 +34,13 @@ export type ProviderAccount = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** Select metadata only. An explicit missing account is never replaced by another one. */
+export function selectProviderAccount(accounts: readonly ProviderAccount[], requested?: string): ProviderAccount | undefined {
+  if (requested === 'new') return undefined;
+  if (requested) return accounts.find((account) => account.id === requested);
+  return accounts.find((account) => account.isDefault) ?? (accounts.length === 1 ? accounts[0] : undefined);
+}
 
 const ACCOUNT_COLUMNS =
   'id, provider_key, label, external_account_id, credential_kind, credential_identifier, credential_set_at, status, verification_state, last_verified_at, verification_error, is_default, metadata, created_at, updated_at';
@@ -134,7 +140,8 @@ export async function recordProviderAccount(
     p_credential_identifier: input.credentialIdentifier?.trim() ?? '', // the function reads an empty string as none
     p_account_id: input.accountId,
   });
-  if (error) throw staffWriteError(error, 'change a vendor account');
+  // ui-copy-allow: Provider account is the canonical Administration record name (workstream 03).
+  if (error) throw staffWriteError(error, 'change a provider account');
   return data as string;
 }
 
@@ -145,7 +152,19 @@ export async function storeProviderAccountCredential(db: Db, input: { accountId:
     p_account_id: input.accountId,
     p_secret: input.secret,
   });
-  if (error) throw staffWriteError(error, 'store a vendor credential');
+  if (error) throw new DomainError('The credential could not be stored. Check your access and try again.', 'providers.credential_store_failed');
+}
+
+/** Explicit disclosure only; never called during a page or account-list read. */
+export async function revealProviderAccountCredential(db: Db, accountId: string): Promise<string> {
+  const result = await callDomainCommand<{ secret: string }>('/providers/operate', {
+    token: await requireAccessToken(db),
+    body: { account_id: accountId, operation: 'reveal_credential', arguments: {} },
+  });
+  if (typeof result.secret !== 'string' || !result.secret) {
+    throw new DomainError('No stored credential is available.', 'providers.credential_missing');
+  }
+  return result.secret;
 }
 
 /** Disabling stops new provisioning under the account. It never touches a binding or upstream. */
@@ -154,12 +173,14 @@ export async function setProviderAccountStatus(
   input: { accountId: string; status: ProviderAccount['status'] },
 ): Promise<void> {
   const { error } = await db.rpc('set_provider_account_status', { p_account_id: input.accountId, p_status: input.status });
-  if (error) throw staffWriteError(error, 'change a vendor account');
+  // ui-copy-allow: Provider account is the canonical Administration record name (workstream 03).
+  if (error) throw staffWriteError(error, 'change a provider account');
 }
 
 export async function setDefaultProviderAccount(db: Db, input: { accountId: string }): Promise<void> {
   const { error } = await db.rpc('set_default_provider_account', { p_account_id: input.accountId });
-  if (error) throw staffWriteError(error, 'change a vendor account');
+  // ui-copy-allow: Provider account is the canonical Administration record name (workstream 03).
+  if (error) throw staffWriteError(error, 'change a provider account');
 }
 
 /**
@@ -172,7 +193,8 @@ export async function setDefaultProviderAccount(db: Db, input: { accountId: stri
  */
 export async function verifyProviderAccount(db: Db, input: { accountId: string }): Promise<ProviderAccount> {
   const account = await getProviderAccount(db, input.accountId);
-  if (!account) throw new DomainError('No such vendor account.', 'providers.account_missing');
+  // ui-copy-allow: Provider account is the canonical Administration record name (workstream 03).
+  if (!account) throw new DomainError('No such provider account.', 'providers.account_missing');
   if (!account.credentialSetAt) throw new DomainError('Set a credential before verifying.', 'providers.credential_missing');
 
   await callDomainCommand('/providers/operate', {
@@ -181,7 +203,8 @@ export async function verifyProviderAccount(db: Db, input: { accountId: string }
   });
 
   const after = await getProviderAccount(db, input.accountId);
-  if (!after) throw new DomainError('No such vendor account.', 'providers.account_missing');
+  // ui-copy-allow: Provider account is the canonical Administration record name (workstream 03).
+  if (!after) throw new DomainError('No such provider account.', 'providers.account_missing');
   return after;
 }
 

@@ -25,8 +25,8 @@ import {
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
 
 /**
- * GOLD's own provider account: who may see and change it, that its credential goes in and never
- * comes out, that an organization is provisioned once under the right account, and that
+ * GOLD's own provider account: who may see and change it, that ordinary reads and writes never
+ * disclose its credential, that an organization is provisioned once under the right account, and that
  * reconciliation reports what differs and touches nothing.
  *
  * **What is mocked is the carrier and the API in front of it, and nothing else.** The database is
@@ -218,7 +218,7 @@ describe('who may see and change a GOLD provider account', () => {
   });
 });
 
-describe('a credential goes in and never comes out', () => {
+describe('ordinary account commands and machine-reader grants never disclose credentials', () => {
   it('is withheld from every column grant, for staff too', async () => {
     const direct = await staff.from('platform_provider_accounts').select('secret_id');
     expect(direct.error?.code).toBe('42501');

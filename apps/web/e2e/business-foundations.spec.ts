@@ -75,7 +75,7 @@ test('Administration renders in the organization shell and old Platform URLs are
       await page.setViewportSize({width,height:900});await page.goto(platformUrl('providers'));
       await expect(page.getByText('GildOps Platform',{exact:true})).toHaveCount(0);
       if(width<768)await page.getByRole('button',{name:/^(Toggle Sidebar|Menu)$/}).click();
-      await expect(page.getByRole('navigation',{name:'This business'}).filter({visible:true}).getByRole('link',{name:'Vendors',exact:true})).toHaveAttribute('aria-current','page');
+      await expect(page.getByRole('navigation',{name:'This business'}).filter({visible:true}).getByRole('link',{name:'Providers',exact:true})).toHaveAttribute('aria-current','page');
       if(width<768)await page.keyboard.press('Escape');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       await page.screenshot({path:`.artifacts/platform-foundations-${width}.png`,fullPage:true});

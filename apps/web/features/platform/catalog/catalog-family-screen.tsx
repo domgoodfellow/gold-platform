@@ -9,6 +9,8 @@ import type { CatalogFamilyModel } from '@/lib/application/platform/catalog-fami
 import { FeatureStatusBadges } from '@/features/catalogue/feature-badges';
 import { EditModuleSheet, EditProductSheet, FeatureSheet } from '@/features/platform/catalog/family-forms';
 import { Button } from '@/components/controls/button';
+import { Widget, WidgetGrid } from '@/components/display/widget';
+import { AppPage } from '@/components/layout/app-page';
 
 export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: string; model: CatalogFamilyModel; mayOpenPlans: boolean }) {
   const { product, modules, featuresByModule, featureById, dependenciesByFeature, mappingsByFeature,
@@ -20,11 +22,10 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
   // Which Plans currently grant which Feature — computed once per Plan, not once per Feature.
 
   return (
-    <>
+    <AppPage>
       <RecordHeader
         title={product.label}
         crumbs={[...platformAncestry(goldId, 'products'), { label: 'Products', href: platformHref(goldId, 'catalog') }, { label: product.label }]}
-        summary={product.description}
         actions={<EditProductSheet product={product} />}
       />
 
@@ -33,14 +34,14 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
         <Badge>{product.saleStatus}</Badge>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label="Feature groups" value={modules.length} />
-        <StatCard label="Features" value={totalFeatures} />
-        <StatCard label="Metered Features" value={meteredCount} />
-        <StatCard label="Plans including this" value={plansIncludingProduct.length} />
-      </div>
+      <WidgetGrid>
+        <Widget title="Feature groups" value={modules.length} />
+        <Widget title="Features" value={totalFeatures} />
+        <Widget title="Metered Features" value={meteredCount} />
+        <Widget title="Plans including this" value={plansIncludingProduct.length} />
+      </WidgetGrid>
 
-      <Tabs defaultValue="overview" className="mt-8">
+      <Tabs defaultValue="overview">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="modules">Features</TabsTrigger>
@@ -140,9 +141,9 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
         </TabsContent>
 
         <TabsContent value="requirements" className="mt-4">
-          <SectionHeading>Vendor services required</SectionHeading>
+          <SectionHeading>Services required</SectionHeading>
           {providerCapabilities.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">No feature in this product needs a vendor yet.</p>
+            <p className="mt-2 text-sm text-muted-foreground">No feature in this product requires an external service.</p>
           ) : (
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {providerCapabilities.map((capability) => (
@@ -152,15 +153,6 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
           )}
         </TabsContent>
       </Tabs>
-    </>
-  );
-}
-
-function StatCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded border border-border p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-xl font-semibold">{value}</p>
-    </div>
+    </AppPage>
   );
 }

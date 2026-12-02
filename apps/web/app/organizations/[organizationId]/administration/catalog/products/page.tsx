@@ -17,17 +17,17 @@ export default async function ProductsPage({ params }: PageProps<'/organizations
 
   return (
     <AppPage>
-      <PageHeader title="Line items" crumbs={[...platformAncestry(goldId, 'products'), { label: 'Products', href: platformHref(goldId, 'catalog') }]} />
+      <PageHeader title="Legacy line items" crumbs={[...platformAncestry(goldId, 'products'), { label: 'Products', href: platformHref(goldId, 'catalog') }]} />
 
       <div>
         <DataTable
           rows={products}
           rowKey={(product) => product.key}
-          empty="No platform products recorded."
+          empty="No legacy items recorded."
           columns={[
             {
               key: 'label',
-              header: 'Product',
+              header: 'Item',
               emphasis: 'primary',
               cell: (product) => (
                 <div>

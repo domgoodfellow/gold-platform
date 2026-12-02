@@ -32,6 +32,20 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-02
+
+- Administration uses the shared workspace identity row with its shield icon and the common Dashboard icon. Sidebar alignment and collapse behavior match the other workspaces; breadcrumbs retain live platform permissions.
+
+## 2026-12-01
+
+- Administration provider-account credentials start masked and can be explicitly revealed by authorized platform operators, with audited disclosure and automatic hiding. Provider operations require operating-organization membership, redact echoed credentials and refuse parent accounts used as subaccounts.
+- Administration opens a common Dashboard for every authorized operator. Its destinations respect platform permissions; health summaries and record links retain their independent access checks.
+- Provider navigation, collection headings, breadcrumbs and organization tabs consistently use Providers; platform accounts and tenant Connections retain separate ownership.
+- Administration uses shared record navigation, page/form frames, section headings and product metrics. Breadcrumbs omit sidebar groups without a landing page.
+- Twilio preserves the selected parent across its workbench and refuses unavailable account selections without falling back. Reconciliation and new provisioning use that parent; existing bindings keep theirs.
+- Organization record views enforce independent organization/provider permissions. Provider operators can manage infrastructure without organization-management tabs, and support sessions are clearly distinct from opening a business through Membership.
+- Supported generic providers share an account collection and full account-settings route with masked credential disclosure; unsupported adapters remain unavailable. Historical catalogue items are labelled Legacy line items, with prices and economics retained in Finance.
+
 ## 2026-11-29
 
 - Administration › Twilio has a Subaccounts tab. It lists every subaccount Twilio reports beneath a parent account as bound, orphaned, duplicate, unbound or closed, with its organization and dates. Each subaccount opens a page that reads it again, showing its numbers, keys, applications and this month's usage. From there staff rename, suspend, reactivate or close it after confirming exactly what is affected. The parent account is never touched.

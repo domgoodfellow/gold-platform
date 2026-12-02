@@ -66,7 +66,6 @@ import {
   ContactRound,
   Headset,
   Layers,
-  LayoutDashboard,
   Library,
   MapPin,
   Megaphone,
@@ -197,7 +196,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   connections: Plug,
   plan: CreditCard,
   administration: ShieldCheck,
-  'platform-overview': LayoutDashboard,
+  'platform-overview': Gauge,
   'platform-organizations': Building2,
   'platform-group-product-registry': Package,
   'platform-group-integration-registry': Blocks,
@@ -446,7 +445,7 @@ export function OrgNav({ sections, organizationId, layout = 'contextual', pathna
 
   const group = (section: ShellSection) => (
     <SidebarGroup key={section.key} className={!context && (section.key === 'administration' || section.key === 'creation') ? 'border-t border-sidebar-border' : undefined}>
-      {section.label && context && section.key === 'workspaces' ? (
+      {section.label && context ? (
         <SidebarMenu data-workspace-heading className="mb-2 border-b border-sidebar-border pb-2">
           <WorkspaceHeading workspace={context.workspace} label={section.label} />
         </SidebarMenu>

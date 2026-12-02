@@ -256,6 +256,7 @@ export {
   telephonyNumberCallbacks,
   telephonyProvider,
   telephonyProviderKey,
+  telephonyResourceLabel,
   telephonyProvisioner,
   telephonySubaccountName,
   validateTelephonyAccountIdentity,

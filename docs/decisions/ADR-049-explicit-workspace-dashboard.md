@@ -5,6 +5,10 @@
 **Supersedes:** ADR-047 point 1 only
 **Superseded in part by:** ADR-056 (2026-11-19) — in the unified layout an operating group's heading is its Dashboard link and Dashboard is not repeated as a child; Studio's landing is named Overview. This record still governs the default contextual layout.
 
+**Owner correction, 2026-12-01:** The ordered Administration workstream replaces the Platform
+Overview exception with a common, permission-filtered Administration Dashboard. Its route remains
+the Administration root; see `docs/product.md` → Platform Administration.
+
 ## Context
 
 The GuildOps V1 work order explicitly replaces the heading-as-Home model. Operators need a selected, named destination for each workspace landing page across desktop, rail and mobile navigation.

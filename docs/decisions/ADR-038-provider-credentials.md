@@ -1,7 +1,8 @@
 # ADR-038 — Platform provider credentials are private control-plane state
 
 **Recorded:** 2026-10-07
-**Status:** Accepted
+**Status:** Accepted; plaintext operator readback prohibition superseded by ADR-059
+**Superseded in part by:** [ADR-059](ADR-059-explicit-provider-credential-disclosure.md)
 **Origin:** Formalizes architecture already present before the documentation reset; exact implementation history remains in Git.
 
 ## Context

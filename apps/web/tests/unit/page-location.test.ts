@@ -334,17 +334,24 @@ describe('Organization Settings', () => {
 describe('Administration', () => {
   it('starts at Administration, inside the organization, and leaves out group headings that have no page', () => {
     const location = at(`${ORG}/administration/providers/twilio`);
-    expect(trail(location)).toEqual([`Administration → ${ORG}/administration`, `Vendors → ${ORG}/administration/providers`]);
+    expect(trail(location)).toEqual([`Administration → ${ORG}/administration`, `Providers → ${ORG}/administration/providers`]);
     expect(location.trail.map((crumb) => crumb.label)).not.toContain('Infrastructure');
   });
 
   it('links only the Administration pages this person may open', () => {
     const location = resolved(resolveLocation({ pathname: `${ORG}/administration/providers/twilio`, access: { platform: new Set<PlatformCapability>(['platform.providers']) } }));
-    expect(trail(location)).toEqual(['Administration', `Vendors → ${ORG}/administration/providers`]);
+    expect(trail(location)).toEqual([`Administration → ${ORG}/administration`, `Providers → ${ORG}/administration/providers`]);
   });
 
   it('recognises no retired standalone Platform address', () => {
     expect(resolveLocation({ pathname: '/platform/providers' }).status).toBe('unresolved');
+  });
+
+  it('preserves platform authority through shell serialization and omits unavailable ancestor links', () => {
+    const access = locationAccessFrom(serializeLocationAccess({}, new Set<PlatformCapability>(['platform.providers'])));
+    const location = resolved(resolveLocation({pathname:`${ORG}/administration/organizations/target/providers`,access,
+      records:{targetOrganizationId:{state:'ready',label:'Target business'}}}));
+    expect(trail(location)).toEqual([`Administration → ${ORG}/administration`, 'Organizations', 'Target business']);
   });
 });
 

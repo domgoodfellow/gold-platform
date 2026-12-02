@@ -72,7 +72,7 @@ test.describe('Administration breadcrumbs', () => {
     const trail = page.getByRole('navigation', { name: 'breadcrumb' });
     await expect(trail.getByRole('link', { name: 'Administration' })).toBeVisible();
     await expect(trail.getByText('Infrastructure', { exact: true })).toBeVisible();
-    const providersLink = trail.getByRole('link', { name: 'Vendors' });
+    const providersLink = trail.getByRole('link', { name: 'Providers' });
     await expect(providersLink).toBeVisible();
     await expect(trail.getByText('Twilio', { exact: true })).toBeVisible();
     await providersLink.click();
@@ -194,7 +194,7 @@ test.describe('mobile Platform page location', () => {
   test('uses the authorized system navigation and semantic provider parent', async ({ page }) => {
     await page.goto(platformUrl('providers/twilio'));
     await page.getByRole('button', { name: 'Navigate within current section' }).click();
-    await expect(page.getByRole('menuitem', { name: 'Vendors', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('menuitem', { name: 'Providers', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('menuitem', { name: 'CRM', exact: true })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('link', { name: 'Back to parent' })).toHaveAttribute('href', platformUrl('providers'));

@@ -8,6 +8,24 @@ GildOps operates its own business through GildOps, can demonstrate one complete 
 
 ## How the work is ordered
 
+The owner-approved Administration workstream (2026-12-01) is the current implementation order,
+ahead of the product slices below. It does not authorize hosted changes or live provider operations.
+
+| Order | Priority | Workstream | Status |
+| --- | --- | --- | --- |
+| 00 | P0 | Credential security and exposure | DONE locally — explicit masked Reveal, scoped authorization and credential redaction; no hosted migration/provider acceptance claimed |
+| 01 | P1 | Existing platform inventory | DONE — current source inventory is recorded in `docs/surfaces/shell.md` |
+| 02 | P1 | Administration workspace structure | DONE locally — common Dashboard, permission-filtered navigation and responsive reduced-role acceptance |
+| 03 | P1 | Vendors, providers, integrations and connectors | DONE locally — Providers labels and canonical account/service/binding/resource versus Connector/Connection ownership |
+| 04 | P1 | Shared page composition | DONE locally — shared frames, record navigation, sections, metrics and account-settings layout |
+| 05 | P1 | Interaction and configuration patterns | DONE locally — shared account-disable confirmation and explicit container choices |
+| 06 | P1 | Twilio operational workbench | DONE locally — explicit parent context, no silent fallback, scoped reconciliation/provisioning and operational feedback; carrier acceptance remains separate |
+| 07 | P1 | Organization administration | DONE locally — independently guarded record views and explicit support versus business-operation entry; reduced-role responsive acceptance passed |
+| 08 | P2 | Commercial architecture and catalogs | DONE locally — canonical ownership reconciled with ADR-057; historical items labelled Legacy line items; existing records preserved |
+| 09 | P2 | Appearance, layout and Studio | DONE locally — shared presentation ownership clarified; saved Appearance applied to Administration at all three widths |
+| 10 | P2 | Remaining provider workbenches | DONE locally — shared accounts/settings for supported adapters; unsupported adapters stay unavailable; responsive acceptance passed |
+| 11 | P2 | Consolidation and regression prevention | ACTIVE — consolidation, focused regressions and CRM/Administration sidebar parity acceptance passed. The fast tier's stale legacy-label assertion was corrected and its suite passed; full repository sign-off remains blocked by pre-existing generated-route errors |
+
 Work is done in slices. A slice ends in an outcome a person can check in the hosted application, from the first step to the last. A slice is not finished because a screen, a table or a test exists.
 
 Only one slice is active at a time. Work that does not move the active slice forward waits, however useful it is.
@@ -16,7 +34,7 @@ Status words: **ACTIVE**, **NEXT**, **PLANNED**, **DONE**, **LATER**.
 
 ## Platform is infrastructure only
 
-Platform administration holds what only GildOps as the operator can do: carrier and other provider accounts and keys, creating a business's calling account, the list of features the application can switch on, enforcing what a business has bought, and what providers charge GildOps.
+Platform administration holds what only GildOps as the operator can do: carrier and other provider accounts and keys, creating a business's calling account, the list of features the application can switch on and enforcing what a business has bought. What providers charge GildOps belongs to GildOps' Finance (ADR-057).
 
 Everything GildOps does as a business happens in its own organization's workspaces, the same ones a customer uses: what it sells and for how much in Finance, its customers and deals in CRM, its subscriptions and invoices in Finance, its website in Studio (ADR-051).
 
@@ -32,7 +50,7 @@ NextFund (`examples/Next-Fund`) is the reference customer. It is a working calli
 
 ## Slice 1: One real call
 
-Status: **ACTIVE**
+Status: **PLANNED** — hosted/provider acceptance remains outstanding; the Administration sequence above is active.
 
 GildOps' own organization makes and receives real calls on a Canadian number through the hosted application.
 
@@ -61,10 +79,10 @@ Done when:
 
 1. Platform uses the same workspace layout, navigation and shared components as the application workspaces.
 2. Each thing has one name. The menu, the breadcrumbs and the address agree (for example Providers, not Vendors in one place and Providers in another).
-3. The menu lists only infrastructure. Connectors is no longer a menu item; it is a tab inside Providers named "Apps businesses can connect".
+3. The menu lists only platform administration. Integration Registry owns connector registrations; provider infrastructure and tenant Connections remain separately authorized concepts (`docs/integrations.md`).
 4. Every Platform screen meets the UI rules in `AGENTS.md`: no small uppercase labels above headings, no descriptions under headings, no database words such as `api_key` shown to the operator.
 5. A failure says what is wrong and what to do. A missing setting is named, not reported as "not found".
-6. Plan, pricing and billing screens are grouped apart from infrastructure and marked as leaving. Each is removed when Finance takes over what it does (slices 3 and 4).
+6. Administration has no financial destinations. Plans, prices, subscriptions, supplier costs and economics use the existing Finance owners (ADR-057).
 
 ## Slice 3: The Dialer as a defined product
 
@@ -76,7 +94,7 @@ Done when:
 
 1. The catalogue marks each Dialer feature as it really is after slice 1.
 2. The Dialer plan is an item GildOps sells from its own organization's Finance: its name, what it includes (calling users, numbers, minutes) and its monthly price in Canadian dollars. Platform holds only which features that item switches on.
-3. The price is set from the costs measured in slice 1. What the carrier charges GildOps stays in Platform.
+3. The price is set from the costs measured in slice 1. What the carrier charges GildOps stays in GildOps' Finance.
 4. A business on only the Dialer plan sees the Dialer, contacts, call history and its settings, and nothing it has not bought.
 5. The website's Dialer availability and price come from the catalogue and the plan, not from a separate file.
 6. Plans that have not been proven the same way are taken off sale. They are kept, not deleted.

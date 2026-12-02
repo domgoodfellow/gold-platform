@@ -1,7 +1,7 @@
 import { platformParams } from '@/lib/route/platform';
 import { notFound } from 'next/navigation';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/platform-navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { ConfigureRegistrar } from '@/components/panels/configure-registrar';
 import { PageHeader } from '@/components/headers/page-header';
@@ -11,7 +11,9 @@ import { Detail, DefinitionList } from '@/components/display/data';
 import { getDb } from '@/lib/db/server';
 import { listProviders } from '@/lib/domain/commercial/catalogue';
 import { listProviderServicesFor } from '@/lib/domain/providers/services';
-import { getDefaultProviderAccount } from '@/lib/domain/providers/accounts';
+import { selectProviderAccount } from '@/lib/domain/providers/accounts';
+import { ButtonLink } from '@/components/controls/button';
+import { ProviderAccountsTable } from '@/features/platform/providers/accounts/provider-accounts-table';
 import { GENERIC_ACCOUNT_PROVIDER_KEYS, platformEmailReadiness } from '@/lib/route/provider-environment';
 import { PlatformEmailReadinessSection } from '@/features/platform/providers/platform-email-readiness';
 import { AI_CAPABILITY_LABEL, listAiRuntimeAssignments } from '@/lib/domain/ai/runtime';
@@ -33,9 +35,8 @@ const VIEWS = [
 type View = (typeof VIEWS)[number][0];
 
 /**
- * Every Provider without its own account model reaches this one composition. Twilio — the one
- * Provider that has a real account model — keeps its own route at `providers/twilio`, which Next
- * resolves ahead of this dynamic segment for that exact path; nothing here duplicates it.
+ * The shared provider workbench uses registered generic account adapters. Twilio's subaccount and
+ * number operations use its dedicated route, which Next resolves ahead of this dynamic segment.
  */
 export default async function ProviderDetailPage({
   params,
@@ -46,7 +47,7 @@ export default async function ProviderDetailPage({
 
   if (providerKey === telephonyProviderKey()) notFound(); // has its own route; never duplicated here
 
-  const { view: requestedView } = await searchParams;
+  const { view: requestedView, account: requestedAccount } = await searchParams;
   const view: View = VIEWS.some(([key]) => key === requestedView) ? (requestedView as View) : 'overview';
 
   const db = await getDb();
@@ -55,22 +56,22 @@ export default async function ProviderDetailPage({
   if (!provider) notFound();
 
   const hasAccountModel = GENERIC_ACCOUNT_PROVIDER_KEYS.has(providerKey);
-  // Catalogue-driven, not a hardcoded provider list (work order 1 closeout, §7): a provider
-  // answers an AI capability only if its own service catalogue names a `runtime` service at all —
-  // true for OpenAI/Anthropic/Google today, never for Vercel or Resend, with no provider key
-  // named here to say so.
+  // Runtime usage follows the provider's registered services, independently of account support.
   const isAiRuntimeProvider = services.some((service) => service.kind === 'runtime');
-  const [account, runtimeAssignments] = await Promise.all([
-    hasAccountModel ? getDefaultProviderAccount(db, providerKey) : Promise.resolve(null),
+  const [accounts, runtimeAssignments] = await Promise.all([
+    hasAccountModel ? listProviderAccounts(db, { providerKey }) : Promise.resolve([]),
     isAiRuntimeProvider ? listAiRuntimeAssignments(db) : Promise.resolve([]),
   ]);
+  const account = selectProviderAccount(accounts, typeof requestedAccount === 'string' ? requestedAccount : undefined);
+  if (requestedAccount && requestedAccount !== 'new' && !account) notFound();
+  const canConfigure = hasAccountModel && (Boolean(account) || accounts.length === 0 || requestedAccount === 'new');
   const runtimeUsage = runtimeAssignments.filter((assignment) => assignment.providerKey === providerKey);
   // Asked of the API, which sends invitations, never read from this web project's own settings.
   const platformEmail = providerKey === 'resend' ? await platformEmailReadiness(db) : null;
   // Readiness is asked of the same facts the Providers list reads, so the two cannot disagree.
   const stages = providerStages({
     accountAdapter: hasAccountModel,
-    accounts: hasAccountModel ? (await listProviderAccounts(db)).filter((candidate) => candidate.providerKey === providerKey) : [],
+    accounts,
     services,
     runtimeAssignments: runtimeUsage.length,
     deploymentCredential: providerKey === 'resend' && platformEmail?.credentialSource === 'environment',
@@ -80,9 +81,10 @@ export default async function ProviderDetailPage({
     <AppPage>
       <PageHeader
         title={provider.label}
-        crumbs={[...platformAncestry(goldId, 'providers'), { label: 'Vendors', href: platformHref(goldId, 'providers') }]}
+        crumbs={[...platformAncestry(goldId, 'providers'), { label: PROVIDERS_LABEL, href: platformHref(goldId, 'providers') }]}
         meta={<ProviderIcon providerKey={provider.key} label={provider.label} size="large" />}
-        configure={hasAccountModel}
+        configure={canConfigure}
+        actions={hasAccountModel ? <ButtonLink size="small" href={platformHref(goldId, `providers/${providerKey}/configure?account=new`)}>Add account</ButtonLink> : undefined}
       />
 
       <ViewNav
@@ -96,7 +98,8 @@ export default async function ProviderDetailPage({
       ) : (
         <div className="flex flex-col gap-6">
           <ProviderStagesSection stages={stages} />
-          {hasAccountModel ? <ProviderAccountSummary account={account} /> : null}
+          {hasAccountModel && (account || accounts.length === 0) ? <ProviderAccountSummary account={account ?? null} /> : null}
+          {hasAccountModel ? <ProviderAccountsTable goldId={goldId} providerKey={providerKey} accounts={accounts} /> : null}
 
           {platformEmail ? <PlatformEmailReadinessSection readiness={platformEmail} /> : null}
 
@@ -125,19 +128,14 @@ export default async function ProviderDetailPage({
         </div>
       )}
 
-      {hasAccountModel ? (
+      {canConfigure ? (
         <ConfigureRegistrar
           title={`Edit ${provider.label}`}
-          settingsHref={platformHref(goldId, `providers/${providerKey}`)}
+          settingsHref={platformHref(goldId, `providers/${providerKey}/configure?account=${account?.id ?? 'new'}`)}
         >
           <ProviderConfiguration
             providerKey={providerKey}
             account={account ?? undefined}
-            defaultAccountHint={
-              isAiRuntimeProvider
-                ? undefined
-                : 'The account used when this vendor has more than one.'
-            }
           />
         </ConfigureRegistrar>
       ) : null}

@@ -1,12 +1,13 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/platform-navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { getDb } from '@/lib/db/server';
 import { telephonyProviderKey } from '@/lib/adapters/telephony';
 import { getProviderAccount } from '@/lib/domain/providers/accounts';
 import { TwilioConfiguration } from '@/features/platform/providers/twilio-configuration';
+import { notFound } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,20 +23,19 @@ export default async function ConfigureTwilioPage({ params, searchParams }: Page
   const id = typeof requested === 'string' && requested !== 'new' ? requested : null;
   const account = id ? await getProviderAccount(db, id) : null;
   const key = telephonyProviderKey();
+  if (id && (!account || account.providerKey !== key)) notFound();
 
   return (
-    <AppPage>
+    <AppPage width="form">
       <PageHeader
         title={account ? `Edit ${account.label}` : 'Add a Twilio account'}
         crumbs={[
           ...platformAncestry(goldId, 'providers'),
-          { label: 'Vendors', href: platformHref(goldId, 'providers') },
+          { label: PROVIDERS_LABEL, href: platformHref(goldId, 'providers') },
           { label: 'Twilio', href: platformHref(goldId, `providers/${key}`) },
         ]}
       />
-      <div className="max-w-xl">
-        <TwilioConfiguration account={account ?? undefined} />
-      </div>
+      <TwilioConfiguration account={account ?? undefined} />
     </AppPage>
   );
 }

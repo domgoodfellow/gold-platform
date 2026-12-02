@@ -1,8 +1,9 @@
 'use client';
 
-import { useActionState } from 'react';
+import { toast } from 'sonner';
+import { useActionState, useEffect } from 'react';
 import { Button } from '@/components/controls/button';
-import { ErrorText, FieldLabel, Hint, TextInput } from '@/components/controls/inputs';
+import { ErrorText, FieldLabel, TextInput } from '@/components/controls/inputs';
 import type { Product } from '@/lib/domain/commercial/catalogue';
 import { updateProductAction, type ProductState } from '@/app/organizations/[organizationId]/administration/catalog/products/actions';
 import { SelectField } from '@/components/controls/select-field';
@@ -16,9 +17,10 @@ const PRODUCT_INITIAL: ProductState = { error: null, updated: false };
  */
 export function ProductForm({ product }: { product: Product }) {
   const [state, action, pending] = useActionState(updateProductAction, PRODUCT_INITIAL);
+  useEffect(() => { if (state.updated) toast.success('Item saved.'); }, [state]);
 
   return (
-    <form action={action} className="mt-4 flex max-w-xl flex-col gap-3">
+    <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="productKey" value={product.key} />
 
       <div className="flex flex-col gap-1">
@@ -46,7 +48,7 @@ export function ProductForm({ product }: { product: Product }) {
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="flex flex-1 flex-col gap-1">
           <FieldLabel htmlFor="saleStatus">Sale state</FieldLabel>
-          <SelectField id="saleStatus" name="saleStatus" defaultValue={product.saleStatus} options={[{ value: 'active', label: 'Available for sale' }, { value: 'unlisted', label: 'Unlisted' }, { value: 'archived', label: 'Archived' }]} />
+          <SelectField id="saleStatus" name="saleStatus" defaultValue={product.saleStatus} options={[{ value: 'active', label: 'Active' }, { value: 'unlisted', label: 'Unlisted' }, { value: 'archived', label: 'Archived' }]} />
         </div>
         <div className="flex flex-col gap-1">
           <FieldLabel htmlFor="displayOrder">Display order</FieldLabel>
@@ -62,11 +64,10 @@ export function ProductForm({ product }: { product: Product }) {
       </div>
 
       <Button type="submit" disabled={pending} className="w-fit">
-        {pending ? 'Saving…' : 'Save product'}
+        {pending ? 'Saving…' : 'Save item'}
       </Button>
 
       <ErrorText role="alert">{state.error}</ErrorText>
-      {state.updated ? <Hint role="status">Updated.</Hint> : null}
     </form>
   );
 }

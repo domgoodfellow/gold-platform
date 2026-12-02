@@ -10,7 +10,7 @@ import { getDb } from '@/lib/db/server';
 import { listCatalogFeatures, listCatalogModules, listCatalogProducts } from '@/lib/domain/catalogue/catalogue';
 import { listPlanProductGrants, listPlans } from '@/lib/domain/catalogue/plans';
 import { listManagedIndustryTemplates } from '@/lib/domain/configuration/proposals';
-import { DividedList, EmptyState, Section } from '@/components/surfaces/section';
+import { DividedList, EmptyState, Section, SectionHeading } from '@/components/surfaces/section';
 import { RenameTemplateSheet, TemplatePublishToggle } from '@/features/platform/catalog/family-forms';
 
 export const dynamic = 'force-dynamic';
@@ -142,21 +142,21 @@ export default async function CatalogPage({ params }: PageProps<'/organizations/
       </div>
 
       <Section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">Shared workspace</h2>
+        <SectionHeading>Shared workspace</SectionHeading>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {products.filter((product) => product.kind === 'workspace').map(renderProduct)}
         </div>
       </Section>
 
       <Section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">GildOps operations</h2>
+        <SectionHeading>GildOps operations</SectionHeading>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {products.filter((product) => product.kind === 'operator').map(renderProduct)}
         </div>
       </Section>
 
       <Section className="flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">Starting templates</h2>
+        <SectionHeading>Starting templates</SectionHeading>
         {templates.length === 0 ? <EmptyState>Save a business as a template from its page under Organizations.</EmptyState> : (
           <Card>
             <CardContent className="py-0">

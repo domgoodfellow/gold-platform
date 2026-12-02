@@ -588,9 +588,10 @@ def read_provider_account_credential(
     """One GOLD provider account's decrypted credential, or `None` for an account that is
     absent, disabled or has none stored.
 
-    **The only place in this repository a decrypted secret is read.** The caller has already
-    proved the human asking is platform staff; the value returned here goes to one upstream
-    request and is never logged, stored, or put in a response.
+    The machine reader for provider operations. The caller has already proved the human asking
+    has the required platform authority; this value goes to an upstream request and is never
+    logged or returned by ordinary operations. Explicit human disclosure uses the separate,
+    caller-authorized and audited reveal command (ADR-059).
     """
     token = machine_token(settings.supabase_jwt_secret, role=PROVIDER_ROLE, sub=PROVIDER_ACTOR)
 

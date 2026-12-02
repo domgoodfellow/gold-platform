@@ -8,7 +8,7 @@ import { NavigationActivityContext } from '@/components/navigation/activity-cont
 import { AccountMenu } from '@/components/navigation/account-menu';
 import { SettingsNav } from '@/components/navigation/settings-nav';
 import { projectSettingsNav } from '@/lib/settings-nav';
-import { OrgNav } from '@/app/organizations/[organizationId]/org-shell';
+import { NAV_ICONS, OrgNav } from '@/app/organizations/[organizationId]/org-shell';
 import { TelephoneDeviceProvider, useTelephoneDevice } from '@/features/communications/voice/telephone-device';
 import { projectShell, withAdministration } from '@/lib/shell';
 import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
@@ -60,6 +60,15 @@ describe('the context menu lists organizations only', () => {
 });
 
 describe('Administration inside GildOps', () => {
+  it('uses the shared workspace identity row and the same Dashboard icon as other workspaces', () => {
+    route.pathname = `${base}/administration`;
+    render(view(withAdministration(business(), org, new Set(PLATFORM_CAPABILITIES))));
+    const heading = screen.getByRole('heading', {name:'Administration'});
+    expect(heading.closest('[data-workspace-heading]')).not.toBeNull();
+    expect(heading.querySelector('[data-workspace-icon]')).not.toBeNull();
+    expect(NAV_ICONS['platform-overview']).toBe(NAV_ICONS['workspace-dashboard']);
+    expect(screen.getByRole('link', {name:'Dashboard'})).toHaveAttribute('aria-current','page');
+  });
   const org = '11111111-1111-4111-8111-111111111111';
   const base = `/organizations/${org}`;
   const business = () => projectShell({ organizationId: org, enabledModules: new Set(['reception', 'billing']), featureAvailability: new Set(AREAS.flatMap((area) => area.featureKeys ?? [])), capabilities: new Set(ALL_CAPABILITIES) });
@@ -70,7 +79,7 @@ describe('Administration inside GildOps', () => {
     const { rerender } = render(view(withAdministration(business(), org, new Set(PLATFORM_CAPABILITIES))));
     expect(screen.getAllByRole('link', { name: 'Administration' })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Administration' })).toHaveAttribute('href', `${base}/administration`);
-    expect(screen.queryByRole('link', { name: 'Vendors' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Providers' })).not.toBeInTheDocument();
     rerender(view(business()));
     expect(screen.queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
   });
@@ -81,14 +90,14 @@ describe('Administration inside GildOps', () => {
     render(view(withAdministration(business(), org, new Set(PLATFORM_CAPABILITIES))));
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', `${base}/home`);
     expect(screen.queryByRole('link', { name: 'CRM' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Vendors' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Providers' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('link', { name: 'Meters' })).not.toBeInTheDocument();
     const expand = screen.getByRole('button', { name: 'Expand Product Registry' });
     expand.focus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('link', { name: 'Meters' })).toHaveAttribute('href', `${base}/administration/catalog/meters`);
     await user.click(screen.getByRole('button', { name: 'Collapse Infrastructure' }));
-    expect(screen.queryByRole('link', { name: 'Vendors' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Providers' })).not.toBeInTheDocument();
     // No plan, price or cost page is in Administration: they are GildOps' Finance (ADR-057).
     for (const name of ['Plans', 'Billing', 'Vendor rates', 'Usage & economics', 'Package economics', 'Portfolio economics']) {
       expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
@@ -238,9 +247,9 @@ describe('responsive breadcrumb interaction', () => {
   it('names an Administration page by its own label, never by the group heading that opens it', () => {
     route.pathname = `${base}/administration/providers/twilio`;
     const administration = { organizationId: org, sections: withAdministration(navigation.sections, org, new Set(PLATFORM_CAPABILITIES)) };
-    render(<WorkspaceCrumbsProvider navigation={administration}><WorkspaceCrumbSlot /><PageCrumbs crumbs={[{ label: 'Administration', href: `${base}/administration` }, { label: 'Infrastructure' }, { label: 'Vendors', href: `${base}/administration/providers` }]} current="Twilio" /></WorkspaceCrumbsProvider>);
+    render(<WorkspaceCrumbsProvider navigation={administration}><WorkspaceCrumbSlot /><PageCrumbs crumbs={[{ label: 'Administration', href: `${base}/administration` }, { label: 'Infrastructure' }, { label: 'Providers', href: `${base}/administration/providers` }]} current="Twilio" /></WorkspaceCrumbsProvider>);
     const trail = screen.getByRole('navigation', { name: 'breadcrumb' });
-    expect(within(trail).getByRole('link', { name: 'Vendors' })).toHaveAttribute('href', `${base}/administration/providers`);
+    expect(within(trail).getByRole('link', { name: 'Providers' })).toHaveAttribute('href', `${base}/administration/providers`);
     expect(within(trail).queryByRole('link', { name: 'Infrastructure' })).not.toBeInTheDocument();
   });
   it('does not render an empty dropdown or back arrow at organization Home', () => {

@@ -28,9 +28,10 @@ export function isPlatformCapability(value: string): value is PlatformCapability
 
 export const PLATFORM_CAPABILITY_LABELS: Record<PlatformCapability, string> = {
   'platform.organizations': 'Organizations, provisioning and support',
-  'platform.catalogue': 'Products, plans, meters and connectors',
-  'platform.providers': 'Vendor accounts and bindings',
-  'platform.health': 'Overview and failures',
+  'platform.catalogue': 'Product features, meters and connectors',
+  // ui-copy-allow: Provider account is the canonical Administration record name (workstream 03).
+  'platform.providers': 'Provider accounts and bindings',
+  'platform.health': 'Health and failures',
 };
 
 /**

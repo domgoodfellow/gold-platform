@@ -93,6 +93,16 @@ export const TELEPHONY_RESOURCE_TYPES = {
   phoneNumber: 'twilio_phone_number',
 } as const;
 
+export function telephonyResourceLabel(resourceType: string): string {
+  const labels: Record<string, string> = {
+    [TELEPHONY_RESOURCE_TYPES.subaccount]: 'Calling account',
+    [TELEPHONY_RESOURCE_TYPES.apiKey]: 'API key',
+    [TELEPHONY_RESOURCE_TYPES.twimlApp]: 'Voice application',
+    [TELEPHONY_RESOURCE_TYPES.phoneNumber]: 'Phone number',
+  };
+  return labels[resourceType] ?? resourceType;
+}
+
 /**
  * Why a parent credential cannot finish a calling account, in the carrier's own terms. Twilio signs
  * a subaccount's webhooks with that subaccount's Auth Token and discloses it only to a request
@@ -119,7 +129,7 @@ export function telephonySubaccountName(organizationId: string): string {
 }
 
 const CREDENTIAL_KINDS: readonly TelephonyCredentialKind[] = [
-  { key: 'api_key', label: 'API key (recommended)', identifierLabel: 'API key SID' },
+  { key: 'api_key', label: 'API key', identifierLabel: 'API key SID' },
   { key: 'auth_token', label: 'Account auth token', identifierLabel: null },
 ];
 

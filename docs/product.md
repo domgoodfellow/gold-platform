@@ -358,6 +358,14 @@ GildOps' own business uses the ordinary organization product like any other cust
 
 Administration is a privileged context of GildOps' own organization at `/organizations/{goldId}/administration`, drawn by the same organization shell and navigation as every workspace. It has its own registry and guard; there is no second application.
 
+Every authorized platform operator enters Administration's Dashboard at that same root. Dashboard is
+the first contextual navigation destination; it links only the areas the operator may open. Health
+summaries require `platform.health` independently, and a summary's organization/catalogue metadata
+does not grant access to their records. Limited operators stay on the Dashboard rather than being
+redirected into a different area. Platform permission and operating-organization membership remain
+independent requirements. This owner-approved Administration workstream supersedes ADR-049's
+exception retaining the Platform Overview name.
+
 ---
 
 ## Canonical ownership rules

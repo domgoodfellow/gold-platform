@@ -1,6 +1,8 @@
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import type { Tenant } from '@/lib/domain/platform/tenants';
+import type { PlatformCapability } from '@/lib/domain/platform/permissions';
+import { platformDestinationsFor } from '@/lib/platform-navigation';
 
 export type PlatformOverview = {
   organizations: {
@@ -36,4 +38,12 @@ export async function platformOverview(
     throw error ? fromDatabaseError(error, 'platform.overview_forbidden') : new DomainError('Platform summary unavailable.', 'platform.overview_forbidden');
   }
   return data as unknown as PlatformOverview;
+}
+
+/** The landing page grants no health read or destination access beyond the caller's permissions. */
+export async function administrationDashboard(db: Db, permissions: ReadonlySet<PlatformCapability>) {
+  return {
+    destinations: platformDestinationsFor(permissions).filter((destination) => destination.path !== ''),
+    summary: permissions.has('platform.health') ? await platformOverview(db) : null,
+  };
 }

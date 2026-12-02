@@ -58,6 +58,11 @@ Applying any setup draft is safe to repeat: every step finds what an earlier run
 
 ## Business configuration
 
+Platform provider credentials are masked in Administration's provider-account configuration.
+Reveal requests one value only after checking operating-organization membership and live
+`platform.providers`, with an audit event containing no secret. Hide, Escape, window blur, a hidden
+tab or 30 seconds clears the display. Provider-account lists do not fetch credentials (ADR-059).
+
 Both acquisition paths reach the same versioned business profile editor in Setup and Organization Settings → Words & navigation (`/settings/terminology`). It controls authored vocabulary, labels and the ordered workspace page labels. Missing configuration keeps neutral defaults without asserting that setup was completed. Permissions and entitlements always filter the chosen destinations. Administration is a context of GildOps' organization shell at `/organizations/{gold}/administration`; GildOps operating-organization Membership and exact live platform permissions remain required. The retired `/platform` addresses do not exist.
 
 ## Work creation

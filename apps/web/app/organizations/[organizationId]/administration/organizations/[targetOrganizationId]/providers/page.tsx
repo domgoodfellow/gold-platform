@@ -1,14 +1,14 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformHref } from '@/lib/platform-navigation';
+import { PROVIDER_LABEL, platformHref } from '@/lib/platform-navigation';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { SectionHeading } from '@/components/surfaces/section';
 import { DataTable } from '@/components/display/table';
 import { DefinitionList, Detail } from '@/components/display/data';
 import { getDb } from '@/lib/db/server';
-import { telephonyProviderKey } from '@/lib/adapters/telephony';
+import { telephonyProviderKey, telephonyResourceLabel } from '@/lib/adapters/telephony';
 import { getTenant } from '@/lib/domain/platform/tenants';
 import { getProviderAccount, listProviderOrganizationStandings } from '@/lib/domain/providers/accounts';
 import { listProviderBindings, listProviderResources } from '@/lib/domain/providers/bindings';
@@ -32,10 +32,10 @@ function when(value: string | null): string {
 
 export default async function TenantProviders({ params }: PageProps<'/organizations/[organizationId]/administration/organizations/[targetOrganizationId]/providers'>) {
   const { organizationId: goldId, targetOrganizationId: organizationId } = await platformParams(params);
-  await requirePlatformArea(goldId, 'platform.organizations');
+  const permissions = await requirePlatformArea(goldId, 'platform.providers');
   const db = await getDb();
   const tenant = await getTenant(db, organizationId);
-  if (!tenant) redirect(platformHref(goldId, 'organizations'));
+  if (!tenant) notFound();
 
   const providerKey = telephonyProviderKey();
   const [bindings, resources, [standing]] = await Promise.all([
@@ -58,7 +58,7 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
 
   return (
     <AppPage>
-      <TenantWorkspaceHeader goldId={goldId} id={organizationId} name={tenant.name} currency={tenant.currency} />
+      <TenantWorkspaceHeader permissions={permissions} goldId={goldId} id={organizationId} name={tenant.name} currency={tenant.currency} />
 
       <section>
         <SectionHeading>Communications infrastructure</SectionHeading>
@@ -146,9 +146,9 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
         <DataTable
           rows={bindings}
           rowKey={(row) => row.id}
-          empty="No vendor bindings."
+          empty="No bindings."
           columns={[
-            { key: 'provider', header: 'Vendor', emphasis: 'primary', cell: (row) => row.providerKey },
+            { key: 'provider', header: PROVIDER_LABEL, emphasis: 'primary', cell: (row) => row.providerKey },
             { key: 'status', header: 'Status', cell: (row) => row.status },
             { key: 'external', header: 'External account ID', cell: (row) => row.externalAccountId ?? '—' },
             { key: 'verified', header: 'Last verified', cell: (row) => (row.lastVerifiedAt ? new Date(row.lastVerifiedAt).toLocaleString() : 'Not verified') },
@@ -160,9 +160,9 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
         <DataTable
           rows={resources}
           rowKey={(row) => row.id}
-          empty="No vendor resources."
+          empty="No resources."
           columns={[
-            { key: 'type', header: 'Resource', emphasis: 'primary', cell: (row) => row.resourceType },
+            { key: 'type', header: 'Resource', emphasis: 'primary', cell: (row) => telephonyResourceLabel(row.resourceType) },
             { key: 'external', header: 'External ID', cell: (row) => row.externalId },
             { key: 'status', header: 'Status', cell: (row) => row.status },
             { key: 'verified', header: 'Last verified', cell: (row) => (row.lastVerifiedAt ? new Date(row.lastVerifiedAt).toLocaleString() : 'Not verified') },

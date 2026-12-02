@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { renameTemplateAction, setTemplatePublishedAction, type TemplateState } from '@/app/organizations/[organizationId]/administration/actions';
 import { INDUSTRY_SUGGESTIONS } from '@/lib/domain/tenancy/industries';
+import { GroupHeading } from '@/components/surfaces/section';
 import { Button } from '@/components/controls/button';
 import { ErrorText, FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inputs';
 import {
@@ -166,7 +167,7 @@ export function FeatureSheet({
             <input type="hidden" name="familyKey" value={familyKey} />
             <input type="hidden" name="featureId" value={feature.id} />
 
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Identity</p>
+            <GroupHeading>Identity</GroupHeading>
             <div className="flex flex-col gap-1">
               <FieldLabel htmlFor={`feat-label-${feature.id}`}>Label</FieldLabel>
               <TextInput id={`feat-label-${feature.id}`} name="label" required maxLength={160} defaultValue={feature.label} />
@@ -176,7 +177,7 @@ export function FeatureSheet({
               <TextArea id={`feat-description-${feature.id}`} name="description" rows={2} defaultValue={feature.description} />
             </div>
 
-            <p className="mt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Status</p>
+            <GroupHeading>Status</GroupHeading>
             <div className="flex gap-3">
               <div className="flex flex-1 flex-col gap-1">
                 <FieldLabel htmlFor={`feat-lifecycle-${feature.id}`}>Lifecycle</FieldLabel>
@@ -198,7 +199,7 @@ export function FeatureSheet({
               </div>
             </div>
 
-            <p className="mt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Metering &amp; AI</p>
+            <GroupHeading>Metering &amp; AI</GroupHeading>
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="metered" defaultChecked={feature.metered} /> Metered
             </label>
@@ -210,7 +211,7 @@ export function FeatureSheet({
               <TextInput id={`feat-meters-${feature.id}`} name="meterIds" defaultValue={feature.meterIds.join(', ')} />
             </div>
 
-            <p className="mt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Provider requirements</p>
+            <GroupHeading>Provider requirements</GroupHeading>
             <div className="flex flex-col gap-1">
               <FieldLabel htmlFor={`feat-caps-${feature.id}`}>Abstract capabilities (comma-separated)</FieldLabel>
               <TextInput
@@ -240,7 +241,7 @@ export function FeatureSheet({
 
           {dependsOn.length > 0 ? (
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Requires</p>
+              <GroupHeading>Requires</GroupHeading>
               <ul className="mt-1 flex flex-col gap-1 text-sm">
                 {dependsOn.map((dep) => (
                   <li key={dep.id}>{dep.label}</li>
@@ -251,7 +252,7 @@ export function FeatureSheet({
 
           {requiredBy.length > 0 ? (
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Required by</p>
+              <GroupHeading>Required by</GroupHeading>
               <ul className="mt-1 flex flex-col gap-1 text-sm">
                 {requiredBy.map((dep) => (
                   <li key={dep.id}>{dep.label}</li>
@@ -261,7 +262,7 @@ export function FeatureSheet({
           ) : null}
 
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Runtime mappings</p>
+            <GroupHeading>Runtime mappings</GroupHeading>
             <Hint weight="subtle" className="mt-1">
               Development-owned. Changing what backs a Feature is a code change, not a catalogue edit.
             </Hint>
@@ -282,7 +283,7 @@ export function FeatureSheet({
           </div>
 
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Plans granting this Feature</p>
+            <GroupHeading>Plans granting this Feature</GroupHeading>
             {grantingPlans.length === 0 ? (
               <p className="mt-1 text-sm text-muted-foreground">No Plan currently grants this Feature.</p>
             ) : (

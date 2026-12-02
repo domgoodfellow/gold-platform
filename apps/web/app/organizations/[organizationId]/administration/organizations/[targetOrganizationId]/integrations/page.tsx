@@ -32,7 +32,7 @@ function when(value: string | null): string {
  */
 export default async function TenantIntegrations({ params }: PageProps<'/organizations/[organizationId]/administration/organizations/[targetOrganizationId]/integrations'>) {
   const { organizationId: goldId, targetOrganizationId: organizationId } = await platformParams(params);
-  await requirePlatformArea(goldId, 'platform.organizations');
+  const permissions = await requirePlatformArea(goldId, 'platform.organizations');
   const db = await getDb();
   const tenant = await getTenant(db, organizationId);
   if (!tenant) redirect(platformHref(goldId, 'organizations'));
@@ -41,7 +41,7 @@ export default async function TenantIntegrations({ params }: PageProps<'/organiz
 
   return (
     <AppPage>
-      <TenantWorkspaceHeader goldId={goldId} id={organizationId} name={tenant.name} currency={tenant.currency} />
+      <TenantWorkspaceHeader permissions={permissions} goldId={goldId} id={organizationId} name={tenant.name} currency={tenant.currency} />
       <section>
         <SectionHeading>Connected apps</SectionHeading>
         <div className="mt-3">

@@ -47,6 +47,8 @@ class _Response:
 def _as(monkeypatch, *, staff: bool, credential=CREDENTIAL, recorded=None, upstream=None):
     """`httpx` is one module, so one fake `get` answers both the staff check and the vendor."""
 
+    monkeypatch.setattr(ops, "_caller_is_operating_member", lambda *a, **k: True)
+
     def get(url, **kwargs):
         if url.startswith("http://db.test"):
             return _Response(200, [{"id": ACCOUNT}] if staff else [])
@@ -264,3 +266,83 @@ def test_a_missing_argument_is_a_validation_refusal(monkeypatch) -> None:
 def test_the_domain_module_names_no_vendor() -> None:
     source = Path(ops.__file__).read_text(encoding="utf-8").lower()
     assert "twilio" not in source.replace("app.providers", "")
+
+
+@pytest.mark.parametrize("uppercase_hex", [False, True])
+def test_parent_secret_cannot_be_read_through_the_subaccount_operation(monkeypatch, uppercase_hex):
+    _as(monkeypatch, staff=True)
+    parent = CREDENTIAL["external_account_id"]
+    if uppercase_hex:
+        parent = "AC" + parent[2:].upper()
+    with pytest.raises(ProviderRefusedError, match="parent account"):
+        operate(SETTINGS, token="t", command=OperateCommand(
+            ACCOUNT, "subaccount_signing_secret", {"subaccount_sid": parent}))
+
+
+@pytest.mark.parametrize("uppercase_hex", [False, True])
+@pytest.mark.parametrize("operation,arguments", [
+    ("create_api_key", {"friendly_name": "test"}),
+    ("create_twiml_app", {"friendly_name": "test", "voice_url": "https://api.test/voice"}),
+])
+def test_parent_is_never_a_provisioning_subaccount(monkeypatch, operation, arguments, uppercase_hex):
+    _as(monkeypatch, staff=True)
+    parent = CREDENTIAL["external_account_id"]
+    if uppercase_hex:
+        parent = "AC" + parent[2:].upper()
+    with pytest.raises(ProviderRefusedError, match="parent account"):
+        operate(SETTINGS, token="t", command=OperateCommand(
+            ACCOUNT, operation, {**arguments, "subaccount_sid": parent}))
+
+
+def test_missing_operating_membership_refuses_before_credential_read(monkeypatch):
+    reads = _as(monkeypatch, staff=True)
+    monkeypatch.setattr(ops, "_caller_is_operating_member", lambda *a, **k: False)
+    with pytest.raises(NotFoundError):
+        operate(SETTINGS, token="t", command=OperateCommand(ACCOUNT, "verify", {}))
+    assert reads == []
+
+
+def test_reveal_uses_the_callers_audited_command_without_a_machine_credential_read(monkeypatch):
+    reads = _as(monkeypatch, staff=True)
+    seen = []
+    def post(url, **kwargs):
+        seen.append((url, kwargs))
+        return _Response(200, SECRET)
+    monkeypatch.setattr(ops.httpx, "post", post)
+    result = operate(SETTINGS, token="caller-token", command=OperateCommand(ACCOUNT, "reveal_credential", {}))
+    assert result == {"secret": SECRET}
+    assert reads == []
+    assert seen[0][0].endswith('/rpc/reveal_provider_account_credential')
+    assert seen[0][1]['headers']['Authorization'] == 'Bearer caller-token'
+    assert seen[0][1]['json'] == {'p_account_id': ACCOUNT}
+
+
+def test_failed_reveal_never_returns_database_diagnostics(monkeypatch):
+    _as(monkeypatch, staff=True)
+    monkeypatch.setattr(ops.httpx, "post", lambda *a, **k: _Response(403, SECRET))
+    with pytest.raises(ValidationError) as failure:
+        operate(SETTINGS, token="t", command=OperateCommand(ACCOUNT, "reveal_credential", {}))
+    assert SECRET not in str(failure.value)
+
+
+def test_echoed_credential_is_scrubbed_before_verification_is_returned_or_stored(monkeypatch):
+    recorded = []
+    _as(monkeypatch, staff=True, recorded=recorded,
+        upstream=lambda *a, **k: _Response(401, 'Invalid credential: ' + SECRET))
+    result = operate(SETTINGS, token="t", command=OperateCommand(ACCOUNT, "verify", {}))
+    assert SECRET not in str(result) and SECRET not in str(recorded)
+    assert '[redacted]' in result['error']
+
+
+def test_operating_membership_check_uses_the_callers_token_and_fails_closed(monkeypatch):
+    replies = iter([_Response(200, None), _Response(200, 'operating-id'), _Response(500, {})])
+    seen = []
+    def post(url, **kwargs):
+        seen.append(kwargs['headers']['Authorization'])
+        return next(replies)
+    monkeypatch.setattr(ops.httpx, 'post', post)
+    assert ops._caller_is_operating_member(SETTINGS, token='t') is False
+    assert ops._caller_is_operating_member(SETTINGS, token='t') is True
+    with pytest.raises(ops.DomainError):
+        ops._caller_is_operating_member(SETTINGS, token='t')
+    assert seen == ['Bearer t'] * 3

@@ -26,6 +26,8 @@ so provisioning can refuse before it creates something it cannot finish.
 
 from __future__ import annotations
 
+import re
+
 import httpx
 
 from app.providers.providers import UpstreamRefused
@@ -206,9 +208,7 @@ def subaccount_signing_secret(credential: dict, *, subaccount_sid: str) -> dict:
     For a subaccount whose secret was withheld at creation, or whose storing failed part-way. A
     subaccount that is not this parent's is refused, whatever the carrier would answer.
     """
-    body = _get(credential, f"/Accounts/{subaccount_sid}.json")
-    if body.get("owner_account_sid") != credential["external_account_id"]:
-        raise UpstreamRefused("That subaccount does not belong to this account.")
+    body = _owned_subaccount(credential, subaccount_sid)
     secret = _secret_of(body)
     if secret is None:
         raise UpstreamRefused(WITHHELD)
@@ -216,6 +216,7 @@ def subaccount_signing_secret(credential: dict, *, subaccount_sid: str) -> dict:
 
 
 def create_api_key(credential: dict, *, subaccount_sid: str, friendly_name: str) -> dict:
+    _owned_subaccount(credential, subaccount_sid)
     body = _post(credential, f"/Accounts/{subaccount_sid}/Keys.json", {"FriendlyName": friendly_name})
     if not isinstance(body.get("sid"), str) or not isinstance(body.get("secret"), str):
         raise UpstreamRefused("Twilio created an API key with no identifier or secret.")
@@ -223,6 +224,7 @@ def create_api_key(credential: dict, *, subaccount_sid: str, friendly_name: str)
 
 
 def create_twiml_app(credential: dict, *, subaccount_sid: str, friendly_name: str, voice_url: str) -> dict:
+    _owned_subaccount(credential, subaccount_sid)
     body = _post(
         credential,
         f"/Accounts/{subaccount_sid}/Applications.json",
@@ -231,6 +233,18 @@ def create_twiml_app(credential: dict, *, subaccount_sid: str, friendly_name: st
     if not isinstance(body.get("sid"), str):
         raise UpstreamRefused("Twilio created an application with no identifier.")
     return {"sid": body["sid"]}
+
+
+def _owned_subaccount(credential: dict, sid: object) -> dict:
+    if not isinstance(sid, str) or not re.fullmatch(r"AC[0-9a-fA-F]{32}", sid):
+        raise UpstreamRefused("That is not a subaccount identifier.")
+    parent = credential["external_account_id"]
+    if isinstance(parent, str) and sid.casefold() == parent.casefold():
+        raise UpstreamRefused("The parent account is not managed as a subaccount.")
+    body = _get(credential, f"/Accounts/{sid}.json")
+    if body.get("owner_account_sid") != parent:
+        raise UpstreamRefused("That subaccount does not belong to this account.")
+    return body
 
 
 # The operations a caller may ask for, by name. Anything else is refused before it is dispatched.

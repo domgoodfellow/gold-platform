@@ -23,7 +23,9 @@ describe('hiding a navigation item is never the security boundary', () => {
     for (const segment of segments) {
       const layout = `app/organizations/[organizationId]/administration/${segment}/layout.tsx`;
       expect(existsSync(`${WEB}/${layout}`), `${segment} has no guard layout`).toBe(true);
-      expect(read(layout), layout).toContain(`requirePlatformArea(organizationId, '${platformRouteRequires(segment)}')`);
+      if (segment === 'organizations') {
+        expect(read(layout), layout).toContain('requirePlatformScope(organizationId)');
+      } else expect(read(layout), layout).toContain(`requirePlatformArea(organizationId, '${platformRouteRequires(segment)}')`);
     }
   });
 
@@ -45,21 +47,26 @@ describe('hiding a navigation item is never the security boundary', () => {
       if (subpath.startsWith('[...unmatched]')) continue;
       const cap = platformRouteRequires(subpath);
       const source = readFileSync(page, 'utf8');
+      if (cap === null) {
+        expect(source, page.slice(WEB.length)).toContain('requirePlatformScope(goldId)');
+        continue;
+      }
       // A retired address that only redirects reads nothing and proves nothing: the root layout
       // still requires Platform scope, and the page it sends to guards itself (ADR-057).
       if (/\bredirect\(/.test(source) && !/getDb|@\/lib\/domain|@\/lib\/db|@\/lib\/application|features\//.test(source)) continue;
-      // The overview is the front door and names its own landing option; every other page is the plain call.
+      // The common Dashboard was checked above; each area names its own permission.
       expect(source, page.slice(WEB.length)).toMatch(new RegExp(`requirePlatformArea\\((goldId|organizationId), '${cap}'`));
     }
   });
 
-  it('the front door sends a limited operator to the first place they may go, not to a 404', () => {
+  it('the front door admits a limited operator to a Dashboard without granting health-summary reads', () => {
     expect(read('app/organizations/[organizationId]/administration/page.tsx')).toContain(
-      "requirePlatformArea(goldId, 'platform.health', { landing: true })",
+      'requirePlatformScope(goldId)',
     );
     const guard = read('lib/route/platform.ts');
     expect(guard).toContain('notFound()');
-    expect(guard).toContain('platformDestinationsFor(permissions)[0]');
+    expect(guard).toContain('platformPermissions(db)');
+    expect(read('lib/application/platform/platform-overview.ts')).toContain("permissions.has('platform.health') ? await platformOverview(db) : null");
   });
 
   it('the platform scope proves GildOps’ operating organization, membership and a live platform row — never a claim or the URL alone', () => {

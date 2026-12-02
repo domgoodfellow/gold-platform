@@ -125,7 +125,7 @@ export async function OrganizationShell({
         organizations={switchable}
         sections={sections}
         navigationLayout={navigationLayout}
-        locationAccess={locked ? undefined : serializeLocationAccess(configGate)}
+        locationAccess={serializeLocationAccess(locked ? {} : configGate, platformPermissions ?? new Set())}
         utilities={utilities}
         headerConnections={headerConnections}
         settings={settings}

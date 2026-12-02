@@ -29,7 +29,7 @@ export function ProviderAccountSummary({ account }: { account: ProviderAccount |
           </Detail>
         </DefinitionList>
       ) : (
-        <p className="mt-2 text-sm text-muted">Not set up. Use Edit to add a GildOps account.</p>
+        <p className="mt-2 text-sm text-muted">Add an account to begin.</p>
       )}
     </Section>
   );

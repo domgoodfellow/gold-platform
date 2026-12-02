@@ -856,6 +856,18 @@ Finance applies this contract first; every workspace follows it.
 - **Full page: extensive work.** Catalog administration over many records, detailed reporting, later quote composition or subscription management, and multi-step configuration that needs context.
 - **Inline editor: local, reversible changes.** Simple, bounded row edits such as a price item; do not force a dialog where an accessible inline editor already fits.
 
+Contextual workspace configuration follows the Configure rail and `PageDrawer` form contract
+above: a bounded settings form may stay beside the page it configures and may share its content
+with a full settings page. This does not turn a financial record inspector into another editor.
+Administration's provider-account and catalogue settings use this pattern.
+
+Menus select an action or destination; they do not contain long forms or hide an active blocker.
+A wizard is appropriate only when later choices depend on earlier ones and the flow preserves a
+reviewable draft. Do not divide an ordinary settings form or a repeat-safe server operation into
+invented steps. Irreversible or account-affecting commands use the shared confirmation dialog,
+name the target and consequence, and submit only after confirmation. Ordinary reversible settings
+save directly with inline validation and toast feedback.
+
 Studio previews, editors and Studio Home: [docs/surfaces/studio.md](surfaces/studio.md#website-previews-and-editors).
 
 A visual preview or canvas is not a card. `PreviewFrame` (`components/display/preview-frame.tsx`) is the one viewport primitive: it renders an experience at a reference width in an isolated document and draws its own edge (`data-slot="preview-frame"`), one border with the Appearance radius and border strength, hugging the scaled viewport. Callers place it and never style its edge, and nothing inside it inherits the operator's Appearance. Large previews open it in `PreviewSurface`; thumbnails and canvases place it in their existing panel.
@@ -1898,6 +1910,22 @@ Platform may use denser information presentation because its users perform admin
 Density is not permission to abandon hierarchy.
 
 Administration inherits GildOps' organization `VisualScope`, so personal Appearance and the business's brand apply there as in every workspace.
+
+The application interface and Studio use these distinct presentation owners:
+
+| Concern | Owner and effect |
+| --- | --- |
+| Semantic design tokens | Shared visual foundation for surfaces, typography, controls, focus, state and spacing |
+| Personal Appearance | Saved account preference applied by the account shell; affects the operator interface, including Administration |
+| Density, shape, motion and appearance presets | Closed token choices resolved by `VisualScope`; never authorization, entitlements or business configuration |
+| Page/workbench layout | Shared page, navigation and panel contracts; a layout preference changes arrangement, not routes or capabilities |
+| Dashboard arrangement | The existing scoped dashboard preference or browser preference for that dashboard; never another theme or navigation registry |
+| Studio | Creates and previews customer-facing websites, forms and portals through their own experience/design contracts; operator Appearance is not exported into a published customer surface |
+| Studio Interface design | Explicitly permission-gated staff tools for previewing application navigation; a browser preview does not change the application's authority model |
+
+Administration has no separate theme, density settings or Studio. Its dialogs and drawers portal
+inside the same visual scope as the page. Business branding, a person's operator preferences and
+published customer-experience design remain separate, even when the same person edits all three.
 
 ---
 

@@ -1,8 +1,9 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useId } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/controls/button';
+import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { ErrorText } from '@/components/controls/inputs';
 import {
   makeProviderAccountDefaultAction,
@@ -23,7 +24,7 @@ function useCommand(action: typeof verifyProviderAccountAction, success: string)
 }
 
 export function VerifyProviderAccountButton({ accountId }: { accountId: string }) {
-  const { state, run, pending } = useCommand(verifyProviderAccountAction, 'The vendor accepted this credential.');
+  const { state, run, pending } = useCommand(verifyProviderAccountAction, 'Credential verified.');
   return (
     <form action={run} className="flex flex-col gap-1">
       <input type="hidden" name="accountId" value={accountId} />
@@ -48,53 +49,22 @@ export function MakeProviderAccountDefaultButton({ accountId }: { accountId: str
   );
 }
 
-/**
- * Disabling stops new use of an account. Confirmed in place, and it says out loud what it does not
- * touch — an existing runtime assignment naming this account keeps naming it, and answering
- * through it fails honestly rather than silently, exactly as `app.ai.runtime` promises.
- */
+/** Shared confirmation and command path for every platform provider account. */
 export function ProviderAccountStatusControl({ accountId, status }: { accountId: string; status: 'active' | 'disabled' }) {
-  const [confirming, setConfirming] = useState(false);
-  const { state, run, pending } = useCommand(
-    setProviderAccountStatusAction,
-    status === 'active' ? 'Account disabled.' : 'Account enabled.',
-  );
-  const next = status === 'active' ? 'disabled' : 'active';
-
-  if (status === 'disabled') {
-    return (
-      <form action={run} className="flex flex-col gap-1">
-        <input type="hidden" name="accountId" value={accountId} />
-        <input type="hidden" name="status" value={next} />
-        <Button type="submit" tone="secondary" size="small" className="w-fit" disabled={pending}>
-          Enable account
-        </Button>
-        <ErrorText>{state.error}</ErrorText>
-      </form>
-    );
-  }
-
+  const formId = useId();
+  const { state, run, pending } = useCommand(setProviderAccountStatusAction,
+    status === 'active' ? 'Account disabled.' : 'Account enabled.');
   return (
-    <form action={run} className="flex flex-col gap-2">
-      <input type="hidden" name="accountId" value={accountId} />
-      <input type="hidden" name="status" value={next} />
-      {confirming ? (
-        <>
-          <p className="text-sm text-muted">
-            Any AI answering assignment naming this account keeps naming it, and will fail rather than
-            silently answer through another vendor.
-          </p>
-          <div className="flex gap-2">
-            <Button type="submit" tone="danger" size="small" disabled={pending}>Confirm disable</Button>
-            <Button type="button" tone="secondary" size="small" onClick={() => setConfirming(false)}>Cancel</Button>
-          </div>
-        </>
-      ) : (
-        <Button type="button" tone="danger" size="small" className="w-fit" onClick={() => setConfirming(true)}>
-          Disable account
-        </Button>
-      )}
-      <ErrorText>{state.error}</ErrorText>
-    </form>
+    <div className="flex flex-col gap-2">
+      <form id={formId} action={run}>
+        <input type="hidden" name="accountId" value={accountId} />
+        <input type="hidden" name="status" value={status === 'active' ? 'disabled' : 'active'} />
+        {status === 'disabled' ? <Button type="submit" tone="secondary" size="small" disabled={pending}>Enable account</Button> : null}
+      </form>
+      {status === 'active' ? <ConfirmSubmit formId={formId} label="Disable account" confirmLabel="Disable account"
+        description="Disabling prevents new operations through this account. Existing resources and AI assignments are retained."
+        pending={pending} className="w-fit" /> : null}
+      <ErrorText role="alert">{state.error}</ErrorText>
+    </div>
   );
 }

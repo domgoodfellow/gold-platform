@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
 import { Button } from '@/components/controls/button';
@@ -9,7 +9,6 @@ import { ErrorText } from '@/components/controls/inputs';
 import {
   makeDefaultAccountAction,
   reconcileTelephonyAction,
-  setAccountStatusAction,
   verifyTelephonyAccountAction,
 } from '@/app/organizations/[organizationId]/administration/providers/twilio/actions';
 import { ACCOUNT_COMMAND_INITIAL, RECONCILE_INITIAL } from '@/app/organizations/[organizationId]/administration/providers/twilio/action-states';
@@ -47,51 +46,7 @@ export function MakeDefaultButton({ accountId }: { accountId: string }) {
   );
 }
 
-/**
- * Disabling stops new provisioning under an account. It is confirmed in place because it changes
- * what every later provisioning does, and it says out loud what it does not touch.
- */
-export function AccountStatusControl({ accountId, status }: { accountId: string; status: 'active' | 'disabled' }) {
-  const [confirming, setConfirming] = useState(false);
-  const { state, run, pending } = useCommand(
-    setAccountStatusAction,
-    status === 'active' ? 'Account disabled.' : 'Account enabled.',
-  );
-  const next = status === 'active' ? 'disabled' : 'active';
-
-  if (status === 'disabled') {
-    return (
-      <form action={run} className="flex flex-col gap-1">
-        <input type="hidden" name="accountId" value={accountId} />
-        <input type="hidden" name="status" value={next} />
-        <Button type="submit" tone="secondary" size="small" className="w-fit" disabled={pending}>Enable account</Button>
-        <ErrorText>{state.error}</ErrorText>
-      </form>
-    );
-  }
-
-  return (
-    <form action={run} className="flex flex-col gap-2">
-      <input type="hidden" name="accountId" value={accountId} />
-      <input type="hidden" name="status" value={next} />
-      {confirming ? (
-        <>
-          <p className="text-sm text-muted">
-            No new organization can be provisioned under this account. Existing organizations, their
-            subaccounts and their numbers are left exactly as they are.
-          </p>
-          <div className="flex gap-2">
-            <Button type="submit" tone="danger" size="small" disabled={pending}>Confirm disable</Button>
-            <Button type="button" tone="secondary" size="small" onClick={() => setConfirming(false)}>Cancel</Button>
-          </div>
-        </>
-      ) : (
-        <Button type="button" tone="danger" size="small" className="w-fit" onClick={() => setConfirming(true)}>Disable account</Button>
-      )}
-      <ErrorText>{state.error}</ErrorText>
-    </form>
-  );
-}
+export { ProviderAccountStatusControl as AccountStatusControl } from './accounts/provider-account-controls';
 
 const HEALTH_LABEL: Record<string, string> = {
   in_sync: 'in sync',
@@ -117,6 +72,9 @@ export function ReconcileControl({
   const [state, run, pending] = useActionState(reconcileTelephonyAction, RECONCILE_INITIAL);
   const openUnmanaged = state.unmanaged.filter((row) => row.status !== 'closed').length;
   const attention = state.findings.length + openUnmanaged;
+  useEffect(() => {
+    if (state.checkedAt) toast.success(attention === 0 ? 'Reconciliation complete. No differences found.' : 'Reconciliation complete. Review the differences.');
+  }, [state.checkedAt, attention]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -134,14 +92,6 @@ export function ReconcileControl({
         ) : null}
       </form>
       <ErrorText>{state.error}</ErrorText>
-      {state.checkedAt && attention === 0 ? (
-        <Alert>
-          <AlertTitle>Nothing needs attention</AlertTitle>
-          <AlertDescription>
-            Every active subaccount GildOps expects exists, and Twilio holds none GildOps does not know.
-          </AlertDescription>
-        </Alert>
-      ) : null}
       {state.findings.length > 0 ? (
         <Alert variant="destructive">
           <AlertTitle>Businesses that differ from Twilio</AlertTitle>

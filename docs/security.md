@@ -735,8 +735,9 @@ unchanged.
 
 Human commands retain explicit execution grants, pinned empty search paths and command-level
 checks before privileged reads/writes. Internal cores have no client execution grants.
-Provider/webhook/worker identities retain their existing narrow doors; no new human credential
-readback or general machine bypass is introduced. Tenant policies remain scoped to Membership
+Provider/webhook/worker identities retain their existing narrow doors. Human credential disclosure
+uses only the explicit, audited Reveal command (ADR-059), never a general machine bypass.
+Tenant policies remain scoped to Membership
 and tenant capabilities; a platform capability grants only its named control-plane projection.
 
 ---
@@ -816,6 +817,12 @@ Different secret classes have different owners.
 
 ### Platform provider credential
 
+Organization provider-resource administration requires `platform.providers` independently of
+`platform.organizations`. Organization-management tabs and connection diagnostics require the
+latter; provider operations do not grant either tenant Membership or tenant application permissions.
+The organization-area layout checks common Administration scope and each page checks its exact
+authority. Tab visibility is courtesy; direct page requests and commands enforce the same boundary.
+
 Owned by GildOps Platform Administration.
 
 Example:
@@ -823,6 +830,15 @@ Example:
 - API key for a GildOps-managed provider account.
 
 Tenant users must not read it.
+
+Platform provider-account credentials may be revealed explicitly by an operator with live
+`platform.providers` authority and membership in the configured operating organization (ADR-059).
+`reveal_provider_account_credential` enforces both requirements and records actor/account in the
+operating organization's events before returning the value. Disabled accounts remain inspectable.
+No audit payload contains the credential. The API uses the caller's token and returns `no-store`.
+Normal account/page/list reads contain metadata only. The interface starts with fixed dots and
+fetches the value only on Reveal; Hide, Escape, tab hiding, window blur, 30 seconds or unmount clear
+the display. A fresh Reveal reauthorizes. Masking does not encrypt a value or recall a copied value.
 
 ---
 
@@ -870,8 +886,8 @@ Only the machine/provider operation that needs it should resolve it.
 ## Secret handling rules
 
 - never log secret values;
-- never return plaintext secrets from list/read APIs;
-- never store a secret in UI state longer than required to submit it;
+- never return plaintext secrets from ordinary list/read APIs; the explicit audited provider-account Reveal command is the exception defined above;
+- retain a disclosed provider-account credential in UI memory only while explicitly revealed; never persist it in browser storage;
 - use write-only/rotate operations where possible;
 - distinguish credential existence from credential value;
 - support disable/rotation without disclosing old material;
@@ -1289,7 +1305,7 @@ Do not introduce:
 - Platform authority inferred from GildOps Membership;
 - user-editable metadata used for permission decisions;
 - arbitrary redirect URLs in auth flows;
-- plaintext secret readback;
+- implicit or unauthorized plaintext secret readback (explicit provider-account Reveal follows ADR-059);
 - one machine role with broad unrelated grants;
 - provider payload fields accepted as authoritative ownership without reconciliation;
 - duplicated local session tables when the identity provider already owns sessions;

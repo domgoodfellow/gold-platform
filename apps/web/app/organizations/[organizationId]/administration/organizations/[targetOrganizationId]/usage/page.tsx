@@ -17,13 +17,13 @@ export const dynamic = 'force-dynamic';
  */
 export default async function AdministrationOrganizationUsage({ params }: PageProps<'/organizations/[organizationId]/administration/organizations/[targetOrganizationId]/usage'>) {
   const { organizationId: goldId, targetOrganizationId: organizationId } = await platformParams(params);
-  await requirePlatformArea(goldId, 'platform.organizations');
+  const permissions = await requirePlatformArea(goldId, 'platform.organizations');
   const db = await getDb();
   const [tenant, allowances] = await Promise.all([getTenant(db, organizationId), organizationAllowanceStates(db, { organizationId })]);
   if (!tenant) redirect(platformHref(goldId, 'organizations'));
   return (
     <AppPage>
-      <TenantWorkspaceHeader goldId={goldId} id={organizationId} slug={tenant.slug} name={tenant.name} currency={tenant.currency} />
+      <TenantWorkspaceHeader permissions={permissions} goldId={goldId} id={organizationId} slug={tenant.slug} name={tenant.name} currency={tenant.currency} />
       <div>
         {allowances.length === 0 ? (
           <EmptyState>No allowance is metered for this business.</EmptyState>

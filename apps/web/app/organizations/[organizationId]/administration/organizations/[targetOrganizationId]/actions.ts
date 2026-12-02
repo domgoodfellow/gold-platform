@@ -35,13 +35,14 @@ async function attempt<T extends { error: string | null }>(operation: () => Prom
 export async function provisionTwilioAction(_: ProvisionTwilioState, f: FormData): Promise<ProvisionTwilioState> {
   const id = String(f.get('organizationId') ?? '');
   return attempt<ProvisionTwilioState>(async () => {
+    await requirePlatformCapability('platform.providers');
     const db = await getDb();
-    await provisionTelephonySubaccount(db, { organizationId: id });
+    await provisionTelephonySubaccount(db, { organizationId: id, providerAccountId: String(f.get('providerAccountId') ?? '') || undefined });
   }, { provisioned: true }, { provisioned: false });
 }
-export async function setResourceStatusAction(_: SetResourceStatusState, f: FormData): Promise<SetResourceStatusState> { const id = String(f.get('organizationId') ?? ''); return attempt<SetResourceStatusState>(async () => { const db = await getDb(); await setProviderResourceStatus(db, { organizationId: id, resourceId: String(f.get('resourceId') ?? ''), status: String(f.get('status') ?? '') as 'pending', error: null }); }, { recorded: true }, { recorded: false }); }
-export async function startSupportSessionAction(_: SupportSessionState, f: FormData) { const id = String(f.get('organizationId') ?? ''); return attempt(async () => { const db = await getDb(); await startSupportSession(db, { organizationId: id, reason: String(f.get('reason') ?? '') || undefined }); }, {}, {}); }
-export async function endSupportSessionAction(_: SupportSessionState, f: FormData) { return attempt(async () => { const db = await getDb(); await endSupportSession(db, { id: String(f.get('sessionId') ?? '') }); }, {}, {}); }
+export async function setResourceStatusAction(_: SetResourceStatusState, f: FormData): Promise<SetResourceStatusState> { const id = String(f.get('organizationId') ?? ''); return attempt<SetResourceStatusState>(async () => { await requirePlatformCapability('platform.providers'); const db = await getDb(); await setProviderResourceStatus(db, { organizationId: id, resourceId: String(f.get('resourceId') ?? ''), status: String(f.get('status') ?? '') as 'pending', error: null }); }, { recorded: true }, { recorded: false }); }
+export async function startSupportSessionAction(_: SupportSessionState, f: FormData) { const id = String(f.get('organizationId') ?? ''); return attempt(async () => { await requirePlatformCapability('platform.organizations'); const db = await getDb(); await startSupportSession(db, { organizationId: id, reason: String(f.get('reason') ?? '') || undefined }); }, {}, {}); }
+export async function endSupportSessionAction(_: SupportSessionState, f: FormData) { return attempt(async () => { await requirePlatformCapability('platform.organizations'); const db = await getDb(); await endSupportSession(db, { id: String(f.get('sessionId') ?? '') }); }, {}, {}); }
 
 /** Explicit operator bootstrap: membership + no current plan + no designated operating organization. */
 export async function initializeGoldWorkspaceAction(organizationId: string) {

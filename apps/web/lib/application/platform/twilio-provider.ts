@@ -3,16 +3,25 @@ import { telephonyBootstrapConfigured, telephonyProviderKey } from '@/lib/adapte
 import { listProviderAccounts, listProviderOrganizationStandings } from '@/lib/domain/providers/accounts';
 import { localHealth } from '@/lib/domain/providers/reconciliation';
 import { providerReadiness } from '@/lib/domain/providers/status';
+import { selectProviderAccount, type ProviderAccount } from '@/lib/domain/providers/accounts';
 
-export async function loadTwilioProvider(db: Db) {
+export function selectTwilioAccount(accounts: ProviderAccount[], requested?: string) {
+  const primary = accounts.find((account) => account.isDefault);
+  const selected = selectProviderAccount(accounts, requested);
+  const blocker = !selected ? (requested ? 'The selected parent account is unavailable. Choose an account.' : 'Choose a parent account.')
+    : selected.status !== 'active' ? 'Enable this parent account before reading or reconciling it.'
+    : selected.verificationState !== 'verified' ? 'Verify this parent account before reading or reconciling it.' : null;
+  return { primary, selected, blocker };
+}
+
+export async function loadTwilioProvider(db: Db, input: { accountId?: string } = {}) {
   const [accounts, standings] = await Promise.all([
     listProviderAccounts(db, { providerKey: telephonyProviderKey() }),
     listProviderOrganizationStandings(db, { providerKey: telephonyProviderKey() }),
   ]);
   const bootstrapConfigured = telephonyBootstrapConfigured();
   const readiness = providerReadiness({ accounts, bootstrapConfigured, apiConfigured: Boolean(process.env.GOLD_API_URL) });
-  const activeAccounts = accounts.filter((account) => account.status === 'active');
-  const primary = accounts.find((account) => account.isDefault) ?? activeAccounts[0] ?? accounts[0];
+  const { primary, selected, blocker } = selectTwilioAccount(accounts, input.accountId);
   const bound = standings.filter((row) => row.bindingId);
   const standingCountByAccount = new Map<string, number>();
   for (const row of standings) {
@@ -23,6 +32,9 @@ export async function loadTwilioProvider(db: Db) {
     standings,
     readiness,
     primary,
+    selected,
+    requestedAccountId: input.accountId,
+    blocker,
     bound,
     attention: standings.filter((row) => ['failed', 'remote_missing', 'remote_changed'].includes(localHealth(row))),
     accountLabel: new Map(accounts.map((account) => [account.id, account.label])),

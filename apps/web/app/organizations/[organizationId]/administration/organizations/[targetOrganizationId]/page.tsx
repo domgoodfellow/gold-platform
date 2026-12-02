@@ -57,6 +57,7 @@ export default async function AdministrationOrganization({ params }: PageProps<'
   return (
     <AppPage>
       <TenantWorkspaceHeader
+        permissions={permissions}
         goldId={goldId}
         id={tenant.id}
         slug={tenant.slug}

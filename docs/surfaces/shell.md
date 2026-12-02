@@ -10,6 +10,49 @@ Workspace and feature surface specifications. System-wide rules, including **Cor
 - **Communications:** Numbers and Configuration stay under Configure.
 - **Work:** Dashboard, Work items, Schedule, Resources, Locations and Equipment & Assets as eligible. Work has no Configuration row: Work types & workflow open from Work items and Scheduling & hours from Schedule (each page's Configure control), and that page stays selected while its editor is open. `field/configuration` still redirects to the first editor the member may open.
 
+## Administration implementation inventory
+
+All paths below are relative to `/organizations/{goldId}/administration`. `goldId` is the configured
+operating organization; `targetOrganizationId` is the separately administered business. The route
+tree currently has 26 working page files plus one catch-all not-found page. This inventory describes
+the current implementation; it does not grant access or supersede accepted ownership decisions.
+
+| Surface and paths | Views and operations | Implementation and data owners |
+| --- | --- | --- |
+| Root (`/`) | Common Dashboard for all authorized platform operators; permission-filtered areas and optional health summary | `features/platform/platform-overview.tsx`, `application/platform/platform-overview.ts`, `platform_health_summary`; organization/failure/catalogue count projections require health authority |
+| Organizations (`organizations`, `organizations/{targetOrganizationId}`) | Portfolio search, provisioning dialog, identity/lifecycle/support, links to the CRM customer and Finance subscription | `features/platform/organizations/`, tenancy/provisioning domains; organizations, memberships, support sessions, client–tenant relationships |
+| Organization operational pages (`organizations/{targetOrganizationId}/{providers,integrations,usage,failures}`) | Provider binding/resources and numbers; Connection diagnostics; metered units; scoped failures | Provider domains, integration connections, usage and failure projections; target scope is always distinct from shell scope |
+| Product Registry (`catalog`, `catalog/modules`, `catalog/products`, `catalog/products/{productKey}`, `catalog/families/{familyKey}`, `catalog/meters`) | Product/module/feature cards and edits; starting-template publish/rename; legacy line-item inspection; provider-service family detail; meter definitions | `features/platform/catalog/`, catalogue/configuration domains; `platform_catalog_*`, legacy `platform_products`, industry templates, provider services and meters |
+| Integration Registry (`integrations`, `integrations/new`, `integrations/{connectorKey}`) | Connector list, create page, registration/readiness and app-feature mapping | `features/platform/integrations/`, integration catalogue domains; `platform_connectors`, connector apps and app-feature mappings; never tenant OAuth values |
+| Providers (`providers`, `providers/{providerKey}`, `providers/{providerKey}/configure`) | Provider list; generic Overview/Services views and all-account metadata table; Configure drawer and full account settings with shared account form, verification/default/status and explicit masked Reveal | `features/platform/providers/`, provider account/service domains; `platform_providers`, `platform_provider_accounts`, Vault references, runtime assignments |
+| Twilio (`providers/twilio`, `providers/twilio/configure`, `providers/twilio/subaccounts/{subaccountSid}`, `providers/twilio/subaccounts/resolve`) | Overview, Accounts, Subaccounts and Organizations tabs; account edit drawer/full page; remote inventory/reconciliation; subaccount rename/suspend/reactivate/close; duplicate resolution; number search/purchase/register/configure/release | `twilio-provider-screen`, `TwilioConfiguration`, subaccount screens; `application/platform/{twilio-provider,telephony-duplicates}`, provider domain and API adapters; account → organization binding → resource; generated secrets in Vault |
+| AI Runtime (`ai-runtime`) | Runtime assignment workbench, assignment drawer and recent admitted-session state | `features/platform/ai-runtime/`, AI runtime domain and API; capability assignments, provider services/accounts, runtime session projections |
+| Reliability (`failures`, `billing-deliveries`) | Operational/provider failures and billing-webhook delivery health | Failure and billing-delivery projections; billing delivery is operational evidence, not a second billing ledger |
+
+Navigation comes from `lib/platform-navigation.ts`; the existing organization shell projects it for
+desktop, rail and phone. `lib/route/page-location.ts` owns page identity, ancestors and contextual
+record views. Shared composition owners are `AppPage`, `WorkspaceHome`, `PageHeader`, `ViewNav`,
+`Section`, `DefinitionList`, `DataTable`, `WidgetGrid`, `ConfigureRegistrar` and the shared drawer/dialog
+primitives. Platform actions compose canonical domains; live provider operations execute in `apps/api`.
+
+Administration uses the same workspace identity row as the other entered workspaces, with its
+shield icon beside its label, and the same Dashboard icon, row spacing and sidebar collapse rules.
+Platform authority is serialized alongside tenant location access so breadcrumbs also withhold
+links to administrative pages the operator cannot open.
+
+Consolidation findings for the ordered Administration workstream:
+
+- The root is the common Dashboard. Limited staff see their authorized areas without querying health; summary links independently require the destination permission.
+- Navigation, provider collections and organization-level tabs use Providers consistently. Connector registrations and platform provider accounts retain distinct authority, even where they concern the same company.
+- Twilio's organization tab and the organization's Providers page project the same bindings from different entry contexts. They must share operations and state, not introduce another account store.
+- Twilio's drawer and full settings route share `TwilioConfiguration`; the generic drawer and full settings route share `ProviderConfiguration`. Both use the same credential Reveal and account-disable confirmation controls.
+- `catalog/products` is the older line-item model, labelled Legacy line items; `catalog` is the product/module/feature registry. They are different stored concepts, not interchangeable product authorities.
+- Registry group headings have no separate route. Product Registry, Integration Registry and Infrastructure open their first authorized real collection. Reliability opens Failures.
+- Administration's entry always names its root Dashboard, so it cannot relabel a provider breadcrumb as Administration. Breadcrumbs omit registry group headings that have no page; the sidebar retains the groups.
+- Retired `/platform` and Administration financial routes are absent from the current route tree. Old generated build artifacts still mention them; those artifacts are not live routes. Prices, subscriptions, supplier costs and economics remain Finance-owned (ADR-057).
+- The current ordered workstream and product slices preserve ADR-057: commercial authority stays in Finance and tenant Connections remain separate from provider infrastructure.
+- `SubaccountKindBadge` and `CarrierStatus` are private helpers in `subaccounts.tsx`; the superseded Twilio account-status action was removed after its callers adopted the shared control.
+
 ## Unified navigation preview
 
 The unified layout (ADR-056, product contract in `docs/product.md` → *Workspace navigation*) is composed by `unifiedNavigation` (`lib/unified-navigation.ts`) from the shell's authorized sections and rendered by `OrgNav` with `layout="unified"`. Operations: CRM, Communications, Marketing, Support, Work, Finance, each a group whose heading opens its Dashboard; then Studio, Settings and, for staff, Administration. Studio, AI and Automations addresses enter the Studio creation context. `/organizations/{goldId}/administration` stays the Administration context. Row keys inside a group are prefixed with the group's key so one selected row never marks another group's Dashboard or Settings.
@@ -44,12 +87,57 @@ Navigation requires a real surface.
 
 ## Administration navigation
 
+Administration uses the shared surface contracts:
+
+| Surface | Composition |
+| --- | --- |
+| Dashboard | `WorkspaceHome`, permission-filtered destination table and optional `WidgetGrid` health summaries |
+| Collection or operational workbench | Fluid `AppPage`, one `PageHeader`, shared sections and `DataTable`; `ViewNav` for URL-backed views |
+| Organization record | `AppPage`, `TenantWorkspaceHeader` over `PageHeader`, `ViewNav` for the record's contextual pages |
+| Product-family record | `AppPage`, `RecordHeader`, `WidgetGrid` and the existing content tabs; no default description below the heading |
+| Full account settings | `AppPage width="form"`; the same configuration content as the Configure drawer |
+| Configuration groups | Shared `GroupHeading`, controls and validation; Appearance presets own styling |
+
+The page frame owns gaps between regions. Child sections and tab bars do not add a second outer
+margin. Only destinations with real pages appear as breadcrumb ancestors. Container and control
+styles come from shared primitives and semantic tokens.
+
+Administration applies the interaction choices in `docs/ui-system.md` as follows:
+
+| Work | Container |
+| --- | --- |
+| Cross-account inventory, reconciliation, organization records or a subaccount operation with several consequences | Full page/workbench |
+| Provider-account settings or catalogue settings while the source record remains useful | Shared Configure drawer / `PageDrawer`; full settings uses the same form |
+| Provision organization, find/buy a number, rename a subaccount | Focused shared dialog; purchase includes its price/consequence confirmation |
+| Disable an account, suspend/close a subaccount, permanently release a number | Shared confirmation dialog with target and consequence; `ConfirmSubmit` waits for the real action |
+| Bounded reversible row values | Inline controls, with server validation and a toast after success |
+| Several available commands | Shared menu leading to the appropriate action surface |
+| Genuine dependent choices | Wizard only when a reviewed draft survives navigation; ordinary provisioning remains repeat-safe server work rather than an invented wizard |
+
+Generic and Twilio account disabling use the same status action and confirmation control.
+Inline confirmation paragraphs are not a second interaction pattern. Validation remains beside
+the control; unresolved account failures remain visible; successful operations use toast feedback.
+
+Organization administration and operation inside an organization are separate. The record's
+Overview, Connections diagnostics, Usage and Failures require `platform.organizations`; its
+Providers view requires `platform.providers`, including direct URL access. Each tab is filtered by
+that requirement. A provider operator may reach resource management from Twilio without receiving
+organization-management tabs or an Organizations-list link. The shared shell selects Infrastructure
+→ Providers for that view. Organization management alone does not admit provider operations.
+
+Connections here are bounded support diagnostics over the tenant's canonical Connections, not
+another account editor. Start support session names an audited diagnostic session; it never grants
+tenant Membership or enters tenant operations. Open business is offered only when the canonical
+membership list already includes the target organization. CRM and Finance links retain their own
+permissions in GildOps' operating organization. Health summaries link to organization records only
+when the operator also has organization-management authority.
+
 Administration is an entered context of GildOps' own organization, at `/organizations/{goldId}/administration/**`, drawn by the same organization shell, header, Agent, appearance and responsive navigation as every workspace (ADR-057). There is no standalone Platform application or shell, and the retired `/platform` addresses do not exist. The business switcher lists organizations only. GildOps' configured operating-organization Membership and exact live platform permissions remain required (`requirePlatformScope`); the URL conveys no authority. Customer organizations never receive the entry.
 
 `lib/platform-navigation.ts` owns destination URLs and required permissions. In GildOps' sidebar, Administration is one private row after the workspaces; entering it replaces the sidebar with its own groups, with Home as the way back:
 
 ```text
-Overview
+Dashboard
 Organizations
 Product Registry
   Products
@@ -57,7 +145,7 @@ Product Registry
 Integration Registry
   Connectors
 Infrastructure
-  Vendors
+  Providers
   AI answering
 Reliability
   Failures
@@ -66,7 +154,16 @@ Reliability
 
 Administration manages no money: plans, prices, subscriptions, supplier costs and economics are GildOps' Finance (Catalog & Pricing, Subscriptions, Costs, Economics). What a plan switches on is edited in a section of the plan's own item in Catalog & Pricing, by members who also hold `platform.catalogue`. An organization's record holds its identity (stable ID and slug), lifecycle, service access, provider resources, integrations, metered usage in units, failures and support sessions, and links to its subscription in Finance and its customer in CRM for members who may open them.
 
-Each destination is offered only to its own permission; tenant vocabulary does not relabel control-plane concepts. Administration shows no organization setup status and offers no Return to setup.
+Product Registry describes the Product/Module/Feature capability catalogue. Its contextual Legacy
+line items screen preserves existing billing references and edits their display/lifecycle metadata;
+it creates no plans, prices or entitlements. New sellable plans and add-ons are recurring Finance
+catalog items with a separately authorized switch list. Provider provisioning remains an explicit
+infrastructure operation, not an automatic consequence of a plan being listed or paid for.
+
+Dashboard is offered to every authorized platform operator; each other destination requires its
+own permission. Health summaries require `platform.health` even on Dashboard, and summary links
+require the target area's authority. Tenant vocabulary does not relabel control-plane concepts.
+Administration shows no organization setup status and offers no Return to setup.
 
 ## Workspace Configure doors
 

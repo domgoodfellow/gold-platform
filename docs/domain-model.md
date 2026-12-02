@@ -1500,9 +1500,33 @@ A navigation placeholder is not proof that the canonical data model exists.
 
 ## Integrations and providers
 
+### Commercial and provisioning ownership
+
+The Administration workstream retains ADR-057's single commercial model:
+
+| Concept | Canonical owner | Relationship to provisioning |
+| --- | --- | --- |
+| Catalogue Product → Module → Feature | Platform capability catalogue | Defines what can be granted and truthfully describes implementation; never sets a selling price |
+| Catalog item / business offering | The selling organization's Finance price book | Describes what the business sells, including recurring plans and services; a delivery workflow remains Work-owned |
+| GildOps Plan or add-on | One recurring item in GildOps' price book plus its platform switch list | A subscription line carries that plan's dated grants into the buyer's assignments; price and permission remain independent |
+| Subscription and agreed price | The selling organization's Finance | Records commercial terms and periods; does not create tenant Membership or buy provider resources |
+| Entitlement, allowance and feature activation | Platform resolution over the buyer's current assignments | Admits use of a capability; does not give the actor permission or prove provider readiness |
+| Usage | Canonical usage events and meter writers | Records measured units once; allowances and Finance pricing resolve over those records |
+| Provider provisioning | Platform provider commands and bindings/resources | Creates the technical resources under the right account; neither a purchase nor a plan change implies this step succeeded |
+| Legacy billing item | Existing `platform_products` references | Preserves historical terms and display labels; is not another place to create a new plan or price |
+
+No additional offering, plan, billing, provisioning or account store is introduced. Starting
+templates prepare an organization setup draft, not financial terms or provider infrastructure.
+Changing a plan's price does not rewrite historical charges, and changing a provider credential
+does not change the buyer's price or entitlements.
+
 ### Provider
 
 **Definition:** An external vendor/service that supplies a technical capability to GildOps.
+
+The Administration collection and record labels use **Providers**. Vendor denotes the supplying
+company in ordinary language, not another technical registry. A company's tenant Connector and
+its platform Provider are distinct relationships; no name match grants access or shares credentials.
 
 Provider names belong at adapter/control-plane boundaries.
 
@@ -1795,7 +1819,7 @@ Examples:
 | integration for a file upload | File intake / Import |
 | provider connection | Provider Binding or tenant Connection, whichever is meant |
 | AI owns the action | AI proposes/invokes a domain-owned action |
-| Finance for GildOps SaaS billing | GildOps operating Organization Finance (seller side) and Business Settings → Plan & usage (buyer side); provider economics stay in the platform control plane (ADR-051) |
+| Finance for GildOps SaaS billing | GildOps operating Organization Finance (seller side, including supplier costs and economics) and Business Settings → Plan & usage (buyer side); Administration holds no financial records (ADR-051, ADR-057) |
 | Overview as a workspace page type | Workspace Home |
 
 Legacy routes and symbols may retain legacy names until migrated safely.

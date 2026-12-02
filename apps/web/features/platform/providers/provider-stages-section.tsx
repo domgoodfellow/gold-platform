@@ -14,7 +14,7 @@ export function ProviderStagesSection({ stages }: { stages: ProviderStages }) {
       <DefinitionList className="mt-3">
         <Detail label="Catalogued">Yes</Detail>
         <Detail label="Account can be set up">
-          {stages.accountAdapter ? 'Yes' : <span className="text-muted">No — nothing in GildOps can use an account for this vendor yet</span>}
+          {stages.accountAdapter ? 'Yes' : <span className="text-muted">Not supported yet</span>}
         </Detail>
         <Detail label="Credential">
           {stages.accountAdapter ? (
@@ -33,8 +33,8 @@ export function ProviderStagesSection({ stages }: { stages: ProviderStages }) {
         <Detail label="AI answering assigned">
           {!stages.runtime.applicable ? '—' : stages.runtime.assigned > 0 ? `${stages.runtime.assigned} capabilit${stages.runtime.assigned === 1 ? 'y' : 'ies'}` : 'Not assigned'}
         </Detail>
-        <Detail label="Operational">
-          <Badge tone={stages.operational ? 'success' : 'neutral'}>{stages.operational ? 'Operational' : 'Not operational'}</Badge>
+        <Detail label="Setup">
+          <Badge tone={stages.operational ? 'success' : 'neutral'}>{stages.operational ? 'Complete' : 'Incomplete'}</Badge>
           {stages.blocker ? <span className="ml-2 text-sm text-muted">{stages.blocker}</span> : null}
         </Detail>
       </DefinitionList>

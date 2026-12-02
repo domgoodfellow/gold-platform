@@ -328,5 +328,5 @@ export async function storeProviderSecret(
     p_secret: input.secret,
   });
 
-  if (error) throw staffWriteError(error, 'store a vendor secret');
+  if (error) throw new DomainError('The generated credential could not be stored. Check your access and retry.', 'providers.secret_store_failed');
 }

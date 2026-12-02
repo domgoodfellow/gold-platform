@@ -11,7 +11,7 @@ import {
   type ConfigTarget,
   type WorkspaceKey,
 } from '@/lib/navigation';
-import { PLATFORM_DESTINATIONS } from '@/lib/platform-navigation';
+import { PLATFORM_DESTINATIONS, PLATFORM_ORGANIZATION_VIEWS, platformDestinationsFor } from '@/lib/platform-navigation';
 import { LIBRARY_SECTIONS } from '@/lib/route/library';
 import { PERSONAL_SECTIONS } from '@/lib/route/personal-settings';
 import { projectSettingsNav } from '@/lib/settings-nav';
@@ -53,6 +53,7 @@ type LocationNode = {
   target?: string;
   workspace?: WorkspaceKey;
   platform?: string;
+  platformPermission?: PlatformCapability;
   /** A label nothing else holds: a sub-view, a step or a grouping level. */
   label?: string;
   /** The dynamic segment whose server-loaded label names this location. */
@@ -150,16 +151,17 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   { id: 'state:service-paused', scope: 'settings', kind: 'state', pattern: 'settings/plan/locked', parent: 'target:plan', label: 'Service paused' },
   // Platform
   { id: 'record:platform-tenant', scope: 'platform', kind: 'record', pattern: 'organizations/[targetOrganizationId]', parent: 'platform:organizations', record: 'targetOrganizationId' },
-  ...(['failures', 'integrations', 'providers', 'usage'] as const).map((tab): LocationNode => ({
-    id: `view:platform-tenant-${tab}`, scope: 'platform', kind: 'view', pattern: `organizations/[targetOrganizationId]/${tab}`, parent: 'record:platform-tenant', label: tab.charAt(0).toUpperCase() + tab.slice(1), open: 'U-10',
+  ...PLATFORM_ORGANIZATION_VIEWS.filter((view) => view.suffix).map((view): LocationNode => ({
+    id: `view:platform-tenant-${view.suffix.slice(1)}`, scope: 'platform', kind: 'view', pattern: `organizations/[targetOrganizationId]${view.suffix}`, parent: 'record:platform-tenant', label: view.label, platformPermission: view.requires,
   })),
   { id: 'view:platform-modules', scope: 'platform', kind: 'view', pattern: 'catalog/modules', parent: 'platform:products', label: 'Features', open: 'U-9' },
-  { id: 'view:platform-line-items', scope: 'platform', kind: 'view', pattern: 'catalog/products', parent: 'platform:products', label: 'Line items', open: 'U-9' },
+  { id: 'view:platform-line-items', scope: 'platform', kind: 'view', pattern: 'catalog/products', parent: 'platform:products', label: 'Legacy line items', open: 'U-9' },
   { id: 'record:platform-product', scope: 'platform', kind: 'record', pattern: 'catalog/products/[productKey]', parent: 'platform:products', record: 'productKey' },
   { id: 'record:platform-family', scope: 'platform', kind: 'record', pattern: 'catalog/families/[familyKey]', parent: 'platform:products', record: 'familyKey' },
   { id: 'create:platform-connector', scope: 'platform', kind: 'create', pattern: 'integrations/new', parent: 'platform:connectors', label: 'New connector' },
   { id: 'record:platform-connector', scope: 'platform', kind: 'record', pattern: 'integrations/[connectorKey]', parent: 'platform:connectors', record: 'connectorKey' },
   { id: 'record:platform-provider', scope: 'platform', kind: 'record', pattern: 'providers/[providerKey]', parent: 'platform:providers', record: 'providerKey' },
+  { id: 'view:platform-provider-configure', scope: 'platform', kind: 'view', pattern: 'providers/[providerKey]/configure', parent: 'record:platform-provider', label: 'Account settings' },
   { id: 'view:platform-twilio', scope: 'platform', kind: 'view', pattern: 'providers/twilio', parent: 'platform:providers', label: 'Twilio' },
   { id: 'view:platform-twilio-configure', scope: 'platform', kind: 'view', pattern: 'providers/twilio/configure', parent: 'view:platform-twilio', label: 'Edit' },
   { id: 'view:platform-twilio-duplicates', scope: 'platform', kind: 'view', pattern: 'providers/twilio/subaccounts/resolve', parent: 'view:platform-twilio', label: 'Duplicates' },
@@ -273,19 +275,21 @@ export type LocationAccess = {
 };
 
 /** `LocationAccess.gate` as the server hands it to the browser: the shell's own gate, as plain arrays. */
-export type SerializedLocationAccess = { enabledModules: string[]; featureAvailability: string[]; capabilities: string[]; schedulableWork?: boolean };
+export type SerializedLocationAccess = { enabledModules: string[]; featureAvailability: string[]; capabilities: string[]; schedulableWork?: boolean; platform?: PlatformCapability[] };
 
-export function serializeLocationAccess(gate: ConfigGate): SerializedLocationAccess {
+export function serializeLocationAccess(gate: ConfigGate, platform?: ReadonlySet<PlatformCapability>): SerializedLocationAccess {
   return {
     enabledModules: [...(gate.enabledModules ?? [])],
     featureAvailability: [...(gate.featureAvailability ?? [])],
     capabilities: [...(gate.capabilities ?? [])],
     ...(gate.schedulableWork === undefined ? {} : { schedulableWork: gate.schedulableWork }),
+    ...(platform ? {platform:[...platform]} : {}),
   };
 }
 
 export function locationAccessFrom(serialized: SerializedLocationAccess): LocationAccess {
-  return { gate: { enabledModules: new Set(serialized.enabledModules), featureAvailability: new Set(serialized.featureAvailability), capabilities: new Set(serialized.capabilities as Capability[]), schedulableWork: serialized.schedulableWork } };
+  return { gate: { enabledModules: new Set(serialized.enabledModules), featureAvailability: new Set(serialized.featureAvailability), capabilities: new Set(serialized.capabilities as Capability[]), schedulableWork: serialized.schedulableWork },
+    ...(serialized.platform ? {platform:new Set(serialized.platform)} : {}) };
 }
 
 /**
@@ -448,6 +452,7 @@ function opens(node: LocationNode, access: LocationAccess, organizationId: strin
 
 /** The registry predicate for this location, or, for a record, view or section, its nearest governed ancestor's. */
 function permitted(node: LocationNode, access: LocationAccess, organizationId: string | undefined): boolean {
+  if (node.platformPermission) return !access.platform || access.platform.has(node.platformPermission);
   const gate = access.gate ?? {};
   const state = { enabled: gate.enabledModules, capabilities: gate.capabilities, featureAvailability: gate.featureAvailability, schedulableWork: gate.schedulableWork };
   if (node.kind === 'configuration') return workspaceConfigureItems(organizationId ?? '_', node.workspace!, gate).length > 0;
@@ -455,7 +460,7 @@ function permitted(node: LocationNode, access: LocationAccess, organizationId: s
   if (node.area) return areaAvailable(node.area, state);
   if (node.platform) {
     const destination = PLATFORM_DESTINATIONS.find((candidate) => candidate.key === node.platform)!;
-    return !access.platform || access.platform.has(destination.requires);
+    return !access.platform || platformDestinationsFor(access.platform).some((candidate) => candidate.key === destination.key);
   }
   // Records, sub-views and sections carry no predicate of their own; a grouping level grants nothing.
   const parent = node.parent ? NODE_BY_ID.get(node.parent) : undefined;
@@ -530,7 +535,7 @@ export function resolveLocation(input: LocationInput): PageLocation {
     const label = record?.state === 'ready' ? (step.recordLabel ?? ((value: string) => value))(record.label)
       : record?.state === 'loading' ? LOADING_LABEL
       : record?.state === 'unknown' ? (step.noun === 'customer' && !input.vocabulary?.nouns.customer ? 'Contact' : step.noun ? businessNoun(input.vocabulary ?? null, step.noun) : '')
-      : last && step.kind === 'workspace' ? 'Dashboard' : labelOf(step, input.vocabulary);
+      : last && (step.kind === 'workspace' || (step.scope === 'platform' && step.kind === 'home')) ? 'Dashboard' : labelOf(step, input.vocabulary);
     if (record?.state === 'ready' && step.kind === 'record') recordName = record.label;
     const pending = record?.state === 'loading' || record?.state === 'unknown' ? record.state : undefined;
     if (last) {

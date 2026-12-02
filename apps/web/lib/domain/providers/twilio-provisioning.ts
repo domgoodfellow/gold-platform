@@ -68,7 +68,7 @@ export async function provisionTelephonySubaccount(
   let signingSecretsReadable: boolean | null = true;
   if (accountId) {
     const account = await getProviderAccount(db, accountId);
-    if (!account || account.status !== 'active') {
+    if (!account || account.providerKey !== providerKey || account.status !== 'active') {
       throw new DomainError('That provider account is not active.', 'providers.account_inactive');
     }
     if (account.verificationState !== 'verified') {

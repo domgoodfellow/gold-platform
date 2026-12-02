@@ -1,9 +1,9 @@
 import { platformParams } from '@/lib/route/platform';
-import { requirePlatformArea } from '@/lib/route/platform';
+import { requirePlatformScope } from '@/lib/route/platform';
 
-/** Serves this part of the platform only to an operator whose `platform_staff` row names `platform.organizations`. */
+/** Each organization view checks its own authority; provider operations do not grant tenant management. */
 export default async function PlatformAreaLayout({ params, children }: LayoutProps<'/organizations/[organizationId]/administration/organizations'>) {
   const { organizationId } = await platformParams(params);
-  await requirePlatformArea(organizationId, 'platform.organizations');
+  await requirePlatformScope(organizationId);
   return children;
 }

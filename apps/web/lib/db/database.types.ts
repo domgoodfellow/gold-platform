@@ -19128,6 +19128,10 @@ export type Database = {
         Args: { p_intent_id: string; p_organization_id: string }
         Returns: undefined
       }
+      reveal_provider_account_credential: {
+        Args: { p_account_id: string }
+        Returns: string
+      }
       review_mcp_tool: {
         Args: {
           p_classification: string

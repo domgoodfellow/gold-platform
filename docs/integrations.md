@@ -353,6 +353,32 @@ unless an actual external application/system relationship exists.
 
 ## Platform Provider model
 
+### Administration terminology and ownership
+
+Administration uses **Providers** consistently for the infrastructure collection, its breadcrumbs
+and organization-level provider views. Vendor is the ordinary company/supplier sense, not a second
+account type or a parallel registry. Provider keys and stored account identifiers are unchanged.
+
+| Term | Owns | Does not establish |
+| --- | --- | --- |
+| Provider | Which external system supplies GildOps a technical capability | A credential, active tenant Connection or commercial entitlement |
+| Provider Service | One capability/product offered by that provider; implementation state and upstream availability are separate facts | An account, a model assignment or proof of live operation |
+| Provider Account | GildOps-controlled authorization/account relationship, with a Vault credential reference | Tenant Membership, tenant-owned OAuth access or an organization's commercial plan |
+| Provider Binding | Which Provider Account and external scope fulfil one organization's capability | Sharing the parent credential with that organization |
+| Provider Resource | Observed/provisioned object under a binding, such as a number, subaccount, API key or application | An independently authorized tenant Connection |
+| Runtime assignment | Which provider account/service implements a named platform AI capability | A second provider account or a tenant-defined assistant |
+| Connector | Registered dialect and supported authentication/operations for an external app a business can connect | A GildOps infrastructure account or a successful authorization |
+| Connection | One organization's authorization and lifecycle for a Connector | Global platform access or another organization's credential |
+| Adapter | Runtime implementation of the relevant capability contract | Stored authority, account ownership or authorization policy |
+| Integration | The broader integration concern; use Connector or Connection when naming the concrete record | A third account store |
+
+A company may appear on both axes. Google as a provider of Gemini and Google Workspace as a
+Connector are independent relationships, permissions and credentials. Matching a company name
+does not create a binding, Connection or shared credential. Provider accounts/resources belong to
+Administration (`platform.providers`); connector registrations to Integration Registry
+(`platform.catalogue`); tenant Connections to the organization's Settings and `integration.manage`.
+Existing shared marks express brand identity, not authority or account identity.
+
 ### Provider
 
 A **Provider** is an external supplier of a technical capability.
@@ -414,6 +440,14 @@ It may include:
 Provider Account credentials are Platform-private.
 
 Tenant users must not read them.
+
+Authorized platform operators may explicitly Reveal one stored account credential (ADR-059).
+The control starts with fixed dots and no credential fetch. Disclosure requires live
+`platform.providers` and operating-organization membership, records actor/account without the
+value and is returned uncached. Hiding or leaving the control clears its value; blur, a hidden tab
+and a 30-second limit also hide it. Account lists and normal page reads remain metadata-only.
+This exception does not disclose tenant Connection tokens, tenant Secret References or deployment
+machine signing keys. Disabling an account stops its use but does not prevent authorized inspection.
 
 ---
 
@@ -1462,6 +1496,15 @@ Reconciliation reports a subaccount GildOps has not recorded and names the organ
 
 ### Managing the subaccounts beneath a parent account
 
+The workbench keeps its selected parent in the URL across Overview, Accounts, Subaccounts and
+Organizations. An explicitly selected unknown, disabled or unverified account produces a blocker;
+it never reads a different parent's inventory. Without a default, multiple parents require a choice.
+The default-account label names only a stored default, not the first account in a list.
+Reconciliation and first-time provisioning use the selected parent. A retry preserves the binding's
+recorded parent even if the operator selected another account. Successful reconciliation uses a
+toast; unresolved differences remain visible. Resource labels name calling accounts, API keys,
+voice applications and numbers while stored resource types remain unchanged.
+
 Twilio › Subaccounts (`lib/domain/providers/telephony-management.ts`) reads every subaccount Twilio reports beneath one parent account and classifies each against what GildOps records (`classifySubaccounts` in `reconciliation.ts`):
 
 - **Bound:** recorded, not disabled, for one organization. A bound subaccount that Twilio reports as closed is shown as a problem.
@@ -1775,7 +1818,7 @@ Do not introduce:
 - Provider Accounts represented as tenant Connections;
 - tenant Connections stored as Platform Provider Bindings;
 - CSV/PDF/file formats as fake Connectors;
-- plaintext credential readback;
+- implicit or unauthorized plaintext credential readback (explicit provider-account Reveal follows ADR-059);
 - OAuth state not bound to Organization/Connector intent;
 - open OAuth redirect URLs;
 - webhook processing before signature/authentication;

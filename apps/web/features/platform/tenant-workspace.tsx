@@ -1,15 +1,13 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import { ButtonLink } from '@/components/controls/button';
-import { cx, FOCUS_RING } from '@/components/class-names';
+import { ViewNav } from '@/components/navigation/view-nav';
 import { Hint } from '@/components/controls/inputs';
 import { PageHeader } from '@/components/headers/page-header';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
-
-const sections = [['Overview', ''], ['Vendors', '/providers'], ['Integrations', '/integrations'], ['Usage', '/usage'], ['Failures', '/failures']] as const;
+import { platformOrganizationViewsFor, platformAncestry, platformHref } from '@/lib/platform-navigation';
+import type { PlatformCapability } from '@/lib/domain/platform/permissions';
 
 /**
  * Administration's view OF a provisioned business — never that business's own shell. It is
@@ -27,6 +25,7 @@ export function TenantWorkspaceHeader({
   currency,
   canOpenBusiness,
   actions,
+  permissions,
 }: {
   /** GildOps' own organization — the context these pages are drawn in, not the business being viewed. */
   goldId: string;
@@ -37,6 +36,7 @@ export function TenantWorkspaceHeader({
   canOpenBusiness?: boolean;
   /** Further page actions for this organization, such as saving it as a template. */
   actions?: React.ReactNode;
+  permissions: ReadonlySet<PlatformCapability>;
 }) {
   const pathname = usePathname();
   const base = platformHref(goldId, `organizations/${id}`);
@@ -45,7 +45,7 @@ export function TenantWorkspaceHeader({
     <>
       <PageHeader
         title={name}
-        crumbs={[...platformAncestry(goldId, 'organizations'), { label: 'Organizations', href: platformHref(goldId, 'organizations') }]}
+        crumbs={[...platformAncestry(goldId, 'organizations'), { label: 'Organizations', ...(permissions.has('platform.organizations') ? { href: platformHref(goldId, 'organizations') } : {}) }]}
         actions={
           canOpenBusiness || actions ? (
             <>
@@ -63,22 +63,9 @@ export function TenantWorkspaceHeader({
       <Hint className="block">
         ID {id}{slug ? ` · ${slug}` : ''} · {currency || 'No currency set'}
       </Hint>
-      <nav aria-label="Business" className="flex gap-1 overflow-x-auto border-b border-border">
-        {sections.map(([label, suffix]) => {
-          const href = `${base}${suffix}`;
-          const active = pathname === href;
-          return (
-            <Link
-              key={label}
-              href={href}
-              aria-current={active ? 'page' : undefined}
-              className={cx(FOCUS_RING, 'whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium', active ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:border-foreground/40 hover:text-foreground')}
-            >
-              {label}
-            </Link>
-          );
-        })}
-      </nav>
+      <ViewNav label="Business" variant="line" views={platformOrganizationViewsFor(permissions).map(({key, label, suffix}) => ({
+        key, label, href: `${base}${suffix}`, current: pathname === `${base}${suffix}`,
+      }))} />
     </>
   );
 }

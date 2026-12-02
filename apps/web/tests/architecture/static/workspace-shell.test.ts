@@ -577,12 +577,12 @@ describe('Platform pages render their own page identity', () => {
     expect(platformOverview).toContain('<WorkspaceHome');
   });
 
-  it('the legacy flat SKU list reads as "Line items" under Catalog, never a second "Products"', () => {
+  it('the historical SKU list reads as "Legacy line items" under Catalog, never a second "Products"', () => {
     const productsPage = readFileSync(
       `${WEB}/app/organizations/[organizationId]/administration/catalog/products/page.tsx`,
       'utf8',
     );
-    expect(productsPage).toContain("title=\"Line items\"");
+    expect(productsPage).toContain("title=\"Legacy line items\"");
     // The nav's Products is the catalogue landing (the Gild Products), a different page from that list.
     expect(platformNavigation).toContain("label: 'Products', path: 'catalog'");
   });
@@ -807,10 +807,10 @@ describe('the breadcrumb contract — every page publishes a location, ancestors
     expect(navigationSource).toMatch(/if \(workspace\) return \[\];/);
   });
 
-  it('platformAncestry reads PLATFORM_DESTINATIONS/PLATFORM_GROUPS — no second string table of "Infrastructure"/"Catalog"/"Commercial" in a page', () => {
+  it('platformAncestry reads the registry and omits sidebar-only groups — no second string table of "Infrastructure"/"Catalog"/"Commercial" in a page', () => {
     expect(platformNavigationSource).toContain('export function platformAncestry(organizationId: string, destinationKey: string)');
     expect(platformNavigationSource).toContain("PLATFORM_DESTINATIONS.find((candidate) => candidate.key === destinationKey)");
-    expect(platformNavigationSource).toContain('PLATFORM_GROUPS.find((candidate) => candidate.key === destination.under)');
+    expect(platformNavigationSource).not.toContain('trail.push({ label: PLATFORM_GROUPS');
 
     const offenders: string[] = [];
     const walk = (dir: string) => {

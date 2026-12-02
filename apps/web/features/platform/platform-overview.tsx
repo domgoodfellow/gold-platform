@@ -6,31 +6,36 @@ import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
 import { Widget, WidgetGrid } from '@/components/display/widget';
 import type { PlatformOverview as PlatformOverviewData } from '@/lib/application/platform/platform-overview';
+import type { PlatformDestination } from '@/lib/platform-navigation';
 
 /**
- * The Platform overview, the landing screen. An area dashboard in the `docs/ui-system.md` sense — the same
- * `Widget`/`WidgetGrid` vocabulary Today uses, not the tenant-configured `dashboards` in
- * `lib/domain/reporting/`. Four numbers and one table, all read straight off `PlatformOverview`
- * (`lib/domain/platform/overview.ts`) with no arithmetic performed here — see
- * `docs/roadmap.md` for what was deliberately left off this
- * screen and why.
+ * Administration's Dashboard. Authorized areas are always present; the health projection is
+ * optional and never grants links into a different permission scope.
  */
 export function PlatformOverview({
   goldId,
-  organizations,
-  failures,
-  catalogue,
-}: PlatformOverviewData & { goldId: string }) {
-  const totalFailures = failures.operational + failures.providerReconciliation;
+  summary,
+  destinations,
+}: { goldId: string; summary: PlatformOverviewData | null; destinations: PlatformDestination[] }) {
+  const mayOpen = (path: string) => destinations.some((destination) => destination.path === path);
+  const { organizations, failures, catalogue } = summary ?? {};
+  const totalFailures = failures ? failures.operational + failures.providerReconciliation : 0;
 
   return (
-    <WorkspaceHome title="Overview" crumbs={platformAncestry(goldId, 'overview')}>
+    <WorkspaceHome title="Dashboard" crumbs={platformAncestry(goldId, 'overview')}>
+      <section aria-label="Administration areas">
+        <DataTable rows={destinations} rowKey={(destination) => destination.key} empty="No administration areas are available."
+          columns={[{ key: 'area', header: 'Area', emphasis: 'primary', cell: (destination) => (
+            <Link href={platformHref(goldId, destination.path)} className="font-medium underline underline-offset-4">{destination.label}</Link>
+          ) }]} />
+      </section>
+      {organizations && catalogue && failures ? <>
       <WidgetGrid>
         <Widget
           title="Organizations"
           value={organizations.total}
           note={organizations.total === 0 ? undefined : `${organizations.live} live · ${organizations.settingUp} setting up`}
-          href={platformHref(goldId, 'organizations')}
+          href={mayOpen('organizations') ? platformHref(goldId, 'organizations') : undefined}
         />
         <Widget
           title="Attention"
@@ -42,7 +47,7 @@ export function PlatformOverview({
           title="Catalog"
           value={catalogue.products}
           note={`Sellable products · ${catalogue.meters} meter${catalogue.meters === 1 ? '' : 's'} defined`}
-          href={platformHref(goldId, 'catalog/products')}
+          href={mayOpen('catalog') ? platformHref(goldId, 'catalog') : undefined}
         />
       </WidgetGrid>
 
@@ -59,9 +64,9 @@ export function PlatformOverview({
                 header: 'Organization',
                 emphasis: 'primary',
                 cell: (tenant) => (
-                  <Link className="font-medium underline underline-offset-4" href={platformHref(goldId, `organizations/${tenant.id}`)}>
+                  mayOpen('organizations') ? <Link className="font-medium underline underline-offset-4" href={platformHref(goldId, `organizations/${tenant.id}`)}>
                     {tenant.name}
-                  </Link>
+                  </Link> : tenant.name
                 ),
               },
               {
@@ -84,6 +89,7 @@ export function PlatformOverview({
           />
         </div>
       </section>
+      </> : null}
     </WorkspaceHome>
   );
 }

@@ -2,13 +2,11 @@ import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 
 /**
- * What can be metered, what GOLD sells, and what each costs — GOLD selling GOLD, never a
- * tenant's own catalogue (`price_book_items`, `lib/domain/billing/`, the two money paths).
- *
- * Every rate is a per-unit price in **micro-minor-units** — millionths of one minor currency
- * unit — because a provider's wholesale price is routinely sub-cent (the platform-economics separation, ADR-014). A
- * caller wanting a number to show a person converts with `microsToMinor` below, once, at
- * render.
+ * Meter/provider vocabulary, historical billing-item labels and Finance-owned rate reads.
+ * The customer-facing capability catalogue is `domain/catalogue/catalogue.ts`; GildOps sells
+ * through its operating organization's price book and subscriptions (ADR-057). This module is
+ * not another sales catalogue or an Administration pricing authority.
+ * Rates use millionths of one minor currency unit; convert once for display.
  */
 
 export type Meter = {

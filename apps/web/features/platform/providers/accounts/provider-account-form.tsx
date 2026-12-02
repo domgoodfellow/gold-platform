@@ -11,7 +11,7 @@ import { saveProviderAccountAction } from '@/app/organizations/[organizationId]/
 const INITIAL: AccountFormState = { error: null, saved: false };
 
 /**
- * Account label and credential, for a Provider whose whole account model is one API key — no
+ * Account label and credential, for a provider adapter that accepts a key or token — no
  * subaccount, no external identifier, no separate credential identifier. `TwilioAccountForm` is
  * the form this generalises; a Provider that ever needs those fields back keeps its own form
  * rather than growing conditionals onto this one.
@@ -41,7 +41,7 @@ export function ProviderAccountForm({
         <TextInput id="label" name="label" required maxLength={120} defaultValue={account?.label ?? ''} placeholder="GildOps account" />
       </div>
       <div className="flex flex-col gap-1">
-        <FieldLabel htmlFor="secret">{account?.credentialSetAt ? 'Replace API key' : 'API key'}</FieldLabel>
+        <FieldLabel htmlFor="secret">{account?.credentialSetAt ? 'Replace credential' : 'Credential'}</FieldLabel>
         <TextInput
           id="secret"
           name="secret"
@@ -50,7 +50,7 @@ export function ProviderAccountForm({
           required={!account}
           placeholder={account?.credentialSetAt ? 'Stored — leave empty to keep it' : ''}
         />
-        <Hint>Stored in the secret store on save. It cannot be read back, by anyone.</Hint>
+        {account ? <Hint>Leave empty to keep the stored credential.</Hint> : null}
       </div>
       <ErrorText>{state.error}</ErrorText>
       <Button type="submit" className="w-fit" disabled={pending}>

@@ -15,14 +15,16 @@ export default async function TwilioProviderPage({ params, searchParams }: PageP
   const { tab: requested, account: requestedAccount } = await searchParams;
   const tab: Tab = TABS.includes(requested as Tab) ? (requested as Tab) : 'overview';
   const db = await getDb();
-  const model = await loadTwilioProvider(db);
+  const accountId = typeof requestedAccount === 'string' ? requestedAccount : undefined;
+  const model = await loadTwilioProvider(db, { accountId });
 
   // Read from the carrier only on the tab that shows it, for the account asked for or the default.
-  let inventory: { accountId: string; result: SubaccountInventoryResult | null; error: string | null } | null = null;
+  let inventory: { accountId: string; result: SubaccountInventoryResult | null; error: string | null; localBlocker?: boolean } | null = null;
   if (tab === 'subaccounts') {
-    const manageable = model.accounts.filter((account) => account.status === 'active' && account.verificationState === 'verified');
-    const chosen = manageable.find((account) => account.id === requestedAccount) ?? manageable.find((account) => account.id === model.primary?.id) ?? manageable[0];
-    if (chosen) {
+    const chosen = model.selected;
+    if (model.blocker) {
+      inventory = { accountId: chosen?.id ?? accountId ?? '', result: null, error: model.blocker, localBlocker: true };
+    } else if (chosen) {
       try {
         inventory = { accountId: chosen.id, result: await loadSubaccountInventory(db, { accountId: chosen.id }), error: null };
       } catch (error) {

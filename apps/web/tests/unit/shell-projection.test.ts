@@ -162,7 +162,7 @@ describe('Administration inside GildOps', () => {
     expect(topLevelSections(gildops)).toEqual(gildops);
   });
   it('opens the agreed Administration groups, none of which manages money (ADR-057)', () => {
-    expect(entry()!.destinations?.map((item) => item.label)).toEqual(['Overview', 'Organizations', 'Product Registry', 'Integration Registry', 'Infrastructure', 'Reliability']);
+    expect(entry()!.destinations?.map((item) => item.label)).toEqual(['Dashboard', 'Organizations', 'Product Registry', 'Integration Registry', 'Infrastructure', 'Reliability']);
     const registry = entry()!.destinations!.find((item) => item.key === 'platform-group-product-registry')!;
     // Plans are created and priced in GildOps' Finance, where their switch list is edited too.
     expect(registry.children?.map((item) => item.key)).toEqual(['platform-products', 'platform-meters']);
@@ -192,9 +192,9 @@ describe('Administration inside GildOps', () => {
   });
   it('offers provider-only staff Infrastructure and their AI link, never Commercial', () => {
     const providers = withAdministration(project(), ORG, new Set(['platform.providers']));
-    expect(entry(providers)!.destinations?.map((item) => item.label)).toEqual(['Infrastructure']);
+    expect(entry(providers)!.destinations?.map((item) => item.label)).toEqual(['Dashboard', 'Infrastructure']);
     expect(entry(providers)!.contextOnly).toBeUndefined();
-    expect(entry(providers)!.href).toBe(platformHref(ORG, 'providers'));
+    expect(entry(providers)!.href).toBe(platformHref(ORG));
     expect(row('workspace-finance', providers)?.administration).toBeUndefined();
     expect(row('workspace-ai', providers)?.administration?.key).toBe('platform-link-ai-runtime');
   });
@@ -223,6 +223,14 @@ describe('Administration inside GildOps', () => {
     expect(workspaceNavigation(project(), platformHref(ORG, 'providers'))).toBeNull();
     expect(workspaceNavigation(withAdministration(project(), ORG, new Set(['platform.providers'])), platformHref(ORG, 'organizations'))).toBeNull();
   });
+  it('keeps provider-only organization infrastructure in Administration and selects its canonical provider owner', () => {
+    const path = platformHref(ORG, 'organizations/target/providers');
+    const providers = withAdministration(project(), ORG, new Set(['platform.providers']));
+    const context = workspaceNavigation(providers, path)!;
+    expect(context.workspace.key).toBe('administration');
+    expect(activeItemKey(context.sections, path)).toBe('platform-providers');
+    expect(workspaceNavigation(withAdministration(project(), ORG, new Set(['platform.organizations'])), path)).toBeNull();
+  });
   it('lands the phone Home control on the business Home, in Administration too', () => {
     expect(shellHomeItem(gildops)?.key).toBe('home');
   });
@@ -230,20 +238,20 @@ describe('Administration inside GildOps', () => {
 
 describe('Administration breadcrumbs', () => {
   it('lead with Administration, never the workspace that links in', () => {
-    expect(platformAncestry(ORG, 'providers')).toEqual([{ label: 'Administration', href: platformHref(ORG) }, { label: 'Infrastructure' }]);
+    expect(platformAncestry(ORG, 'providers')).toEqual([{ label: 'Administration', href: platformHref(ORG) }]);
     expect(platformAncestry(ORG, 'organizations')).toEqual([{ label: 'Administration', href: platformHref(ORG) }]);
-    expect(platformAncestry(ORG, 'billing-deliveries')).toEqual([{ label: 'Administration', href: platformHref(ORG) }, { label: 'Reliability' }]);
-    expect(platformAncestry(ORG, 'meters')).toEqual([{ label: 'Administration', href: platformHref(ORG) }, { label: 'Product Registry' }]);
+    expect(platformAncestry(ORG, 'billing-deliveries')).toEqual([{ label: 'Administration', href: platformHref(ORG) }]);
+    expect(platformAncestry(ORG, 'meters')).toEqual([{ label: 'Administration', href: platformHref(ORG) }]);
   });
 });
 
 describe('platform routes and their permission', () => {
   it('a path takes the permission of its longest registered prefix', () => {
     // Paths are read beneath the platform root: `platformHref(id, path)` is the only way to spell one.
-    expect(platformRouteRequires('')).toBe('platform.health');
+    expect(platformRouteRequires('')).toBeNull();
     expect(platformRouteRequires('failures')).toBe('platform.health');
     expect(platformRouteRequires('organizations')).toBe('platform.organizations');
-    expect(platformRouteRequires('organizations/abc/providers')).toBe('platform.organizations');
+    expect(platformRouteRequires('organizations/abc/providers')).toBe('platform.providers');
     expect(platformRouteRequires('catalog/products/module:billing')).toBe('platform.catalogue');
     expect(platformRouteRequires('integrations/new')).toBe('platform.catalogue');
     expect(platformRouteRequires('billing-deliveries')).toBe('platform.health');
@@ -405,7 +413,7 @@ describe('responsive page-location projection', () => {
     const administration = { organizationId: ORG, sections: withAdministration(project(), ORG, new Set(['platform.providers'])) };
     const location = pageNavigation(administration, platformHref(ORG, 'providers/twilio'), []);
     expect(location.parentHref).toBe(platformHref(ORG, 'providers'));
-    expect(location.groups.map((group) => group.label)).toEqual(['Infrastructure']);
+    expect(location.groups.map((group) => group.label)).toEqual(['Administration', 'Infrastructure']);
     expect(location.groups.flatMap((group) => group.items).every((item) => item.href.startsWith(platformHref(ORG)))).toBe(true);
     expect(location.groups.flatMap((group) => group.items).some((item) => item.key === 'workspace-field')).toBe(false);
   });
