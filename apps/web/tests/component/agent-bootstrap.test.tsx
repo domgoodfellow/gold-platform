@@ -14,7 +14,8 @@ vi.mock('@/features/agent/actions', () => ({
   loadAgentBootstrapAction: bootstrap, askAction: vi.fn(), decideAction: vi.fn(),
   openConversationAction: openConversation, removeAttachmentAction: vi.fn(), uploadAttachmentAction: upload,
 }));
-vi.mock('next/navigation', () => ({ usePathname: () => '/organizations/org/crm' }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/organizations/org/crm' }));
 
 const success: AgentBootstrapState = {
   error: null, canAnswer: true, conversations: [], initialConversation: null, identity: 'Built-in Operator Copilot',

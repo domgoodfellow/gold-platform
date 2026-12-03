@@ -1494,10 +1494,18 @@ A business's calling account is a Twilio subaccount beneath a GildOps parent acc
 
 Reconciliation reports a subaccount GildOps has not recorded and names the organization it belongs to when the match is unambiguous. It never adopts or closes anything itself; recovery is that organization's next provisioning attempt.
 
+### Administrative checks and operational evidence
+
+Human account verification and reconciliation use `check_verify` / `check_reconcile` on the existing provider operation endpoint. `app/services/providers/checks.py` owns that workflow, while the registered provider adapter owns vendor calls. Reconciliation's existing comparison now lives in `services/providers/reconciliation.py`; it records only observations, never adoption, provisioning, closure or repair. Active verified parent selection remains mandatory. Accounts beneath another parent are not judged against the selected parent's carrier response; bootstrap bindings remain known without being reassigned.
+
+Inspection returns an allowlisted account projection, organization readiness and bounded metadata from the existing resource inventory. Counts distinguish full observations from truncated previews and potentially partial inventory. Verification returns deterministic connectivity and signing-secret readability facts separately. Completed check results and actionable findings survive refresh in the existing event history; a failed check remains failed. Provider response text remains untrusted data. Credential values, Vault references, full resource configuration and raw verification metadata are excluded.
+
+The registered tools are `inspect_provider_accounts`, `verify_provider_connection`, `reconcile_provider_account`, `inspect_provider_resources` and `review_provider_operations`. Their authority and the precise scheduler blocker are defined in `docs/security.md` and ADR-060. No repair, purchase, closure or credential Reveal tool is registered. Observational recommendations direct operators to the existing confirmed management workflows; they are not approvals.
+
 ### Managing the subaccounts beneath a parent account
 
-The workbench keeps its selected parent in the URL across Overview, Accounts, Subaccounts and
-Organizations. An explicitly selected unknown, disabled or unverified account produces a blocker;
+The workbench keeps its selected parent in the URL across Dashboard, Accounts, Subaccounts, Resources and
+Organizations. The old Overview route value remains compatible. An explicitly selected unknown, disabled or unverified account produces a blocker;
 it never reads a different parent's inventory. Without a default, multiple parents require a choice.
 The default-account label names only a stored default, not the first account in a list.
 Reconciliation and first-time provisioning use the selected parent. A retry preserves the binding's

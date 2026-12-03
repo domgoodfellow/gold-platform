@@ -9,6 +9,8 @@ export type ReconcileState = {
   error: string | null;
   checkedAt: string | null;
   counts: Record<string, number>;
+  unmanagedOpenTotal?:number;
+  findingsTotal?:number;
   /** Attention items only: a scope GOLD expects and the provider lacks, or the reverse. */
   findings: { organizationId: string; health: string; detail: string | null }[];
   unmanaged: { sid: string; friendlyName: string | null; status: string | null; belongsTo: { organizationId: string; organizationName: string } | null }[];

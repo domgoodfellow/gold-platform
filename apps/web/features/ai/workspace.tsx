@@ -25,6 +25,7 @@ import {
   PageDrawerBody,
   PageDrawerFooter,
 } from "@/components/panels/page-drawer";
+import { useLocationNavigation } from "@/components/navigation/workspace-crumbs";
 import { useWorkspaceRail } from "@/components/panels/workspace-right-rail";
 import type { AiWorkspaceData } from "@/lib/application/ai/workspace";
 import {
@@ -161,6 +162,7 @@ export function AiWorkspace({
   const base = `/organizations/${organizationId}/ai`,
     router = useRouter(),
     search = useSearchParams();
+  const mayConfigurePlatform = useLocationNavigation()?.access?.platform?.includes("platform.providers") ?? false;
   const [inspected, setInspected] = useState<string | null>(search.get("run"));
   const { agentOpen, toggleAgent } = useWorkspaceRail();
   function filter(key: string, value: string) {
@@ -649,7 +651,7 @@ export function AiWorkspace({
       {view === "tools" && (
         <OperationalPanel title="Governed tool catalogue">
           <div className="divide-y divide-border">
-            {TOOL_CATALOGUE.map((t) => (
+            {TOOL_CATALOGUE.filter(t => t.capability !== "platform.providers" || mayConfigurePlatform).map((t) => (
               <div
                 key={t.key}
                 className="grid gap-2 py-4 sm:grid-cols-[1fr_2fr_auto]"

@@ -3,9 +3,9 @@ import type { RemoteSubaccount, TelephonyProvisioner } from '@/lib/adapters/tele
 import { TELEPHONY_RESOURCE_TYPES, TELEPHONY_SIGNING_SECRET_WITHHELD } from '@/lib/adapters/telephony';
 import type { ProviderResource } from '@/lib/domain/providers/bindings';
 import { SEVERAL_CANDIDATES, runTelephonyProvisioning, type ProvisioningStore } from '@/lib/domain/providers/twilio-provisioning';
-import { classifySubaccounts, compareWithRemote } from '@/lib/domain/providers/reconciliation';
+import { classifySubaccounts } from '@/lib/domain/providers/reconciliation';
 import { providerReadiness } from '@/lib/domain/providers/status';
-import type { ProviderAccount, ProviderOrganizationStanding } from '@/lib/domain/providers/accounts';
+import type { ProviderAccount } from '@/lib/domain/providers/accounts';
 
 /**
  * Provisioning one calling account against a fake carrier and a fake store that behaves like the
@@ -342,47 +342,6 @@ describe('provisioning a calling account', () => {
 
     await expect(run(refusing, store)).rejects.toThrow('401');
     expect(rows).toEqual([]);
-  });
-});
-
-describe('reconciliation names the organization a stray subaccount belongs to', () => {
-  const standing = (organizationId: string, over: Partial<ProviderOrganizationStanding> = {}): ProviderOrganizationStanding => ({
-    organizationId,
-    organizationName: `Org ${organizationId}`,
-    bindingId: 'b',
-    bindingStatus: 'failed',
-    externalAccountId: null,
-    providerAccountId: 'acct',
-    lastVerifiedAt: null,
-    lastError: null,
-    reconciliationState: null,
-    reconciliationDetail: null,
-    lastReconciledAt: null,
-    resourceCount: 0,
-    boundAt: null,
-    ...over,
-  });
-  const name = (id: string) => `gold-org-${id}`;
-
-  it('attributes a lone match and never an ambiguous or closed one', () => {
-    const { unmanaged } = compareWithRemote({
-      accountId: 'acct',
-      expectedName: name,
-      standings: [standing('one'), standing('two'), standing('three')],
-      remote: [
-        { sid: 'AClone', friendlyName: name('one'), status: 'active' },
-        { sid: 'ACtwinA', friendlyName: name('two'), status: 'active' },
-        { sid: 'ACtwinB', friendlyName: name('two'), status: 'active' },
-        { sid: 'ACclosed', friendlyName: name('three'), status: 'closed' },
-        { sid: 'ACstranger', friendlyName: 'unknown', status: 'active' },
-      ],
-    });
-    const owner = (sid: string) => unmanaged.find((row) => row.sid === sid)?.belongsTo?.organizationId ?? null;
-    expect(owner('AClone')).toBe('one');
-    expect(owner('ACtwinA')).toBeNull();
-    expect(owner('ACtwinB')).toBeNull();
-    expect(owner('ACclosed')).toBeNull();
-    expect(owner('ACstranger')).toBeNull();
   });
 });
 

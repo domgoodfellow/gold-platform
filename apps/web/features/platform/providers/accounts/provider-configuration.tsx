@@ -1,81 +1,51 @@
+import { randomUUID } from 'node:crypto';
+import type { ReactNode } from 'react';
 import { Badge, Detail, DefinitionList } from '@/components/display/data';
-import { GroupHeading } from '@/components/surfaces/section';
+import { Hint } from '@/components/controls/inputs';
+import { SectionHeading } from '@/components/surfaces/section';
 import type { ProviderAccount } from '@/lib/domain/providers/accounts';
-import {
-  MakeProviderAccountDefaultButton,
-  ProviderAccountStatusControl,
-  VerifyProviderAccountButton,
-} from './provider-account-controls';
+import { MakeProviderAccountDefaultButton, ProviderAccountStatusControl, VerifyProviderAccountButton } from './provider-account-controls';
 import { ProviderAccountForm } from './provider-account-form';
 import { ProviderCredential } from './provider-credential';
 
-function when(value: string | null): string {
-  return value ? new Date(value).toLocaleString() : 'Never';
-}
+const when = (value:string|null) => value?new Date(value).toLocaleString():'Never';
 
-/**
- * Shared account settings for providers using the generic credential adapter. Both the Configure
- * drawer and the full settings route render these fields and commands. Organization provisioning
- * and runtime assignments retain their own domain commands.
- */
-
-export function ProviderConfiguration({
-  providerKey,
-  account,
-}: {
-  providerKey: string;
-  account?: ProviderAccount;
+/** The same credential, verification and lifecycle composition in every account settings surface. */
+export function ProviderConfiguration({providerKey,account,accountForm,verificationDetails,defaultHint}: {
+  providerKey:string; account?:ProviderAccount; accountForm?:ReactNode; verificationDetails?:ReactNode; defaultHint?:ReactNode;
 }) {
-  if (!account) {
-    return (
-      <div className="flex flex-col gap-4">
-        <div>
-          <GroupHeading>Add a GildOps account</GroupHeading>
-        </div>
-        <ProviderAccountForm providerKey={providerKey} />
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-3">
-        <GroupHeading>Account</GroupHeading>
-        <ProviderAccountForm key={account.id} providerKey={providerKey} account={account} />
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <GroupHeading>Credential</GroupHeading>
-        <DefinitionList>
-          <Detail label="Stored">{account.credentialSetAt ? <Badge>Set</Badge> : <Badge>None</Badge>}</Detail>
-          <Detail label="Last set or replaced">{when(account.credentialSetAt)}</Detail>
-        </DefinitionList>
-        {account.credentialSetAt ? <ProviderCredential key={`${account.id}:${account.credentialSetAt}`} accountId={account.id} /> : null}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <GroupHeading>Verification</GroupHeading>
-        <DefinitionList>
-          <Detail label="State">{account.verificationState}</Detail>
-          <Detail label="Last checked">{when(account.lastVerifiedAt)}</Detail>
-          {account.verificationError ? <Detail label="Last error">{account.verificationError}</Detail> : null}
-        </DefinitionList>
-        {account.credentialSetAt ? <VerifyProviderAccountButton accountId={account.id} /> : null}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <GroupHeading>Default</GroupHeading>
-        {account.isDefault ? (
-          <Badge>Default account</Badge>
-        ) : account.status === 'active' ? (
-          <MakeProviderAccountDefaultButton accountId={account.id} />
-        ) : null}
-      </section>
-
-      <section className="flex flex-col gap-3 border-t border-border pt-4">
-        <GroupHeading>Danger zone</GroupHeading>
-        <ProviderAccountStatusControl accountId={account.id} status={account.status} />
-      </section>
-    </div>
-  );
+  const form=accountForm??<ProviderAccountForm key={account?.id??'new'} providerKey={providerKey} account={account} />;
+  if(!account)return form;
+  return <div className="flex min-w-0 flex-col gap-6">
+    <section className="flex min-w-0 flex-col gap-3">
+      <SectionHeading>Credential</SectionHeading>
+      <DefinitionList>
+        <Detail label="Credential">{account.credentialSetAt?<Badge>Stored</Badge>:<Badge>Not set</Badge>}</Detail>
+        <Detail label="Type">{account.credentialKind==='auth_token'?'Account authentication token':'API key'}</Detail>
+        <Detail label="Storage">Encrypted</Detail>
+        <Detail label="Last replaced">{when(account.credentialSetAt)}</Detail>
+        <Detail label="Verification"><Badge tone={account.verificationState==='verified'?'success':account.verificationState==='failed'?'danger':'neutral'}>{account.verificationState==='verified'?'Verified':account.verificationState==='failed'?'Failed':'Not verified'}</Badge></Detail>
+        <Detail label="Last checked">{when(account.lastVerifiedAt)}</Detail>
+        {verificationDetails}
+        {account.verificationError?<Detail label="Last error"><span className="block max-w-prose break-words [overflow-wrap:anywhere]">{account.verificationError}</span></Detail>:null}
+      </DefinitionList>
+      {account.credentialSetAt?<>
+        <VerifyProviderAccountButton accountId={account.id} requestId={randomUUID()} />
+        <ProviderCredential key={`${account.id}:${account.credentialSetAt}`} accountId={account.id} />
+      </>:null}
+    </section>
+    <section className="flex min-w-0 flex-col gap-3">
+      <SectionHeading>Account</SectionHeading>
+      {form}
+    </section>
+    <section className="flex flex-col gap-3">
+      <SectionHeading>Default account</SectionHeading>
+      {defaultHint?<Hint>{defaultHint}</Hint>:null}
+      {account.isDefault?<Badge>Default account</Badge>:account.status==='active'?<MakeProviderAccountDefaultButton accountId={account.id} />:null}
+    </section>
+    <section className="flex flex-col gap-3 border-t border-border pt-4">
+      <SectionHeading>Danger zone</SectionHeading>
+      <ProviderAccountStatusControl accountId={account.id} status={account.status} />
+    </section>
+  </div>;
 }

@@ -7,46 +7,9 @@ import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
 import { Button } from '@/components/controls/button';
 import { ErrorText } from '@/components/controls/inputs';
 import {
-  makeDefaultAccountAction,
   reconcileTelephonyAction,
-  verifyTelephonyAccountAction,
 } from '@/app/organizations/[organizationId]/administration/providers/twilio/actions';
-import { ACCOUNT_COMMAND_INITIAL, RECONCILE_INITIAL } from '@/app/organizations/[organizationId]/administration/providers/twilio/action-states';
-
-/** One account-scoped command: a hidden id, a button, the refusal in words, a toast on success. */
-function useCommand(action: typeof verifyTelephonyAccountAction, success: string) {
-  const [state, run, pending] = useActionState(action, ACCOUNT_COMMAND_INITIAL);
-  useEffect(() => {
-    if (state.done) toast.success(success);
-  }, [state, success]);
-  return { state, run, pending };
-}
-
-export function VerifyAccountButton({ accountId }: { accountId: string }) {
-  const { state, run, pending } = useCommand(verifyTelephonyAccountAction, 'Twilio accepted this credential.');
-  return (
-    <form action={run} className="flex flex-col gap-1">
-      <input type="hidden" name="accountId" value={accountId} />
-      <Button type="submit" tone="secondary" size="small" className="w-fit" disabled={pending}>
-        {pending ? 'Verifying…' : 'Verify connection'}
-      </Button>
-      <ErrorText>{state.error}</ErrorText>
-    </form>
-  );
-}
-
-export function MakeDefaultButton({ accountId }: { accountId: string }) {
-  const { state, run, pending } = useCommand(makeDefaultAccountAction, 'Default account changed.');
-  return (
-    <form action={run} className="flex flex-col gap-1">
-      <input type="hidden" name="accountId" value={accountId} />
-      <Button type="submit" tone="secondary" size="small" className="w-fit" disabled={pending}>Make default</Button>
-      <ErrorText>{state.error}</ErrorText>
-    </form>
-  );
-}
-
-export { ProviderAccountStatusControl as AccountStatusControl } from './accounts/provider-account-controls';
+import { RECONCILE_INITIAL } from '@/app/organizations/[organizationId]/administration/providers/twilio/action-states';
 
 const HEALTH_LABEL: Record<string, string> = {
   in_sync: 'in sync',
@@ -62,16 +25,18 @@ const HEALTH_LABEL: Record<string, string> = {
 /** Compares GOLD's records with the provider. Reports; repairs, adopts and deletes nothing. */
 export function ReconcileControl({
   accountId,
+  requestId,
   organizationNames,
   subaccountsHref,
 }: {
   accountId: string;
+  requestId: string;
   organizationNames: Record<string, string>;
   subaccountsHref: string;
 }) {
   const [state, run, pending] = useActionState(reconcileTelephonyAction, RECONCILE_INITIAL);
-  const openUnmanaged = state.unmanaged.filter((row) => row.status !== 'closed').length;
-  const attention = state.findings.length + openUnmanaged;
+  const openUnmanaged = state.unmanagedOpenTotal??state.unmanaged.filter((row) => row.status !== 'closed').length;
+  const attention = ['remote_missing', 'remote_changed', 'failed', 'provisioning', 'suspended'].reduce((total, health) => total + (state.counts[health] ?? 0), 0) + openUnmanaged;
   useEffect(() => {
     if (state.checkedAt) toast.success(attention === 0 ? 'Reconciliation complete. No differences found.' : 'Reconciliation complete. Review the differences.');
   }, [state.checkedAt, attention]);
@@ -80,6 +45,7 @@ export function ReconcileControl({
     <div className="flex flex-col gap-3">
       <form action={run} className="flex items-center gap-3">
         <input type="hidden" name="accountId" value={accountId} />
+        <input type="hidden" name="requestId" value={requestId} />
         <Button type="submit" tone="secondary" size="small" disabled={pending}>
           {pending ? 'Reconciling…' : 'Reconcile with Twilio'}
         </Button>

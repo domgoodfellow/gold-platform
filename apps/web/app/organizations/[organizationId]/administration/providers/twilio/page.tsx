@@ -1,5 +1,5 @@
 import { platformParams } from '@/lib/route/platform';
-import { requirePlatformArea } from '@/lib/route/platform';
+import { requirePlatformArea, requirePlatformScope } from '@/lib/route/platform';
 import { getDb } from '@/lib/db/server';
 import { loadTwilioProvider } from '@/lib/application/platform/twilio-provider';
 import { loadSubaccountInventory, type SubaccountInventoryResult } from '@/lib/domain/providers/telephony-management';
@@ -7,16 +7,17 @@ import { TwilioProviderScreen, type Tab } from '@/features/platform/providers/tw
 
 export const dynamic = 'force-dynamic';
 
-const TABS: Tab[] = ['overview', 'accounts', 'subaccounts', 'organizations'];
+const TABS: Tab[] = ['overview', 'accounts', 'subaccounts', 'resources', 'organizations'];
 
 export default async function TwilioProviderPage({ params, searchParams }: PageProps<'/organizations/[organizationId]/administration/providers/twilio'>) {
   const { organizationId: goldId } = await platformParams(params);
   await requirePlatformArea(goldId, 'platform.providers');
+  const {organization: operating} = await requirePlatformScope(goldId);
   const { tab: requested, account: requestedAccount } = await searchParams;
-  const tab: Tab = TABS.includes(requested as Tab) ? (requested as Tab) : 'overview';
+  const tab: Tab = requested==='dashboard' ? 'overview' : TABS.includes(requested as Tab) ? (requested as Tab) : 'overview';
   const db = await getDb();
   const accountId = typeof requestedAccount === 'string' ? requestedAccount : undefined;
-  const model = await loadTwilioProvider(db, { accountId });
+  const model = await loadTwilioProvider(db, { accountId, resources:tab==='resources', organizationId:operating.id });
 
   // Read from the carrier only on the tab that shows it, for the account asked for or the default.
   let inventory: { accountId: string; result: SubaccountInventoryResult | null; error: string | null; localBlocker?: boolean } | null = null;

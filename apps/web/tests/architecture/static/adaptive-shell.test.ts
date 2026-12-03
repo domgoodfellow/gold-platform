@@ -66,7 +66,7 @@ describe('hiding a navigation item is never the security boundary', () => {
     const guard = read('lib/route/platform.ts');
     expect(guard).toContain('notFound()');
     expect(guard).toContain('platformPermissions(db)');
-    expect(read('lib/application/platform/platform-overview.ts')).toContain("permissions.has('platform.health') ? await platformOverview(db) : null");
+    expect(read('lib/application/platform/platform-overview.ts')).toContain("permissions.has('platform.health') ? platformOverview(db) : null");
   });
 
   it('the platform scope proves GildOps’ operating organization, membership and a live platform row — never a claim or the URL alone', () => {

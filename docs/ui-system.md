@@ -1909,6 +1909,10 @@ Platform may use denser information presentation because its users perform admin
 
 Density is not permission to abandon hierarchy.
 
+Administration Dashboard uses `WorkspaceHome`, `WidgetGrid`, `Widget`, shared sections and tables for authorized operational facts, findings and recent provider operations. It does not repeat the sidebar directory. Unavailable sources are not zero metrics. Twilio's Dashboard separates selected-parent connection/credential facts from organization and resource readiness. Resources projects the existing inventory and links to canonical organization number management.
+
+Small account creation uses `GuardedDialog` and the existing account form, with unsaved-change protection, focus return and refresh after saving. `ConfigureRegistrar` and the full settings route share the same security, account and lifecycle composition for generic and Twilio accounts. Record inspection and duplicate resolution retain their focused routes and confirmation controls. Contextual review opens the existing Agent rail with record pointers; it introduces no new chat or panel owner.
+
 Administration inherits GildOps' organization `VisualScope`, so personal Appearance and the business's brand apply there as in every workspace.
 
 The application interface and Studio use these distinct presentation owners:

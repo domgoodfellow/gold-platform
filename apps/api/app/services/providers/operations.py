@@ -72,6 +72,12 @@ def operate(settings: ProviderOperationsSettings, *, token: str, command: Operat
     if not command.account_id or not command.operation:
         raise ValidationError("An account and an operation are both required.")
 
+    if command.operation.startswith("check_"):
+        from app.services.providers.checks import execute_check, operating_organization
+        return execute_check(settings, token=token, organization_id=operating_organization(settings, token),
+            operation=command.operation.removeprefix("check_"), account_id=command.account_id,
+            request_id=command.arguments.get("request_id"))
+
     if not _caller_is_staff_for(settings, token=token, account_id=command.account_id):
         raise NotFoundError("No such provider account.")
 

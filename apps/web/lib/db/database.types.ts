@@ -18108,6 +18108,23 @@ export type Database = {
         Args: { p_email_address: string; p_purposes: string[] }
         Returns: string
       }
+      provider_check_actor: {
+        Args: { p_account_id?: string; p_organization_id: string }
+        Returns: string
+      }
+      provider_operation_history: {
+        Args: {
+          p_account_id?: string
+          p_limit?: number
+          p_organization_id: string
+          p_request_id?: string
+        }
+        Returns: Json
+      }
+      provider_operational_overview: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
       provision_organization: {
         Args: {
           p_capabilities: string[]
@@ -18785,6 +18802,16 @@ export type Database = {
           p_state: string
         }
         Returns: undefined
+      }
+      record_provider_check: {
+        Args: {
+          p_account_id: string
+          p_actor_id: string
+          p_request_id: string
+          p_result: Json
+          p_trigger: string
+        }
+        Returns: Json
       }
       record_provider_cost_rate: {
         Args: {

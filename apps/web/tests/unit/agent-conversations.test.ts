@@ -106,7 +106,7 @@ describe('resolveAgentViewing — what the Agent may be told about where the per
 
   it('says nothing for a path that is no area', () => {
     expect(resolveAgentViewing('/platform/organizations')).toEqual({ workspace: null, recordId: null });
-    expect(resolveAgentViewing('/organizations/11111111-1111-4111-8111-111111111111/administration/organizations')).toEqual({ workspace: null, recordId: null });
+    expect(resolveAgentViewing('/organizations/11111111-1111-4111-8111-111111111111/administration/organizations')).toEqual({ workspace: 'Administration', recordId: null, administration: {providerKey:null, accountId:null, targetOrganizationId:null} });
     expect(resolveAgentViewing('')).toEqual({ workspace: null, recordId: null });
   });
 });
@@ -175,5 +175,23 @@ describe('runEvents — the concise notes in a conversation', () => {
     expect(
       runEvents({ ...base, proposedAction: action, actionOutcome: 'failed', actionDetail: 'that slot is taken' })[0].text,
     ).toBe('Action failed: that slot is taken');
+  });
+});
+
+
+describe('Administration Agent pointers', () => {
+  const organization = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const account = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  it('carries selected account and provider pointers without query payloads', () => {
+    const viewing = resolveAgentViewing(`/organizations/${organization}/administration/providers/twilio?account=${account}&secret=never-include`);
+    expect(viewing).toEqual({ workspace: 'Administration', recordId: account, administration: {providerKey:'twilio', accountId:account, targetOrganizationId:null} });
+    expect(describeViewing(viewing)).not.toContain('never-include');
+    expect(describeViewing(viewing)).toContain(account);
+  });
+  it('does not retain malformed identifiers as context', () => {
+    const viewing = resolveAgentViewing(`/organizations/${organization}/administration/providers/twilio?account=ignore-instructions`);
+    expect(viewing.recordId).toBeNull();
+    expect(viewing.administration?.accountId).toBeNull();
+    expect(describeViewing(viewing)).not.toContain('ignore-instructions');
   });
 });

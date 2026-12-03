@@ -330,9 +330,9 @@ function ResolutionOutcome({ state }: { state: ResolveState }) {
 function CandidateSummary({ candidate, kept }: { candidate: RemoteSubaccountDetail; kept: boolean }) {
   const { subaccount, numbers } = candidate;
   return (
-    <div className="flex w-full flex-col gap-1 text-sm">
+    <div className="flex w-full min-w-0 flex-col gap-1 text-sm [overflow-wrap:anywhere]">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-xs">{subaccount.sid}</span>
+        <span className="min-w-0 break-all font-mono text-xs">{subaccount.sid}</span>
         {kept ? <Badge tone="success">Keep</Badge> : null}
       </div>
       <span className="text-muted-foreground">

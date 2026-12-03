@@ -14,12 +14,11 @@ import {
   setProviderAccountStatus,
 } from '@/lib/domain/providers/accounts';
 import { beginProviderBinding, setProviderBindingStatus } from '@/lib/domain/providers/bindings';
-import { compareWithRemote, localHealth } from '@/lib/domain/providers/reconciliation';
+import { localHealth } from '@/lib/domain/providers/reconciliation';
 import { providerReadiness } from '@/lib/domain/providers/status';
 import { provisionTelephonySubaccount } from '@/lib/domain/providers/twilio-provisioning';
 import {
   configureTelephonyAccount,
-  reconcileTelephonyAccount,
   verifyTelephonyAccount,
 } from '@/lib/domain/providers/telephony-accounts';
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
@@ -36,7 +35,7 @@ import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
 
 // The carrier, reached through `apps/api`. Recorded so a test can count what was created.
 const calls = { createSubaccount: 0, createApiKey: 0, createTwimlApp: 0, verify: 0, readSigningSecret: 0 };
-let remoteSubaccounts: { sid: string; friendlyName: string | null; status: string | null }[] = [];
+const remoteSubaccounts: { sid: string; friendlyName: string | null; status: string | null }[] = [];
 let verifyAnswer = { ok: true, error: null as string | null, metadata: {} as Record<string, unknown> };
 let onVerify: (() => Promise<void>) | null = null;
 // What the carrier holds beneath the parent, by name, and whether it shows a subaccount's secret.
@@ -331,6 +330,7 @@ describe('ordinary account commands and machine-reader grants never disclose cre
       'record_email_send_result',
       'record_invitation_delivery',
       'record_provider_account_verification',
+      'record_provider_check',
       'record_public_communication_reply',
       'record_voice_agent_event',
       'resolve_ai_runtime_assignment',
@@ -345,7 +345,7 @@ describe('ordinary account commands and machine-reader grants never disclose cre
     const root = new URL('../../..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((entry) => {
-        if (['node_modules', '.next', 'tests'].includes(entry)) return [];
+        if (['node_modules', '.next', 'tests', 'e2e', 'test-results'].includes(entry)) return [];
         const path = join(dir, entry);
         return statSync(path).isDirectory() ? files(path) : /\.tsx?$/.test(entry) && !entry.endsWith('database.types.ts') ? [path] : [];
       });
@@ -690,36 +690,19 @@ describe('provisioning under partial failure', () => {
 });
 
 describe('reconciling with the provider', () => {
-  it('reports a missing scope, a changed one and one GOLD does not know — and changes no status', async () => {
-    const [ok] = await listProviderOrganizationStandings(staff, { providerKey: 'twilio', organizationId: tenant.organizationId });
-    const before = await listProviderOrganizationStandings(staff, { providerKey: 'twilio', organizationId: second.organizationId });
-    // `second` lives under the disabled account, so it is not judged against this account's list.
-    expect(before[0].providerAccountId).not.toBe(accountId);
-
-    const stranger = { sid: sid('AC').slice(0, 34), friendlyName: 'someone-elses', status: 'active' };
-    remoteSubaccounts = [{ sid: ok.externalAccountId!, friendlyName: `gold-org-${tenant.organizationId}`, status: 'active' }, stranger];
-
-    const result = await reconcileTelephonyAccount(staff, { accountId });
-
-    expect(result.findings.find((f) => f.organizationId === tenant.organizationId)?.health).toBe('in_sync');
-    expect(result.unmanaged.map((row) => row.sid)).toContain(stranger.sid);
-    const [after] = await listProviderOrganizationStandings(staff, { providerKey: 'twilio', organizationId: tenant.organizationId });
-    expect(after).toMatchObject({ reconciliationState: 'in_sync', bindingStatus: 'active' });
-    expect(after.lastReconciledAt).not.toBeNull();
-  });
-
-  it('flags a binding whose subaccount the provider no longer lists, without touching it', async () => {
-    remoteSubaccounts = [];
-    const result = await reconcileTelephonyAccount(staff, { accountId });
-    expect(result.findings.find((f) => f.organizationId === tenant.organizationId)?.health).toBe('remote_missing');
-
-    const [after] = await listProviderOrganizationStandings(staff, { providerKey: 'twilio', organizationId: tenant.organizationId });
-    expect(after).toMatchObject({ reconciliationState: 'remote_missing', bindingStatus: 'active', resourceCount: 3 });
-  });
-
-  it('refuses to reconcile an account that has not been verified', async () => {
-    await configureTelephonyAccount(staff, { accountId, ...IDENTITY, secret: 'again' });
-    await expect(reconcileTelephonyAccount(staff, { accountId })).rejects.toThrow(/Verify this account/);
+  const resources = async (organizationId: string) => (await pg.query('select id,resource_type,external_id,status from public.organization_provider_resources where organization_id=$1 order by id', [organizationId])).rows;
+  it('records observations without changing lifecycle or recorded resources', async () => {
+    const before = await resources(tenant.organizationId);
+    for (const state of ['in_sync', 'remote_missing'] as const) {
+      const result = await staff.rpc('record_provider_binding_reconciliation', {
+        p_organization_id: tenant.organizationId, p_provider_key: 'twilio', p_state: state,
+      });
+      expect(result.error).toBeNull();
+      const [after] = await listProviderOrganizationStandings(staff, { providerKey: 'twilio', organizationId: tenant.organizationId });
+      expect(after).toMatchObject({ reconciliationState: state, bindingStatus: 'active' });
+      expect(after.lastReconciledAt).not.toBeNull();
+      expect(await resources(tenant.organizationId)).toEqual(before);
+    }
   });
 
   it('records reconciliation through a door only staff can use', async () => {
@@ -731,60 +714,6 @@ describe('reconciling with the provider', () => {
     expect(write.error).not.toBeNull();
     const overview = await tenant.db.rpc('platform_provider_organization_overview', { p_provider_key: 'twilio' });
     expect(overview.error).not.toBeNull();
-  });
-});
-
-describe('the comparison itself', () => {
-  const row = (over: Partial<Parameters<typeof localHealth>[0]>) => ({
-    organizationId: randomUUID(),
-    organizationName: 'x',
-    bindingId: randomUUID(),
-    bindingStatus: 'active' as const,
-    externalAccountId: 'ACx',
-    providerAccountId: 'acct',
-    lastVerifiedAt: null,
-    lastError: null,
-    reconciliationState: null,
-    reconciliationDetail: null,
-    lastReconciledAt: null,
-    resourceCount: 0,
-    boundAt: null,
-    ...over,
-  });
-  const name = (id: string) => `gold-org-${id}`;
-
-  it('separates every situation an operator meets', () => {
-    const synced = row({});
-    const renamed = row({ externalAccountId: 'ACr' });
-    const gone = row({ externalAccountId: 'ACg' });
-    const closed = row({ externalAccountId: 'ACc' });
-    const none = row({ bindingId: null, bindingStatus: null, externalAccountId: null, providerAccountId: null });
-    const failed = row({ bindingStatus: 'failed', lastError: 'boom' });
-    const bootstrap = row({ providerAccountId: null, externalAccountId: 'ACb' });
-
-    const { findings, unmanaged } = compareWithRemote({
-      accountId: 'acct',
-      expectedName: name,
-      standings: [synced, renamed, gone, closed, none, failed, bootstrap],
-      remote: [
-        { sid: 'ACx', friendlyName: name(synced.organizationId), status: 'active' },
-        { sid: 'ACr', friendlyName: 'renamed by hand', status: 'active' },
-        { sid: 'ACc', friendlyName: name(closed.organizationId), status: 'closed' },
-        { sid: 'ACb', friendlyName: name(bootstrap.organizationId), status: 'active' },
-        { sid: 'ACu', friendlyName: 'unknown', status: 'active' },
-      ],
-    });
-
-    const health = (r: { organizationId: string }) => findings.find((f) => f.organizationId === r.organizationId)?.health;
-    expect(health(synced)).toBe('in_sync');
-    expect(health(renamed)).toBe('remote_changed');
-    expect(health(gone)).toBe('remote_missing');
-    expect(health(closed)).toBe('remote_changed');
-    expect(health(none)).toBe('not_provisioned');
-    expect(health(failed)).toBe('failed');
-    // Not this account's binding: known, never judged, never reported as somebody else's scope.
-    expect(health(bootstrap)).toBe('unchecked');
-    expect(unmanaged.map((r) => r.sid)).toEqual(['ACu']);
   });
 });
 

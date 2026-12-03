@@ -1,4 +1,6 @@
 import { AREAS, currentSegment } from '@/lib/navigation';
+import { ADMINISTRATION_LABEL, platformSubpath } from '@/lib/platform-navigation';
+import type { Viewing } from '@/lib/domain/assistant/questions';
 
 /**
  * Where the person is, as far as the Agent may be told: the workspace they have open and, on a
@@ -9,16 +11,23 @@ import { AREAS, currentSegment } from '@/lib/navigation';
  * the server action re-derives it from the path it is sent (never from a label the browser
  * supplied) before anything reaches the answering side.
  */
-export type AgentViewing = {
-  /** The area's own label, exactly as navigation names it. */
-  workspace: string | null;
-  /** Set only on an area's record page, and only for a well-formed id. */
-  recordId: string | null;
-};
+export type AgentViewing = Viewing;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function resolveAgentViewing(pathname: string): AgentViewing {
+  const address=new URL(pathname,'http://local.invalid');
+  const administration=platformSubpath(address.pathname);
+  if(administration!==null) {
+    const segments=administration.split('/');
+    const account=address.searchParams.get('account');
+    const target=segments[0]==='organizations'&&UUID.test(segments[1]??'')?segments[1]:null;
+    const accountId=account&&UUID.test(account)?account:null;
+    return {workspace:ADMINISTRATION_LABEL,recordId:accountId??target,administration:{
+      providerKey:segments[0]==='providers'&&/^[a-z][a-z0-9_]*$/.test(segments[1]??'')?segments[1]:null,
+      accountId,targetOrganizationId:target,
+    }};
+  }
   // /organizations/{id}/{area route}/{record}. Area routes can span segments (crm/contacts), so the
   // longest registered route that prefixes the path names the area.
   const parts = pathname.split(/[?#]/)[0].split('/').filter(Boolean);

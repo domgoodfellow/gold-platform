@@ -83,6 +83,8 @@ export type AnsweringRequest = {
   token: string;
   /** What a model has no clock for: today's date in the business's own zone. Application state only, never a tenant's own words. */
   context: string;
+  /** Structured pointers only. The runtime independently checks current Platform authority. */
+  administration?: {providerKey:string|null;accountId:string|null;targetOrganizationId:string|null};
 };
 
 export type AnsweringProvider = {

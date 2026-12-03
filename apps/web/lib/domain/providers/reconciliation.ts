@@ -59,69 +59,6 @@ export function localHealth(row: ProviderOrganizationStanding): TenantHealth {
   return row.reconciliationState ?? 'unchecked';
 }
 
-export function compareWithRemote(input: {
-  accountId: string;
-  standings: ProviderOrganizationStanding[];
-  remote: RemoteSubaccount[];
-  /** The name GOLD gives a business's scope; a mismatch is the one drift worth reporting. */
-  expectedName: (organizationId: string) => string;
-}): Reconciliation {
-  const remoteBySid = new Map(input.remote.map((row) => [row.sid, row]));
-  const known = new Set(
-    input.standings.map((row) => row.externalAccountId).filter((sid): sid is string => Boolean(sid)),
-  );
-
-  const findings: TenantFinding[] = input.standings.map((row) => {
-    const base = localHealth(row);
-    // Not provisioned, failed, provisioning and suspended are GOLD's own states and stay as they
-    // are; only a binding GOLD believes is live is worth asking the provider about.
-    if (row.bindingStatus !== 'active' || row.providerAccountId !== input.accountId) {
-      const own: TenantHealth = row.bindingStatus === 'active' ? 'unchecked' : base;
-      return { organizationId: row.organizationId, health: own, detail: row.lastError };
-    }
-    if (!row.externalAccountId) {
-      return { organizationId: row.organizationId, health: 'remote_missing', detail: 'The binding is active but records no subaccount.' };
-    }
-
-    const remote = remoteBySid.get(row.externalAccountId);
-    if (!remote) {
-      return {
-        organizationId: row.organizationId,
-        health: 'remote_missing',
-        detail: `${row.externalAccountId} is not among this account's subaccounts.`,
-      };
-    }
-    if (remote.status !== 'active') {
-      return { organizationId: row.organizationId, health: 'remote_changed', detail: `The vendor reports it as ${remote.status ?? 'unknown'}.` };
-    }
-    if (remote.friendlyName !== input.expectedName(row.organizationId)) {
-      return {
-        organizationId: row.organizationId,
-        health: 'remote_changed',
-        detail: `Its name at the vendor is now ${remote.friendlyName ?? 'empty'}.`,
-      };
-    }
-    return { organizationId: row.organizationId, health: 'in_sync', detail: null };
-  });
-
-  const strays = input.remote.filter((row) => !known.has(row.sid));
-  const open = strays.filter((row) => row.status !== 'closed');
-  const unmanaged = strays.map((row): UnmanagedRemote => {
-    const owner = input.standings.find(
-      (standing) => !standing.externalAccountId && input.expectedName(standing.organizationId) === row.friendlyName,
-    );
-    const alone = open.filter((other) => other.friendlyName === row.friendlyName).length === 1;
-    return {
-      ...row,
-      belongsTo:
-        owner && alone && row.status !== 'closed'
-          ? { organizationId: owner.organizationId, organizationName: owner.organizationName }
-          : null,
-    };
-  });
-  return { findings, unmanaged };
-}
-
 /** What GOLD has recorded of one subaccount, in any organization. */
 export type RecordedSubaccount = {
   externalId: string;

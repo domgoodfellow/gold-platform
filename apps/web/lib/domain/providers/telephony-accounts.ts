@@ -1,21 +1,18 @@
 import type { Db } from '@/lib/db/types';
-import { requireAccessToken } from '@/lib/api/client';
+import { callDomainCommand, requireAccessToken } from '@/lib/api/client';
 import { DomainError } from '@/lib/domain/errors';
 import {
   telephonyAccountOperations,
   telephonyProviderKey,
-  telephonySubaccountName,
   validateTelephonyAccountIdentity,
 } from '@/lib/adapters/telephony';
 import {
   getProviderAccount,
-  listProviderOrganizationStandings,
-  recordBindingReconciliation,
   recordProviderAccount,
   storeProviderAccountCredential,
   type ProviderAccount,
 } from './accounts';
-import { compareWithRemote, type Reconciliation } from './reconciliation';
+import { type Reconciliation } from './reconciliation';
 
 /**
  * Operating GOLD's telephony parent account: configuring it, proving it works, and comparing it
@@ -69,14 +66,15 @@ export async function verifyTelephonyAccount(db: Db, input: { accountId: string 
   if (!account.credentialSetAt) throw new DomainError('Set a credential before verifying.', 'providers.credential_missing');
 
   const operations = await telephonyAccountOperations({ token: await requireAccessToken(db), accountId: account.id });
-  await operations.verify();
+  const check=await operations.verify();
 
   const after = await getProviderAccount(db, input.accountId);
   if (!after) throw new DomainError('No such calling account.', 'providers.account_missing');
+  if(!check.ok&&after.verificationState==='verified')throw new DomainError(check.error??'Verification could not be completed.','providers.check_failed');
   return after;
 }
 
-export type ReconciliationResult = Reconciliation & { checkedAt: string };
+export type ReconciliationResult = Reconciliation & { checkedAt: string; counts?:Record<string,number>; findingsTotal?:number; unmanagedTotal?:number; unmanagedOpenTotal?:number };
 
 /**
  * Compares every binding under this account with the carrier's own list of subaccounts.
@@ -84,35 +82,16 @@ export type ReconciliationResult = Reconciliation & { checkedAt: string };
  * Records what each binding's comparison found and changes nothing else — no status moves, no
  * resource is disabled, and nothing at the carrier is created, closed or adopted.
  */
-export async function reconcileTelephonyAccount(db: Db, input: { accountId: string }): Promise<ReconciliationResult> {
+export async function reconcileTelephonyAccount(db: Db, input: { accountId: string; requestId?: string }): Promise<ReconciliationResult> {
   const account = await getProviderAccount(db, input.accountId);
   if (!account) throw new DomainError('No such calling account.', 'providers.account_missing');
   if (account.verificationState !== 'verified') {
     throw new DomainError('Verify this account before reconciling it.', 'providers.account_unverified');
   }
 
-  const providerKey = telephonyProviderKey();
-  const operations = await telephonyAccountOperations({ token: await requireAccessToken(db), accountId: account.id });
-  const remote = await operations.listSubaccounts();
-  const standings = await listProviderOrganizationStandings(db, { providerKey });
-
-  const result = compareWithRemote({
-    accountId: account.id,
-    standings,
-    remote,
-    expectedName: telephonySubaccountName,
+  const result=await callDomainCommand<ReconciliationResult & {outcome:string;error:string|null}>('/providers/operate',{
+    token:await requireAccessToken(db),body:{account_id:account.id,operation:'check_reconcile',arguments:{request_id:input.requestId}},
   });
-
-  for (const finding of result.findings) {
-    if (finding.health === 'in_sync' || finding.health === 'remote_missing' || finding.health === 'remote_changed') {
-      await recordBindingReconciliation(db, {
-        organizationId: finding.organizationId,
-        providerKey,
-        state: finding.health,
-        detail: finding.detail,
-      });
-    }
-  }
-
-  return { ...result, checkedAt: new Date().toISOString() };
+  if(result.outcome==='failed')throw new DomainError(result.error??'Reconciliation could not be completed.','providers.check_failed');
+  return result;
 }

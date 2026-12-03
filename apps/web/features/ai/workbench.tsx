@@ -16,6 +16,7 @@ import {
   PageDrawerBody,
   PageDrawerFooter,
 } from "@/components/panels/page-drawer";
+import { useLocationNavigation } from "@/components/navigation/workspace-crumbs";
 import { useWorkspaceRail } from "@/components/panels/workspace-right-rail";
 import { PublicCommunicationWidget } from "@/features/communications/public-widget";
 import {
@@ -85,6 +86,7 @@ export function AgentWorkbench({
   const router = useRouter(),
     params = useSearchParams(),
     base = `/organizations/${organizationId}/ai`;
+  const mayConfigurePlatform = useLocationNavigation()?.access?.platform?.includes("platform.providers") ?? false;
   const initialSection = params.get("section") ?? "overview";
   const [section, setSection] = useState<string>(
     SECTIONS.includes(initialSection as (typeof SECTIONS)[number])
@@ -538,7 +540,7 @@ export function AgentWorkbench({
                   Assignment never expands the signed-in person’s authorization.
                   Public and safe preview contexts cannot execute them.
                 </p>
-                {TOOL_CATALOGUE.map((t) => (
+                {TOOL_CATALOGUE.filter(t => t.capability !== "platform.providers" || mayConfigurePlatform).map((t) => (
                   <label
                     key={t.key}
                     className="flex items-start gap-3 border-t border-border pt-4 text-sm"

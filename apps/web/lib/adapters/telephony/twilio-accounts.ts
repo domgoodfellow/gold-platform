@@ -59,7 +59,7 @@ export function twilioAccountOperations(input: {
   }
 
   return {
-    verify: () => operate<ProviderAccountVerification>('verify'),
+    verify: () => operate<ProviderAccountVerification>('check_verify'),
 
     async listSubaccounts(): Promise<RemoteSubaccount[]> {
       return toRemote(await operate<RemoteRows>('list_subaccounts'));

@@ -106,7 +106,7 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
       </section>
 
       {numbers ? (
-        <section className="flex flex-col gap-3">
+        <section id="numbers" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <SectionHeading>Phone numbers</SectionHeading>
             {standing?.bindingStatus === 'active' ? <BuyNumberDialog organizationId={organizationId} /> : null}

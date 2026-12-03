@@ -32,6 +32,12 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-03
+
+- Administration Dashboard prioritizes permitted operational metrics, findings and recent provider operations. Twilio opens a Dashboard scoped to the selected parent and exposes Resources from the existing inventory with direct organization number-management links.
+- Provider accounts use guarded creation dialogs and shared security, account and lifecycle configuration across Twilio and generic providers. Existing deep settings, provisioning and destructive confirmations remain available.
+- Human and authorized Agent verification/reconciliation share the provider application service. Sanitized structured results persist in the existing event ledger and can be reviewed through the shared Agent rail. Repeated check submissions reuse their retained result. Published tool grants and current operating platform authority are both enforced; credential Reveal remains human-only. Scheduled checks remain unavailable pending an explicit platform machine delegation contract.
+
 ## 2026-12-02
 
 - Administration uses the shared workspace identity row with its shield icon and the common Dashboard icon. Sidebar alignment and collapse behavior match the other workspaces; breadcrumbs retain live platform permissions.

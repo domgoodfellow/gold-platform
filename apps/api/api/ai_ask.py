@@ -40,6 +40,7 @@ from app.ai.runtime import OPERATOR_ASSISTANT, resolve_provider
 from app.auth import AuthError, require_caller
 from app.ai import delivered
 from app.ai.external import external_tools_for
+from app.ai.platform_operations import platform_operations_for
 from app.core.config import load_assistant_settings, load_integration_settings, load_provider_operations_settings
 from app.services.integrations.executor import ExecutionContext
 
@@ -186,6 +187,13 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this name
                 )
             )
 
+        application = None
+        if preview is None and isinstance(body.get("administration"), dict):
+            application = platform_operations_for(operations, token=caller.token,
+                organization_id=organization_id, configuration=agent_configuration)
+            if application is not None:
+                allowed_tools = allowed_tools + application.tools
+
         given = answer(
             settings,
             provider,
@@ -206,6 +214,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this name
             prior_turns=_prior_turns(body.get("history")),
             attachments=_attachments(body.get("attachments")),
             external=external,
+            application=application,
         )
 
         usage = meter(

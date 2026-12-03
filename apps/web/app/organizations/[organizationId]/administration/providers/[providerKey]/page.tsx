@@ -1,6 +1,9 @@
+import { providerOperationHistory } from '@/lib/domain/providers/operation-history';
+import { ProviderOperationHistory } from '@/features/platform/providers/operation-history';
+import { ReviewWithAgent } from '@/features/platform/providers/review-with-agent';
 import { platformParams } from '@/lib/route/platform';
 import { notFound } from 'next/navigation';
-import { requirePlatformArea } from '@/lib/route/platform';
+import { requirePlatformArea, requirePlatformScope } from '@/lib/route/platform';
 import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/platform-navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { ConfigureRegistrar } from '@/components/panels/configure-registrar';
@@ -12,7 +15,7 @@ import { getDb } from '@/lib/db/server';
 import { listProviders } from '@/lib/domain/commercial/catalogue';
 import { listProviderServicesFor } from '@/lib/domain/providers/services';
 import { selectProviderAccount } from '@/lib/domain/providers/accounts';
-import { ButtonLink } from '@/components/controls/button';
+import { AccountCreateDialog } from '@/features/platform/providers/accounts/account-create-dialog';
 import { ProviderAccountsTable } from '@/features/platform/providers/accounts/provider-accounts-table';
 import { GENERIC_ACCOUNT_PROVIDER_KEYS, platformEmailReadiness } from '@/lib/route/provider-environment';
 import { PlatformEmailReadinessSection } from '@/features/platform/providers/platform-email-readiness';
@@ -44,6 +47,7 @@ export default async function ProviderDetailPage({
 }: PageProps<'/organizations/[organizationId]/administration/providers/[providerKey]'>) {
   const { organizationId: goldId, providerKey } = await platformParams(params);
   await requirePlatformArea(goldId, 'platform.providers');
+  const {organization: operating} = await requirePlatformScope(goldId);
 
   if (providerKey === telephonyProviderKey()) notFound(); // has its own route; never duplicated here
 
@@ -64,6 +68,7 @@ export default async function ProviderDetailPage({
   ]);
   const account = selectProviderAccount(accounts, typeof requestedAccount === 'string' ? requestedAccount : undefined);
   if (requestedAccount && requestedAccount !== 'new' && !account) notFound();
+  const operations = account ? await providerOperationHistory(db, operating.id, account.id) : [];
   const canConfigure = hasAccountModel && (Boolean(account) || accounts.length === 0 || requestedAccount === 'new');
   const runtimeUsage = runtimeAssignments.filter((assignment) => assignment.providerKey === providerKey);
   // Asked of the API, which sends invitations, never read from this web project's own settings.
@@ -80,11 +85,11 @@ export default async function ProviderDetailPage({
   return (
     <AppPage>
       <PageHeader
-        title={provider.label}
+        title={<span className="inline-flex items-center gap-3"><ProviderIcon providerKey={provider.key} label={provider.label} size="large" />{provider.label}</span>}
+        breadcrumbLabel={provider.label}
         crumbs={[...platformAncestry(goldId, 'providers'), { label: PROVIDERS_LABEL, href: platformHref(goldId, 'providers') }]}
-        meta={<ProviderIcon providerKey={provider.key} label={provider.label} size="large" />}
         configure={canConfigure}
-        actions={hasAccountModel ? <ButtonLink size="small" href={platformHref(goldId, `providers/${providerKey}/configure?account=new`)}>Add account</ButtonLink> : undefined}
+        actions={hasAccountModel ? <>{account ? <ReviewWithAgent accountId={account.id} /> : null}<AccountCreateDialog providerKey={providerKey} label={provider.label} /></> : undefined}
       />
 
       <ViewNav
@@ -100,6 +105,8 @@ export default async function ProviderDetailPage({
           <ProviderStagesSection stages={stages} />
           {hasAccountModel && (account || accounts.length === 0) ? <ProviderAccountSummary account={account ?? null} /> : null}
           {hasAccountModel ? <ProviderAccountsTable goldId={goldId} providerKey={providerKey} accounts={accounts} /> : null}
+
+          {hasAccountModel ? <ProviderOperationHistory goldId={goldId} accounts={accounts} operations={operations} /> : null}
 
           {platformEmail ? <PlatformEmailReadinessSection readiness={platformEmail} /> : null}
 

@@ -794,6 +794,25 @@ class TestAiAskChecksEntitlementBeforeSpending:
         assert metered.calls[0][1]["organization_id"] == "o"
         assert metered.calls[0][1]["provider_key"] == "anthropic"
 
+    @pytest.mark.parametrize("preview,context,admit", [(None, None, False), ({}, {}, False), (None, {}, True)])
+    def test_only_nonpreview_administration_turns_attempt_platform_tool_admission(self, monkeypatch, preview, context, admit):
+        _, _, sink, _ = self._armed(monkeypatch, holds=True)
+        from app.ai.tools import PLATFORM_TOOLS
+        admission = Sink(result=SimpleNamespace(tools=PLATFORM_TOOLS))
+        monkeypatch.setattr(ai_ask, "platform_operations_for", admission)
+        body = {"question": "Review", "organization_id": "o"}
+        if preview is not None:
+            body["preview"] = preview
+        if context is not None:
+            body["administration"] = context
+        status, _ = call(ai_ask, "POST", headers={"authorization": "Bearer x"}, body=json.dumps(body).encode())
+        assert status == 200
+        assert bool(admission.calls) is admit
+        if admit:
+            assert admission.calls[0][1]["token"] == "the-callers-token"
+            assert admission.calls[0][1]["organization_id"] == "o"
+            assert sink.calls[0][1]["tools"] == PLATFORM_TOOLS
+
 
 # --- the public-site assistant: one shared key from apps/web, and any mismatch is a plain "not found" ----
 

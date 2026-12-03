@@ -80,7 +80,7 @@ export async function verifyProviderAccountAction(_: AccountCommandState, form: 
   const accountId = String(form.get('accountId') ?? '');
   const db = await getDb();
   const state = await command(async () => {
-    await verifyProviderAccount(db, { accountId });
+    await verifyProviderAccount(db, { accountId, requestId:String(form.get('requestId')??'')||undefined });
   });
   if (state.error) return state;
 

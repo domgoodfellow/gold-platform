@@ -19,6 +19,7 @@ import {
 import { resolveAgentViewing } from './agent-context';
 import { requireOrganization } from '@/lib/route/organization';
 import { canAnswerQuestions } from '@/lib/domain/assistant/questions';
+import { requirePlatformCapability } from '@/lib/route/platform';
 
 /**
  * What an Agent action hands back. `runs` is the transcript of the conversation it touched,
@@ -115,8 +116,23 @@ export async function askAction(
   // label the browser sent would be a sentence somebody else wrote into the prompt. The Configure
   // popover's switch can withhold the open record; it can never add anything.
   const documentIds = formData.getAll('documentId').map(String).filter(Boolean);
-  const viewing = resolveAgentViewing(String(formData.get('pathname') ?? ''));
-  if (formData.get('includeRecord') !== 'on') viewing.recordId = null;
+  const pathname=String(formData.get('pathname')??'');
+  const viewing:ReturnType<typeof resolveAgentViewing> = pathname.startsWith(`/organizations/${organizationId}/`)?resolveAgentViewing(pathname):{workspace:null,recordId:null};
+  if(viewing.administration) {
+    try {
+      const operatingId=await requirePlatformCapability('platform.providers');
+      if(operatingId!==organizationId)throw new DomainError('Administration context is unavailable.','platform.capability_denied');
+    } catch(error) {
+      unstable_rethrow(error);
+      if(!(error instanceof DomainError))throw error;
+      delete viewing.administration;
+      viewing.recordId=null;
+    }
+  }
+  if (formData.get('includeRecord') !== 'on') {
+    viewing.recordId = null;
+    if(viewing.administration)viewing.administration={...viewing.administration,accountId:null,targetOrganizationId:null};
+  }
 
   let state: AskActionState;
   try {

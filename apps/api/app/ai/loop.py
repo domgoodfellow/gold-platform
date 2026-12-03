@@ -40,6 +40,7 @@ from app.core.config import AssistantSettings
 
 if TYPE_CHECKING:
     from app.ai.external import ExternalTools
+    from app.ai.platform_operations import PlatformOperations
 
 # **A cap rather than a budget.** Every tool here answers in one call, so a question needing
 # more than a handful of turns is a model going in circles rather than a hard question -- and an
@@ -244,6 +245,7 @@ def answer(
     audience: str = "operator",
     instructions: str = "",
     external: "ExternalTools | None" = None,
+    application: "PlatformOperations | None" = None,
 ) -> Answer:
     """Run the loop until the provider stops asking for tools, or the cap is reached.
 
@@ -345,6 +347,15 @@ def answer(
                 )
                 continue
 
+            if tool.application_operation:
+                if application is None:
+                    results.append(ToolResult(call=call, error="this application operation is unavailable"))
+                    performed.append(ToolRecord(tool=call.name, arguments={}, rows=0, error="operation unavailable"))
+                else:
+                    result, record = application.run(tool, call)
+                    results.append(result)
+                    performed.append(record)
+                continue
             result, record = _run_tool(
                 settings,
                 token=token,

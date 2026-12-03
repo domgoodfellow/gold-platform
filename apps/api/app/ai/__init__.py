@@ -20,7 +20,7 @@ registry's own `name`, which is a word for somebody reading the record a year la
 something any code branches on -- the same standing `drafted_by` has on a configuration
 proposal.
 
-**A tool is described here and defined in Postgres.** What this module holds is a name, a
+**SQL read tools are described here and defined in Postgres. Administrative diagnostic tools dispatch the same authorized application operations as human checks (ADR-060), without exposing credentials or infrastructure repair.** What this module holds is a name, a
 sentence and a JSON schema; what runs is `public.work_at_risk` and the tools after it, `stable`
 and `security invoker`, under the caller's own token. Nothing in this package writes SQL, and
 nothing in it does arithmetic on an answer -- both of those are how a second domain layer starts
@@ -172,6 +172,7 @@ class Tool:
     description: str
     schema: dict[str, Any]
     function: str
+    application_operation: str | None = None
 
 
 # Who a conversation is with, which is what decides the platform's own rules for the model. Three

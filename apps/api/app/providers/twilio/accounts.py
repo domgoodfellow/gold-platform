@@ -32,6 +32,11 @@ import httpx
 
 from app.providers.providers import UpstreamRefused
 
+
+def subaccount_name(organization_id: str) -> str:
+    """The stable carrier name also used by telephony provisioning's adapter contract."""
+    return f"gold-org-{organization_id}"
+
 API = "https://api.twilio.com/2010-04-01"
 _PAGE_SIZE = 1000
 _MAX_PAGES = 5

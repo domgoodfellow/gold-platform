@@ -3,6 +3,7 @@ import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import type { Tenant } from '@/lib/domain/platform/tenants';
 import type { PlatformCapability } from '@/lib/domain/platform/permissions';
 import { platformDestinationsFor } from '@/lib/platform-navigation';
+import { providerOperationalOverview, providerOperationHistory } from '@/lib/domain/providers/operation-history';
 
 export type PlatformOverview = {
   organizations: {
@@ -41,9 +42,18 @@ export async function platformOverview(
 }
 
 /** The landing page grants no health read or destination access beyond the caller's permissions. */
-export async function administrationDashboard(db: Db, permissions: ReadonlySet<PlatformCapability>) {
+export async function administrationDashboard(db: Db, permissions: ReadonlySet<PlatformCapability>, organizationId: string) {
+  const [summary, providers, operations] = await Promise.all([
+    permissions.has('platform.health') ? platformOverview(db) : null,
+    permissions.has('platform.providers') ? providerOperationalOverview(db, organizationId) : null,
+    permissions.has('platform.providers') ? providerOperationHistory(db, organizationId) : [],
+  ]);
   return {
     destinations: platformDestinationsFor(permissions).filter((destination) => destination.path !== ''),
-    summary: permissions.has('platform.health') ? await platformOverview(db) : null,
+    summary,
+    operations,
+    providers,
   };
 }
+
+export type AdministrationDashboard = Awaited<ReturnType<typeof administrationDashboard>>;

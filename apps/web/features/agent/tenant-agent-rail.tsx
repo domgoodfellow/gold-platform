@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Checkbox } from '@gold/ui/components/checkbox';
 import { SlidersHorizontal } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/controls/button';
@@ -126,7 +126,9 @@ function TenantAgentPanel({
   }, [agentLaunch]);
 
   const pathname = usePathname();
-  const viewing = resolveAgentViewing(pathname);
+  const search=useSearchParams();
+  const viewingPath=pathname+(search.size?`?${search.toString()}`:'');
+  const viewing = resolveAgentViewing(viewingPath);
 
   const shown =
     view.kind === 'default'
@@ -271,6 +273,8 @@ function TenantAgentPanel({
           },
         ]
       : []),
+    // ui-copy-allow: Provider is the canonical infrastructure term in Administration context.
+    ...(viewing.administration?.providerKey ? [{label:'Provider',value:viewing.administration.providerKey}] : []),
     { label: 'Business time zone', value: timezone },
   ];
 
@@ -345,7 +349,7 @@ function TenantAgentPanel({
             {/* Empty for a New chat: the first question creates the conversation. */}
             <input type="hidden" name="conversationId" value={shown?.id ?? ''} />
             {/* The server re-derives the workspace from this path; it never trusts a label. */}
-            <input type="hidden" name="pathname" value={pathname} />
+            <input type="hidden" name="pathname" value={viewingPath} />
             <input type="hidden" name="includeRecord" value={includeRecord ? 'on' : ''} />
           </>
         }

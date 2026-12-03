@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function PlatformPage({ params }: PageProps<'/organizations/[organizationId]/administration'>) {
   const { organizationId: goldId } = await platformParams(params);
-  const { db, permissions } = await requirePlatformScope(goldId);
-  const data = await administrationDashboard(db, permissions);
+  const { db, permissions, organization } = await requirePlatformScope(goldId);
+  const data = await administrationDashboard(db, permissions, organization.id);
   return <PlatformOverview goldId={goldId} {...data} />;
 }

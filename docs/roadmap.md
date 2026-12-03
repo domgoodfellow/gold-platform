@@ -26,6 +26,8 @@ ahead of the product slices below. It does not authorize hosted changes or live 
 | 10 | P2 | Remaining provider workbenches | DONE locally — shared accounts/settings for supported adapters; unsupported adapters stay unavailable; responsive acceptance passed |
 | 11 | P2 | Consolidation and regression prevention | ACTIVE — consolidation, focused regressions and CRM/Administration sidebar parity acceptance passed. The fast tier's stale legacy-label assertion was corrected and its suite passed; full repository sign-off remains blocked by pre-existing generated-route errors |
 
+The 2026-12-03 refinement follows that consolidation: operational Dashboard, Twilio Dashboard/Resources, guarded account creation, shared configuration, authorized human/Agent diagnostics and retained event evidence (ADR-060). Scheduled checks are blocked by the existing automation identity's lack of platform delegation; no human session is simulated. ElevenLabs implementation remains outside this work order; its next slice can reuse the locally verified reference patterns. Local checks do not establish hosted migration or live carrier readiness.
+
 Work is done in slices. A slice ends in an outcome a person can check in the hosted application, from the first step to the last. A slice is not finished because a screen, a table or a test exists.
 
 Only one slice is active at a time. Work that does not move the active slice forward waits, however useful it is.

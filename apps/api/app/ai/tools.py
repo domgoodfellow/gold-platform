@@ -225,6 +225,20 @@ TOOLS: tuple[Tool, ...] = (
 )
 
 
+PLATFORM_TOOLS: tuple[Tool, ...] = tuple(
+    Tool(name=name, description=description, function="", application_operation=operation,
+         schema={"type": "object", "properties": {"account_id": {"type": "string", "format": "uuid"}},
+                 "required": [] if operation == "inspect" else ["account_id"], "additionalProperties": False})
+    for name, operation, description in (
+        ("inspect_provider_accounts", "inspect", "Inspect safe provider-account status and organization readiness in Platform Administration. Omit account_id to list accounts. Credentials are never returned."),
+        ("verify_provider_connection", "verify", "Run deterministic connection verification for one provider account and record its result. Does not reveal or replace credentials, provision resources or repair anything."),
+        ("reconcile_provider_account", "reconcile", "Compare one verified parent account with the provider inventory. Record observed drift only; never adopt, repair, provision, close or release resources. Findings are bounded previews with exact counts."),
+        ("inspect_provider_resources", "resources", "Inspect bounded recorded resource metadata beneath one provider account. No secret references, credentials or full resource configuration are returned."),
+        ("review_provider_operations", "history", "Review the same retained operational evidence operators see for one account. Corrective recommendations require human review through the existing management screens; this tool grants no mutation approval."),
+    )
+)
+
+
 def tool_named(name: str) -> Tool | None:
     """The tool by that name, or `None`.
 
@@ -232,7 +246,7 @@ def tool_named(name: str) -> Tool | None:
     matches is an ordinary thing for it to produce, it is handed back as a tool result saying so,
     and the loop carries on. A raise here would turn a model's typo into a failed run.
     """
-    for tool in TOOLS:
+    for tool in TOOLS + PLATFORM_TOOLS:
         if tool.name == name:
             return tool
     return None

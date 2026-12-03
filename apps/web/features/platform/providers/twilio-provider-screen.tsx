@@ -1,20 +1,27 @@
 import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/platform-navigation';
 import Link from 'next/link';
+import { randomUUID } from 'node:crypto';
+import { ProviderOperationHistory } from './operation-history';
+import { ReviewWithAgent } from './review-with-agent';
 import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
 import { AppPage } from '@/components/layout/app-page';
 import { ConfigureRegistrar } from '@/components/panels/configure-registrar';
 import { PageHeader } from '@/components/headers/page-header';
-import { SectionHeading } from '@/components/surfaces/section';
+import { Section, SectionHeader } from '@/components/surfaces/section';
 import { ButtonLink } from '@/components/controls/button';
-import { Badge, DefinitionList, Detail } from '@/components/display/data';
+import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
 import { ViewNav } from '@/components/navigation/view-nav';
-import { telephonyCredentialKinds } from '@/lib/adapters/telephony';
+import { telephonyCredentialKinds, telephonyResourceLabel } from '@/lib/adapters/telephony';
 import type { ProviderOrganizationStanding } from '@/lib/domain/providers/accounts';
 import { localHealth } from '@/lib/domain/providers/reconciliation';
 import type { TwilioProviderModel } from '@/lib/application/platform/twilio-provider';
-import { ReadinessBadge, TenantHealthBadge } from '@/features/platform/providers/health-badge';
+import { TenantHealthBadge } from '@/features/platform/providers/health-badge';
 import { ReconcileControl } from '@/features/platform/providers/twilio-account-controls';
+import { Widget, WidgetGrid } from '@/components/display/widget';
+import { ProviderIcon } from './provider-icon';
+import { AccountCreateDialog } from './accounts/account-create-dialog';
+import { ProviderAccountsTable } from './accounts/provider-accounts-table';
 import { TwilioConfiguration } from '@/features/platform/providers/twilio-configuration';
 import { ProvisionTwilioForm } from '@/features/platform/organizations/forms';
 import type { SubaccountInventoryResult } from '@/lib/domain/providers/telephony-management';
@@ -22,12 +29,15 @@ import type { ProviderAccount } from '@/lib/domain/providers/accounts';
 import { SubaccountInventoryView } from '@/features/platform/providers/subaccounts';
 
 const TABS = [
-  ['overview', 'Overview'],
+  ['overview', 'Dashboard'],
   ['accounts', 'Accounts'],
   ['subaccounts', 'Subaccounts'],
+  ['resources', 'Resources'],
   ['organizations', 'Organizations'],
 ] as const;
 export type Tab = (typeof TABS)[number][0];
+
+function telephonyCredentialLabel(kind:string):string { return kind==='auth_token'?'Account authentication token':'API key'; }
 
 function when(value: string | null): string {
   return value ? new Date(value).toLocaleString() : '—';
@@ -36,21 +46,17 @@ function when(value: string | null): string {
 type Inventory = { accountId: string; result: SubaccountInventoryResult | null; error: string | null; localBlocker?: boolean } | null;
 
 export function TwilioProviderScreen({ goldId, tab, model, inventory }: { goldId: string; tab: Tab; model: TwilioProviderModel; inventory: Inventory }) {
-  const { accounts, standings, readiness, primary, selected, blocker, attention, accountLabel, organizationNames,
-    standingCountByAccount, activeBoundCount, unprovisionedCount, resourceTotal, bootstrapConfigured } = model;
+  const { accounts, selected, blocker, attention, accountLabel, organizationNames,
+    standingCountByAccount, activeBoundCount, resourceTotal } = model;
   const accountContext = model.requestedAccountId ?? selected?.id;
 
   return (
     <AppPage>
       <PageHeader
-        title="Twilio"
+        title={<span className="inline-flex items-center gap-3"><ProviderIcon providerKey="twilio" label="Twilio" size="large" />Twilio</span>}
+        breadcrumbLabel="Twilio"
         crumbs={[...platformAncestry(goldId, 'providers'), { label: PROVIDERS_LABEL, href: platformHref(goldId, 'providers') }]}
-        meta={
-          <span className="inline-flex items-center gap-2">
-            <ReadinessBadge state={readiness.state} />
-            {readiness.summary}
-          </span>
-        }
+        actions={<>{selected ? <ReviewWithAgent accountId={selected.id} /> : null}<AccountCreateDialog providerKey="twilio" label="Twilio" kinds={telephonyCredentialKinds()} /></>}
         configure={Boolean(selected) || accounts.length === 0}
       />
 
@@ -58,51 +64,29 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory }: { goldId
         key, label, href: platformHref(goldId, `providers/twilio?tab=${key}${accountContext ? `&account=${encodeURIComponent(accountContext)}` : ''}`),
       }))} />
 
-      {tab === 'overview' ? (
-        <div className="flex flex-col gap-6">
-          {readiness.reasons.length > 0 ? (
-            <Alert variant={readiness.state === 'attention' ? 'destructive' : 'default'}>
-              <AlertTitle>{readiness.summary}</AlertTitle>
-              <AlertDescription>
-                <ul className="list-disc pl-4">
-                  {readiness.reasons.map((reason) => (
-                    <li key={reason}>{reason}</li>
-                  ))}
-                </ul>
-              </AlertDescription>
-            </Alert>
-          ) : null}
+      {tab === 'overview' ? <>
+        <SubaccountAccountPicker goldId={goldId} accounts={accounts} current={selected?.id??null} tab="overview" />
+        <WidgetGrid role="region" aria-label="Account and organization readiness">
+          <Widget title="Connection" value={!selected?'No account selected':selected.status==='disabled'?'Disabled':selected.verificationState==='verified'?'Verified':selected.verificationState==='failed'?'Verification failed':'Not verified'} note={selected?.label} />
+          <Widget title="Credential" value={selected?.credentialSetAt?'Stored':'Not set'} note={selected?telephonyCredentialLabel(selected.credentialKind):undefined} />
+          <Widget title="Active calling accounts" value={selected?activeBoundCount:'Unavailable'} href={platformHref(goldId,`providers/twilio?tab=organizations${accountContext?`&account=${encodeURIComponent(accountContext)}`:''}`)} />
+          <Widget title="Recorded resources" value={selected?resourceTotal:'Unavailable'} href={platformHref(goldId,`providers/twilio?tab=resources${accountContext?`&account=${encodeURIComponent(accountContext)}`:''}`)} />
+        </WidgetGrid>
+        {blocker?<Alert><AlertTitle>Account needs attention</AlertTitle><AlertDescription className="break-words [overflow-wrap:anywhere]">{blocker}</AlertDescription></Alert>:null}
+        <Section>
+          <SectionHeader title="Accounts" action={<ButtonLink tone="ghost" size="small" href={platformHref(goldId,`providers/twilio?tab=accounts${accountContext?`&account=${encodeURIComponent(accountContext)}`:''}`)}>View all</ButtonLink>} />
+          <ProviderAccountsTable goldId={goldId} providerKey="twilio" accounts={selected?[selected]:accounts.slice(0,3)} />
+        </Section>
+        <Section>
+          <SectionHeader title="Provisioning and reconciliation" action={<ButtonLink tone="ghost" size="small" href={platformHref(goldId,`providers/twilio?tab=organizations${accountContext?`&account=${encodeURIComponent(accountContext)}`:''}`)}>Review organizations</ButtonLink>} />
+          <TenantTable goldId={goldId} rows={Object.assign(attention.slice(0,8),{total:attention.length})} accountLabel={accountLabel} />
+        </Section>
+      </> : null}
 
-          <DefinitionList>
-            <Detail label="Default GildOps account">{primary ? `${primary.label} · ${primary.externalAccountId ?? 'no SID'}` : 'None recorded'}</Detail>
-            <Detail label="Credential type">{telephonyCredentialKinds().find((kind) => kind.key === primary?.credentialKind)?.label ?? '—'}</Detail>
-            <Detail label="Last verified">{primary ? when(primary.lastVerifiedAt) : '—'}</Detail>
-            <Detail label="Active calling accounts">{activeBoundCount}</Detail>
-            <Detail label="Organizations not provisioned">{unprovisionedCount}</Detail>
-            <Detail label="Resources beneath them">{resourceTotal}</Detail>
-            <Detail label="Legacy credential">{bootstrapConfigured ? 'Present' : 'Not set'}</Detail>
-          </DefinitionList>
-
-          <section>
-            <SectionHeading>Needs attention</SectionHeading>
-            {attention.length === 0 ? (
-              <p className="mt-2 text-sm text-muted">No organization is failing or differs from the provider.</p>
-            ) : (
-              <div className="mt-3">
-                <TenantTable goldId={goldId} rows={attention} accountLabel={accountLabel} />
-              </div>
-            )}
-          </section>
-        </div>
-      ) : null}
+      {tab === 'overview' || tab === 'organizations' ? <ProviderOperationHistory goldId={goldId} accounts={accounts} operations={model.operations} /> : null}
 
       {tab === 'accounts' ? (
         <div className="flex flex-col gap-4">
-          <div>
-            <ButtonLink href={platformHref(goldId, 'providers/twilio/configure?account=new')} size="small">
-              Add account
-            </ButtonLink>
-          </div>
           <DataTable
             rows={accounts}
             rowKey={(account) => account.id}
@@ -116,7 +100,7 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory }: { goldId
                   <div>
                     <span className="font-medium">{account.label}</span>
                     {account.isDefault ? <Badge className="ml-2">Default</Badge> : null}
-                    <span className="block font-mono text-xs text-muted-foreground">{account.externalAccountId ?? '—'}</span>
+                    <span className="block max-w-56 whitespace-normal break-all font-mono text-xs text-muted-foreground">{account.externalAccountId ?? '—'}</span>
                   </div>
                 ),
               },
@@ -124,7 +108,7 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory }: { goldId
                 key: 'credential',
                 header: 'Credential',
                 cell: (account) => (
-                  <div>
+                  <div className="max-w-40 whitespace-normal break-words [overflow-wrap:anywhere]">
                     {account.credentialKind}
                     <span className="block text-xs text-muted-foreground">
                       {account.credentialSetAt ? `Set ${when(account.credentialSetAt)}` : 'None stored'}
@@ -139,7 +123,7 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory }: { goldId
                 cell: (account) => (
                   <div>
                     {account.status === 'disabled' ? 'Disabled' : 'Active'} · {account.verificationState}
-                    {account.verificationError ? <span className="block text-xs text-danger">{account.verificationError}</span> : null}
+                    {account.verificationError ? <span className="block max-w-56 whitespace-normal break-words text-xs text-danger [overflow-wrap:anywhere]">{account.verificationError}</span> : null}
                   </div>
                 ),
               },
@@ -168,7 +152,7 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory }: { goldId
           ) : inventory.error ? (
             <Alert variant="destructive">
               <AlertTitle>{inventory.localBlocker ? 'Choose an available account' : 'The carrier could not be read'}</AlertTitle>
-              <AlertDescription>{inventory.error}</AlertDescription>
+              <AlertDescription className="break-words [overflow-wrap:anywhere]">{inventory.error}</AlertDescription>
             </Alert>
           ) : inventory.result ? (
             <SubaccountInventoryView goldId={goldId} inventory={inventory.result} />
@@ -176,19 +160,40 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory }: { goldId
         </div>
       ) : null}
 
+      {tab === 'resources' ? <>
+        <SubaccountAccountPicker goldId={goldId} accounts={accounts} current={selected?.id??null} tab="resources" />
+        {!selected?<p className="text-sm text-muted">Choose a parent account to inspect its recorded resources.</p>:<Section>
+          <SectionHeader title="Resources" />
+          <DataTable rows={Object.assign(model.resourceInventory?.resources??[],{total:model.resourceInventory?.total??0})} rowKey={resource=>resource.id}
+            empty="No resources recorded under this account. Open an organization to provision its calling account or manage numbers."
+            columns={[
+              {key:'type',header:'Resource',emphasis:'primary',cell:resource=>typeof resource.config.e164==='string'?resource.config.e164:telephonyResourceLabel(resource.resourceType)},
+              {key:'organization',header:'Organization',cell:resource=>organizationNames[resource.organizationId]??'Unavailable'},
+              {key:'status',header:'Status',cell:resource=><Badge>{resource.status}</Badge>},
+              {key:'identifier',header:'Identifier',visibility:'card-only',cell:resource=><span className="break-all font-mono text-xs">{resource.externalId}</span>},
+            ]} actions={resource=><ButtonLink size="small" tone="secondary" href={platformHref(goldId,`organizations/${resource.organizationId}/providers#numbers`)}>Manage</ButtonLink>} />
+        </Section>}
+        <Section><SectionHeader title="Number management" />
+          <DataTable rows={model.bound} rowKey={row=>row.organizationId} empty="Provision an organization's calling account before adding numbers."
+            columns={[{key:'organization',header:'Organization',emphasis:'primary',cell:row=>row.organizationName},{key:'status',header:'State',cell:row=><TenantHealthBadge health={localHealth(row)} />}]}
+            actions={row=><ButtonLink size="small" tone="secondary" href={platformHref(goldId,`organizations/${row.organizationId}/providers#numbers`)}>Manage numbers</ButtonLink>} />
+        </Section>
+      </>:null}
+
       {tab === 'organizations' ? (
         <div className="flex flex-col gap-4">
           <SubaccountAccountPicker goldId={goldId} accounts={accounts} current={selected?.id ?? null} tab="organizations" />
           {selected && !blocker ? (
             <ReconcileControl
               accountId={selected.id}
+              requestId={randomUUID()}
               organizationNames={organizationNames}
               subaccountsHref={platformHref(goldId, `providers/twilio?tab=subaccounts&account=${selected.id}`)}
             />
           ) : (
             <p className="text-sm text-muted">{blocker}</p>
           )}
-          <TenantTable goldId={goldId} rows={selected ? standings.filter((row) => !row.bindingId || row.providerAccountId === selected.id) : standings} accountLabel={accountLabel} withProvisioning={!blocker} providerAccountId={selected?.id} />
+          <TenantTable goldId={goldId} rows={model.scopedStandings} accountLabel={accountLabel} withProvisioning={!blocker} providerAccountId={selected?.id} />
         </div>
       ) : null}
 
@@ -216,7 +221,7 @@ function TenantTable({
     <DataTable
       rows={rows}
       rowKey={(row) => row.organizationId}
-      empty="No organizations."
+      empty="No organization findings require attention."
       columns={[
         {
           key: 'organization',
@@ -229,7 +234,7 @@ function TenantTable({
           ),
         },
         { key: 'state', header: 'State', cell: (row) => <TenantHealthBadge health={localHealth(row)} /> },
-        { key: 'subaccount', header: 'Subaccount', cell: (row) => <span className="font-mono text-xs">{row.externalAccountId ?? '—'}</span> },
+        { key: 'subaccount', header: 'Subaccount', visibility:'card-only', cell: (row) => <span className="break-all font-mono text-xs">{row.externalAccountId ?? '—'}</span> },
         {
           key: 'account',
           header: 'Under account',
@@ -240,7 +245,8 @@ function TenantTable({
         {
           key: 'detail',
           header: 'Detail',
-          cell: (row) => <span className="text-xs text-muted-foreground">{row.lastError ?? row.reconciliationDetail ?? '—'}</span>,
+          visibility:'card-only',
+          cell: (row) => <span className="block max-w-56 whitespace-normal break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{row.lastError ?? row.reconciliationDetail ?? '—'}</span>,
         },
       ]}
       actions={

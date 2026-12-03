@@ -3,12 +3,19 @@
   "functions": {
     "reveal_provider_account_credential": {
       "role": "authenticated",
-      "callers": ["app/services/providers/operations.py"],
-      "sends": ["p_account_id"]
+      "callers": [
+        "app/services/providers/operations.py"
+      ],
+      "sends": [
+        "p_account_id"
+      ]
     },
     "caller_operating_organization_id": {
       "role": "authenticated",
-      "callers": ["app/services/providers/operations.py"],
+      "callers": [
+        "app/services/providers/operations.py",
+        "app/services/providers/checks.py"
+      ],
       "sends": []
     },
     "begin_email_test_send": {
@@ -128,10 +135,35 @@
         "p_session_id"
       ]
     },
-    "claim_customer_notification": {"role": "customer_notification_worker", "callers": ["app/services/tenant_email/notifications.py"], "sends": []},
-    "authorize_customer_notification_send": {"role": "customer_notification_worker", "callers": ["app/services/tenant_email/notifications.py"], "sends": ["p_job_id", "p_lease_id"]},
-    "finish_customer_notification": {"role": "customer_notification_worker", "callers": ["app/services/tenant_email/notifications.py"], "sends": ["p_job_id", "p_lease_id", "p_outcome", "p_external_id"]},
-
+    "claim_customer_notification": {
+      "role": "customer_notification_worker",
+      "callers": [
+        "app/services/tenant_email/notifications.py"
+      ],
+      "sends": []
+    },
+    "authorize_customer_notification_send": {
+      "role": "customer_notification_worker",
+      "callers": [
+        "app/services/tenant_email/notifications.py"
+      ],
+      "sends": [
+        "p_job_id",
+        "p_lease_id"
+      ]
+    },
+    "finish_customer_notification": {
+      "role": "customer_notification_worker",
+      "callers": [
+        "app/services/tenant_email/notifications.py"
+      ],
+      "sends": [
+        "p_job_id",
+        "p_lease_id",
+        "p_outcome",
+        "p_external_id"
+      ]
+    },
     "authorize_assistant_tool_call": {
       "role": "authenticated",
       "callers": [
@@ -1183,6 +1215,71 @@
       "sends": [
         "p_organization_id",
         "p_call_id"
+      ]
+    },
+    "provider_check_actor": {
+      "role": "authenticated",
+      "callers": [
+        "app/services/providers/checks.py"
+      ],
+      "sends": [
+        "p_organization_id",
+        "p_account_id"
+      ],
+      "optional": [
+        "p_account_id"
+      ]
+    },
+    "provider_operation_history": {
+      "role": "authenticated",
+      "callers": [
+        "app/services/providers/checks.py"
+      ],
+      "sends": [
+        "p_organization_id",
+        "p_account_id",
+        "p_limit",
+        "p_request_id"
+      ],
+      "optional": [
+        "p_account_id",
+        "p_limit",
+        "p_request_id"
+      ]
+    },
+    "record_provider_check": {
+      "role": "provider_operator",
+      "callers": [
+        "app/core/db.py"
+      ],
+      "sends": [
+        "p_actor_id",
+        "p_account_id",
+        "p_request_id",
+        "p_trigger",
+        "p_result"
+      ]
+    },
+    "platform_provider_organization_overview": {
+      "role": "authenticated",
+      "callers": [
+        "app/services/providers/checks.py"
+      ],
+      "sends": [
+        "p_provider_key",
+        "p_organization_id"
+      ]
+    },
+    "record_provider_binding_reconciliation": {
+      "role": "authenticated",
+      "callers": [
+        "app/services/providers/checks.py"
+      ],
+      "sends": [
+        "p_organization_id",
+        "p_provider_key",
+        "p_state",
+        "p_detail"
       ]
     }
   }

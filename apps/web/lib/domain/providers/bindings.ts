@@ -208,6 +208,23 @@ function staffWriteError(error: { code?: string; message: string }, action: stri
   );
 }
 
+/** Bounded metadata from the same resource inventory, for already-authorized binding identifiers. */
+export async function listBindingResourceInventory(db: Db, bindingIds: string[]): Promise<{resources: ProviderResource[]; total:number}> {
+  const ids=[...new Set(bindingIds)];
+  const resources:ProviderResource[]=[];
+  let total=0;
+  for(let offset=0;offset<ids.length;offset+=100) {
+    const {data,error,count}=await db.from('organization_provider_resources')
+      .select('id, organization_id, binding_id, resource_type, external_id, status, config, last_verified_at, created_at, updated_at',{count:'exact'})
+      .in('binding_id',ids.slice(offset,offset+100)).order('created_at',{ascending:false}).range(0,199);
+    if(error)throw fromDatabaseError(error,'providers.resources_failed');
+    resources.push(...(data??[]).map(toResource).filter((row):row is ProviderResource=>row!==null));
+    if(count===null)throw new DomainError('The resource count could not be read.','providers.resources_failed');
+    total+=count;
+  }
+  return {resources,total};
+}
+
 /** Starts, or resumes after a failure, one organization's binding to one provider. Staff-only. */
 export async function beginProviderBinding(
   db: Db,

@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { holdPlatformProviderTables, releasePlatformProviderTables } from '../tests/support/exclusive';
 
 test('Administration account disclosure and reduced-role workspaces', async () => {
   test.setTimeout(240_000);
@@ -14,6 +15,7 @@ test('Administration account disclosure and reduced-role workspaces', async () =
   if (own.supabaseUrl !== process.env.SUPABASE_URL || own.providerSecrets.length) throw Error('Unsafe test target');
   const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
   const pg = new Client(process.env.SUPABASE_DB_URL); await pg.connect();
+  await holdPlatformProviderTables(pg);
   const id = randomUUID(), role = randomUUID(), target = randomUUID();
   const password = `Synthetic-local-${randomUUID()}`, email = `credential-${randomUUID()}@example.test`;
   const credential = `synthetic-disclosure-${randomUUID()}`;
@@ -151,12 +153,61 @@ test('Administration account disclosure and reduced-role workspaces', async () =
         await page.screenshot({path:path.join(output,`${providerKey}-account-${width}.png`),fullPage:true});
       }
       await page.goto(`${base}/organizations/${org}/administration/providers/${providerKey}`);
-      await expect(page.getByRole('link',{name:'Add account',exact:true})).toBeVisible();
+      await expect(page.getByRole('button',{name:'Add account',exact:true})).toBeVisible();
+      if(providerKey==='openai') {
+        const location=page.url();
+        await page.getByRole('button',{name:'Add account',exact:true}).click();
+        const dialog=page.getByRole('dialog',{name:'Add OpenAI account',exact:true});
+        await expect(dialog).toBeVisible();
+        expect(page.url()).toBe(location);
+        const label=`Synthetic created account ${randomUUID()}`;
+        await dialog.getByLabel('Account label').fill(label);
+        await dialog.getByLabel('Credential',{exact:true}).fill(`synthetic-created-${randomUUID()}`);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('alertdialog')).toBeVisible();
+        await page.getByRole('button',{name:'Keep editing',exact:true}).click();
+        await dialog.getByRole('button',{name:'Add account',exact:true}).click();
+        await expect(dialog).toHaveCount(0);
+        const created=(await pg.query('select id,secret_id from public.platform_provider_accounts where label=$1',[label])).rows[0];
+        if(!created)throw Error('Account creation did not persist');
+        extraAccounts.push(created.id);extraSecrets.push(created.secret_id);
+        await expect(page.getByText(label,{exact:true}).filter({visible:true})).toBeVisible();
+      }
       await expect(page.locator(`a[href$="/providers/${providerKey}/configure?account=${accountId}"]`).filter({visible:true})).toBeVisible();
       console.log(JSON.stringify({genericProvider:providerKey,maskedReveal:true,accountManagement:true,responsive:true}));
     }
+    // Real local browser ? web action ? shared API ? database history, with a GET-only synthetic carrier.
+    await page.setViewportSize({width:1440,height:1000});
+    await page.goto(`${base}/organizations/${org}/administration/providers/twilio/configure?account=${id}`);
+    await page.getByRole('button',{name:'Verify connection',exact:true}).click();
+    await expect.poll(async () => (await pg.query('select verification_state from public.platform_provider_accounts where id=$1',[id])).rows[0].verification_state).toBe('verified');
+    await page.goto(`${base}/organizations/${org}/administration/providers/twilio?tab=organizations&account=${id}`);
+    await page.getByRole('button',{name:'Reconcile with Twilio',exact:true}).click();
+    await expect.poll(async () => (await pg.query("select count(*)::int as n from public.events where entity_id=$1 and action='provider.account_checked'",[id])).rows[0].n).toBe(2);
+    await expect(page.getByRole('button',{name:'Reconcile with Twilio',exact:true})).toBeEnabled({timeout:20000});
+    await page.reload();
+    const retained=page.getByRole('region',{name:'Recent operations',exact:true});
+    await expect(retained.getByText('Reconcile account',{exact:true}).filter({visible:true})).toBeVisible();
+    await expect(retained.getByText('Verify connection',{exact:true}).filter({visible:true})).toBeVisible();
+    const records=(await pg.query("select actor_id,organization_id,payload from public.events where entity_id=$1 and action='provider.account_checked' order by occurred_at",[id])).rows;
+    expect(records.map(row=>row.payload.result.operation)).toEqual(['verify','reconcile']);
+    expect(records.map(row=>row.payload.result.outcome)).toEqual(['succeeded','succeeded']);
+    if(records.some(row=>row.actor_id!==user||row.organization_id!==org||row.payload.trigger!=='human'))throw Error('Check provenance lost');
+    expect(JSON.stringify(records)).not.toContain(credential);
+    for(const width of [1440,768,390]) {
+      await page.setViewportSize({width,height:1000});
+      await page.goto(`${base}/organizations/${org}/administration/providers/twilio?tab=overview&account=${id}`);
+      await expect(page.getByRole('region',{name:'Recent operations',exact:true})).toBeVisible();
+      await page.screenshot({path:path.join(output,`retained-checks-${width}.png`),fullPage:true});
+      await page.getByRole('navigation',{name:'Twilio',exact:true}).getByRole('link',{name:'Resources',exact:true}).click();
+      await expect(page.getByRole('heading',{name:'Resources',exact:true})).toBeVisible();
+      expect(page.url()).toContain('account='+id);
+      const size=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
+      expect(size.scroll).toBeLessThanOrEqual(size.width+1);
+    }
+    console.log(JSON.stringify({sharedChecks:true,retainedAfterRefresh:true,trigger:'human',providerEvidence:'simulated GET only'}));
     await page.goto(`${base}/organizations/${org}/administration/providers/elevenlabs`);
-    if(await page.getByRole('link',{name:'Add account',exact:true}).count())throw Error('Unsupported account adapter was offered');
+    if(await page.getByRole('button',{name:'Add account',exact:true}).count())throw Error('Unsupported account adapter was offered');
     await pg.query("insert into public.account_appearance_preferences(user_id,appearance,preset,density) values($1,'dark','expressive','compact') on conflict(user_id) do update set appearance='dark',preset='expressive',density='compact'",[user]);
     await page.goto(`${base}/organizations/${org}/administration/providers/twilio/configure?account=${id}`);
     await expect(page.locator('[data-visual-preset="expressive"]').first()).toBeVisible();
@@ -187,7 +238,7 @@ test('Administration account disclosure and reduced-role workspaces', async () =
       for (const width of [1440,768,390]) {
         await page.setViewportSize({width,height:1000});
         await page.goto(`${base}/organizations/${org}/administration`);
-        await expect(page.getByRole('region', {name:'Administration areas'})).toBeVisible();
+        await expect(page.getByRole('region', {name:'Operational summary'})).toBeVisible();
         if (!page.url().endsWith('/administration')) throw Error('Dashboard redirected a limited operator');
         const restricted=page.locator(`a[href*='/administration/organizations'],a[href*='/administration/catalog']`);
         if (await restricted.count()) throw Error('Dashboard offered an unauthorized destination');
@@ -222,6 +273,7 @@ test('Administration account disclosure and reduced-role workspaces', async () =
       await pg.query('delete from public.organizations where id=$1', [target]);
       const removed = await admin.auth.admin.deleteUser(user); if (removed.error) throw removed.error;
     }
+    await releasePlatformProviderTables(pg);
     await pg.end();
   }
 });

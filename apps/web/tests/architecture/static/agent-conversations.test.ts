@@ -86,7 +86,7 @@ describe('the conversation header', () => {
 
   it('selecting a conversation loads its transcript on demand, and puts no id in any URL', () => {
     expect(tenantRail).toContain('openConversationAction(organizationId, conversationId)');
-    expect(code(tenantRail)).not.toMatch(/router\.(push|replace)|searchParams|useSearchParams/);
+    expect(code(tenantRail)).not.toMatch(/router\.(push|replace)/);
     expect(code(actions)).not.toMatch(/redirect\(/);
   });
 });
@@ -255,7 +255,7 @@ describe('Context is one composer popover: what the Agent sees, plus the one run
 
   it('Context shows only facts GOLD has, and follows the page as navigation changes', () => {
     expect(tenantRail).toContain('const pathname = usePathname();');
-    expect(tenantRail).toContain('resolveAgentViewing(pathname)');
+    expect(tenantRail).toContain('resolveAgentViewing(viewingPath)');
     for (const label of ['Business', 'Current workspace', 'Open record', 'Business time zone']) {
       expect(tenantRail).toContain(`label: '${label}'`);
     }
@@ -264,7 +264,9 @@ describe('Context is one composer popover: what the Agent sees, plus the one run
   });
 
   it('tells the answering side only what Context shows, derived on the server from the path', () => {
-    expect(actions).toContain("resolveAgentViewing(String(formData.get('pathname') ?? ''))");
+    expect(actions).toContain('resolveAgentViewing(pathname)');
+    expect(actions).toContain('pathname.startsWith(`/organizations/${organizationId}/`)');
+    expect(actions).toContain("requirePlatformCapability('platform.providers')");
     expect(questions).toContain('describeViewing(input.viewing)');
   });
 

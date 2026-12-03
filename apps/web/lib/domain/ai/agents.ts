@@ -28,6 +28,11 @@ export const CHANNELS = {
 } as const;
 export type Channel = keyof typeof CHANNELS;
 export const TOOL_CATALOGUE = [
+  { key: "inspect_provider_accounts", name: "Account status", owner: "Administration", description: "Requires current provider authority in the operating organization.", capability: "platform.providers" },
+  { key: "verify_provider_connection", name: "Verify connection", owner: "Administration", description: "Requires current provider authority in the operating organization.", capability: "platform.providers" },
+  { key: "reconcile_provider_account", name: "Reconcile account", owner: "Administration", description: "Requires current provider authority in the operating organization.", capability: "platform.providers" },
+  { key: "inspect_provider_resources", name: "Resource inventory", owner: "Administration", description: "Requires current provider authority in the operating organization.", capability: "platform.providers" },
+  { key: "review_provider_operations", name: "Operation history", owner: "Administration", description: "Requires current provider authority in the operating organization.", capability: "platform.providers" },
   {
     key: "work_at_risk",
     name: "Work at risk",

@@ -23,11 +23,12 @@ function useCommand(action: typeof verifyProviderAccountAction, success: string)
   return { state, run, pending };
 }
 
-export function VerifyProviderAccountButton({ accountId }: { accountId: string }) {
+export function VerifyProviderAccountButton({ accountId, requestId }: { accountId: string; requestId: string }) {
   const { state, run, pending } = useCommand(verifyProviderAccountAction, 'Credential verified.');
   return (
     <form action={run} className="flex flex-col gap-1">
       <input type="hidden" name="accountId" value={accountId} />
+      <input type="hidden" name="requestId" value={requestId} />
       <Button type="submit" tone="secondary" size="small" className="w-fit" disabled={pending}>
         {pending ? 'Verifying…' : 'Verify connection'}
       </Button>

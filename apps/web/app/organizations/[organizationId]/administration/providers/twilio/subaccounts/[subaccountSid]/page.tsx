@@ -32,7 +32,8 @@ export default async function SubaccountPage({
   return (
     <AppPage>
       <PageHeader
-        title={inspection?.row.friendlyName ?? subaccountSid}
+        title={inspection?.row.organization?.name ?? 'Subaccount'}
+        meta={<span className="break-all font-mono text-xs text-muted">{subaccountSid}</span>}
         crumbs={[
           ...platformAncestry(goldId, 'providers'),
           { label: PROVIDERS_LABEL, href: platformHref(goldId, 'providers') },
@@ -45,7 +46,7 @@ export default async function SubaccountPage({
       ) : (
         <Alert variant="destructive">
           <AlertTitle>The subaccount could not be read</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription className="break-words [overflow-wrap:anywhere]">{error}</AlertDescription>
         </Alert>
       )}
     </AppPage>

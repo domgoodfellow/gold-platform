@@ -2,16 +2,12 @@
 
 import { requirePlatformCapability, revalidatePlatform } from '@/lib/route/platform';
 import { getDb } from '@/lib/db/server';
-import {
-  getProviderAccount,
-  setDefaultProviderAccount,
-} from '@/lib/domain/providers/accounts';
+
 import {
   configureTelephonyAccount,
   reconcileTelephonyAccount,
-  verifyTelephonyAccount,
 } from '@/lib/domain/providers/telephony-accounts';
-import type { AccountCommandState, AccountFormState, ReconcileState } from './action-states';
+import type { AccountFormState, ReconcileState } from './action-states';
 
 /**
  * Server-only commands for GOLD's telephony account. The credential arrives in a form field, is
@@ -42,49 +38,20 @@ export async function saveTelephonyAccountAction(_: AccountFormState, form: Form
   }
 }
 
-async function command(run: () => Promise<void>): Promise<AccountCommandState> {
-  try {
-    await requirePlatformCapability('platform.providers');
-    await run();
-    revalidatePlatform();
-    return { error: null, done: true };
-  } catch (error) {
-    return { error: message(error), done: false };
-  }
-}
-
-export async function verifyTelephonyAccountAction(_: AccountCommandState, form: FormData): Promise<AccountCommandState> {
-  const accountId = String(form.get('accountId') ?? '');
-  const state = await command(async () => {
-    await verifyTelephonyAccount(await getDb(), { accountId });
-  });
-  if (state.error) return state;
-
-  // The outcome is recorded on the account either way; the operator also needs the provider's
-  // words at the moment they press the button.
-  const account = await getProviderAccount(await getDb(), accountId);
-  if (account && account.verificationState !== 'verified') {
-    return { error: account.verificationError ?? 'Twilio did not accept this credential.', done: false };
-  }
-  return state;
-}
-
-export async function makeDefaultAccountAction(_: AccountCommandState, form: FormData): Promise<AccountCommandState> {
-  return command(async () => setDefaultProviderAccount(await getDb(), { accountId: String(form.get('accountId') ?? '') }));
-}
-
 export async function reconcileTelephonyAction(_: ReconcileState, form: FormData): Promise<ReconcileState> {
   try {
     await requirePlatformCapability('platform.providers');
     const db = await getDb();
-    const result = await reconcileTelephonyAccount(db, { accountId: String(form.get('accountId') ?? '') });
-    const counts: Record<string, number> = {};
-    for (const finding of result.findings) counts[finding.health] = (counts[finding.health] ?? 0) + 1;
+    const result = await reconcileTelephonyAccount(db, { accountId: String(form.get('accountId') ?? ''), requestId:String(form.get('requestId')??'')||undefined });
+    const counts: Record<string, number> = result.counts??{};
+    if(!result.counts)for (const finding of result.findings) counts[finding.health] = (counts[finding.health] ?? 0) + 1;
     revalidatePlatform();
     return {
       error: null,
       checkedAt: result.checkedAt,
       counts,
+      unmanagedOpenTotal:result.unmanagedOpenTotal,
+      findingsTotal:result.findingsTotal,
       findings: result.findings.filter((f) => f.health === 'remote_missing' || f.health === 'remote_changed'),
       unmanaged: result.unmanaged,
     };

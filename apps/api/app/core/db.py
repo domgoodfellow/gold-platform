@@ -790,6 +790,17 @@ def record_provider_account_verification(
         raise RuntimeError(f"record_provider_account_verification failed: {response.status_code}")
 
 
+def record_provider_check(settings: ProviderOperationsSettings, *, actor_id: str, account_id: str,
+                          request_id: str, trigger: str, result: dict) -> dict:
+    token = machine_token(settings.supabase_jwt_secret, role=PROVIDER_ROLE, sub=PROVIDER_ACTOR)
+    response = httpx.post(f"{settings.supabase_url}/rest/v1/rpc/record_provider_check",
+        headers={"apikey": settings.supabase_publishable_key, "Authorization": f"Bearer {token}"},
+        json={"p_actor_id": actor_id, "p_account_id": account_id, "p_request_id": request_id, "p_trigger": trigger, "p_result": result}, timeout=15.0)
+    if response.status_code >= 400:
+        raise RuntimeError("The check completed but its operational evidence could not be recorded.")
+    return response.json()
+
+
 def default_platform_provider_account(settings: ProviderOperationsSettings, *, provider_key: str) -> str | None:
     """The default active account id for one provider, or `None`. See `_provider_headers` below for
     the same machine identity every other `provider_operator` door in this module mints."""

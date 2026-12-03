@@ -32,6 +32,7 @@ export function goldApiAnsweringProvider(config: { baseUrl: string }): Answering
           attachments: input.attachments,
           organization_id: input.organizationId,
           context: input.context,
+          administration: input.administration,
           conversation_id: input.conversationId,
         }),
         signal: AbortSignal.timeout(120_000),

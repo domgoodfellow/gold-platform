@@ -95,7 +95,8 @@ export function deriveConversationTitle(question: string): string {
  * never a tenant's own words — the workspace is navigation's label and the record an id, checked
  * here to be one, so nothing a browser typed becomes a sentence in the prompt.
  */
-export type Viewing = { workspace: string | null; recordId: string | null };
+export type AdministrationViewing = {providerKey:string|null;accountId:string|null;targetOrganizationId:string|null};
+export type Viewing = { workspace: string | null; recordId: string | null; administration?:AdministrationViewing };
 
 const RECORD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -107,7 +108,12 @@ export function describeViewing(viewing: Viewing | null | undefined): string {
     viewing.recordId && RECORD_ID.test(viewing.recordId)
       ? `, on one record there (id ${viewing.recordId})`
       : '';
-  return ` The person asking has the ${workspace} workspace open${record}.`;
+  const administration=viewing.administration?{
+    providerKey:viewing.administration.providerKey&&/^[a-z][a-z0-9_]*$/.test(viewing.administration.providerKey)?viewing.administration.providerKey:null,
+    accountId:viewing.administration.accountId&&RECORD_ID.test(viewing.administration.accountId)?viewing.administration.accountId:null,
+    targetOrganizationId:viewing.administration.targetOrganizationId&&RECORD_ID.test(viewing.administration.targetOrganizationId)?viewing.administration.targetOrganizationId:null,
+  }:null;
+  return ` The person asking has the ${workspace} workspace open${record}.${administration?` Administrative context (identifiers only): ${JSON.stringify(administration)}.`:''}`;
 }
 
 /**
@@ -397,6 +403,7 @@ export async function askQuestion(
       attachments: sending.texts,
       token,
       organizationId: input.organizationId,
+      administration: input.viewing?.administration,
       // the absolute-time rule, not a convenience — the model has no clock, so `Intl` (not Date arithmetic) resolves the business's own today in its own zone.
       context: `Today is ${new Intl.DateTimeFormat('en-CA', {
         timeZone: organization.timezone,

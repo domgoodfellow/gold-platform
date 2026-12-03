@@ -58,7 +58,7 @@ export default async function ProvidersPage({ params }: PageProps<'/organization
       <DataTable
         rows={providers}
         rowKey={(provider) => provider.key}
-        empty={`No ${PROVIDERS_LABEL.toLowerCase()} recorded.}`}
+        empty={`No ${PROVIDERS_LABEL.toLowerCase()} recorded.`}
         columns={[
           {
             key: 'provider',
@@ -109,7 +109,7 @@ export default async function ProvidersPage({ params }: PageProps<'/organization
               return (
                 <div>
                   <Badge tone={stages.operational ? 'success' : 'neutral'}>{stages.operational ? 'Setup complete' : 'Setup incomplete'}</Badge>
-                  {stages.blocker ? <span className="mt-1 block text-xs text-muted-foreground">{stages.blocker}</span> : null}
+                  {stages.blocker ? <span className="mt-1 block max-w-sm whitespace-normal break-words text-xs text-muted-foreground [overflow-wrap:anywhere]">{stages.blocker}</span> : null}
                 </div>
               );
             },

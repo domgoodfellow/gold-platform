@@ -191,20 +191,21 @@ export async function setDefaultProviderAccount(db: Db, input: { accountId: stri
  * the same way: the caller's own token, forwarded to `apps/api`'s `/providers/operate`, which
  * proves staff and reads the credential from Vault. This file never sees it.
  */
-export async function verifyProviderAccount(db: Db, input: { accountId: string }): Promise<ProviderAccount> {
+export async function verifyProviderAccount(db: Db, input: { accountId: string; requestId?: string }): Promise<ProviderAccount> {
   const account = await getProviderAccount(db, input.accountId);
   // ui-copy-allow: Provider account is the canonical Administration record name (workstream 03).
   if (!account) throw new DomainError('No such provider account.', 'providers.account_missing');
   if (!account.credentialSetAt) throw new DomainError('Set a credential before verifying.', 'providers.credential_missing');
 
-  await callDomainCommand('/providers/operate', {
+  const check=await callDomainCommand<{outcome?:string;error?:string|null}>('/providers/operate', {
     token: await requireAccessToken(db),
-    body: { account_id: account.id, operation: 'verify', arguments: {} },
+    body: { account_id: account.id, operation: 'check_verify', arguments: {request_id: input.requestId} },
   });
 
   const after = await getProviderAccount(db, input.accountId);
   // ui-copy-allow: Provider account is the canonical Administration record name (workstream 03).
   if (!after) throw new DomainError('No such provider account.', 'providers.account_missing');
+  if(check.outcome==='failed'&&after.verificationState==='verified')throw new DomainError(check.error??'Verification could not be completed.','providers.check_failed');
   return after;
 }
 

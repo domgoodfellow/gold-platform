@@ -79,6 +79,32 @@ def test_public_and_preview_cannot_execute_a_global_tool_that_was_not_offered(mo
     assert result.tools[0].error == "no tool by that name"
 
 
+def test_administrative_tools_dispatch_only_when_offered_and_an_authorized_application_runner_exists(monkeypatch):
+    from app.ai import ToolResult
+    from app.ai.loop import ToolRecord
+    from app.ai.tools import PLATFORM_TOOLS
+    from types import SimpleNamespace
+
+    tool = PLATFORM_TOOLS[0]
+    invocation = ToolCall(name=tool.name, arguments={}, reference="check")
+    calls = []
+
+    def run(found, call):
+        calls.append(call)
+        return ToolResult(call=call, rows=[{"observedAccounts": 1}]), ToolRecord(tool=found.name, arguments={}, rows=1)
+
+    runner = SimpleNamespace(run=run)
+    monkeypatch.setattr(loop_module, "call_tool", lambda *a, **k: (_ for _ in ()).throw(AssertionError("Application check entered SQL dispatcher")))
+    provider = Scripted(Turn(calls=(invocation,)), Turn(text="One recorded account."))
+    result = answer(SETTINGS, provider, question="Inspect", token="caller", organization_id=ORG, tools=(tool,), actions=(), application=runner)
+    assert calls == [invocation] and result.tools[0].rows == 1
+    for tools, application in (((), runner), ((tool,), None)):
+        calls.clear()
+        provider = Scripted(Turn(calls=(invocation,)), Turn(text="Unavailable"))
+        result = answer(SETTINGS, provider, question="Inspect", token="caller", organization_id=ORG, tools=tools, actions=(), application=application)
+        assert not calls and result.tools[0].error
+
+
 def call(name: str, **arguments) -> ToolCall:
     return ToolCall(name=name, arguments=arguments, reference=f"ref-{name}")
 
