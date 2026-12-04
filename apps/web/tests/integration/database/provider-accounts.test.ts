@@ -269,7 +269,7 @@ describe('ordinary account commands and machine-reader grants never disclose cre
     expect(rows[0]).toEqual({ decrypted: false, secrets: false });
   });
 
-  it('gives the machine role no table grant and exactly twenty-seven executes', async () => {
+  it('gives the machine role no table grant and exactly thirty-one executes', async () => {
     const tables = await pg.query(`select table_name from information_schema.role_table_grants where grantee = 'provider_operator'`);
     expect(tables.rows).toEqual([]);
 
@@ -309,23 +309,32 @@ describe('ordinary account commands and machine-reader grants never disclose cre
     // person's own token that they may use that business's telephone, reads that one business's own
     // key to place the call. It returns no parent credential, sets `search_path = ''`, answers only
     // for an active binding, and is granted to this role alone.
+    // `record_provider_check` joined with shared human and Agent checks (ADR-060): it rechecks the
+    // originating person's live authority before keeping a result. `claim_due_provider_checks`,
+    // `delegated_provider_check_context` and `record_delegated_provider_check` joined with platform
+    // machine delegation (ADR-061): each decides the delegation and its delegator's authority again,
+    // returns no credential, sets `search_path = ''`, and is granted to this role alone, never to the
+    // scheduler's own role or a signed-in or anonymous caller.
     expect(functions.rows.map((row) => row.proname)).toEqual([
       'admit_voice_agent_session',
       'bind_voice_agent_session',
+      'claim_due_provider_checks',
       'claim_email_for_send',
       'claim_voice_agent_transfer',
       'custom_domain_provider_account',
       'default_platform_provider_account',
+      'delegated_provider_check_context',
       'email_domain_provider_account',
       'email_receiving_account',
       'email_sender_account',
       'email_test_send_account',
       'finish_email_test_send',
-        'mark_voice_agent_uncertain',
+      'mark_voice_agent_uncertain',
       'read_organization_telephony_credential',
       'read_provider_account_credential',
       'record_ai_usage',
       'record_custom_domain_registration',
+      'record_delegated_provider_check',
       'record_email_domain_provisioning',
       'record_email_send_result',
       'record_invitation_delivery',

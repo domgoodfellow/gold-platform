@@ -1,12 +1,7 @@
 import { Section, SectionHeading } from '@/components/surfaces/section';
 import { Badge, Detail, DefinitionList } from '@/components/display/data';
 import type { ProviderAccount } from '@/lib/domain/providers/accounts';
-
-const VERIFICATION_TONE: Record<ProviderAccount['verificationState'], 'success' | 'danger' | 'neutral'> = {
-  verified: 'success',
-  failed: 'danger',
-  unverified: 'neutral',
-};
+import { ACCOUNT_STATUS_LABEL, VERIFICATION_LABEL, verificationTone } from '../labels';
 
 /**
  * The read-only fact a Provider's Overview shows about its account — never the form. Editing
@@ -22,10 +17,10 @@ export function ProviderAccountSummary({ account }: { account: ProviderAccount |
           <Detail label="Label">{account.label}</Detail>
           <Detail label="Credential">{account.credentialSetAt ? <Badge>Set</Badge> : <Badge tone="neutral">Not set</Badge>}</Detail>
           <Detail label="Credential verification">
-            <Badge tone={VERIFICATION_TONE[account.verificationState]}>{account.verificationState}</Badge>
+            <Badge tone={verificationTone(account.verificationState)}>{VERIFICATION_LABEL[account.verificationState]}</Badge>
           </Detail>
           <Detail label="Status">
-            <Badge tone={account.status === 'active' ? 'success' : 'neutral'}>{account.status}</Badge>
+            <Badge tone={account.status === 'active' ? 'success' : 'neutral'}>{ACCOUNT_STATUS_LABEL[account.status]}</Badge>
           </Detail>
         </DefinitionList>
       ) : (

@@ -19,10 +19,20 @@ masked-on-load Reveal/Hide, audited and non-cacheable API/RPC disclosure, live p
 shared disable confirmation, explicit Twilio parent selection, supported generic account settings,
 independent organization-provider views and reduced-role Dashboards at 1440, 768 and 390px. It also
 compares Administration and CRM sidebar icon alignment, Dashboard icons and row heights in both
-expanded and collapsed states, and renders a saved dark/Expressive/compact preference. Screenshots stay under ignored
+expanded and collapsed states, and renders a saved dark/Expressive/compact preference. An account
+row's Edit account opens that account's settings drawer, whose Full settings link is the full page. Screenshots stay under ignored
 `.artifacts/provider-credential/`. It does not verify live carriers, vendor credentials or Appearance
 preference editing. Provider-account authorization and machine-reader grants are separately tested
 against PostgreSQL; vendor behavior in the provisioning suites is simulated.
+
+Platform machine delegation (ADR-061) is proved in three places. `provider-machine-delegation.test.ts`
+holds the authority to real PostgreSQL: only a current provider operator in the operating organization
+delegates; only observational operations; no table or runtime grant to people, anonymous callers or
+the scheduler's role; one claim per run; and refusal at claim, execution and recording once the
+delegation is revoked or its delegator loses `platform.providers` or operating Membership.
+`test_provider_schedules.py` runs scheduled and Run now checks through the same operation with
+simulated carrier answers, keeps unavailable apart from problems found, and shows a refused run never
+reaching the carrier. `provider-labels.test.ts` keeps stored codes off the screen.
 
 ### Shared visual system acceptance
 
@@ -39,7 +49,7 @@ under ignored `.artifacts/visual-system/`; `VISUAL_SYSTEM_PHASE=before` captures
 
 For a clean database run, copy `supabase/config.toml`, `supabase/migrations` and `supabase/templates` into an ignored disposable project directory. Choose a unique project ID and unused API/database/mail/shadow ports; do not copy the linked-project metadata. There is no SQL seed and the copied `config.toml` already has `db.seed` turned off. Run `supabase start --workdir <disposable-directory>` to apply the complete migration chain to new volumes; to start over, `supabase db reset --workdir <disposable-directory>` resets only that copy. Never run `pnpm db:reset`, `demo:fresh` or `supabase db reset` without `--workdir` for this verification: those act on the `infra` development database.
 
-Read the disposable project's `supabase status --workdir <disposable-directory> --output json` privately. Set `SUPABASE_URL`, `SUPABASE_DB_URL`, `DATABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_MAIL_URL` from that project's API, database, keys and mail URL. Set the web process's `NEXT_PUBLIC_SUPABASE_URL` and public key to the same project. Start a separate app port with `GOLD_NEXT_DIST_DIR` set to a separate build directory, and set `E2E_BASE_URL` to that app. Then run `pnpm --filter @gold/web exec playwright test --config playwright.stabilization.config.ts`. The harness refuses to start (`apps/web/e2e/environment-guard.ts`) if any Supabase, database or app URL is not on this machine or a live provider secret is set. Checking the runner is not enough, because a server started normally reads `apps/web/.env.local`, which may point at a hosted project. So start the test server with a random `E2E_INSTANCE_TOKEN` (32+ characters) and give the runner the same value; the harness then calls `/api/e2e/instance` on the target and refuses unless that server answers for the token, reports this run's local `SUPABASE_URL`, and holds no provider secrets. Any other server, including one started normally, answers 404 and is refused. The route never answers in a production build. Keep generated credentials, authentication states and screenshots in ignored artifacts. Database regression tests should use a separate disposable project so global fixture changes cannot affect the browser run.
+Read the disposable project's `supabase status --workdir <disposable-directory> --output json` privately. Set `SUPABASE_URL`, `SUPABASE_DB_URL`, `DATABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_MAIL_URL` from that project's API, database, keys and mail URL. Set the web process's `NEXT_PUBLIC_SUPABASE_URL` and public key to the same project. Start a separate app port with `GOLD_NEXT_DIST_DIR` set to a separate build directory under `apps/web/build/` (for example `build/next-<work>`), and set `E2E_BASE_URL` to that app. Then run `pnpm --filter @gold/web exec playwright test --config playwright.stabilization.config.ts`. The harness refuses to start (`apps/web/e2e/environment-guard.ts`) if any Supabase, database or app URL is not on this machine or a live provider secret is set. Checking the runner is not enough, because a server started normally reads `apps/web/.env.local`, which may point at a hosted project. So start the test server with a random `E2E_INSTANCE_TOKEN` (32+ characters) and give the runner the same value; the harness then calls `/api/e2e/instance` on the target and refuses unless that server answers for the token, reports this run's local `SUPABASE_URL`, and holds no provider secrets. Any other server, including one started normally, answers 404 and is refused. The route never answers in a production build. Keep generated credentials, authentication states and screenshots in ignored artifacts. Database regression tests should use a separate disposable project so global fixture changes cannot affect the browser run.
 
 The ordinary demo setup is not a substitute: its empty-database guard and plan/configuration requirements must both succeed before the default complete browser suite is usable. Some other browser specs obtain `supabase status` from the root project or hard-code mail ports; inspect those targets before running them against a separate stack. A selected-suite pass does not establish complete-suite or live-provider acceptance. Worksheet snapshots in the CRM acceptance test simulate the provider through the authorized local machine functions; they do not exercise Google/Microsoft OAuth or automatic CRM scheduling.
 
@@ -754,6 +764,12 @@ pnpm check
 ```
 
 This runs package checks plus the API test check.
+
+Run it without `GOLD_NEXT_DIST_DIR`, as CI does: the web typecheck validates the route types of the
+default `.next` directory. `apps/web/build/` holds separate acceptance builds whose generated route
+types are snapshots of an older route tree, so the web TypeScript program excludes it. When an
+acceptance server starts there, Next.js adds that directory's type paths to `apps/web/tsconfig.json`;
+they have no effect, and are not committed.
 
 Use it before completion when the change has meaningful repository-wide blast radius.
 

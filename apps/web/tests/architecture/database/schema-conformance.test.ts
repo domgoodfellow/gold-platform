@@ -129,8 +129,13 @@ describe('schema conformance', () => {
     //     GildOps provisions at most one entitlement, in whichever business bought it (ADR-057). The
     //     line belongs to the seller and the entitlement to the buyer, so the uniqueness is the
     //     line's own and cannot be scoped by the buyer's `organization_id`.
+    //   * `organization_provider_resources_twilio_subaccount_owner` (20261129000001): a carrier
+    //     subaccount identifier is GildOps' own infrastructure, and one subaccount recorded for two
+    //     organizations is the defect it prevents (calls and signed callbacks would reach the wrong
+    //     business). Scoping it by `organization_id` would allow exactly that. Only platform
+    //     provisioning writes these rows.
     //
-    // Named individually rather than excluded by a pattern, so a tenth cannot arrive quietly
+    // Named individually rather than excluded by a pattern, so another cannot arrive quietly
     // by matching a rule somebody loosened. A new entry here should have to argue for itself.
     expect(rows).toEqual([
       {
@@ -167,6 +172,11 @@ describe('schema conformance', () => {
         table_name: 'organization_plan_assignments',
         index_name: 'organization_plan_assignments_line_unique',
         first: 'subscription_line_id',
+      },
+      {
+        table_name: 'organization_provider_resources',
+        index_name: 'organization_provider_resources_twilio_subaccount_owner',
+        first: 'external_id',
       },
       {
         table_name: 'platform_billing_customers',

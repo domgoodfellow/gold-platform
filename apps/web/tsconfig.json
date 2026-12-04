@@ -34,13 +34,10 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts",
-    ".next/e2e-dashboard/types/**/*.ts",
-    ".next/e2e-dashboard/dev/types/**/*.ts",
-    "build/next-prod-2g/types/**/*.ts",
-    "build/next-prod-2g/dev/types/**/*.ts"
+    "**/*.mts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "build"
   ]
 }

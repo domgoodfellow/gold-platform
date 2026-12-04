@@ -30,7 +30,7 @@ import re
 
 import httpx
 
-from app.providers.providers import UpstreamRefused
+from app.providers.providers import UpstreamRefused, UpstreamUnavailable
 
 
 def subaccount_name(organization_id: str) -> str:
@@ -57,9 +57,15 @@ def _auth(credential: dict) -> tuple[str, str]:
     raise UpstreamRefused(f"Unsupported credential kind: {kind}")
 
 
+def _refusal(response: httpx.Response) -> UpstreamRefused:
+    # A rate limit or Twilio's own failure says nothing about the request: the carrier was unavailable.
+    kind = UpstreamUnavailable if response.status_code == 429 or response.status_code >= 500 else UpstreamRefused
+    return kind(f"Twilio refused the request ({response.status_code}): {response.text[:300]}")
+
+
 def _parse(response: httpx.Response) -> dict:
     if response.status_code >= 400:
-        raise UpstreamRefused(f"Twilio refused the request ({response.status_code}): {response.text[:300]}")
+        raise _refusal(response)
     return response.json()
 
 
@@ -67,7 +73,7 @@ def _get(credential: dict, path: str, params: dict | None = None) -> dict:
     try:
         return _parse(httpx.get(f"{API}{path}", auth=_auth(credential), params=params, timeout=15.0))
     except httpx.HTTPError as failure:
-        raise UpstreamRefused(f"Twilio could not be reached: {type(failure).__name__}") from failure
+        raise UpstreamUnavailable(f"Twilio could not be reached: {type(failure).__name__}") from failure
 
 
 def _delete(credential: dict, path: str) -> int:
@@ -75,9 +81,9 @@ def _delete(credential: dict, path: str) -> int:
     try:
         response = httpx.delete(f"{API}{path}", auth=_auth(credential), timeout=15.0)
     except httpx.HTTPError as failure:
-        raise UpstreamRefused(f"Twilio could not be reached: {type(failure).__name__}") from failure
+        raise UpstreamUnavailable(f"Twilio could not be reached: {type(failure).__name__}") from failure
     if response.status_code >= 400 and response.status_code != 404:
-        raise UpstreamRefused(f"Twilio refused the request ({response.status_code}): {response.text[:300]}")
+        raise _refusal(response)
     return response.status_code
 
 
@@ -108,20 +114,22 @@ def _post(credential: dict, path: str, form: dict[str, str]) -> dict:
     try:
         return _parse(httpx.post(f"{API}{path}", auth=_auth(credential), data=form, timeout=15.0))
     except httpx.HTTPError as failure:
-        raise UpstreamRefused(f"Twilio could not be reached: {type(failure).__name__}") from failure
+        raise UpstreamUnavailable(f"Twilio could not be reached: {type(failure).__name__}") from failure
 
 
 def verify(credential: dict) -> dict:
     """Does this credential work, and is the account a parent that may own subaccounts.
 
     Returns `{"ok": bool, "error": str | None, "metadata": {...}}` rather than raising: a
-    credential that does not work is an answer, and the caller records it.
+    credential that does not work is an answer, and the caller records it. `unavailable` marks a
+    failure that is no answer at all (Twilio unreachable, rate-limited or failing itself).
     """
     account = credential["external_account_id"]
     try:
         body = _get(credential, f"/Accounts/{account}.json")
     except UpstreamRefused as failure:
-        return {"ok": False, "error": str(failure), "metadata": {}}
+        return {"ok": False, "error": str(failure), "metadata": {},
+                **({"unavailable": True} if isinstance(failure, UpstreamUnavailable) else {})}
 
     if body.get("status") != "active":
         return {"ok": False, "error": f"The account's status is {body.get('status')!r}, not active.", "metadata": {}}

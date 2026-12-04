@@ -7,6 +7,7 @@ import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
 import { Widget, WidgetGrid } from '@/components/display/widget';
 import type { AdministrationDashboard } from '@/lib/application/platform/platform-overview';
+import { VERIFICATION_LABEL, verificationTone } from './providers/labels';
 
 /** Operational facts first; each projection and destination retains its own authority. */
 export function PlatformOverview({ goldId,summary,providers,destinations,operations}: AdministrationDashboard & { goldId: string }) {
@@ -35,8 +36,8 @@ export function PlatformOverview({ goldId,summary,providers,destinations,operati
       <SectionHeader title="Account findings" />
       <DataTable rows={Object.assign(accountFindings.slice(0,8),{total:providers.findingsTotal})} rowKey={account=>account.id} empty="No account verification requires attention."
         columns={[
-          {key:'account',header:'Account',emphasis:'primary',cell:account=><Link className="block max-w-64 whitespace-normal break-words font-medium underline-offset-4 hover:underline [overflow-wrap:anywhere]" href={platformHref(goldId,`providers/${account.providerKey}/configure?account=${account.id}`)}>{account.label}</Link>},
-          {key:'verification',header:'Verification',cell:account=><Badge tone={account.verificationState==='failed'?'danger':'neutral'}>{account.verificationState==='failed'?'Failed':'Not verified'}</Badge>},
+          {key:'account',header:'Account',emphasis:'primary',cell:account=><Link className="block max-w-64 whitespace-normal break-words font-medium underline-offset-4 hover:underline [overflow-wrap:anywhere]" href={platformHref(goldId,`providers/${account.providerKey}?account=${account.id}&configure=1`)}>{account.label}</Link>},
+          {key:'verification',header:'Verification',cell:account=>{const state=account.verificationState as keyof typeof VERIFICATION_LABEL;return <Badge tone={verificationTone(state)}>{VERIFICATION_LABEL[state]??'Not verified'}</Badge>;}},
           {key:'finding',header:'Finding',cell:account=><span className="block max-w-prose whitespace-normal break-words [overflow-wrap:anywhere]">{account.verificationError??(account.credentialSetAt?'Verify the stored credential.':'Set a credential before verification.')}</span>},
         ]} />
     </Section> : null}

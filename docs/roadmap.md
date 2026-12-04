@@ -24,9 +24,17 @@ ahead of the product slices below. It does not authorize hosted changes or live 
 | 08 | P2 | Commercial architecture and catalogs | DONE locally — canonical ownership reconciled with ADR-057; historical items labelled Legacy line items; existing records preserved |
 | 09 | P2 | Appearance, layout and Studio | DONE locally — shared presentation ownership clarified; saved Appearance applied to Administration at all three widths |
 | 10 | P2 | Remaining provider workbenches | DONE locally — shared accounts/settings for supported adapters; unsupported adapters stay unavailable; responsive acceptance passed |
-| 11 | P2 | Consolidation and regression prevention | ACTIVE — consolidation, focused regressions and CRM/Administration sidebar parity acceptance passed. The fast tier's stale legacy-label assertion was corrected and its suite passed; full repository sign-off remains blocked by pre-existing generated-route errors |
+| 11 | P2 | Consolidation and regression prevention | DONE locally — the 364 generated-route errors came from stale route types in local acceptance build folders (`apps/web/build/`), which the web TypeScript check now excludes; the three failures hidden behind them were corrected, and the gate's remaining steps passed on a disposable database |
 
-The 2026-12-03 refinement follows that consolidation: operational Dashboard, Twilio Dashboard/Resources, guarded account creation, shared configuration, authorized human/Agent diagnostics and retained event evidence (ADR-060). Scheduled checks are blocked by the existing automation identity's lack of platform delegation; no human session is simulated. ElevenLabs implementation remains outside this work order; its next slice can reuse the locally verified reference patterns. Local checks do not establish hosted migration or live carrier readiness.
+The 2026-12-03 refinement follows that consolidation: operational Dashboard, Twilio Dashboard/Resources, guarded account creation, shared configuration, authorized human/Agent diagnostics and retained event evidence (ADR-060). The 2026-12-04 closure adds platform machine delegation and one scheduled, observational Twilio check (ADR-061). ElevenLabs is next and can reuse the locally verified reference patterns.
+
+| Administration work | Local implementation | Local verification | Hosted acceptance | Real provider acceptance |
+| --- | --- | --- | --- | --- |
+| Credential Reveal and Administration unification (`df625bd`) | Done | Done | Not started — needs the migrations in `docs/deployment.md` → *Administration and scheduled provider check acceptance* | Not started |
+| Shared human and Agent checks, operational evidence (`c5076f3`) | Done | Done | Not started | Not started — a live verification and reconciliation on the parent account |
+| Platform machine delegation and scheduled Twilio check (ADR-061) | Done | Done — simulated carrier, disposable database, local clock | Not started — needs the production clock and API provider settings | Not started — a hosted scheduled run, a refused run and an unavailable result |
+
+Local results do not establish hosted migration, the hosted clock or live carrier readiness.
 
 Work is done in slices. A slice ends in an outcome a person can check in the hosted application, from the first step to the last. A slice is not finished because a screen, a table or a test exists.
 

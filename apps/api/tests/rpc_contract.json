@@ -1281,6 +1281,37 @@
         "p_state",
         "p_detail"
       ]
+    },
+    "claim_due_provider_checks": {
+      "role": "provider_operator",
+      "callers": [
+        "app/core/db.py"
+      ],
+      "sends": [
+        "p_limit"
+      ]
+    },
+    "delegated_provider_check_context": {
+      "role": "provider_operator",
+      "callers": [
+        "app/core/db.py"
+      ],
+      "sends": [
+        "p_delegation_id",
+        "p_operation"
+      ]
+    },
+    "record_delegated_provider_check": {
+      "role": "provider_operator",
+      "callers": [
+        "app/core/db.py"
+      ],
+      "sends": [
+        "p_delegation_id",
+        "p_request_id",
+        "p_result",
+        "p_observations"
+      ]
     }
   }
 }

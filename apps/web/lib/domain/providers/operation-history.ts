@@ -2,9 +2,17 @@ import type { Db } from '@/lib/db/types';
 import { fromDatabaseError } from '@/lib/domain/errors';
 import type { TenantFinding } from './reconciliation';
 
+/**
+ * What a completed check concluded. A finding (`problems_found`) is not a check that could not finish
+ * (`not_completed`); `refused` is a scheduled run its delegation no longer allowed (ADR-061). Evidence
+ * recorded before conclusions existed has none and is read from `outcome`.
+ */
+export type CheckConclusion = 'no_problems' | 'problems_found' | 'not_completed' | 'refused';
+
 export type ProviderCheckResult = {
   operation: 'verify' | 'reconcile';
   outcome: 'succeeded' | 'failed';
+  conclusion?: CheckConclusion;
   checkedAt: string;
   error: string | null;
   counts: Record<string, number>;
@@ -21,10 +29,16 @@ export type ProviderOperation = {
   organizationId: string | null;
   occurredAt: string;
   action: string;
-  trigger: 'human' | 'agent';
+  trigger: 'human' | 'agent' | 'schedule';
   result: ProviderCheckResult | null;
   subject: string | null;
   account: {id: string; providerKey: string; label: string};
+  /** The acting person's name in the operating organization; null for a machine or a former member. */
+  actorName: string | null;
+  /** A scheduled run's delegation, its name and the person who delegated it. */
+  delegationId: string | null;
+  principalName: string | null;
+  delegatedByName: string | null;
 };
 
 export type ProviderOperationalOverview = {

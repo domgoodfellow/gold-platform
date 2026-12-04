@@ -12,7 +12,7 @@ export type PlatformProcess = {
 
 /** The scheduled entry points and outside callbacks, for platform staff. */
 export const PLATFORM_PROCESSES: readonly PlatformProcess[] = [
-  { name: 'Automation clock', entry: '/tasks/automation-tick', runs: 'Every 15 minutes', does: 'Fetches weather for watched locations, runs due timed workflows, sends queued workflow messages, makes queued connected tool calls and clears old call records.' },
+  { name: 'Automation clock', entry: '/tasks/automation-tick', runs: 'Every 15 minutes', does: 'Fetches weather for watched locations, runs due timed workflows, sends queued workflow messages, makes queued connected tool calls, clears old call records and runs due scheduled account checks.' },
   { name: 'Customer notifications', entry: '/tasks/customer-notifications', runs: 'Every minute', does: 'Sends queued service update emails and address confirmations.' },
   { name: 'Source synchronization', entry: '/tasks/integration-sync', runs: 'Every 15 minutes', does: 'Refreshes connected sources that are due.' },
   { name: 'Event workflows', entry: 'Database trigger on events', runs: 'On every recorded event', does: 'Runs a business’s event workflows inside the change that caused them.' },

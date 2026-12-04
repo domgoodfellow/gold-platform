@@ -9,7 +9,7 @@ import { Hint } from '@/components/controls/inputs';
 import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
 import { getDb } from '@/lib/db/server';
-import { connectorLogoUrl, connectorOperationalState, connectorUsage, listConnectors } from '@/lib/domain/integrations/connectors';
+import { CONNECTOR_STATUS_LABEL, connectorLogoUrl, connectorOperationalState, connectorUsage, listConnectors } from '@/lib/domain/integrations/connectors';
 import { loadConnectorReadinessDetail } from '@/lib/domain/integrations/readiness';
 import { ConnectorIcon } from '@/features/integrations/catalogue/connector-icon';
 import { OperationalBadge } from '@/features/platform/integrations/connector-readiness';
@@ -68,7 +68,7 @@ export default async function PlatformIntegrationsPage({ params }: PageProps<'/o
             header: 'Status',
             cell: (connector) => (
               <Badge tone={connector.status === 'live' ? 'success' : connector.status === 'beta' ? 'accent' : 'neutral'}>
-                {connector.status}
+                {CONNECTOR_STATUS_LABEL[connector.status]}
               </Badge>
             ),
           },

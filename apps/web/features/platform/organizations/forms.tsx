@@ -27,13 +27,17 @@ import {
 } from '@/app/organizations/[organizationId]/administration/organizations/[targetOrganizationId]/action-states';
 import { SelectField } from '@/components/controls/select-field';
 
-export function ProvisionTwilioForm({ organizationId, providerAccountId }: { organizationId: string; providerAccountId?: string }) {
+export function ProvisionTwilioForm({ organizationId, providerAccountId, label = 'Provision Twilio subaccount', ariaLabel }: {
+  organizationId: string; providerAccountId?: string;
+  /** A shorter label where the row already names the organization; `ariaLabel` then names it. */
+  label?: string; ariaLabel?: string;
+}) {
   const [state, action, pending] = useActionState(async (previous: typeof PROVISION_TWILIO_INITIAL, data: FormData) => {
     const result = await provisionTwilioAction(previous, data);
     if (result.provisioned && !result.error) toast.success('Calling account provisioned.');
     return result;
   }, PROVISION_TWILIO_INITIAL);
-  return <form action={action} className="flex flex-col gap-2"><input type="hidden" name="organizationId" value={organizationId} />{providerAccountId ? <input type="hidden" name="providerAccountId" value={providerAccountId} /> : null}<ErrorText role="alert">{state.error}</ErrorText><Button type="submit" size="small" className="w-fit" disabled={pending}>{pending ? 'Provisioning…' : 'Provision Twilio subaccount'}</Button></form>;
+  return <form action={action} className="flex flex-col gap-2"><input type="hidden" name="organizationId" value={organizationId} />{providerAccountId ? <input type="hidden" name="providerAccountId" value={providerAccountId} /> : null}<ErrorText role="alert">{state.error}</ErrorText><Button type="submit" size="small" className="w-fit" disabled={pending} aria-label={ariaLabel}>{pending ? 'Provisioning…' : label}</Button></form>;
 }
 
 /** A resource's own record, set by hand. Local only: nothing at the carrier changes. */

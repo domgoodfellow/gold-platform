@@ -2,6 +2,7 @@
 
 **Recorded:** 2026-12-03
 **Status:** Accepted
+**Extended by:** ADR-061 (Automation boundary: a delegated, observational check may run on a schedule)
 **Origin:** Owner work order, Platform Administration: UI Refinement & Agentic Operations.
 
 ## Decision
@@ -13,6 +14,9 @@ Checks may inspect metadata, verify connectivity, compare recorded bindings with
 Completed check results are sanitized, bounded and retained as `provider.account_checked` in the existing event ledger. The provider runtime alone writes them and rechecks the originating actor's current authority. History retains actor, operating scope, account, trigger, request identity and structured result. Sequential replay of a request identity returns the first retained result; a conflicting actor/account/operation is refused. Concurrent observational requests can both reach the carrier, but retain one result. This does not promise exactly-once external execution or record an unfinished attempt as complete.
 
 ## Automation boundary
+
+ADR-061 now supplies the platform machine principal this section required; the rest of the section
+records the boundary as it stood.
 
 The existing scheduler runs as `automation_runner`; integration execution represents an automation by a rule identity and Connection tool grant (`ExecutionContext.for_automation`), without a human caller token. Neither contract delegates platform permissions or operating-Organization Membership to a rule. Those identities cannot call these checks or write their receipts. No scheduled provider check is enabled. A future platform machine principal needs an explicit scope, delegated check permissions, revocation and provenance contract before the same application operation can admit it. A retained human session or the provider runtime's credential is not delegation.
 

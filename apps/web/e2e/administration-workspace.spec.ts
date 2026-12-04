@@ -173,8 +173,14 @@ test('Administration account disclosure and reduced-role workspaces', async () =
         extraAccounts.push(created.id);extraSecrets.push(created.secret_id);
         await expect(page.getByText(label,{exact:true}).filter({visible:true})).toBeVisible();
       }
-      await expect(page.locator(`a[href$="/providers/${providerKey}/configure?account=${accountId}"]`).filter({visible:true})).toBeVisible();
-      console.log(JSON.stringify({genericProvider:providerKey,maskedReveal:true,accountManagement:true,responsive:true}));
+      // An account row's Edit keeps the collection on screen: it opens the settings drawer for that
+      // account, whose Full settings link is the same account's full page.
+      const edit=page.getByRole('link',{name:`Edit Synthetic ${providerKey} account`,exact:true}).filter({visible:true});
+      await expect(edit).toHaveAttribute('href',new RegExp(`/providers/${providerKey}\\?account=${accountId}&configure=1$`));
+      await edit.click();
+      await expect(page.getByRole('link',{name:'Full settings'})).toHaveAttribute('href',new RegExp(`/providers/${providerKey}/configure\\?account=${accountId}$`));
+      await expect.poll(()=>new URL(page.url()).searchParams.get('configure')).toBeNull();
+      console.log(JSON.stringify({genericProvider:providerKey,maskedReveal:true,accountManagement:true,contextualSettings:true,responsive:true}));
     }
     // Real local browser ? web action ? shared API ? database history, with a GET-only synthetic carrier.
     await page.setViewportSize({width:1440,height:1000});

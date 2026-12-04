@@ -32,6 +32,12 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-04
+
+- The complete repository check runs again. The web TypeScript check had been reading stale route types from old local acceptance builds; it now ignores that build folder, and the three failures hidden behind it were corrected (a calendar-dependent Home fixture, a stale Administration source check and a Twilio subaccount uniqueness rule now scoped by organization, with one deliberate global exception named).
+- Administration shows provider states in words everywhere (verification, credential type, resource status, check results, failure kinds, connector status). Twilio's Accounts tab uses the shared accounts table, and Edit account opens that account's settings drawer. Organization tables separate a calling account's provisioning state from its last comparison with Twilio, and Recent operations names who acted.
+- An operator can schedule one observational check per provider account under an explicit, revocable delegation (ADR-061): verification and reconciliation on the automation clock, with Run now, pause, resume, change and revoke on the Twilio Dashboard. The delegation stops working as soon as its delegator loses provider authority or operating Membership; refused runs reach no carrier. Results say whether a check found nothing, found something to act on, could not complete or was refused; scheduled runs that could not complete or were refused also appear in Reliability → Failures.
+
 ## 2026-12-03
 
 - Administration Dashboard prioritizes permitted operational metrics, findings and recent provider operations. Twilio opens a Dashboard scoped to the selected parent and exposes Resources from the existing inventory with direct organization number-management links.

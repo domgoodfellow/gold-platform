@@ -9838,6 +9838,82 @@ export type Database = {
           },
         ]
       }
+      platform_machine_delegations: {
+        Row: {
+          changed_at: string | null
+          changed_by: string | null
+          enabled: boolean
+          granted_at: string
+          granted_by: string
+          id: string
+          interval_minutes: number
+          name: string
+          next_run_at: string
+          operations: string[]
+          organization_id: string
+          provider_account_id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          status: string
+        }
+        Insert: {
+          changed_at?: string | null
+          changed_by?: string | null
+          enabled?: boolean
+          granted_at?: string
+          granted_by: string
+          id?: string
+          interval_minutes: number
+          name: string
+          next_run_at?: string
+          operations: string[]
+          organization_id: string
+          provider_account_id: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+        }
+        Update: {
+          changed_at?: string | null
+          changed_by?: string | null
+          enabled?: boolean
+          granted_at?: string
+          granted_by?: string
+          id?: string
+          interval_minutes?: number
+          name?: string
+          next_run_at?: string
+          operations?: string[]
+          organization_id?: string
+          provider_account_id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_machine_delegations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_machine_delegations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_machine_delegations_provider_account_id_fkey"
+            columns: ["provider_account_id"]
+            isOneToOne: false
+            referencedRelation: "platform_provider_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_meter_cost_model_components: {
         Row: {
           component_key: string
@@ -16429,6 +16505,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      change_provider_check_delegation: {
+        Args: {
+          p_delegation_id: string
+          p_enabled?: boolean
+          p_interval_minutes?: number
+          p_name?: string
+          p_organization_id: string
+        }
+        Returns: undefined
+      }
       change_subscription_item: {
         Args: {
           p_agreed_amount_minor?: number
@@ -16459,6 +16545,7 @@ export type Database = {
         Args: { p_job_id?: string }
         Returns: Json
       }
+      claim_due_provider_checks: { Args: { p_limit?: number }; Returns: Json }
       claim_email_for_send: {
         Args: { p_message_id: string; p_organization_id: string }
         Returns: boolean
@@ -17089,6 +17176,20 @@ export type Database = {
       default_platform_provider_account: {
         Args: { p_provider_key: string }
         Returns: string
+      }
+      delegate_provider_check: {
+        Args: {
+          p_account_id: string
+          p_interval_minutes: number
+          p_name: string
+          p_operations: string[]
+          p_organization_id: string
+        }
+        Returns: string
+      }
+      delegated_provider_check_context: {
+        Args: { p_delegation_id: string; p_operation: string }
+        Returns: Json
       }
       delete_ai_assistant: {
         Args: { p_id: string; p_organization_id: string }
@@ -18112,6 +18213,10 @@ export type Database = {
         Args: { p_account_id?: string; p_organization_id: string }
         Returns: string
       }
+      provider_check_delegations: {
+        Args: { p_account_id?: string; p_organization_id: string }
+        Returns: Json
+      }
       provider_operation_history: {
         Args: {
           p_account_id?: string
@@ -18446,6 +18551,15 @@ export type Database = {
           p_organization_id: string
         }
         Returns: string
+      }
+      record_delegated_provider_check: {
+        Args: {
+          p_delegation_id: string
+          p_observations?: Json
+          p_request_id: string
+          p_result: Json
+        }
+        Returns: Json
       }
       record_email_domain_provisioning: {
         Args: {
@@ -19179,6 +19293,10 @@ export type Database = {
       }
       revoke_plan_product: {
         Args: { p_plan_id: string; p_product_key: string }
+        Returns: undefined
+      }
+      revoke_provider_check_delegation: {
+        Args: { p_delegation_id: string; p_organization_id: string }
         Returns: undefined
       }
       rotate_secret_reference: {

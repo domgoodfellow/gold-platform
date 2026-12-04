@@ -66,13 +66,16 @@ export async function seedHomeFixture(db: Db, organizationId: string, pg: Client
   const resolved = await commandSupport(db, organizationId, 'case.create', { title: 'Home resolved Case', priority: 'urgent' });
   await commandSupport(db, organizationId, 'case.resolve', { id: resolved, summary: 'Controlled verification resolution' });
   const invoices: { id: string; work: string; currency: string }[] = [];
+  // Home's month view counts what was invoiced this month, so the invoices are issued inside it:
+  // five days back, or the first of the month when the suite runs earlier in it than that.
+  const issuedDaysAgo = Math.min(5, Number(date.slice(8, 10)) - 1);
   for (const currency of ['CAD', 'USD']) {
     const org = (await getOrganization(db, organizationId))!;
     await updateOrganization(db, { ...org, currency });
     const price = await createPriceBookItem(db, { organizationId, name: `Home service ${currency}`, unit: 'visit', unitAmountMinor: 12000 });
     const work = await createWorkItem(db, { organizationId, statusId: status, title: 'Home financial service', customerId: customer });
     await addPricedLine(db, { workItemId: work, priceBookItemId: price, quantity: 1 });
-    const id = await issueInvoice(db, { workItemId: work, issuedAt: at(-5), dueAt: at(-1) });
+    const id = await issueInvoice(db, { workItemId: work, issuedAt: at(-issuedDaysAgo, '00:00'), dueAt: at(-1) });
     await recordPayment(db, { invoiceId: id, amountMinor: 2000 });
     invoices.push({ id, work, currency });
   }

@@ -1058,6 +1058,17 @@ rate limited
 
 See `docs/integrations.md`.
 
+### Scheduled provider checks
+
+A scheduled check (ADR-061) runs on the automation clock and records each result in Recent operations on the Administration Dashboard and the provider's page:
+
+- **No problems** — the check finished and found nothing to act on.
+- **Needs attention** — it finished and found something: a refused credential, drift from Twilio, failed provisioning or open unrecorded subaccounts. The canonical state changes with it (account verification, the organization's comparison with Twilio), so the finding stays visible after it scrolls out of the history. Open it with Review with Agent, or go to the organization; corrections use the existing confirmed operations.
+- **Could not complete** — the carrier or a dependency was unavailable, or the account was not ready. It is also listed in Reliability → Failures. Repeated results mean an outage or an account to verify, not drift.
+- **Refused** — the delegation no longer allows it: revoked, or its delegator lost `platform.providers` or operating Membership. Nothing reached the carrier. It is listed in Reliability → Failures. An operator with authority revokes the check and sets it up again.
+
+A check shown as **Overdue** has been due for more than half an hour without being claimed: the automation clock is not running for this deployment (Vercel Cron runs production only), or the API lacks its provider settings, in which case the clock reports checks as not configured. Pause or revoke a check to stop it at once. The clock's response carries counts only (`claimed`, `no_problems`, `problems_found`, `not_completed`, `refused`).
+
 ---
 
 ## Provider outages

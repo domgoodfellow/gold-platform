@@ -190,9 +190,10 @@ export async function isPlatformStaff(db: Db): Promise<boolean> {
 }
 
 export type Failure = {
-  /** `automation` or `message`. */
+  /** `automation`, `message` or `provider_check` (a scheduled account check, ADR-061). */
   kind: string;
-  organizationId: string;
+  /** Null for platform infrastructure, such as a scheduled account check. */
+  organizationId: string | null;
   occurredAt: string;
   /** The rule that was running, snapshotted when it ran. */
   subject: string;
@@ -218,10 +219,10 @@ export async function listFailures(
   }
 
   return (data ?? [])
-    .filter((row) => row.kind && row.organization_id && row.occurred_at)
+    .filter((row) => row.kind && row.occurred_at)
     .map((row) => ({
       kind: row.kind as string,
-      organizationId: row.organization_id as string,
+      organizationId: (row.organization_id as string | null) ?? null,
       occurredAt: row.occurred_at as string,
       subject: (row.subject as string | null) ?? '',
       detail: (row.detail as string | null) ?? '',

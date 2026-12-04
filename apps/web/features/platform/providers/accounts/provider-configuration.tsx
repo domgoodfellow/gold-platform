@@ -7,6 +7,7 @@ import type { ProviderAccount } from '@/lib/domain/providers/accounts';
 import { MakeProviderAccountDefaultButton, ProviderAccountStatusControl, VerifyProviderAccountButton } from './provider-account-controls';
 import { ProviderAccountForm } from './provider-account-form';
 import { ProviderCredential } from './provider-credential';
+import { credentialKindLabel, VERIFICATION_LABEL, verificationTone } from '../labels';
 
 const when = (value:string|null) => value?new Date(value).toLocaleString():'Never';
 
@@ -21,10 +22,10 @@ export function ProviderConfiguration({providerKey,account,accountForm,verificat
       <SectionHeading>Credential</SectionHeading>
       <DefinitionList>
         <Detail label="Credential">{account.credentialSetAt?<Badge>Stored</Badge>:<Badge>Not set</Badge>}</Detail>
-        <Detail label="Type">{account.credentialKind==='auth_token'?'Account authentication token':'API key'}</Detail>
+        <Detail label="Type">{credentialKindLabel(account.credentialKind)}</Detail>
         <Detail label="Storage">Encrypted</Detail>
         <Detail label="Last replaced">{when(account.credentialSetAt)}</Detail>
-        <Detail label="Verification"><Badge tone={account.verificationState==='verified'?'success':account.verificationState==='failed'?'danger':'neutral'}>{account.verificationState==='verified'?'Verified':account.verificationState==='failed'?'Failed':'Not verified'}</Badge></Detail>
+        <Detail label="Verification"><Badge tone={verificationTone(account.verificationState)}>{VERIFICATION_LABEL[account.verificationState]}</Badge></Detail>
         <Detail label="Last checked">{when(account.lastVerifiedAt)}</Detail>
         {verificationDetails}
         {account.verificationError?<Detail label="Last error"><span className="block max-w-prose break-words [overflow-wrap:anywhere]">{account.verificationError}</span></Detail>:null}

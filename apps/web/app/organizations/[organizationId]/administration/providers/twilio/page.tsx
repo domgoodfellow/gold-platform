@@ -13,7 +13,7 @@ export default async function TwilioProviderPage({ params, searchParams }: PageP
   const { organizationId: goldId } = await platformParams(params);
   await requirePlatformArea(goldId, 'platform.providers');
   const {organization: operating} = await requirePlatformScope(goldId);
-  const { tab: requested, account: requestedAccount } = await searchParams;
+  const { tab: requested, account: requestedAccount, configure } = await searchParams;
   const tab: Tab = requested==='dashboard' ? 'overview' : TABS.includes(requested as Tab) ? (requested as Tab) : 'overview';
   const db = await getDb();
   const accountId = typeof requestedAccount === 'string' ? requestedAccount : undefined;
@@ -33,5 +33,5 @@ export default async function TwilioProviderPage({ params, searchParams }: PageP
       }
     }
   }
-  return <TwilioProviderScreen goldId={goldId} tab={tab} model={model} inventory={inventory} />;
+  return <TwilioProviderScreen goldId={goldId} tab={tab} model={model} inventory={inventory} openConfigure={configure === '1'} />;
 }

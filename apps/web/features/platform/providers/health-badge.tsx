@@ -1,17 +1,7 @@
 import { Badge } from '@/components/display/data';
 import type { TenantHealth } from '@/lib/domain/providers/reconciliation';
 import type { ProviderReadiness } from '@/lib/domain/providers/status';
-
-const LABEL: Record<TenantHealth, string> = {
-  not_provisioned: 'Not provisioned',
-  provisioning: 'Provisioning',
-  failed: 'Failed',
-  suspended: 'Suspended',
-  in_sync: 'In sync',
-  remote_missing: 'Missing at the vendor',
-  remote_changed: 'Changed at the vendor',
-  unchecked: 'Provisioned',
-};
+import { HEALTH_LABEL } from './labels';
 
 /**
  * These are the platform's own states about its own infrastructure, so unlike a tenant's status
@@ -22,7 +12,7 @@ const PROBLEM: ReadonlySet<TenantHealth> = new Set(['failed', 'remote_missing', 
 export function TenantHealthBadge({ health }: { health: TenantHealth }) {
   return (
     <Badge tone={health === 'in_sync' ? 'success' : PROBLEM.has(health) ? 'danger' : 'neutral'}>
-      {LABEL[health]}
+      {HEALTH_LABEL[health]}
     </Badge>
   );
 }

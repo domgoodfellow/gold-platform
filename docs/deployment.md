@@ -284,6 +284,11 @@ The physical handler path requires the same authorization. Missing runtime confi
 secret returns 404, invalid authorization returns 401, and worker failure returns 503.
 The handler claims at most five jobs; the Python function limit is 300 seconds.
 
+The automation tick also runs due scheduled provider checks (ADR-061) through the provider runtime.
+That step needs the API's provider-operations settings (`SUPABASE_URL`, the publishable key and
+`SUPABASE_JWT_SECRET`); without them the response reports checks as not configured and none run. It
+claims at most five checks per tick.
+
 Vercel Cron invokes production deployments, not previews, and does not follow redirects.
 The minute schedule requires a plan supporting that interval; Hobby permits daily schedules only.
 Confirm the selected team's actual plan and endpoint accessibility before activating a sandbox.
@@ -969,6 +974,43 @@ Verify number/resource readiness and a controlled provider operation where safe.
 ### UI shell release
 
 Verify desktop and phone navigation on deployed environment.
+
+### Administration and scheduled provider check acceptance
+
+Covers the Administration unification and credential Reveal (`df625bd`), shared human and Agent checks with retained evidence (`c5076f3`), and platform machine delegation with scheduled Twilio checks (ADR-061). Each step needs its own explicit authorization. Do not rotate live credentials, buy or release numbers, close subaccounts or change carrier resources as part of acceptance.
+
+**1. Confirm the target and pending migrations.** Link the intended project and run `pnpm db:migrations`. These files must be applied, in this order, if the target does not yet record them:
+
+| Version | Commit | What it adds |
+| --- | --- | --- |
+| `20261129000001_calling_accounts_are_recorded_before_they_can_fail` | `fe1f5e6` | Calling-account claims, recovery and completeness (prerequisite of everything below) |
+| `20261129000002_carrier_operations_are_recorded` | `c368014` | `record_provider_operation` and carrier operation events |
+| `20261202014603_platform_credential_reveal` | `df625bd` | `reveal_provider_account_credential` (audited, operating-scope Reveal) |
+| `20261203203645_provider_operational_checks` | `c5076f3` | `provider_check_actor`, `record_provider_check`, `provider_operation_history`, `provider_operational_overview`, one-receipt index, Agent tool-grant validation |
+| `20261204062339_calling_account_binding_uniqueness_is_scoped` | this work order | Recreates one Twilio subaccount index with `organization_id` leading (same meaning) |
+| `20261204062936_platform_machine_delegation` | this work order | `platform_machine_delegations`, delegate/change/revoke/list commands, provider-runtime claim/context/record, conclusion validation, history names, `platform_failures` scheduled-check branch |
+
+Run `pnpm db:push:dry` and continue only when it lists exactly the approved files, with no seeds or role changes. The last migration requires `provider_operator`, `automation_runner` and the automation actor (`00000000-0000-4000-8000-0000000000a2`) to exist, as earlier migrations create them. All six are additive or equivalent (new functions, one table, `create or replace` of existing functions and one view with unchanged columns, and one index recreated with the same meaning); none rewrites data.
+
+**2. Deploy in compatible order.** Apply the migrations first: the new API and web call functions they create, and the Twilio page cannot load its scheduled check before they exist. The previous API and web keep working against the migrated database (the replaced functions keep their parameters and return a superset of their fields). Then deploy the API (`apps/api`), then the web app. The API must have the provider-operations settings (`SUPABASE_URL`, publishable key and `SUPABASE_JWT_SECRET`) for scheduled checks; without them the clock reports checks as not configured and runs none. Regenerate `apps/web/lib/db/database.types.ts` from the target only to compare; the committed file must already match.
+
+**3. Verify provider accounts (read-only).** In Administration → Providers → Twilio as an operator with `platform.providers` and operating Membership: each account shows label, identifier, credential type, verification and status in words; the credential is masked until Reveal and hides again on Hide, Escape or after 30 seconds; Reveal leaves one audit event without the value. Run Verify connection on the parent account once. A carrier answer is acceptance evidence for connectivity only.
+
+**4. Check organization binding readiness.** On Twilio → Organizations, each organization shows its calling-account state and, separately, its last comparison with Twilio. Run Reconcile with Twilio once on the verified parent. Expect observations only: nothing is adopted, closed or provisioned. Any open unrecorded subaccount is listed for review on Subaccounts.
+
+**5. Review the existing phone number inventory.** On Twilio → Resources, recorded numbers show their organization and status in words, and Manage opens that organization's number management. Compare with the carrier's own console without changing anything.
+
+**6. Review operational history.** Administration Dashboard and Twilio Dashboard → Recent operations show each check with its operation, result (No problems, Needs attention, Could not complete or Refused), time, trigger and actor name. Carrier operations and scheduled check changes appear on the same history.
+
+**7. Contextual Agent investigation.** From a recorded result choose Review with Agent. The rail opens with record pointers only. Confirm the Agent can inspect accounts and history, cannot reveal credentials or change infrastructure, and that a published Agent without the provider tool grants is refused.
+
+**8. Scheduled check.** On the parent account's Twilio Dashboard, set up a scheduled check (verification and reconciliation, every hour). Confirm `/tasks/automation-tick` is scheduled for the production API deployment (Vercel Cron invokes production only) and protected by `CRON_SECRET`. After the next tick: Recent operations shows a Scheduled result whose actor is the check's name with its delegator; the clock's response holds counts only. Run now records the same sequence as a person's check. Pause, then confirm the next tick claims nothing; Resume, then confirm a run. Revoke, then confirm the section offers Set up again and the history keeps every earlier result.
+
+**9. Permission boundaries.** With a second operator: removing `platform.providers` (or operating Membership) from the delegator makes the next scheduled run Refused, recorded in Recent operations and Reliability → Failures, without reaching the carrier. A member without platform authority cannot open Providers, list or change scheduled checks, or read their history; an anonymous or signed-out caller is refused by every command. Restore the operator's authority afterwards and set the check up again if it was revoked.
+
+**10. Rollback and recovery.** Pausing or revoking the scheduled check stops machine execution at once without a deployment. To stop all scheduled checks, unset the API's provider-operations settings or remove the automation clock schedule; human checks remain available. Application rollback to the previous API/web deployment is safe with the migrations applied: the earlier code does not call the new functions, and the new table is unused. Do not reverse the migrations; if a database rollback is unavoidable, follow *Database rollback* with a reviewed forward migration that drops `platform_machine_delegations` and its functions after revoking every delegation, and restores the previous `provider_operation_history`, `record_provider_check`, `platform_provider_organization_overview` and `platform_failures` definitions recorded in Git. Scheduled check events remain in the ledger.
+
+**Outstanding real-carrier acceptance:** a verification against the live parent account; a reconciliation that reports a known drift case on a controlled sandbox organization; a scheduled run executed by the hosted clock; a refused scheduled run after a controlled authority removal; and an unavailable result observed during a real or simulated carrier outage. Record each as `real provider`, `simulated provider`, `not tested` or `blocked`.
 
 ---
 

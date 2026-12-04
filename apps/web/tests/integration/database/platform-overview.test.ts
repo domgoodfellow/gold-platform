@@ -143,13 +143,15 @@ describe('the platform overview', () => {
 });
 
 describe('the platform route', () => {
-  const source = readFileSync(
-    resolve(import.meta.dirname, '..', '..', '..', 'app/organizations/[organizationId]/administration/page.tsx'),
-    'utf8',
-  );
+  const read = (path: string) => readFileSync(resolve(import.meta.dirname, '..', '..', '..', path), 'utf8');
+  const source = read('app/organizations/[organizationId]/administration/page.tsx');
+  // The Dashboard composes its permission-filtered reads in the application layer (ADR-060's
+  // Administration Dashboard); the health summary is still `platformOverview`, read there.
+  const dashboard = read('lib/application/platform/platform-overview.ts');
 
   it('reads through the domain layer rather than redirecting straight to Organizations', () => {
-    expect(source).toContain('platformOverview(db)');
+    expect(source).toContain('administrationDashboard(db, permissions, organization.id)');
+    expect(dashboard).toContain('platformOverview(db)');
     expect(source).not.toContain('redirect(');
   });
 });

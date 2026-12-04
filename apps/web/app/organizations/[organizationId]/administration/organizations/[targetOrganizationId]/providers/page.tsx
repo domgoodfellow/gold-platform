@@ -14,6 +14,7 @@ import { getProviderAccount, listProviderOrganizationStandings } from '@/lib/dom
 import { listProviderBindings, listProviderResources } from '@/lib/domain/providers/bindings';
 import { localHealth } from '@/lib/domain/providers/reconciliation';
 import { TenantHealthBadge } from '@/features/platform/providers/health-badge';
+import { driftLabel } from '@/features/platform/providers/labels';
 import { TenantWorkspaceHeader } from '@/features/platform/tenant-workspace';
 import { ProvisionTwilioForm, ResourceStatusSelect } from '@/features/platform/organizations/forms';
 import { BuyNumberDialog, NumberRowActions } from '@/features/platform/organizations/numbers';
@@ -79,6 +80,7 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
                 {account.verificationState === 'verified' && account.metadata?.signing_secrets_readable === false ? ' · Cannot read signing secrets' : null}
               </Detail>
             ) : null}
+            {standing?.bindingStatus === 'active' ? <Detail label="At Twilio">{driftLabel(standing.reconciliationState)}</Detail> : null}
             <Detail label="Subaccount">{standing?.externalAccountId ?? '—'}</Detail>
             <Detail label="Resources">{standing?.resourceCount ?? 0}</Detail>
             <Detail label="Last verified">{when(standing?.lastVerifiedAt ?? null)}</Detail>

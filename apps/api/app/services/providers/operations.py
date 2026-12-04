@@ -72,6 +72,15 @@ def operate(settings: ProviderOperationsSettings, *, token: str, command: Operat
     if not command.account_id or not command.operation:
         raise ValidationError("An account and an operation are both required.")
 
+    if command.operation == "check_run":
+        # A scheduled check's sequence, run now under the operator's own authority (ADR-061).
+        from app.services.providers.checks import CallerAccess, operating_organization, run_checks
+        requested = command.arguments.get("operations")
+        if not isinstance(requested, list) or not all(isinstance(item, str) for item in requested):
+            raise ValidationError("Choose verification, reconciliation or both.")
+        return {"results": run_checks(settings, CallerAccess(token), organization_id=operating_organization(settings, token),
+            account_id=command.account_id, operations=requested, trigger="human", run_id=command.arguments.get("run_id"))}
+
     if command.operation.startswith("check_"):
         from app.services.providers.checks import execute_check, operating_organization
         return execute_check(settings, token=token, organization_id=operating_organization(settings, token),
@@ -95,16 +104,23 @@ def operate(settings: ProviderOperationsSettings, *, token: str, command: Operat
             raise ValidationError("No stored credential is available.")
         return {"secret": secret}
 
-    credential = read_provider_account_credential(settings, account_id=command.account_id)
+    return run_operation(settings, account_id=command.account_id, operation=command.operation, arguments=command.arguments)
+
+
+def run_operation(settings: ProviderOperationsSettings, *, account_id: str, operation: str, arguments: dict) -> dict:
+    """One provider operation for a caller whose authority is already proved: a person through
+    `operate` above, or a platform machine delegation the database decided (ADR-061). Never Reveal:
+    disclosure is `operate`'s own audited command and no adapter offers it."""
+    credential = read_provider_account_credential(settings, account_id=account_id)
     if credential is None:
         raise ValidationError("That account is disabled or has no credential stored.")
 
     operations = operations_for(credential["provider_key"])
-    if operations is None or command.operation not in operations:
+    if operations is None or operation not in operations:
         raise ValidationError("That operation is not available for this provider.")
 
     try:
-        result = operations[command.operation](credential, command.arguments)
+        result = operations[operation](credential, arguments)
     except KeyError as missing:
         raise ValidationError(f"Missing argument: {missing.args[0]}") from missing
     except UpstreamRefused as failure:
@@ -112,10 +128,10 @@ def operate(settings: ProviderOperationsSettings, *, token: str, command: Operat
 
     result = _redact(result, credential)
 
-    if command.operation == "verify":
+    if operation == "verify":
         record_provider_account_verification(
             settings,
-            account_id=command.account_id,
+            account_id=account_id,
             ok=bool(result["ok"]),
             error=result.get("error"),
             metadata=result.get("metadata") or {},

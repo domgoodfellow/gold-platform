@@ -86,12 +86,13 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this name
         ran = run_due_automations(settings)
         sent, failed, held = self._drain(settings)
         tools = self._tools()
+        checks = self._checks()
 
         # A count of each, and no tenant's name anywhere. This response goes into a hosting
         # provider's log, which is outside every boundary this platform draws.
         self._reply(
             200,
-            {"read": readings, "ran": ran, "sent": sent, "failed": failed, "held": held, "tools": tools},
+            {"read": readings, "ran": ran, "sent": sent, "failed": failed, "held": held, "tools": tools, "checks": checks},
         )
 
     def _fetch(self, settings) -> int:
@@ -167,6 +168,23 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this name
         except Exception:  # noqa: BLE001 - one failing runtime must not take the clock down with it
             return {"configured": True, "error": True}
         return {"configured": True, "ran": run.ran, "failed": run.failed, "retried": run.retried}
+
+    def _checks(self) -> dict:
+        """Provider checks a platform operator delegated (ADR-061).
+
+        Run by the provider runtime under its own role, with each delegation decided again by the
+        database; this clock grants nothing. A deployment without those settings runs none, and says so.
+        """
+        from app.services.providers.schedules import run_due_checks
+
+        providers = load_provider_operations_settings()
+        if providers is None:
+            return {"configured": False}
+        try:
+            counts = run_due_checks(providers)
+        except Exception:  # noqa: BLE001 - one failing runtime must not take the clock down with it
+            return {"configured": True, "error": True}
+        return {"configured": True, **counts}
 
     def _drain(self, settings) -> tuple[int, int, int]:
         sent = 0

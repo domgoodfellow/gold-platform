@@ -43,7 +43,7 @@ class PlatformOperations:
                 evidence = event.get("result")
                 if evidence:
                     event["result"] = {key: value for key, value in evidence.items() if key in {
-                        "operation", "outcome", "checkedAt", "error", "counts", "findingsTotal", "unmanagedTotal", "unmanagedOpenTotal", "scope"}}
+                        "operation", "outcome", "conclusion", "checkedAt", "error", "counts", "findingsTotal", "unmanagedTotal", "unmanagedOpenTotal", "scope"}}
                     event["result"]["findings"] = evidence.get("findings", [])[:10]
             rows = result.get("accounts") if "accounts" in result else result.get("history") if "history" in result else [result]
             return ToolResult(call=call, rows=rows), ToolRecord(tool=call.name, arguments=arguments, rows=len(rows))

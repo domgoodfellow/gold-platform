@@ -10,17 +10,7 @@ import {
   reconcileTelephonyAction,
 } from '@/app/organizations/[organizationId]/administration/providers/twilio/actions';
 import { RECONCILE_INITIAL } from '@/app/organizations/[organizationId]/administration/providers/twilio/action-states';
-
-const HEALTH_LABEL: Record<string, string> = {
-  in_sync: 'in sync',
-  remote_missing: 'missing at Twilio',
-  remote_changed: 'changed at Twilio',
-  unchecked: 'not compared',
-  not_provisioned: 'not provisioned',
-  provisioning: 'provisioning',
-  failed: 'failed',
-  suspended: 'suspended',
-};
+import { healthLabel, reconciliationSummary } from './labels';
 
 /** Compares GOLD's records with the provider. Reports; repairs, adopts and deletes nothing. */
 export function ReconcileControl({
@@ -49,13 +39,7 @@ export function ReconcileControl({
         <Button type="submit" tone="secondary" size="small" disabled={pending}>
           {pending ? 'Reconciling…' : 'Reconcile with Twilio'}
         </Button>
-        {state.checkedAt ? (
-          <span className="text-sm text-muted">
-            {Object.entries(state.counts)
-              .map(([key, n]) => `${n} ${HEALTH_LABEL[key] ?? key}`)
-              .join(' · ')}
-          </span>
-        ) : null}
+        {state.checkedAt ? <ReconcileSummary counts={state.counts} /> : null}
       </form>
       <ErrorText>{state.error}</ErrorText>
       {state.findings.length > 0 ? (
@@ -65,7 +49,7 @@ export function ReconcileControl({
             <ul className="mt-1 list-disc pl-4">
               {state.findings.map((finding) => (
                 <li key={finding.organizationId}>
-                  {organizationNames[finding.organizationId] ?? finding.organizationId}: {HEALTH_LABEL[finding.health]}
+                  {organizationNames[finding.organizationId] ?? 'Unknown organization'}: {healthLabel(finding.health)}
                   {finding.detail ? ` — ${finding.detail}` : ''}
                 </li>
               ))}
@@ -82,5 +66,16 @@ export function ReconcileControl({
         </Alert>
       ) : null}
     </div>
+  );
+}
+
+/** Differences from Twilio, kept apart from the calling accounts' own provisioning states. */
+function ReconcileSummary({ counts }: { counts: Record<string, number> }) {
+  const { drift, provisioning } = reconciliationSummary(counts);
+  return (
+    <span className="flex flex-col text-sm text-muted">
+      {drift ? <span>Twilio: {drift}</span> : null}
+      {provisioning ? <span>Calling accounts: {provisioning}</span> : null}
+    </span>
   );
 }

@@ -25,6 +25,12 @@ class MalformedAnswer(UpstreamRefused):
     """The provider answered, but not in a shape its adapter can read."""
 
 
+class UpstreamUnavailable(UpstreamRefused):
+    """The provider could not be reached, or said it cannot serve the request now (a rate limit or
+    a failure of its own). Says nothing about the request or the credential, so a check that meets
+    it could not complete; it did not find a problem."""
+
+
 class CredentialRejected(UpstreamRefused):
     """The provider refused GildOps' own credential -- missing, invalid, restricted or suspended.
 

@@ -6,6 +6,7 @@ import { localHealth } from '@/lib/domain/providers/reconciliation';
 import { providerReadiness } from '@/lib/domain/providers/status';
 import { selectProviderAccount, type ProviderAccount } from '@/lib/domain/providers/accounts';
 import { listBindingResourceInventory } from '@/lib/domain/providers/bindings';
+import { listProviderCheckDelegations } from '@/lib/domain/providers/check-delegations';
 
 export function selectTwilioAccount(accounts: ProviderAccount[], requested?: string) {
   const primary = accounts.find((account) => account.isDefault);
@@ -31,9 +32,13 @@ export async function loadTwilioProvider(db: Db, input: { accountId?: string; re
   for (const row of standings) {
     if (row.providerAccountId) standingCountByAccount.set(row.providerAccountId, (standingCountByAccount.get(row.providerAccountId) ?? 0) + 1);
   }
-  const operations = input.organizationId && selected ? await providerOperationHistory(db, input.organizationId, selected.id) : [];
+  const [operations, delegations] = input.organizationId && selected
+    ? await Promise.all([providerOperationHistory(db, input.organizationId, selected.id), listProviderCheckDelegations(db, input.organizationId, selected.id)])
+    : [[], []];
   return {
     operations,
+    /** The selected account's scheduled check (ADR-061), if it has one. */
+    delegation: delegations[0] ?? null,
     accounts,
     standings,
     scopedStandings,

@@ -21,6 +21,8 @@ export const CONNECTOR_CAPABILITIES = [
 ] as const;
 
 export type ConnectorStatus = (typeof CONNECTOR_STATUSES)[number];
+/** How a catalogue status reads on screen. */
+export const CONNECTOR_STATUS_LABEL: Record<ConnectorStatus, string> = { planned: 'Planned', beta: 'Beta', live: 'Live' };
 export type ConnectorAuthMethod = (typeof CONNECTOR_AUTH_METHODS)[number];
 export type ConnectorConnectionMethod = (typeof CONNECTOR_CONNECTION_METHODS)[number];
 export type ConnectorCapability = (typeof CONNECTOR_CAPABILITIES)[number];

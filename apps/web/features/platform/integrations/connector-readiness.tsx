@@ -2,7 +2,7 @@ import { Badge } from '@/components/display/data';
 import { Hint } from '@/components/controls/inputs';
 import { DividedList, Section, SectionHeading } from '@/components/surfaces/section';
 import type { Connector, ConnectorOperationalState } from '@/lib/domain/integrations/connectors';
-import { connectorOperationalState } from '@/lib/domain/integrations/connectors';
+import { CONNECTOR_STATUS_LABEL, connectorOperationalState } from '@/lib/domain/integrations/connectors';
 import type { ConnectorReadinessDetail } from '@/lib/domain/integrations/readiness';
 
 const LABEL: Record<ConnectorOperationalState, string> = {
@@ -49,7 +49,7 @@ export function ConnectorRuntime({
       <SectionHeading>In GildOps</SectionHeading>
       <DividedList className="mt-2">
         <Row label="Product status">
-          <Badge tone={connector.status === 'live' ? 'success' : connector.status === 'beta' ? 'accent' : 'neutral'}>{connector.status}</Badge>
+          <Badge tone={connector.status === 'live' ? 'success' : connector.status === 'beta' ? 'accent' : 'neutral'}>{CONNECTOR_STATUS_LABEL[connector.status]}</Badge>
         </Row>
         <Row label="Adapter">{connector.status === 'planned' ? 'Not asked — planned' : !readiness ? 'Unknown' : readiness.implemented ? 'Implemented' : 'Not implemented'}</Row>
         {oauth ? (
@@ -74,7 +74,7 @@ export function ConnectorRuntime({
       ) : null}
       {readiness && readiness.reason === 'adapter_missing' ? (
         <Hint className="mt-3 block" role="status">
-          The catalogue says this is {connector.status}, but no adapter exists for it, so businesses are not offered it.
+          The catalogue says this is {CONNECTOR_STATUS_LABEL[connector.status].toLowerCase()}, but no adapter exists for it, so businesses are not offered it.
         </Hint>
       ) : null}
     </Section>

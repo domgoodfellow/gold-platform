@@ -18,7 +18,7 @@ import re
 
 import httpx
 
-from app.providers.providers import UpstreamRefused
+from app.providers.providers import UpstreamRefused, UpstreamUnavailable
 from app.providers.twilio import accounts
 from app.providers.twilio.accounts import _auth, _delete, _get, _post, account_row
 
@@ -175,7 +175,7 @@ def number_prices(credential: dict, *, country: str) -> dict:
     try:
         response = httpx.get(f"{PRICING}/PhoneNumbers/Countries/{country}", auth=_auth(credential), timeout=15.0)
     except httpx.HTTPError as failure:
-        raise UpstreamRefused(f"Twilio could not be reached: {type(failure).__name__}") from failure
+        raise UpstreamUnavailable(f"Twilio could not be reached: {type(failure).__name__}") from failure
     body = accounts._parse(response)
     names = {pricing: key for key, (_, pricing) in _TYPES.items()}
     prices = []

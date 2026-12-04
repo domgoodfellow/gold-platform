@@ -51,7 +51,7 @@ export default async function ProviderDetailPage({
 
   if (providerKey === telephonyProviderKey()) notFound(); // has its own route; never duplicated here
 
-  const { view: requestedView, account: requestedAccount } = await searchParams;
+  const { view: requestedView, account: requestedAccount, configure } = await searchParams;
   const view: View = VIEWS.some(([key]) => key === requestedView) ? (requestedView as View) : 'overview';
 
   const db = await getDb();
@@ -139,6 +139,7 @@ export default async function ProviderDetailPage({
         <ConfigureRegistrar
           title={`Edit ${provider.label}`}
           settingsHref={platformHref(goldId, `providers/${providerKey}/configure?account=${account?.id ?? 'new'}`)}
+          openOnArrival={configure === '1' && Boolean(account)}
         >
           <ProviderConfiguration
             providerKey={providerKey}

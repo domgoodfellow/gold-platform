@@ -801,6 +801,48 @@ def record_provider_check(settings: ProviderOperationsSettings, *, actor_id: str
     return response.json()
 
 
+def _delegated_check_post(settings: ProviderOperationsSettings, url: str, payload: dict) -> httpx.Response:
+    """The provider runtime asking about a platform machine delegation (ADR-061). The database decides
+    the delegation again on every call; this role holds no other authority over it."""
+    token = machine_token(settings.supabase_jwt_secret, role=PROVIDER_ROLE, sub=PROVIDER_ACTOR)
+    return httpx.post(url, json=payload, timeout=15.0,
+        headers={"apikey": settings.supabase_publishable_key, "Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+
+
+def claim_due_provider_checks(settings: ProviderOperationsSettings, *, limit: int = 5) -> list[dict]:
+    """Delegated checks that are due, each claimed once. A delegation the database refuses is recorded
+    as refused there and is not returned."""
+    response = _delegated_check_post(settings, f"{settings.supabase_url}/rest/v1/rpc/claim_due_provider_checks", {"p_limit": limit})
+    if response.status_code >= 400:
+        raise RuntimeError(f"claim_due_provider_checks failed: {response.status_code}")
+    claims = response.json()
+    return claims if isinstance(claims, list) else []
+
+
+def delegated_provider_check_context(settings: ProviderOperationsSettings, *, delegation_id: str, operation: str) -> dict:
+    """What one delegated operation may read: account details and organization standings, never a
+    credential. Raises `PermissionError` with the database's sentence when it refuses the delegation."""
+    response = _delegated_check_post(settings, f"{settings.supabase_url}/rest/v1/rpc/delegated_provider_check_context",
+        {"p_delegation_id": delegation_id, "p_operation": operation})
+    if response.status_code >= 400:
+        body = response.json() if response.headers.get("content-type", "").startswith("application/json") else {}
+        if body.get("code") == "42501":
+            raise PermissionError(str(body.get("message") or "The scheduled check was refused.")[:300])
+        raise RuntimeError(f"delegated_provider_check_context failed: {response.status_code}")
+    return response.json()
+
+
+def record_delegated_provider_check(settings: ProviderOperationsSettings, *, delegation_id: str, request_id: str,
+                                    result: dict, observations: list[dict]) -> dict:
+    """Keep one delegated operation's evidence and the reconciliation states it observed. The database
+    records a refusal instead when the delegation's authority was withdrawn while it ran."""
+    response = _delegated_check_post(settings, f"{settings.supabase_url}/rest/v1/rpc/record_delegated_provider_check", {"p_delegation_id": delegation_id,
+        "p_request_id": request_id, "p_result": result, "p_observations": observations})
+    if response.status_code >= 400:
+        raise RuntimeError("The check completed but its operational evidence could not be recorded.")
+    return response.json()
+
+
 def default_platform_provider_account(settings: ProviderOperationsSettings, *, provider_key: str) -> str | None:
     """The default active account id for one provider, or `None`. See `_provider_headers` below for
     the same machine identity every other `provider_operator` door in this module mints."""
