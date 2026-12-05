@@ -8,9 +8,13 @@ import type { WorkspaceKey } from '@/lib/navigation';
  *
  * Administration is a privileged context of GildOps' own organization, drawn by the same
  * organization shell as every workspace and served at `/organizations/{goldId}/administration/**`.
- * It runs the platform: provisioning, the feature registry, providers, runtimes and reliability.
+ * It runs the platform: provisioning, starting templates, providers, runtimes and reliability.
  * It has no financial destination: plans, prices, subscriptions, supplier costs and margins are
  * GildOps' Finance (ADR-057), reached with Finance permissions and never with these.
+ *
+ * Developer is the section that engineers the platform rather than operating it (ADR-062): the
+ * technical registries of Products, meters and connectors, beneath `administration/developer`, under
+ * its own permission. It is a section of this context, not a second shell.
  */
 export const ADMINISTRATION_LABEL = 'Administration';
 // ui-copy-allow: Providers is the canonical Administration record name (workstream 03).
@@ -18,7 +22,7 @@ export const PROVIDERS_LABEL = 'Providers';
 // ui-copy-allow: Provider is the canonical Administration record name (workstream 03).
 export const PROVIDER_LABEL = 'Provider';
 
-export type PlatformGroupKey = 'product-registry' | 'integration-registry' | 'infrastructure' | 'reliability';
+export type PlatformGroupKey = 'infrastructure' | 'reliability' | 'developer';
 
 /**
  * The navigation groups: headings with no page of their own, each opening its first page.
@@ -28,10 +32,9 @@ export type PlatformGroupKey = 'product-registry' | 'integration-registry' | 'in
  * Administration — the link is a way in, never a second home.
  */
 export const PLATFORM_GROUPS: readonly { key: PlatformGroupKey; label: string; linkedFrom?: WorkspaceKey }[] = [
-  { key: 'product-registry', label: 'Product Registry' },
-  { key: 'integration-registry', label: 'Integration Registry' },
   { key: 'infrastructure', label: 'Infrastructure' },
   { key: 'reliability', label: 'Reliability' },
+  { key: 'developer', label: 'Developer' },
 ];
 
 export type PlatformDestination = {
@@ -51,14 +54,18 @@ export type PlatformDestination = {
 export const PLATFORM_DESTINATIONS: readonly PlatformDestination[] = [
   { key: 'overview', label: 'Dashboard', path: '', requires: null },
   { key: 'organizations', label: 'Organizations', path: 'organizations', requires: 'platform.organizations' },
-  { key: 'products', label: 'Products', path: 'catalog', requires: 'platform.catalogue', under: 'product-registry' },
-  { key: 'meters', label: 'Meters', path: 'catalog/meters', requires: 'platform.catalogue', under: 'product-registry' },
-  { key: 'connectors', label: 'Connectors', path: 'integrations', requires: 'platform.catalogue', under: 'integration-registry' },
+  { key: 'templates', label: 'Starting templates', path: 'templates', requires: 'platform.catalogue' },
   { key: 'providers', label: PROVIDERS_LABEL, path: 'providers', requires: 'platform.providers', under: 'infrastructure' },
   { key: 'ai-runtime', label: 'AI answering', path: 'ai-runtime', requires: 'platform.providers', under: 'infrastructure', linkedFrom: 'ai' },
   { key: 'failures', label: 'Failures', path: 'failures', requires: 'platform.health', under: 'reliability' },
   { key: 'billing-deliveries', label: 'Billing deliveries', path: 'billing-deliveries', requires: 'platform.health', under: 'reliability' },
+  { key: 'products', label: 'Products', path: 'developer/products', requires: 'platform.developer', under: 'developer' },
+  { key: 'meters', label: 'Meters', path: 'developer/meters', requires: 'platform.developer', under: 'developer' },
+  { key: 'connectors', label: 'Connectors', path: 'developer/connectors', requires: 'platform.developer', under: 'developer' },
 ];
+
+/** The segment beneath Administration that holds the Developer section (ADR-062). */
+export const DEVELOPER_SEGMENT = 'developer';
 
 /** Organization administration views retain their own platform authority, independent of a tab. */
 export const PLATFORM_ORGANIZATION_VIEWS: readonly { key: string; label: string; suffix: string; requires: PlatformCapability }[] = [
@@ -97,8 +104,8 @@ export function platformDestinationsFor(permissions: ReadonlySet<PlatformCapabil
 
 /**
  * The permission an Administration path takes, given the path **beneath the Administration root**
- * (`catalog/meters`, not the whole URL): the longest registered prefix wins, so
- * `catalog/products/{key}` is the catalogue's and `organizations/{id}/usage` is the organizations'.
+ * (`developer/meters`, not the whole URL): the longest registered prefix wins, so
+ * `developer/products/{key}` is Developer's and `organizations/{id}/usage` is the organizations'.
  * A path that matches nothing takes the overview's permission — refusing is the safe answer for a
  * route nobody has classified.
  */
@@ -108,7 +115,8 @@ export function platformRouteRequires(path: string): PlatformCapability | null {
   const matches = PLATFORM_DESTINATIONS.filter((destination) =>
     destination.path === '' ? path === '' : path === destination.path || path.startsWith(`${destination.path}/`),
   );
-  if (matches.length === 0) return 'platform.health';
+  // Anything beneath Developer is Developer's, registered or not.
+  if (matches.length === 0) return path === DEVELOPER_SEGMENT || path.startsWith(`${DEVELOPER_SEGMENT}/`) ? 'platform.developer' : 'platform.health';
   return matches.reduce((best, item) => (item.path.length > best.path.length ? item : best)).requires;
 }
 

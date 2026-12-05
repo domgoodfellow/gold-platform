@@ -18,7 +18,7 @@ describe('the Administration sub-scope', () => {
   it('is a path beneath GildOps’ own organization, read from the path exactly as a business is read', () => {
     expect(organizationIdFromPath(platformHref(GOLD, 'providers'))).toBe(GOLD);
     expect(platformSubpath(platformHref(GOLD))).toBe('');
-    expect(platformSubpath(platformHref(GOLD, 'catalog/products/module:billing'))).toBe('catalog/products/module:billing');
+    expect(platformSubpath(platformHref(GOLD, 'developer/products/line-items/module:billing'))).toBe('developer/products/line-items/module:billing');
     expect(platformSubpath(`${platformHref(GOLD, 'providers')}?tab=accounts`)).toBe('providers');
     expect(inPlatformScope(platformHref(GOLD, 'organizations'))).toBe(true);
   });

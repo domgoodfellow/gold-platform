@@ -19,7 +19,7 @@ import {
 
 /**
  * What a GildOps plan switches on, edited on the plan's own item in Catalog & Pricing (ADR-057).
- * Drawn only for members who also hold the Product Registry permission (`platform.catalogue`);
+ * Drawn only for members who also hold the plan switch list permission (`platform.catalogue`);
  * everybody else sees the read-only summary. The switch list is the platform's entitlement record,
  * so the database checks that permission again on every change.
  */

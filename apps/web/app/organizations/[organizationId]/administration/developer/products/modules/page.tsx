@@ -7,16 +7,17 @@ import { PageHeader } from '@/components/headers/page-header';
 import { DataTable } from '@/components/display/table';
 import { Badge } from '@/components/display/data';
 import { getDb } from '@/lib/db/server';
-import { listProducts } from '@/lib/domain/commercial/catalogue';
+import { listProducts, productKeyToUrlSegment } from '@/lib/domain/commercial/catalogue';
 import { MODULES, moduleConfiguration, type Module } from '@/lib/navigation';
+import { RegistryViews } from '@/features/platform/catalog/registry-views';
 
 function surface(module: Module) {
   return module.outside ?? moduleConfiguration('organization', module).label;
 }
 
-export default async function ModulesPage({ params }: PageProps<'/organizations/[organizationId]/administration/catalog/modules'>) {
+export default async function ModulesPage({ params }: PageProps<'/organizations/[organizationId]/administration/developer/products/modules'>) {
   const { organizationId: goldId } = await platformParams(params);
-  await requirePlatformArea(goldId, 'platform.catalogue');
+  await requirePlatformArea(goldId, 'platform.developer');
   const products = await listProducts(await getDb());
   const byModule = new Map(products.filter((product) => product.moduleKey).map((product) => [product.moduleKey, product]));
   const modules: readonly Module[] = MODULES;
@@ -25,8 +26,9 @@ export default async function ModulesPage({ params }: PageProps<'/organizations/
     <AppPage>
       <PageHeader
         title="Modules"
-        crumbs={[...platformAncestry(goldId, 'products'), { label: 'Products', href: platformHref(goldId, 'catalog') }]}
+        crumbs={[...platformAncestry(goldId, 'products'), { label: 'Products', href: platformHref(goldId, 'developer/products') }]}
       />
+      <RegistryViews goldId={goldId} current="modules" />
       <div>
         <DataTable
           rows={[...modules]}
@@ -37,7 +39,7 @@ export default async function ModulesPage({ params }: PageProps<'/organizations/
             { key: 'key', header: 'Key', cell: (module) => module.key },
             { key: 'surface', header: 'Surface', cell: (module) => surface(module) },
             { key: 'requires', header: 'Depends on', cell: (module) => module.requires ?? '—' },
-            { key: 'product', header: 'Commercial product', cell: (module) => { const product = byModule.get(module.key); return product ? <Link href={platformHref(goldId, 'catalog/products')} className="underline underline-offset-4">{product.key}</Link> : 'Not mapped'; } },
+            { key: 'product', header: 'Legacy line item', cell: (module) => { const product = byModule.get(module.key); return product ? <Link href={platformHref(goldId, `developer/products/line-items/${productKeyToUrlSegment(product.key)}`)} className="underline underline-offset-4">{product.key}</Link> : 'Not mapped'; } },
             { key: 'state', header: 'Sale state', cell: (module) => { const product = byModule.get(module.key); return product ? <Badge tone={product.saleStatus === 'active' ? 'success' : 'neutral'}>{product.saleStatus}</Badge> : <Badge>not sold</Badge>; } },
           ]}
         />

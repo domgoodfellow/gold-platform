@@ -1063,7 +1063,7 @@ A Plan's switch list holds:
 - allowances;
 - limits.
 
-Its name, description, prices, add-ons, usage prices and sale status are the selling item's, created and edited in GildOps' Finance; the switch list is edited from the same record under Product Registry's authority.
+Its name, description, prices, add-ons, usage prices and sale status are the selling item's, created and edited in GildOps' Finance; the switch list is edited from the same record under `platform.catalogue`. Products, Modules and Features themselves are the technical registry, kept in Administration's Developer section under `platform.developer` (ADR-062).
 
 ---
 

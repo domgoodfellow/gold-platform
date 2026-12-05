@@ -345,12 +345,14 @@ Membership in GildOps' own business does not itself grant Platform authority.
 Platform Administration owns cross-organization and system concerns such as:
 
 - organization portfolio administration and tenant provisioning;
-- global feature definitions (the product/catalogue registry) and entitlement enforcement;
+- starting templates and entitlement enforcement (which plan and add-ons a business holds, and whether service is locked);
 - provider accounts and provider infrastructure;
 - platform AI runtime assignments;
 - metering in units and billing-webhook delivery health;
 - platform failures and health;
 - control-plane policy.
+
+Engineering the platform is kept apart from operating it (ADR-062). Administration's **Developer** section, last in its sidebar and reached only with `platform.developer`, holds the technical registries: Products (the Product → Module → Feature registry with its Modules and Legacy line items views), Meters and Connectors. It is a section of the Administration context, not a separate workspace or shell. Developer inspection is read-only by default; any Developer operation is an application operation that an authorized person, Agent or automation calls alike, and seeing technical metadata never grants database, shell, repository or production access.
 
 Money is not a Platform concern (ADR-057). GildOps' plans, prices, subscriptions, supplier costs and economics are its operating Organization's Finance, reached only with Finance permissions there (see *Two finance planes*).
 
@@ -577,8 +579,9 @@ Financial reports (`/finance/reports`) also owns Economics & pricing planning: u
 Administration owns what only the platform may do, and manages no money:
 
 - tenant provisioning, lifecycle and support sessions;
-- global feature definitions and plan switch lists (edited from each plan's Finance record);
+- starting templates, and plan switch lists (edited from each plan's Finance record);
 - entitlement enforcement;
+- in its Developer section, the technical product, meter and connector registries (ADR-062);
 - provider accounts, credentials and infrastructure;
 - metering in units, billing-webhook delivery health, platform security and diagnostics.
 

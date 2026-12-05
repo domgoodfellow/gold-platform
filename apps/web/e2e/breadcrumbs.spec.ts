@@ -48,11 +48,11 @@ test.describe('Administration breadcrumbs', () => {
   test.use({ storageState: STAFF_STORAGE_STATE });
 
   test('a grouped destination reads Administration / Group / Page, Administration linking to the root', async ({ page }) => {
-    await page.goto(platformUrl('catalog/meters'));
+    await page.goto(platformUrl('developer/meters'));
     const trail = page.getByRole('navigation', { name: 'breadcrumb' });
     const platformLink = trail.getByRole('link', { name: 'Administration' });
     await expect(platformLink).toBeVisible();
-    await expect(trail.getByText('Product Registry', { exact: true })).toBeVisible();
+    await expect(trail.getByText('Developer', { exact: true })).toBeVisible();
     await expect(trail.getByText('Meters', { exact: true })).toBeVisible();
     await platformLink.click();
     await expect(page).toHaveURL(new RegExp(`/administration$`));

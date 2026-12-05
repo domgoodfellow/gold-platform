@@ -13,9 +13,9 @@ import { ProductForm } from '@/features/platform/catalog/product-form';
 
 export default async function ProductPage({
   params,
-}: PageProps<'/organizations/[organizationId]/administration/catalog/products/[productKey]'>) {
+}: PageProps<'/organizations/[organizationId]/administration/developer/products/line-items/[productKey]'>) {
   const { organizationId: goldId, productKey } = await platformParams(params);
-  await requirePlatformArea(goldId, 'platform.catalogue');
+  await requirePlatformArea(goldId, 'platform.developer');
   const db = await getDb();
 
   const product = await getProduct(db, productKeyFromUrlSegment(productKey));
@@ -29,8 +29,8 @@ export default async function ProductPage({
         title={product.label}
         crumbs={[
           ...platformAncestry(goldId, 'products'),
-          { label: 'Products', href: platformHref(goldId, 'catalog') },
-          { label: 'Legacy line items', href: platformHref(goldId, 'catalog/products') },
+          { label: 'Products', href: platformHref(goldId, 'developer/products') },
+          { label: 'Legacy line items', href: platformHref(goldId, 'developer/products/line-items') },
           { label: product.label },
         ]}
       />
@@ -40,7 +40,7 @@ export default async function ProductPage({
         <Detail label="Kind">{product.kind}</Detail>
         <Detail label="Linked feature">
           {product.moduleKey ? (
-            <Link href={platformHref(goldId, 'catalog/modules')} className="underline underline-offset-4">
+            <Link href={platformHref(goldId, 'developer/products/modules')} className="underline underline-offset-4">
               {product.moduleKey}
             </Link>
           ) : (

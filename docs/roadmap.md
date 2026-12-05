@@ -33,6 +33,7 @@ The 2026-12-03 refinement follows that consolidation: operational Dashboard, Twi
 | Credential Reveal and Administration unification (`df625bd`) | Done | Done | Not started — needs the migrations in `docs/deployment.md` → *Administration and scheduled provider check acceptance* | Not started |
 | Shared human and Agent checks, operational evidence (`c5076f3`) | Done | Done | Not started | Not started — a live verification and reconciliation on the parent account |
 | Platform machine delegation and scheduled Twilio check (ADR-061) | Done | Done — simulated carrier, disposable database, local clock | Not started — needs the production clock and API provider settings | Not started — a hosted scheduled run, a refused run and an unavailable result |
+| Developer boundary and registry relocation (ADR-062) | Done | Done — disposable database, static, unit and component suites | Not started — needs `20261205090000_developer_owns_the_technical_registry.sql` | Not applicable |
 
 Local results do not establish hosted migration, the hosted clock or live carrier readiness.
 
@@ -89,7 +90,7 @@ Done when:
 
 1. Platform uses the same workspace layout, navigation and shared components as the application workspaces.
 2. Each thing has one name. The menu, the breadcrumbs and the address agree (for example Providers, not Vendors in one place and Providers in another).
-3. The menu lists only platform administration. Integration Registry owns connector registrations; provider infrastructure and tenant Connections remain separately authorized concepts (`docs/integrations.md`).
+3. The menu lists only platform administration. Developer → Connectors owns connector registrations (ADR-062); provider infrastructure and tenant Connections remain separately authorized concepts (`docs/integrations.md`).
 4. Every Platform screen meets the UI rules in `AGENTS.md`: no small uppercase labels above headings, no descriptions under headings, no database words such as `api_key` shown to the operator.
 5. A failure says what is wrong and what to do. A missing setting is named, not reported as "not found".
 6. Administration has no financial destinations. Plans, prices, subscriptions, supplier costs and economics use the existing Finance owners (ADR-057).
@@ -142,6 +143,31 @@ Before the first customer depends on GildOps:
 2. A backup has been restored once to prove it works.
 3. Failed calls and failed carrier callbacks raise an alert.
 4. There is a written way to roll a release back.
+
+## Developer backlog (ADR-062)
+
+Developer engineers the platform; it is a section of Administration, behind `platform.developer`.
+The order below is the sequence for later Developer slices. Each item is an application operation
+first, so a person, an Agent tool and an automation call the same thing, and a page second. Every
+item is read-only unless it says otherwise; a mutating item needs its own permission, the
+environment it may change, validation and an audit record. No item gives the browser or an Agent a
+database connection, machine credential, environment secret, shell or repository write.
+
+| Order | Capability | What exists today | What is needed |
+| --- | --- | --- | --- |
+| 1 | Technical product and capability registry | **Done (ADR-062).** Products, Modules, Features, runtime mappings, Legacy line items and Meters under Developer; edits checked in the database | Runtime mappings are read-only and maintained in migrations; feature dependencies and new Products, Modules or Features have no operation and are added by migration |
+| 2 | Connector and adapter registry | **Done (ADR-062).** Connectors, apps, app features, logos; adapter and OAuth client readiness read from the API | A read operation listing each adapter the API implements with its contract version, so the registry stops inferring it per connector |
+| 3 | Bounded read tools for Agents | ADR-060's tool registry and dispatch (`app/ai/platform_operations.py`) already run provider checks under the caller's own authority | Register the registry reads (1, 2) as Agent tools behind `platform.developer`, with the same admission at execution |
+| 4 | Application services and dependencies | Module ownership is documented (`docs/architecture.md`); `PLATFORM_PROCESSES` lists scheduled work and callbacks on Reliability → Failures | A generated, read-only inventory of application services, their callers and the providers each reaches, built at deploy time rather than read from source at run time |
+| 5 | Database schema, relationships and migrations | Generated types (`lib/db/database.types.ts`) and the migration files; no runtime view | A read-only operation returning table, column, relationship, policy and applied-migration metadata from the catalog through a dedicated low-privilege role; never row data, never a connection string |
+| 6 | API endpoints and contracts | Routes exist in `apps/api` and `apps/web/app`; no catalogue | A generated contract listing (path, method, authority required) published with each build |
+| 7 | Runtime and deployment information | Deployment is documented (`docs/deployment.md`); no in-product view | Read-only build and deployment facts (version, commit, migration head, configured providers by name only), with no secret values |
+| 8 | Logs and execution traces | Operational failures, provider check evidence (`provider.account_checked`) and Agent tool traces are stored | One read operation over existing failure, event and trace records with redaction and time bounds; raw platform logs stay in the hosting provider |
+| 9 | Testing and verification | `test-manifest.json` and `scripts/test.mjs`; results exist only in CI and local runs | Read-only display of the latest recorded CI results per category; running suites stays in CI |
+| 10 | Agent tools, execution contracts and evaluations | AI workspace Tools, Agent activity and Evaluations exist per organization; platform tools are registered in code | A Developer view of every registered tool, its contract and its required authority, and evaluation results for platform tools |
+
+Not in scope for any item above without a separate decision: a database row editor, a browser IDE, a
+deployment manager, shell access, or a developer console that runs arbitrary code.
 
 ## Later
 

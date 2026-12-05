@@ -41,6 +41,15 @@ const nextConfig: NextConfig = {
       // Reports became one view of Insights; a saved dashboard opens on Insights' overview.
       { source: "/organizations/:organizationId/reports", has: [{ type: "query", key: "dashboard" }], destination: "/organizations/:organizationId/insights", permanent: true },
       { source: "/organizations/:organizationId/reports", destination: "/organizations/:organizationId/insights/reports", permanent: true },
+      // The product and connector registries became Administration's Developer section (ADR-062).
+      // An old link lands on the same record; the Developer guard still decides who may open it.
+      { source: "/organizations/:organizationId/administration/catalog/families/:familyKey", destination: "/organizations/:organizationId/administration/developer/products/:familyKey", permanent: false },
+      { source: "/organizations/:organizationId/administration/catalog/products/:productKey", destination: "/organizations/:organizationId/administration/developer/products/line-items/:productKey", permanent: false },
+      { source: "/organizations/:organizationId/administration/catalog/products", destination: "/organizations/:organizationId/administration/developer/products/line-items", permanent: false },
+      { source: "/organizations/:organizationId/administration/catalog/modules", destination: "/organizations/:organizationId/administration/developer/products/modules", permanent: false },
+      { source: "/organizations/:organizationId/administration/catalog/meters", destination: "/organizations/:organizationId/administration/developer/meters", permanent: false },
+      { source: "/organizations/:organizationId/administration/catalog", destination: "/organizations/:organizationId/administration/developer/products", permanent: false },
+      { source: "/organizations/:organizationId/administration/integrations/:path*", destination: "/organizations/:organizationId/administration/developer/connectors/:path*", permanent: false },
     ];
   },
 };

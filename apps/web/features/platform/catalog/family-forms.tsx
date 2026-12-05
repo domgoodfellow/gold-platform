@@ -2,8 +2,6 @@
 
 import { useActionState, useId, useState } from 'react';
 import { toast } from 'sonner';
-import { renameTemplateAction, setTemplatePublishedAction, type TemplateState } from '@/app/organizations/[organizationId]/administration/actions';
-import { INDUSTRY_SUGGESTIONS } from '@/lib/domain/tenancy/industries';
 import { GroupHeading } from '@/components/surfaces/section';
 import { Button } from '@/components/controls/button';
 import { ErrorText, FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inputs';
@@ -22,17 +20,29 @@ import {
   updateCatalogModuleAction,
   updateCatalogProductAction,
   type FormState,
-} from '@/app/organizations/[organizationId]/administration/catalog/families/[familyKey]/actions';
-import { SelectField, SuggestionField } from '@/components/controls/select-field';
+} from '@/app/organizations/[organizationId]/administration/developer/products/[familyKey]/actions';
+import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: FormState = { error: null, updated: false };
+
+/** A toast once a save lands; an error stays beside the form until the next try. */
+function withToast(action: (previous: FormState, data: FormData) => Promise<FormState>, message: string, after?: () => void) {
+  return async (previous: FormState, data: FormData) => {
+    const result = await action(previous, data);
+    if (result.updated) {
+      toast.success(message);
+      after?.();
+    }
+    return result;
+  };
+}
 
 /** Browse -> inspect -> edit-in-sheet, rather than a permanent form beside the page (section 22). */
 
 export function EditProductSheet({ product }: { product: CatalogProduct }) {
   const [open, setOpen] = useState(false);
   const formId = useId();
-  const [state, action, pending] = useActionState(updateCatalogProductAction, INITIAL);
+  const [state, action, pending] = useActionState(withToast(updateCatalogProductAction, 'Product saved.', () => setOpen(false)), INITIAL);
 
   return (
     <PageDrawer open={open} onOpenChange={setOpen}>
@@ -78,7 +88,6 @@ export function EditProductSheet({ product }: { product: CatalogProduct }) {
           <Button type="submit" form={formId} disabled={pending}>
             {pending ? 'Saving…' : 'Save'}
           </Button>
-          {state.updated ? <Hint role="status">Saved.</Hint> : null}
         </PageDrawerFooter>
       </PageDrawerContent>
     </PageDrawer>
@@ -88,19 +97,18 @@ export function EditProductSheet({ product }: { product: CatalogProduct }) {
 export function EditModuleSheet({ module, familyKey }: { module: CatalogModule; familyKey: string }) {
   const [open, setOpen] = useState(false);
   const formId = useId();
-  const [state, action, pending] = useActionState(updateCatalogModuleAction, INITIAL);
+  const [state, action, pending] = useActionState(withToast(updateCatalogModuleAction, 'Module saved.', () => setOpen(false)), INITIAL);
 
   return (
     <PageDrawer open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small">
-          Configure module metadata
+          Edit module
         </Button>
       </PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader>
           <PageDrawerTitle>Edit {module.label}</PageDrawerTitle>
-          <PageDrawerDescription>Presentation metadata for this Module.</PageDrawerDescription>
         </PageDrawerHeader>
         <form id={formId} action={action} className="flex flex-col gap-3">
           <input type="hidden" name="familyKey" value={familyKey} />
@@ -123,7 +131,6 @@ export function EditModuleSheet({ module, familyKey }: { module: CatalogModule; 
           <Button type="submit" form={formId} disabled={pending}>
             {pending ? 'Saving…' : 'Save'}
           </Button>
-          {state.updated ? <Hint role="status">Saved.</Hint> : null}
         </PageDrawerFooter>
       </PageDrawerContent>
     </PageDrawer>
@@ -151,7 +158,7 @@ export function FeatureSheet({
   trigger: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(updateCatalogFeatureAction, INITIAL);
+  const [state, action, pending] = useActionState(withToast(updateCatalogFeatureAction, 'Feature saved.'), INITIAL);
 
   return (
     <PageDrawer open={open} onOpenChange={setOpen}>
@@ -221,7 +228,7 @@ export function FeatureSheet({
                 defaultValue={feature.providerCapabilities.join(', ')}
               />
               <Hint weight="subtle">
-                Abstract capabilities only — never a vendor name. Actual provider resolution is a later slice.
+                Abstract capabilities only, never a vendor name.
               </Hint>
             </div>
 
@@ -235,7 +242,6 @@ export function FeatureSheet({
               <Button type="submit" disabled={pending}>
                 {pending ? 'Saving…' : 'Save'}
               </Button>
-              {state.updated ? <Hint role="status">Saved.</Hint> : null}
             </div>
           </form>
 
@@ -306,69 +312,6 @@ export function FeatureSheet({
             </div>
           </details>
         </div>
-      </PageDrawerContent>
-    </PageDrawer>
-  );
-}
-
-const TEMPLATE_INITIAL: TemplateState = { error: null, done: null };
-
-/** A toast after a template changes; an error stays beside the control until the next try. */
-function withFeedback(action: (previous: TemplateState, data: FormData) => Promise<TemplateState>, after?: () => void) {
-  return async (previous: TemplateState, data: FormData) => {
-    const result = await action(previous, data);
-    if (result.done) {
-      toast.success(result.done);
-      after?.();
-    }
-    return result;
-  };
-}
-
-/** Offer a starting template to new businesses, or stop offering it. */
-export function TemplatePublishToggle({ templateKey, name, published }: { templateKey: string; name: string; published: boolean }) {
-  const [state, action, pending] = useActionState(withFeedback(setTemplatePublishedAction), TEMPLATE_INITIAL);
-  return (
-    <form action={action} className="flex flex-col items-end gap-1">
-      <input type="hidden" name="key" value={templateKey} />
-      <input type="hidden" name="name" value={name} />
-      <input type="hidden" name="published" value={published ? 'false' : 'true'} />
-      <Button type="submit" tone={published ? 'secondary' : 'primary'} size="small" disabled={pending}>
-        {published ? 'Unpublish' : 'Publish'}
-      </Button>
-      <ErrorText role="alert">{state.error}</ErrorText>
-    </form>
-  );
-}
-
-export function RenameTemplateSheet({ templateKey, name, category }: { templateKey: string; name: string; category: string }) {
-  const [open, setOpen] = useState(false);
-  const formId = useId();
-  const [state, action, pending] = useActionState(withFeedback(renameTemplateAction, () => setOpen(false)), TEMPLATE_INITIAL);
-  return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
-      <PageDrawerTrigger asChild>
-        <Button type="button" tone="secondary" size="small">Rename</Button>
-      </PageDrawerTrigger>
-      <PageDrawerContent>
-        <PageDrawerHeader>
-          <PageDrawerTitle>Rename {name}</PageDrawerTitle>
-        </PageDrawerHeader>
-        <form id={formId} action={action} className="flex flex-col gap-3">
-          <input type="hidden" name="key" value={templateKey} />
-          <div className="flex flex-col gap-1">
-            <FieldLabel htmlFor={`${formId}-name`}>Name</FieldLabel>
-            <TextInput id={`${formId}-name`} name="name" required maxLength={120} defaultValue={name} />
-          </div>
-          <div className="flex flex-col gap-1">
-            <FieldLabel htmlFor={`${formId}-category`}>Category</FieldLabel>
-            <SuggestionField id={`${formId}-category`} name="category" required maxLength={60} suggestions={INDUSTRY_SUGGESTIONS} defaultValue={category} />
-          </div>
-          <ErrorText role="alert">{state.error}</ErrorText>
-        </form>
-        <PageDrawerFooter>
-          <Button type="submit" form={formId} disabled={pending}>{pending ? 'Saving…' : 'Save'}</Button>
-        </PageDrawerFooter>
       </PageDrawerContent>
     </PageDrawer>
   );

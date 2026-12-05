@@ -703,18 +703,20 @@ Examples of control-plane areas include:
 
 - organizations;
 - providers;
-- catalogue;
+- plan switch lists and starting templates;
 - AI runtime;
-- failures/operations.
+- failures/operations;
+- Developer (technical registries).
 
 A person who can sell or operate GildOps' business should not automatically gain provider credentials or global tenant administration.
 
-The four platform permissions are enforced at the database boundary. None reaches money: GildOps' prices, subscriptions, supplier costs and margins answer only to Finance permissions held in its operating organization (ADR-057).
+The five platform permissions are enforced at the database boundary. None reaches money: GildOps' prices, subscriptions, supplier costs and margins answer only to Finance permissions held in its operating organization (ADR-057).
 
 | Capability | Privileged operations |
 | --- | --- |
 | `platform.organizations` | Provisioning, audited support sessions, tenant connection diagnostics, resolved allowance/credit inspection, which plan a business holds and its billing-provider status (to enforce and explain service access), lifecycle inspection, designating the operating organization and existing-tenant association. Association also requires seller `customer.update` and receiving-tenant `organization.manage`. |
-| `platform.catalogue` | Product/module/feature metadata, plans' switch lists (grants, feature overrides, allowances, whether billed), connectors, connector logos and integration diagnostics. Until a dedicated development permission exists (it needs a migration extending `platform_staff_capabilities_known`), it also unlocks Studio → Interface design in GildOps' operating organization (`INTERFACE_DESIGN_CAPABILITY`, ADR-056). That tool changes only the requesting browser's sidebar layout; the shell honours the stored preview only after resolving this permission itself, and no tenant capability reaches it. |
+| `platform.catalogue` | What GildOps offers, apart from money: plans' switch lists (grants, feature overrides, allowances, whether billed; edited on the plan's Finance record together with Finance's pricing permission) and starting templates (save, publish, rename, refile). Shown as "Plan switch lists and starting templates". |
+| `platform.developer` | Engineering the platform (ADR-062): catalogue Product/Module/Feature metadata and implementation state, runtime mappings, legacy line-item metadata, meter observations, connectors, connector apps and the features they support, connector logos, unpublished connectors and connector usage counts, and provider services read beside the registry. It also unlocks Studio → Interface design in GildOps' operating organization (`INTERFACE_DESIGN_CAPABILITY`, ADR-056), which changes only the requesting browser's sidebar layout. It grants no organization administration, provider operation or Finance access. Developer inspection is read-only by default; a mutating Developer operation needs its own authority, environment scope, validation and an audit record, and no privileged database connection, machine credential or environment secret reaches the browser or an Agent. Every staff row that held `platform.catalogue` when it was introduced also received it. |
 | `platform.providers` | Provider accounts, credential writes, bindings/resources, provider-service configuration and AI runtime assignments. |
 | `platform.health` | Operational failures and the bounded health summary, including counts and recent organization metadata. It does not grant raw rates or provider-account records. |
 

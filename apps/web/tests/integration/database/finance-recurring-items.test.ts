@@ -49,7 +49,7 @@ async function person(label: string, options: { staff?: string[] } = {}): Promis
   return { db, userId: created.data.user.id, email };
 }
 
-const ALL_PLATFORM = ['platform.organizations', 'platform.catalogue', 'platform.providers', 'platform.health'];
+const ALL_PLATFORM = ['platform.organizations', 'platform.catalogue', 'platform.providers', 'platform.health', 'platform.developer'];
 
 beforeAll(async () => {
   if (!ANON_KEY || !SERVICE_ROLE_KEY) throw new Error('SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY must be set.');

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadOrganizationShellModel } from '@/lib/application/shell/organization-shell';
 import { loadPlatformContext } from '@/lib/application/shell/platform-context';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
+import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
 import { projectedItems } from '@/lib/shell';
 import { getPlan } from '@/lib/domain/catalogue/plans';
 import {
@@ -124,7 +125,8 @@ describe('the operating organization and the Platform guards', () => {
   it('admits a staff member who is a member of the operating organization', async () => {
     const scope = await as(operator, () => requirePlatformScope(gildops));
     expect(scope.organization.id).toBe(gildops);
-    expect(scope.permissions.size).toBe(4);
+    // A default staff row holds every platform permission, Developer included (ADR-062).
+    expect(scope.permissions.size).toBe(PLATFORM_CAPABILITIES.length);
     await expect(as(operator, () => requirePlatformArea(gildops, 'platform.health'))).resolves.toBeTruthy();
     await expect(as(operator, () => requirePlatformCapability('platform.catalogue'))).resolves.toBe(gildops);
     expect(await callerOperatingOrganization(operator.db)).toEqual({ id: gildops });

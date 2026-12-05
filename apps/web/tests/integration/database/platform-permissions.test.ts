@@ -122,17 +122,17 @@ const RPC_CAPABILITIES: Record<string, string> = {
   "revoke_plan_module": "platform.catalogue",
   "set_plan_feature_override": "platform.catalogue",
   "clear_plan_feature_override": "platform.catalogue",
-  "update_platform_product": "platform.catalogue",
-  "update_catalog_product": "platform.catalogue",
-  "update_catalog_module": "platform.catalogue",
-  "update_catalog_feature": "platform.catalogue",
-  "upsert_platform_connector": "platform.catalogue",
-  "remove_platform_connector_app": "platform.catalogue",
-  "set_connector_app_feature": "platform.catalogue",
-  "remove_connector_app_feature": "platform.catalogue",
-  "set_platform_connector_app": "platform.catalogue",
-  "platform_connector_usage": "platform.catalogue",
-  "platform_meter_observations": "platform.catalogue",
+  "update_platform_product": "platform.developer",
+  "update_catalog_product": "platform.developer",
+  "update_catalog_module": "platform.developer",
+  "update_catalog_feature": "platform.developer",
+  "upsert_platform_connector": "platform.developer",
+  "remove_platform_connector_app": "platform.developer",
+  "set_connector_app_feature": "platform.developer",
+  "remove_connector_app_feature": "platform.developer",
+  "set_platform_connector_app": "platform.developer",
+  "platform_connector_usage": "platform.developer",
+  "platform_meter_observations": "platform.developer",
   "organization_integration_connections": "platform.organizations",
   "set_provider_binding_status": "platform.providers",
   "record_provider_resource": "platform.providers",
@@ -338,6 +338,32 @@ describe('granular platform authority at the database boundary', () => {
     expect(created.error?.code).toBe('42501');
   });
 
+  it('separates engineering the registry from shaping what GildOps offers (ADR-062)', async () => {
+    const developer = actors.get('platform.developer')!.db;
+    const catalogue = actors.get('platform.catalogue')!.db;
+    const product = await pg.query<{ key: string; label: string; description: string; lifecycle: string; sale_status: string; display_order: number }>(
+      'select key, label, description, lifecycle, sale_status, display_order from public.platform_catalog_products order by display_order limit 1',
+    );
+    const row = product.rows[0];
+    const same = { p_key: row.key, p_label: row.label, p_description: row.description, p_lifecycle: row.lifecycle, p_sale_status: row.sale_status, p_display_order: row.display_order };
+    // Rewriting a product with its own values changes nothing, so the shared catalogue is left as it was.
+    expect((await developer.rpc('update_catalog_product', same)).error).toBeNull();
+    expect((await catalogue.rpc('update_catalog_product', same)).error?.code).toBe('42501');
+    // Unpublished connectors and what connector apps support are readable only by Developer.
+    expect((await developer.from('platform_connector_app_features').select('feature_id').limit(1)).error).toBeNull();
+    expect((await catalogue.from('platform_connector_app_features').select('feature_id')).data).toEqual([]);
+    const hidden = await pg.query<{ key: string }>('select key from public.platform_connectors where not is_public limit 1');
+    if (hidden.rows[0]) {
+      expect((await developer.from('platform_connectors').select('key').eq('key', hidden.rows[0].key)).data).toHaveLength(1);
+      expect((await catalogue.from('platform_connectors').select('key').eq('key', hidden.rows[0].key)).data).toEqual([]);
+    }
+    // Starting templates stay with the offering permission.
+    expect((await catalogue.from('industry_templates').select('key').limit(1)).error).toBeNull();
+    const templates = await pg.query<{ count: string }>('select count(*) from public.industry_templates where not published');
+    const developerTemplates = await developer.from('industry_templates').select('key').eq('published', false);
+    if (Number(templates.rows[0].count) > 0) expect(developerTemplates.data).toEqual([]);
+  });
+
   it('lets organization authority alone run the internal bootstrap: designating GildOps is provisioning', async () => {
     const { rows } = await pg.query('select prosrc from pg_proc where proname = $1', ['bootstrap_gold_internal_workspace']);
     expect(rows[0].prosrc).toContain("app.require_platform_capability('platform.organizations')");
@@ -375,7 +401,7 @@ describe('granular platform authority at the database boundary', () => {
     expect(result.error?.code).toBe('42501');
   });
 
-  it('restricts connector-logo writes to catalogue authority', async () => {
+  it('restricts connector-logo writes to Developer authority (ADR-062)', async () => {
     for (const capability of PLATFORM_CAPABILITIES) {
       await pg.query('begin');
       try {
@@ -384,7 +410,7 @@ describe('granular platform authority at the database boundary', () => {
         const write = pg.query('insert into storage.objects(bucket_id,name) values($1,$2)', [
           'connector-logos', 'p0-' + randomUUID(),
         ]);
-        if (capability === 'platform.catalogue') expect((await write).rowCount).toBe(1);
+        if (capability === 'platform.developer') expect((await write).rowCount).toBe(1);
         else await expect(write).rejects.toMatchObject({ code: '42501' });
       } finally { await pg.query('rollback'); }
     }

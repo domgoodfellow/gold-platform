@@ -163,7 +163,7 @@ describe('ProviderIcon is distinct from ConnectorIcon (section 1, 56)', () => {
 
 describe('built-in identity has no upload control; a custom connector still can', () => {
   it('the connector editor never renders LogoForm inside the isBuiltInConnector branch, and does render it outside it', () => {
-    const source = read('app/organizations/[organizationId]/administration/integrations/[connectorKey]/page.tsx');
+    const source = read('app/organizations/[organizationId]/administration/developer/connectors/[connectorKey]/page.tsx');
     const conditional = source.indexOf('isBuiltInConnector(connector.key) ? (');
     expect(conditional, 'expected a real ternary on isBuiltInConnector(connector.key)').toBeGreaterThan(-1);
 

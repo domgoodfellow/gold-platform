@@ -25,7 +25,7 @@ import { DomainError } from '@/lib/domain/errors';
  * What a GildOps plan switches on (ADR-057), edited from the plan's own item in GildOps' Catalog &
  * Pricing. Two separate authorities meet here, and both are proved on the server before a write:
  * the Finance catalog area of the business the form names (which must be GildOps' operating
- * organization, the only seller of plans), and the Product Registry permission
+ * organization, the only seller of plans), and the plan switch list permission
  * (`platform.catalogue`), which the database functions check again. Neither stands in for the
  * other: pricing permission does not reach the switch list, and platform authority does not open
  * Finance.

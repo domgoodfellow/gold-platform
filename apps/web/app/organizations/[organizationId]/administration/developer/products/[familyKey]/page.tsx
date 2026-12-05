@@ -7,9 +7,9 @@ import { CatalogFamilyScreen } from '@/features/platform/catalog/catalog-family-
 
 export const dynamic = 'force-dynamic';
 
-export default async function ProductFamilyPage({ params }: PageProps<'/organizations/[organizationId]/administration/catalog/families/[familyKey]'>) {
+export default async function ProductFamilyPage({ params }: PageProps<'/organizations/[organizationId]/administration/developer/products/[familyKey]'>) {
   const { organizationId: goldId, familyKey } = await platformParams(params);
-  await requirePlatformArea(goldId, 'platform.catalogue');
+  await requirePlatformArea(goldId, 'platform.developer');
   const { organization } = await requirePlatformScope(goldId);
   const model = await loadCatalogFamily(await getDb(), familyKey);
   if (!model) notFound();

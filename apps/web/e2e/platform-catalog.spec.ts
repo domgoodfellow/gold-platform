@@ -14,11 +14,11 @@ test.use({ storageState: STAFF_STORAGE_STATE });
 test('opens a product from the list, edits it on its own page, and the edit persists', async ({
   page,
 }) => {
-  await page.goto(platformUrl('catalog/products'));
+  await page.goto(platformUrl('developer/products/line-items'));
   const row = page.getByRole('link', { name: 'Ask' });
   await expect(row).toBeVisible();
 
-  await Promise.all([page.waitForURL(/\/administration\/catalog\/products\/.+/), row.click()]);
+  await Promise.all([page.waitForURL(/\/administration\/developer\/products\/line-items\/.+/), row.click()]);
   await expect(page.getByRole('heading', { name: 'Ask', level: 1 })).toBeVisible();
   await expect(page.getByText('module:assistant')).toBeVisible();
 

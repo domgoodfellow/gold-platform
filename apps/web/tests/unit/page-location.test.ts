@@ -25,7 +25,7 @@ const everything = {
   capabilities: allCapabilities,
   schedulableWork: true,
 };
-const allPlatform = new Set<PlatformCapability>(['platform.health', 'platform.organizations', 'platform.catalogue', 'platform.providers']);
+const allPlatform = new Set<PlatformCapability>(['platform.health', 'platform.organizations', 'platform.catalogue', 'platform.providers', 'platform.developer']);
 
 function resolved(location: PageLocation): ResolvedLocation {
   if (location.status !== 'resolved') throw new Error(`Expected a resolved location, got ${JSON.stringify(location)}`);
@@ -47,7 +47,9 @@ describe('route recognition', () => {
     expect(at(`${ORG}/work/configuration`).id).toBe('target:work-configuration');
     expect(at(`${ORG}/crm/contacts/stages`).id).toBe('area:pipeline');
     expect(at(`${ORG}/administration/providers/twilio`).id).toBe('view:platform-twilio');
-    expect(at(`${ORG}/administration/integrations/new`).id).toBe('create:platform-connector');
+    expect(at(`${ORG}/administration/developer/connectors/new`).id).toBe('create:platform-connector');
+    // A static segment beats the product key: Modules is a view, never a product called "modules".
+    expect(at(`${ORG}/administration/developer/products/modules`).id).toBe('view:platform-modules');
   });
 
   it('keeps Communications identity beside its Dashboard without a self-link', () => {

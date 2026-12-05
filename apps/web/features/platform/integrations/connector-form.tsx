@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useId } from 'react';
+import { toast } from 'sonner';
 import { Checkbox } from '@gold/ui/components/checkbox';
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@gold/ui/components/field';
 import { Button } from '@/components/controls/button';
@@ -12,6 +13,7 @@ import {
   CONNECTOR_CONNECTION_METHODS,
   CONNECTOR_STATUSES,
   type Connector,
+  type ConnectorApp,
 } from '@/lib/domain/integrations/connectors';
 import {
   PROVIDER_SERVICE_IMPLEMENTATION_STATES,
@@ -20,14 +22,28 @@ import {
 import { IMPLEMENTATION_STATE_LABEL } from '@/features/catalogue/implementation-state';
 import {
   removeConnectorAppAction,
+  removeConnectorAppFeatureAction,
   saveConnectorAction,
   saveConnectorAppAction,
+  setConnectorAppFeatureAction,
   uploadLogoAction,
   type ConnectorState,
-} from '@/app/organizations/[organizationId]/administration/integrations/actions';
+} from '@/app/organizations/[organizationId]/administration/developer/connectors/actions';
+import { ConfirmSubmit } from '@/components/controls/confirm-submit';
+import { Badge } from '@/components/display/data';
+import { PageDrawer, PageDrawerContent, PageDrawerHeader, PageDrawerTitle, PageDrawerTrigger } from '@/components/panels/page-drawer';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: ConnectorState = { error: null, saved: false };
+
+/** A toast once a write lands; an error stays beside the control until the next try. */
+function withToast(action: (previous: ConnectorState, data: FormData) => Promise<ConnectorState>, message: string) {
+  return async (previous: ConnectorState, data: FormData) => {
+    const result = await action(previous, data);
+    if (result.saved) toast.success(message);
+    return result;
+  };
+}
 
 const STATUS_LABEL = { planned: 'Planned', beta: 'Beta', live: 'Live' } as const;
 const CAPABILITY_LABEL: Record<string, string> = {
@@ -52,7 +68,7 @@ const VENDOR_STATUS_LABEL: Record<string, string> = {
  * second, file-local form abstraction (section 37).
  */
 export function ConnectorForm({ connector }: { connector: Connector | null }) {
-  const [state, action, pending] = useActionState(saveConnectorAction, INITIAL);
+  const [state, action, pending] = useActionState(withToast(saveConnectorAction, 'Connector saved.'), INITIAL);
   const editing = connector !== null;
 
   return (
@@ -159,13 +175,12 @@ export function ConnectorForm({ connector }: { connector: Connector | null }) {
         {pending ? 'Saving…' : editing ? 'Save connector' : 'Create connector'}
       </Button>
       <ErrorText role="alert">{state.error}</ErrorText>
-      {state.saved ? <Hint role="status">Saved.</Hint> : null}
     </form>
   );
 }
 
 export function LogoForm({ connectorKey }: { connectorKey: string }) {
-  const [state, action, pending] = useActionState(uploadLogoAction, INITIAL);
+  const [state, action, pending] = useActionState(withToast(uploadLogoAction, 'Logo updated.'), INITIAL);
   return (
     <form action={action} className="mt-3 flex flex-wrap items-end gap-3">
       <input type="hidden" name="key" value={connectorKey} />
@@ -177,7 +192,6 @@ export function LogoForm({ connectorKey }: { connectorKey: string }) {
         {pending ? 'Uploading…' : 'Upload'}
       </Button>
       <ErrorText role="alert">{state.error}</ErrorText>
-      {state.saved ? <Hint role="status">Logo updated.</Hint> : null}
     </form>
   );
 }
@@ -187,44 +201,46 @@ export function LogoForm({ connectorKey }: { connectorKey: string }) {
  * connector (section 11, 38): Google Workspace being eventually "live" must not imply Forms sync
  * or Meet or Admin SDK all work.
  */
-export function AppForm({ connectorKey }: { connectorKey: string }) {
-  const [state, action, pending] = useActionState(saveConnectorAppAction, INITIAL);
+export function AppForm({ connectorKey, app }: { connectorKey: string; app?: ConnectorApp }) {
+  const [state, action, pending] = useActionState(withToast(saveConnectorAppAction, app ? `${app.name} saved.` : 'App added.'), INITIAL);
+  const ids = useId();
+  const id = (name: string) => `${ids}-${name}`;
   return (
     <form action={action} className="mt-3 flex flex-col gap-3">
       <input type="hidden" name="connectorKey" value={connectorKey} />
       <div className="flex flex-wrap items-end gap-3">
         <Field>
-          <FieldLabel htmlFor="app-key">Key</FieldLabel>
-          <TextInput id="app-key" name="key" required maxLength={41} pattern="[a-z][a-z0-9_]*" className="w-32" />
+          <FieldLabel htmlFor={id('key')}>Key</FieldLabel>
+          <TextInput id={id('key')} name="key" required maxLength={41} pattern="[a-z][a-z0-9_]*" className="w-32" defaultValue={app?.key} readOnly={Boolean(app)} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="app-name">Name</FieldLabel>
-          <TextInput id="app-name" name="name" required maxLength={120} className="w-40" />
+          <FieldLabel htmlFor={id('name')}>Name</FieldLabel>
+          <TextInput id={id('name')} name="name" required maxLength={120} className="w-40" defaultValue={app?.name} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="app-description">Description</FieldLabel>
-          <TextInput id="app-description" name="description" maxLength={300} className="w-56" />
+          <FieldLabel htmlFor={id('description')}>Description</FieldLabel>
+          <TextInput id={id('description')} name="description" maxLength={300} className="w-56" defaultValue={app?.description} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="app-order">Order</FieldLabel>
-          <TextInput id="app-order" name="displayOrder" type="number" defaultValue={0} className="w-20" />
+          <FieldLabel htmlFor={id('order')}>Order</FieldLabel>
+          <TextInput id={id('order')} name="displayOrder" type="number" defaultValue={app?.displayOrder ?? 0} className="w-20" />
         </Field>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <Field>
-          <FieldLabel htmlFor="app-implementation">GildOps implementation</FieldLabel>
-          <SelectField id="app-implementation" name="implementationState" size="small" defaultValue="planned" className="w-36" options={[...PROVIDER_SERVICE_IMPLEMENTATION_STATES.map((s) => ({ value: s, label: IMPLEMENTATION_STATE_LABEL[s] }))]} />
+          <FieldLabel htmlFor={id('implementation')}>GildOps implementation</FieldLabel>
+          <SelectField id={id('implementation')} name="implementationState" size="small" defaultValue={app?.implementationState ?? 'planned'} className="w-36" options={[...PROVIDER_SERVICE_IMPLEMENTATION_STATES.map((s) => ({ value: s, label: IMPLEMENTATION_STATE_LABEL[s] }))]} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="app-vendor-status">Vendor status</FieldLabel>
-          <SelectField id="app-vendor-status" name="vendorStatus" size="small" defaultValue="generally_available" className="w-40" options={[...PROVIDER_SERVICE_VENDOR_STATUSES.map((s) => ({ value: s, label: VENDOR_STATUS_LABEL[s] }))]} />
+          <FieldLabel htmlFor={id('vendor-status')}>Vendor status</FieldLabel>
+          <SelectField id={id('vendor-status')} name="vendorStatus" size="small" defaultValue={app?.vendorStatus ?? 'generally_available'} className="w-40" options={[...PROVIDER_SERVICE_VENDOR_STATUSES.map((s) => ({ value: s, label: VENDOR_STATUS_LABEL[s] }))]} />
         </Field>
         <Field className="flex-1">
-          <FieldLabel htmlFor="app-docs">Docs URL</FieldLabel>
-          <TextInput id="app-docs" name="docsUrl" type="url" maxLength={500} placeholder="Optional" />
+          <FieldLabel htmlFor={id('docs')}>Docs URL</FieldLabel>
+          <TextInput id={id('docs')} name="docsUrl" type="url" maxLength={500} placeholder="Optional" defaultValue={app?.docsUrl ?? ''} />
         </Field>
         <Button type="submit" tone="secondary" size="small" disabled={pending}>
-          {pending ? 'Saving…' : 'Add or update app'}
+          {pending ? 'Saving…' : app ? 'Save app' : 'Add app'}
         </Button>
       </div>
       <ErrorText role="alert">{state.error}</ErrorText>
@@ -232,12 +248,100 @@ export function AppForm({ connectorKey }: { connectorKey: string }) {
   );
 }
 
-export function RemoveAppButton({ connectorKey, appKey }: { connectorKey: string; appKey: string }) {
+export function RemoveAppButton({ connectorKey, appKey, appName }: { connectorKey: string; appKey: string; appName: string }) {
+  const formId = useId();
+  const [state, action, pending] = useActionState(withToast(removeConnectorAppAction, `${appName} removed.`), INITIAL);
   return (
-    <form action={removeConnectorAppAction}>
+    <form id={formId} action={action} className="flex flex-col items-end gap-1">
       <input type="hidden" name="connectorKey" value={connectorKey} />
       <input type="hidden" name="key" value={appKey} />
-      <Button type="submit" tone="text" size="tiny">Remove</Button>
+      <ConfirmSubmit
+        formId={formId}
+        label="Remove"
+        confirmLabel="Remove app"
+        tone="secondary"
+        pending={pending}
+        description={`${appName} and the features it is recorded as supporting leave this connector. Connections businesses already hold are not changed.`}
+      />
+      <ErrorText role="alert">{state.error}</ErrorText>
     </form>
+  );
+}
+
+/**
+ * Which features an app can support: a description the registry keeps, never an entitlement. Each
+ * recorded feature can be removed; any registered feature not yet recorded can be added.
+ */
+export function AppFeatureControls({
+  connectorAppId,
+  supported,
+  features,
+}: {
+  connectorAppId: string;
+  supported: readonly { featureId: string; featureLabel: string }[];
+  features: readonly { id: string; label: string; group: string }[];
+}) {
+  const addId = useId();
+  const [added, add, adding] = useActionState(withToast(setConnectorAppFeatureAction, 'Feature recorded.'), INITIAL);
+  const [removed, remove, removing] = useActionState(withToast(removeConnectorAppFeatureAction, 'Feature removed.'), INITIAL);
+  const recorded = new Set(supported.map((feature) => feature.featureId));
+  const available = features.filter((feature) => !recorded.has(feature.id));
+
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      {supported.length > 0 ? (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Supported features">
+          {supported.map((feature) => (
+            <li key={feature.featureId}>
+              <form action={remove} className="inline-flex items-center gap-1">
+                <input type="hidden" name="connectorAppId" value={connectorAppId} />
+                <input type="hidden" name="featureId" value={feature.featureId} />
+                <Badge>{feature.featureLabel}</Badge>
+                <Button type="submit" tone="text" size="tiny" disabled={removing} aria-label={`Remove ${feature.featureLabel}`}>
+                  Remove
+                </Button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <ErrorText role="alert">{removed.error}</ErrorText>
+      {available.length > 0 ? (
+        <form action={add} className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="connectorAppId" value={connectorAppId} />
+          <Field className="w-64">
+            <FieldLabel htmlFor={addId}>Supports</FieldLabel>
+            <SelectField
+              id={addId}
+              name="featureId"
+              size="small"
+              placeholder="Choose a feature"
+              options={available.map((feature) => ({ value: feature.id, label: `${feature.group} · ${feature.label}` }))}
+            />
+          </Field>
+          <Button type="submit" tone="secondary" size="small" disabled={adding}>
+            {adding ? 'Adding…' : 'Add'}
+          </Button>
+        </form>
+      ) : null}
+      <ErrorText role="alert">{added.error}</ErrorText>
+    </div>
+  );
+}
+
+/** Edits one app in a drawer over the connector, with the same form that adds one. */
+export function EditAppSheet({ connectorKey, app }: { connectorKey: string; app: ConnectorApp }) {
+  return (
+    <PageDrawer>
+      <PageDrawerTrigger asChild>
+        <Button type="button" tone="secondary" size="small">Edit</Button>
+      </PageDrawerTrigger>
+      <PageDrawerContent>
+        <PageDrawerHeader>
+          <PageDrawerTitle>Edit {app.name}</PageDrawerTitle>
+        </PageDrawerHeader>
+        <AppForm connectorKey={connectorKey} app={app} />
+      </PageDrawerContent>
+    </PageDrawer>
   );
 }

@@ -2,7 +2,8 @@
 
 **Date:** 2026-12-04
 **Status:** Accepted
-**Supersedes:** None. Extends ADR-060's automation boundary: one delegated, observational check may now run on a schedule.
+**Supersedes:** None
+**Extends:** ADR-060's automation boundary: one delegated, observational check may now run on a schedule.
 **Superseded by:** None
 **Origin:** Owner work order, Administration Closure & Delegated Platform Operations (Phase 2).
 

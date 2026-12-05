@@ -162,7 +162,7 @@ const adminRoutes = (org: string): Route[] => [
   ['admin-overview', 'workspace-dashboard', `${org}/administration`],
   ['admin-organizations', 'collection', `${org}/administration/organizations`],
   ['admin-organization', 'record', `${org}/administration/organizations/${org.split('/').pop()}`],
-  ['admin-catalog', 'collection', `${org}/administration/catalog`],
+  ['admin-catalog', 'collection', `${org}/administration/developer/products`],
   ['admin-providers', 'collection', `${org}/administration/providers`],
   ['admin-failures', 'operational-console', `${org}/administration/failures`],
 ];

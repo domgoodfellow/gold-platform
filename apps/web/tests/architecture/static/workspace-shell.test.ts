@@ -80,7 +80,7 @@ const platformOrganizationOverview = readFileSync(
   `${WEB}/app/organizations/[organizationId]/administration/organizations/[targetOrganizationId]/page.tsx`,
   'utf8',
 );
-const platformCatalogPage = readFileSync(`${WEB}/app/organizations/[organizationId]/administration/catalog/page.tsx`, 'utf8');
+const platformCatalogPage = readFileSync(`${WEB}/app/organizations/[organizationId]/administration/developer/products/page.tsx`, 'utf8');
 const platformOverview = readFileSync(`${WEB}/features/platform/platform-overview.tsx`, 'utf8');
 
 describe('WorkspaceHeader is the global bar, not a page header', () => {
@@ -577,21 +577,21 @@ describe('Platform pages render their own page identity', () => {
     expect(platformOverview).toContain('<WorkspaceHome');
   });
 
-  it('the historical SKU list reads as "Legacy line items" under Catalog, never a second "Products"', () => {
+  it('the historical SKU list reads as "Legacy line items" in the product registry, never a second "Products"', () => {
     const productsPage = readFileSync(
-      `${WEB}/app/organizations/[organizationId]/administration/catalog/products/page.tsx`,
+      `${WEB}/app/organizations/[organizationId]/administration/developer/products/line-items/page.tsx`,
       'utf8',
     );
     expect(productsPage).toContain("title=\"Legacy line items\"");
-    // The nav's Products is the catalogue landing (the Gild Products), a different page from that list.
-    expect(platformNavigation).toContain("label: 'Products', path: 'catalog'");
+    // The nav's Products is the capability registry (the Gild Products), a different page from that list.
+    expect(platformNavigation).toContain("label: 'Products', path: 'developer/products'");
   });
 });
 
 describe('Platform navigation highlights the most specific matching item, never two at once', () => {
-  it('names the catalogue landing Products, under the Product Registry heading — the legacy line-item list is one level in', () => {
-    expect(platformNavigation).toContain("label: 'Products', path: 'catalog'");
-    expect(platformNavigation).toContain("{ key: 'product-registry', label: 'Product Registry' }");
+  it('names the registry landing Products, under the Developer heading — the legacy line-item list is one of its views', () => {
+    expect(platformNavigation).toContain("label: 'Products', path: 'developer/products'");
+    expect(platformNavigation).toContain("{ key: 'developer', label: 'Developer' }");
   });
 
   it('picks the longest matching href so a Plan or Product detail route activates its own section', () => {
@@ -654,12 +654,12 @@ describe('Personal settings shares the authenticated shell — no standalone isl
   });
 });
 
-describe('the Catalog family grid uses the shared Progress primitive, not a hand-built bar', () => {
-  it('imports Progress from packages/ui rather than a styled div pair', () => {
-    const catalogPage = readFileSync(`${WEB}/app/organizations/[organizationId]/administration/catalog/page.tsx`, 'utf8');
-    expect(catalogPage).toContain("from '@gold/ui/components/progress'");
-    expect(catalogPage).toContain('<Progress value={coverage}');
-    expect(catalogPage).not.toContain('h-1.5 w-full overflow-hidden rounded-full bg-muted');
+describe('the product registry is a collection, not a card grid', () => {
+  it('lists Products in the shared DataTable with sibling views in one ViewNav strip', () => {
+    expect(platformCatalogPage).toContain('<DataTable');
+    expect(platformCatalogPage).not.toContain('@gold/ui/components/card');
+    expect(platformCatalogPage).toContain('<RegistryViews');
+    expect(platformCatalogPage).not.toContain('h-1.5 w-full overflow-hidden rounded-full bg-muted');
   });
 });
 

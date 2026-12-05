@@ -11,6 +11,7 @@ import { createPlanItem, grantPlanModule, grantPlanProduct } from '@/lib/domain/
 import { createSubscription } from '@/lib/domain/subscriptions/subscriptions';
 import { provisionOrganization } from '@/lib/domain/platform/provision';
 import { bootstrapOperatingOrganization, callerOperatingOrganization } from '@/lib/domain/platform/operating-organization';
+import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
 import { createPortalInvite, listPortalInvites } from '@/lib/domain/portal/portal';
 import { listUsableModules, setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { addPricedLine } from '@/lib/domain/pricing/prices';
@@ -404,12 +405,6 @@ async function standUp(
 }
 
 const STAFF_EMAIL = 'staff@gold.test';
-const PLATFORM_CAPABILITIES = [
-  'platform.organizations',
-  'platform.catalogue',
-  'platform.providers',
-  'platform.health',
-];
 const APP_ORIGIN = 'http://localhost:3000';
 
 /**
@@ -429,7 +424,7 @@ async function ensurePlatformAdmin(pg: Client): Promise<{ staff: SupabaseClient;
   await pg.query(
     `insert into public.platform_staff (user_id, name, capabilities) values ($1, $2, $3)
        on conflict (user_id) do update set capabilities = excluded.capabilities`,
-    [users[0].id, 'GildOps (demo)', PLATFORM_CAPABILITIES],
+    [users[0].id, 'GildOps (demo)', [...PLATFORM_CAPABILITIES]],
   );
 
   const staff = await account(STAFF_EMAIL);

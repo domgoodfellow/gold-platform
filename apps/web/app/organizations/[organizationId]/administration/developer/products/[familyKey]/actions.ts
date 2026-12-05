@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePlatform } from '@/lib/route/platform';
+import { requirePlatformCapability, revalidatePlatform } from '@/lib/route/platform';
 import { getDb } from '@/lib/db/server';
 import {
   updateCatalogFeature,
@@ -26,6 +26,8 @@ function parseList(value: FormDataEntryValue | null): string[] {
 export async function updateCatalogProductAction(_: FormState, formData: FormData): Promise<FormState> {
   const familyKey = String(formData.get('familyKey') ?? '');
   try {
+    // The registry is Developer's (ADR-062); the database function checks the permission again.
+    await requirePlatformCapability('platform.developer');
     await updateCatalogProduct(await getDb(), {
       // The key CHECK constraint (and update_catalog_product's own lookup) is the real
       // validation; this cast just satisfies the domain type from a route param.
@@ -46,6 +48,8 @@ export async function updateCatalogProductAction(_: FormState, formData: FormDat
 
 export async function updateCatalogModuleAction(_: FormState, formData: FormData): Promise<FormState> {
   try {
+    // The registry is Developer's (ADR-062); the database function checks the permission again.
+    await requirePlatformCapability('platform.developer');
     await updateCatalogModule(await getDb(), {
       moduleId: String(formData.get('moduleId') ?? ''),
       label: String(formData.get('label') ?? ''),
@@ -62,6 +66,8 @@ export async function updateCatalogModuleAction(_: FormState, formData: FormData
 
 export async function updateCatalogFeatureAction(_: FormState, formData: FormData): Promise<FormState> {
   try {
+    // The registry is Developer's (ADR-062); the database function checks the permission again.
+    await requirePlatformCapability('platform.developer');
     await updateCatalogFeature(await getDb(), {
       featureId: String(formData.get('featureId') ?? ''),
       label: String(formData.get('label') ?? ''),

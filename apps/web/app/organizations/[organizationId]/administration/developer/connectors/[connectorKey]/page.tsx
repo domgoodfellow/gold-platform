@@ -10,27 +10,34 @@ import { getDb } from '@/lib/db/server';
 import { connectorLogoUrl, getConnector } from '@/lib/domain/integrations/connectors';
 import { loadConnectorReadinessDetail } from '@/lib/domain/integrations/readiness';
 import { ConnectorIcon, isBuiltInConnector } from '@/features/integrations/catalogue/connector-icon';
-import { AppForm, ConnectorForm, LogoForm, RemoveAppButton } from '@/features/platform/integrations/connector-form';
+import { AppFeatureControls, AppForm, ConnectorForm, EditAppSheet, LogoForm, RemoveAppButton } from '@/features/platform/integrations/connector-form';
+import { listCatalogFeatures, listCatalogModules } from '@/lib/domain/catalogue/catalogue';
 import { ConnectorRuntime } from '@/features/platform/integrations/connector-readiness';
 import { ImplementationStateBadge } from '@/features/catalogue/implementation-state';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ConnectorPage({ params }: PageProps<'/organizations/[organizationId]/administration/integrations/[connectorKey]'>) {
+export default async function ConnectorPage({ params }: PageProps<'/organizations/[organizationId]/administration/developer/connectors/[connectorKey]'>) {
   const { organizationId: goldId, connectorKey } = await platformParams(params);
-  await requirePlatformArea(goldId, 'platform.catalogue');
+  await requirePlatformArea(goldId, 'platform.developer');
   const db = await getDb();
   const connector = await getConnector(db, connectorKey);
   if (!connector) notFound();
 
-  const detail = connector.status === 'planned' ? null : await loadConnectorReadinessDetail(db, [connector.key]);
+  const [detail, features, modules] = await Promise.all([
+    connector.status === 'planned' ? null : loadConnectorReadinessDetail(db, [connector.key]),
+    listCatalogFeatures(db),
+    listCatalogModules(db),
+  ]);
+  const moduleLabel = new Map(modules.map((catalogModule) => [catalogModule.id, catalogModule.label]));
+  const featureOptions = features.map((feature) => ({ id: feature.id, label: feature.label, group: moduleLabel.get(feature.moduleId) ?? '' }));
   const logoUrl = connector.iconRef ? connectorLogoUrl(db, connector.iconRef) : null;
 
   return (
     <AppPage>
       <PageHeader
         title={connector.name}
-        crumbs={[...platformAncestry(goldId, 'connectors'), { label: 'Connectors', href: platformHref(goldId, 'integrations') }]}
+        crumbs={[...platformAncestry(goldId, 'connectors'), { label: 'Connectors', href: platformHref(goldId, 'developer/connectors') }]}
         meta={<ConnectorIcon connector={connector} logoUrl={logoUrl} size="large" />}
       />
       <ConnectorRuntime
@@ -72,20 +79,19 @@ export default async function ConnectorPage({ params }: PageProps<'/organization
         ) : (
           <DividedList className="mt-2">
             {connector.apps.map((app) => (
-              <li key={app.key} className="flex flex-wrap items-center justify-between gap-3 py-2">
-                <div>
-                  <span className="font-medium">{app.name}</span>
-                  <span className="ml-2 text-sm text-muted">{app.description}</span>
-                  {app.features.length > 0 ? (
-                    <span className="mt-0.5 block text-xs text-subtle">
-                      Supports: {app.features.map((feature) => feature.featureLabel).join(', ')}
-                    </span>
-                  ) : null}
+              <li key={app.key} className="flex flex-col gap-1 py-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="font-medium">{app.name}</span>
+                    {app.description ? <span className="ml-2 text-sm text-muted">{app.description}</span> : null}
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <ImplementationStateBadge state={app.implementationState} />
+                    <EditAppSheet connectorKey={connector.key} app={app} />
+                    <RemoveAppButton connectorKey={connector.key} appKey={app.key} appName={app.name} />
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <ImplementationStateBadge state={app.implementationState} />
-                  <RemoveAppButton connectorKey={connector.key} appKey={app.key} />
-                </div>
+                <AppFeatureControls connectorAppId={app.id} supported={app.features} features={featureOptions} />
               </li>
             ))}
           </DividedList>

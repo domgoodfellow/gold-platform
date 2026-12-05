@@ -105,8 +105,8 @@ describe('owning workspace stays active on contextual and detail routes', () => 
       { key: 'second', label: 'Second', href: '/second', section: 'workspaces', activeHrefs: ['/a'] },
     ] }];
     expect(activeItemKey(sections, '/a/b/detail')).toBe('first');
-    const administration = workspaceNavigation(withAdministration(project(), ORG, allPlatform), platformHref(ORG, 'catalog'))!.sections;
-    expect(activeItemKey(administration, platformHref(ORG, 'catalog'))).toBe('platform-products');
+    const administration = workspaceNavigation(withAdministration(project(), ORG, allPlatform), platformHref(ORG, 'developer/products'))!.sections;
+    expect(activeItemKey(administration, platformHref(ORG, 'developer/products'))).toBe('platform-products');
   });
 });
 
@@ -161,11 +161,11 @@ describe('Administration inside GildOps', () => {
     expect(entry()!.href).toBe(platformHref(ORG));
     expect(topLevelSections(gildops)).toEqual(gildops);
   });
-  it('opens the agreed Administration groups, none of which manages money (ADR-057)', () => {
-    expect(entry()!.destinations?.map((item) => item.label)).toEqual(['Dashboard', 'Organizations', 'Product Registry', 'Integration Registry', 'Infrastructure', 'Reliability']);
-    const registry = entry()!.destinations!.find((item) => item.key === 'platform-group-product-registry')!;
+  it('opens the agreed Administration groups, none of which manages money (ADR-057), with Developer last (ADR-062)', () => {
+    expect(entry()!.destinations?.map((item) => item.label)).toEqual(['Dashboard', 'Organizations', 'Starting templates', 'Infrastructure', 'Reliability', 'Developer']);
+    const developer = entry()!.destinations!.find((item) => item.key === 'platform-group-developer')!;
     // Plans are created and priced in GildOps' Finance, where their switch list is edited too.
-    expect(registry.children?.map((item) => item.key)).toEqual(['platform-products', 'platform-meters']);
+    expect(developer.children?.map((item) => item.key)).toEqual(['platform-products', 'platform-meters', 'platform-connectors']);
     const reliability = entry()!.destinations!.find((item) => item.key === 'platform-group-reliability')!;
     expect(reliability.children?.map((item) => item.key)).toEqual(['platform-failures', 'platform-billing-deliveries']);
   });
@@ -178,7 +178,7 @@ describe('Administration inside GildOps', () => {
   it('links AI to AI answering and links Finance to no Administration page', () => {
     expect(row('workspace-finance')?.administration).toBeUndefined();
     expect(row('workspace-ai')?.administration).toEqual({ key: 'platform-link-ai-runtime', label: 'AI answering', href: platformHref(ORG, 'ai-runtime'), section: 'workspaces' });
-    expect(workspaceNavigation(gildops, platformHref(ORG, 'catalog/products/module:billing'))?.workspace.key).toBe('administration');
+    expect(workspaceNavigation(gildops, platformHref(ORG, 'developer/products/line-items/module:billing'))?.workspace.key).toBe('administration');
     expect(workspaceNavigation(gildops, platformHref(ORG, 'ai-runtime'))?.workspace.key).toBe('administration');
   });
   it('adds nothing without a platform permission', () => {
@@ -252,8 +252,11 @@ describe('platform routes and their permission', () => {
     expect(platformRouteRequires('failures')).toBe('platform.health');
     expect(platformRouteRequires('organizations')).toBe('platform.organizations');
     expect(platformRouteRequires('organizations/abc/providers')).toBe('platform.providers');
-    expect(platformRouteRequires('catalog/products/module:billing')).toBe('platform.catalogue');
-    expect(platformRouteRequires('integrations/new')).toBe('platform.catalogue');
+    expect(platformRouteRequires('developer/products/line-items/module:billing')).toBe('platform.developer');
+    expect(platformRouteRequires('developer/connectors/new')).toBe('platform.developer');
+    expect(platformRouteRequires('templates')).toBe('platform.catalogue');
+    // The retired registry addresses redirect (next.config.ts); as paths they belong to nobody.
+    expect(platformRouteRequires('catalog')).toBe('platform.health');
     expect(platformRouteRequires('billing-deliveries')).toBe('platform.health');
     // Retired financial addresses are nobody's destination: they fall to the overview's permission and have no page.
     for (const retired of ['pricing', 'plans/base', 'billing', 'economics/abc', 'vendor-rates', 'usage', 'package-economics']) {
@@ -269,7 +272,7 @@ describe('platform routes and their permission', () => {
   it('spells every Administration address under the organization the operator is working in, and recognises only those', () => {
     const gold = '11111111-1111-4111-8111-111111111111';
     expect(platformHref(gold)).toBe(`/organizations/${gold}/administration`);
-    expect(platformHref(gold, 'catalog/meters')).toBe(`/organizations/${gold}/administration/catalog/meters`);
+    expect(platformHref(gold, 'developer/meters')).toBe(`/organizations/${gold}/administration/developer/meters`);
     expect(inPlatformScope(platformHref(gold, 'failures'))).toBe(true);
     // The retired standalone root is no Administration address at all.
     expect(inPlatformScope('/platform/billing')).toBe(false);

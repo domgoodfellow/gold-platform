@@ -205,6 +205,7 @@ It is not a duplicate specification.
 | ADR-060 | Shared authorized administrative checks, retained event evidence and explicit platform automation blocker. **Automation boundary extended by ADR-061** | [`ADR-060-shared-administrative-checks.md`](ADR-060-shared-administrative-checks.md) |
 | ADR-059 | Provider-account credentials may be explicitly revealed by authorized platform operators; masked initially, audited and never included in metadata reads. Supersedes ADR-038's operator readback prohibition | [`ADR-059-explicit-provider-credential-disclosure.md`](ADR-059-explicit-provider-credential-disclosure.md) |
 | ADR-061 | A scheduled provider check runs under an explicit, revocable platform machine delegation: one account, observational operations only, the delegator's live authority required at every use. Extends ADR-060's automation boundary | [`ADR-061-platform-machine-delegation.md`](ADR-061-platform-machine-delegation.md) |
+| ADR-062 | Developer engineers the platform; Administration operates it. The product, meter and connector registries are Administration's Developer section under a separate `platform.developer` permission; starting templates and plan switch lists stay with `platform.catalogue`; Developer inspection is read-only by default and exposed through bounded application operations. Extends ADR-057 point 8 | [`ADR-062-developer-owns-the-technical-registry.md`](ADR-062-developer-owns-the-technical-registry.md) |
 
 ## Adding a new decision
 

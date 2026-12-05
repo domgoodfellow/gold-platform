@@ -47,7 +47,6 @@ import {
   BarChart3,
   Bot,
   Tags,
-  Blocks,
   Building2,
   CalendarDays,
   ChevronRight,
@@ -94,6 +93,7 @@ import {
   Wrench,
   Zap,
   type LucideIcon,
+  Code,
 } from 'lucide-react';
 import {
   activeItemKey,
@@ -198,10 +198,10 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   administration: ShieldCheck,
   'platform-overview': Gauge,
   'platform-organizations': Building2,
-  'platform-group-product-registry': Package,
-  'platform-group-integration-registry': Blocks,
+  'platform-templates': LayoutTemplate,
   'platform-group-infrastructure': Server,
   'platform-group-reliability': TriangleAlert,
+  'platform-group-developer': Code,
   'platform-link-ai-runtime': Server,
 };
 

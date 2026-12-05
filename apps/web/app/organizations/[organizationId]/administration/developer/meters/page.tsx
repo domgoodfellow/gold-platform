@@ -8,9 +8,9 @@ import { Badge } from '@/components/display/data';
 import { getDb } from '@/lib/db/server';
 import { listMeterUsageObservations, listMeters } from '@/lib/domain/commercial/catalogue';
 
-export default async function MetersPage({ params }: PageProps<'/organizations/[organizationId]/administration/catalog/meters'>) {
+export default async function MetersPage({ params }: PageProps<'/organizations/[organizationId]/administration/developer/meters'>) {
   const { organizationId: goldId } = await platformParams(params);
-  await requirePlatformArea(goldId, 'platform.catalogue');
+  await requirePlatformArea(goldId, 'platform.developer');
   const db = await getDb();
   const [meters, observations] = await Promise.all([listMeters(db), listMeterUsageObservations(db)]);
   // Which Plan allowances meter against each one — the catalogue's own answer, read rather than

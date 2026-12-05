@@ -86,7 +86,7 @@ describe('Finance is the one place money is managed', () => {
   it('never lets platform authority stand in for a Finance permission', () => {
     const offenders = FINANCE_FILES.filter((file) => {
       const source = code(file).replace(/^import [^;]+;$/gm, '');
-      // The one platform check Finance makes is Product Registry's own, on a plan's switch list.
+      // The one platform check Finance makes is the switch list's own (`platform.catalogue`), on a plan.
       const foreign = source.replace(/requirePlatformCapability\('platform\.catalogue'\)/g, '');
       return /requirePlatformCapability|requirePlatformArea|requirePlatformScope|platform\.commercial|isGoldInternal/.test(foreign);
     });
@@ -127,7 +127,7 @@ describe('a plan has one commercial authority and one creation path', () => {
     expect(anywhere.map(rel)).toEqual([]);
   });
 
-  it('edits what a plan switches on from the plan’s own Finance record, proving the Finance area and Product Registry authority together', () => {
+  it('edits what a plan switches on from the plan’s own Finance record, proving the Finance area and switch-list authority together', () => {
     const actions = code(join(FINANCE_ROUTES, 'catalog/plan-switch-actions.ts'));
     expect(actions).toMatch(/requireOperatingArea\(organizationId, 'finance-catalog'\)/);
     expect(actions).toMatch(/requirePlatformCapability\('platform\.catalogue'\)/);
@@ -146,7 +146,7 @@ describe('a plan has one commercial authority and one creation path', () => {
 
 describe('Administration runs the platform and manages no money', () => {
   it('has no financial group or destination', () => {
-    expect(PLATFORM_GROUPS.map((group) => group.key)).toEqual(['product-registry', 'integration-registry', 'infrastructure', 'reliability']);
+    expect(PLATFORM_GROUPS.map((group) => group.key)).toEqual(['infrastructure', 'reliability', 'developer']);
     const financial = PLATFORM_DESTINATIONS.filter((destination) => /plan|pric|billing$|vendor-rate|economics|usage|subscription|cost|commercial/.test(`${destination.key} ${destination.path}`));
     expect(financial).toEqual([]);
   });
@@ -164,6 +164,6 @@ describe('Administration runs the platform and manages no money', () => {
   });
 
   it('has no platform permission over money', () => {
-    expect([...PLATFORM_CAPABILITIES].sort()).toEqual(['platform.catalogue', 'platform.health', 'platform.organizations', 'platform.providers']);
+    expect([...PLATFORM_CAPABILITIES].sort()).toEqual(['platform.catalogue', 'platform.developer', 'platform.health', 'platform.organizations', 'platform.providers']);
   });
 });

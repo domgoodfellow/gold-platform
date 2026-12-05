@@ -16,9 +16,9 @@ import { OperationalBadge } from '@/features/platform/integrations/connector-rea
 
 export const dynamic = 'force-dynamic';
 
-export default async function PlatformIntegrationsPage({ params }: PageProps<'/organizations/[organizationId]/administration/integrations'>) {
+export default async function PlatformIntegrationsPage({ params }: PageProps<'/organizations/[organizationId]/administration/developer/connectors'>) {
   const { organizationId: goldId } = await platformParams(params);
-  await requirePlatformArea(goldId, 'platform.catalogue');
+  await requirePlatformArea(goldId, 'platform.developer');
   const db = await getDb();
   const [connectors, usage] = await Promise.all([listConnectors(db), connectorUsage(db)]);
   // Planned connectors are upcoming whatever the deployment holds, so only the rest are asked about.
@@ -32,7 +32,7 @@ export default async function PlatformIntegrationsPage({ params }: PageProps<'/o
       <PageHeader
         title="Connectors"
         crumbs={platformAncestry(goldId, 'connectors')}
-        actions={<ButtonLink href={platformHref(goldId, 'integrations/new')} size="small">New connector</ButtonLink>}
+        actions={<ButtonLink href={platformHref(goldId, 'developer/connectors/new')} size="small">New connector</ButtonLink>}
       />
       {detail === null ? (
         <Hint className="block" role="status">
@@ -50,7 +50,7 @@ export default async function PlatformIntegrationsPage({ params }: PageProps<'/o
             emphasis: 'primary',
             cell: (connector) => (
               <Link
-                href={platformHref(goldId, `integrations/${connector.key}`)}
+                href={platformHref(goldId, `developer/connectors/${connector.key}`)}
                 className="flex items-center gap-2 font-medium underline-offset-4 hover:underline"
               >
                 <ConnectorIcon

@@ -92,10 +92,10 @@ describe('Administration inside GildOps', () => {
     expect(screen.queryByRole('link', { name: 'CRM' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Providers' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('link', { name: 'Meters' })).not.toBeInTheDocument();
-    const expand = screen.getByRole('button', { name: 'Expand Product Registry' });
+    const expand = screen.getByRole('button', { name: 'Expand Developer' });
     expand.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByRole('link', { name: 'Meters' })).toHaveAttribute('href', `${base}/administration/catalog/meters`);
+    expect(screen.getByRole('link', { name: 'Meters' })).toHaveAttribute('href', `${base}/administration/developer/meters`);
     await user.click(screen.getByRole('button', { name: 'Collapse Infrastructure' }));
     expect(screen.queryByRole('link', { name: 'Providers' })).not.toBeInTheDocument();
     // No plan, price or cost page is in Administration: they are GildOps' Finance (ADR-057).

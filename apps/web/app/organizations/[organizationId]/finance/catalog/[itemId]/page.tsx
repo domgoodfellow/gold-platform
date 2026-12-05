@@ -26,7 +26,7 @@ export const dynamic = 'force-dynamic';
  * One item in Catalog & Pricing. An item sold per unit shows its price, the Work type that delivers
  * it and what selling one is expected to cost. A recurring item (ADR-057) shows its price history,
  * add-ons and, for an item that sells a GildOps plan, the whole plan record: what it switches on
- * (editable only by members who also hold the Product Registry permission), its usage prices,
+ * (editable only by members who also hold the plan switch list permission), its usage prices,
  * checkout readiness, its subscribers (`subscription.read`) and its economics (`cost.read`).
  */
 export default async function CatalogItemPage({ params }: PageProps<'/organizations/[organizationId]/finance/catalog/[itemId]'>) {

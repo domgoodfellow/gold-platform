@@ -1,8 +1,6 @@
 'use server';
 
-import { redirect } from 'next/navigation';
 import { getDb } from '@/lib/db/server';
-import { bootstrapOperatingOrganization } from '@/lib/domain/platform/operating-organization';
 import { requirePlatformCapability, revalidatePlatform } from '@/lib/route/platform';
 import { setProviderResourceStatus } from '@/lib/domain/providers/bindings';
 import { provisionTelephonySubaccount } from '@/lib/domain/providers/twilio-provisioning';
@@ -13,8 +11,8 @@ import { configureNumberCallbacks, purchaseNumber, registerNumber, releaseNumber
 
 
 /**
- * Administration's writes onto one business: provider resources, support sessions, designating
- * GildOps' own organization and saving a setup as a template. Its subscription, prices and terms
+ * Administration's writes onto one business: provider resources, support sessions and saving a
+ * setup as a starting template. Its subscription, prices and terms
  * are GildOps' Finance (`finance/subscriptions/actions.ts`), never written from here. Each write
  * is checked by the database function behind it; template saving also proves `platform.catalogue`
  * here, from the caller's own operating-organization membership rather than a form field.
@@ -43,13 +41,6 @@ export async function provisionTwilioAction(_: ProvisionTwilioState, f: FormData
 export async function setResourceStatusAction(_: SetResourceStatusState, f: FormData): Promise<SetResourceStatusState> { const id = String(f.get('organizationId') ?? ''); return attempt<SetResourceStatusState>(async () => { await requirePlatformCapability('platform.providers'); const db = await getDb(); await setProviderResourceStatus(db, { organizationId: id, resourceId: String(f.get('resourceId') ?? ''), status: String(f.get('status') ?? '') as 'pending', error: null }); }, { recorded: true }, { recorded: false }); }
 export async function startSupportSessionAction(_: SupportSessionState, f: FormData) { const id = String(f.get('organizationId') ?? ''); return attempt(async () => { await requirePlatformCapability('platform.organizations'); const db = await getDb(); await startSupportSession(db, { organizationId: id, reason: String(f.get('reason') ?? '') || undefined }); }, {}, {}); }
 export async function endSupportSessionAction(_: SupportSessionState, f: FormData) { return attempt(async () => { await requirePlatformCapability('platform.organizations'); const db = await getDb(); await endSupportSession(db, { id: String(f.get('sessionId') ?? '') }); }, {}, {}); }
-
-/** Explicit operator bootstrap: membership + no current plan + no designated operating organization. */
-export async function initializeGoldWorkspaceAction(organizationId: string) {
-  const db = await getDb();
-  await bootstrapOperatingOrganization(db, { organizationId });
-  redirect(`/organizations/${organizationId}`);
-}
 
 /** Save this business's setup as an unpublished starting template. `platform.catalogue` on the server, and again in the table's own policy. */
 export async function saveAsTemplateAction(_: SaveTemplateState, f: FormData): Promise<SaveTemplateState> {

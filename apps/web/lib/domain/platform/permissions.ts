@@ -12,12 +12,17 @@ import { DomainError } from '@/lib/domain/errors';
  * along — because a permission nobody can explain in a sentence is one nobody will grant correctly.
  * None of them reaches money: prices, subscriptions, supplier costs and margins are GildOps'
  * Finance, opened only by Finance permissions in GildOps' own organization (ADR-057).
+ *
+ * `platform.developer` is engineering the platform, not operating it (ADR-062): the technical
+ * registries of Products, Modules, Features, meters and connectors. It grants no organization
+ * administration, provider operation or Finance access, and holding any of those grants none of it.
  */
 export const PLATFORM_CAPABILITIES = [
   'platform.organizations',
   'platform.catalogue',
   'platform.providers',
   'platform.health',
+  'platform.developer',
 ] as const;
 
 export type PlatformCapability = (typeof PLATFORM_CAPABILITIES)[number];
@@ -28,10 +33,11 @@ export function isPlatformCapability(value: string): value is PlatformCapability
 
 export const PLATFORM_CAPABILITY_LABELS: Record<PlatformCapability, string> = {
   'platform.organizations': 'Organizations, provisioning and support',
-  'platform.catalogue': 'Product features, meters and connectors',
+  'platform.catalogue': 'Plan switch lists and starting templates',
   // ui-copy-allow: Provider account is the canonical Administration record name (workstream 03).
   'platform.providers': 'Provider accounts and bindings',
   'platform.health': 'Health and failures',
+  'platform.developer': 'Developer: product, meter and connector registries',
 };
 
 /**

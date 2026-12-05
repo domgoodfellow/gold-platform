@@ -160,9 +160,9 @@ test.describe('GildOps platform staff',()=>{
   test('keeps canonical links, current state and browser history',async({page})=>{
     await page.goto(platformUrl('providers'));const nav=sidebar(page);
     await expect(nav.getByRole('link',{name:'Providers',exact:true})).toHaveAttribute('aria-current','page');
-    await nav.getByRole('button',{name:'Expand Product Registry'}).click();
+    await nav.getByRole('button',{name:'Expand Developer'}).click();
     await nav.getByRole('link',{name:'Meters',exact:true}).focus();await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(platformUrl('catalog/meters'));await page.goBack();await expect(page).toHaveURL(platformUrl('providers'));
+    await expect(page).toHaveURL(platformUrl('developer/meters'));await page.goBack();await expect(page).toHaveURL(platformUrl('providers'));
     await nav.getByRole('link',{name:'Home',exact:true}).click();await expect(page).toHaveURL(`/organizations/${loadDemoContext().goldOrganizationId}/home`);
   });
   test('retired Platform addresses render not-found without redirecting',async({page})=>{

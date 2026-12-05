@@ -1326,6 +1326,13 @@
       ],
       "note": "Reads source and the seeding migration; renders nothing."
     },
+    "apps/web/tests/architecture/static/developer-boundary.test.ts": {
+      "category": "architecture-static",
+      "concerns": [
+        "platform",
+        "security"
+      ]
+    },
     "apps/web/tests/architecture/static/platform-control-plane.test.ts": {
       "category": "architecture-static",
       "concerns": [

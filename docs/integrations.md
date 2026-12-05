@@ -375,8 +375,8 @@ account type or a parallel registry. Provider keys and stored account identifier
 A company may appear on both axes. Google as a provider of Gemini and Google Workspace as a
 Connector are independent relationships, permissions and credentials. Matching a company name
 does not create a binding, Connection or shared credential. Provider accounts/resources belong to
-Administration (`platform.providers`); connector registrations to Integration Registry
-(`platform.catalogue`); tenant Connections to the organization's Settings and `integration.manage`.
+Administration (`platform.providers`); connector registrations to Administration → Developer → Connectors
+(`platform.developer`, ADR-062); tenant Connections to the organization's Settings and `integration.manage`.
 Existing shared marks express brand identity, not authority or account identity.
 
 ### Provider

@@ -246,7 +246,7 @@ test('Administration account disclosure and reduced-role workspaces', async () =
         await page.goto(`${base}/organizations/${org}/administration`);
         await expect(page.getByRole('region', {name:'Operational summary'})).toBeVisible();
         if (!page.url().endsWith('/administration')) throw Error('Dashboard redirected a limited operator');
-        const restricted=page.locator(`a[href*='/administration/organizations'],a[href*='/administration/catalog']`);
+        const restricted=page.locator(`a[href*='/administration/organizations'],a[href*='/administration/developer']`);
         if (await restricted.count()) throw Error('Dashboard offered an unauthorized destination');
         const geometry=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
         if(geometry.scroll>geometry.width+1) throw Error('Dashboard overflows at '+width);

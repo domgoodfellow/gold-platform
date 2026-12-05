@@ -86,7 +86,7 @@ export function RecurringItemsSection({ organizationId, items, mayManage, sellsP
 
 /**
  * A new recurring item. In GildOps' own organization it can be a GildOps plan or add-on, created
- * with an empty switch list that Product Registry fills on the item's own page.
+ * with an empty switch list, filled on the item's own page under `platform.catalogue`.
  */
 function NewRecurringItemDrawer({ organizationId, sellsPlans }: { organizationId: string; sellsPlans: boolean }) {
   const formId = useId();
@@ -350,7 +350,7 @@ const SWITCH_GROUP: Record<ItemSwitch['kind'], string> = {
   product: 'Products', module: 'Feature groups', feature: 'Features added', excluded_feature: 'Features left out', allowance: 'Allowances',
 };
 
-/** What a plan item switches on. Set in Product Registry; read here. */
+/** What a plan item switches on. Set on the item under `platform.catalogue`; read here. */
 export function SwitchesSection({ switches }: { switches: ItemSwitch[] }) {
   const groups = (Object.keys(SWITCH_GROUP) as ItemSwitch['kind'][])
     .map((kind) => ({ kind, rows: switches.filter((row) => row.kind === kind) }))

@@ -122,7 +122,7 @@ export async function getPlanById(db: Db, planId: string): Promise<Plan | null> 
 }
 
 function staffOnly(error: { code?: string; message: string }, code: string): never {
-  throw new DomainError(error.code === '42501' ? 'Changing what a plan switches on needs the Product Registry permission.' : error.message, code);
+  throw new DomainError(error.code === '42501' ? 'Changing what a plan switches on needs the "Plan switch lists and starting templates" platform permission.' : error.message, code);
 }
 
 /**
@@ -142,7 +142,7 @@ export async function createPlanItem(db: Db, input: { organizationId: string; ki
   return data as string;
 }
 
-/** Product Registry's own fields: whether a plan is billed and where it sits. Its name, description and sale status are set in GildOps' Finance. */
+/** The switch list's own fields (`platform.catalogue`): whether a plan is billed and where it sits. Its name, description and sale status are set in GildOps' Finance. */
 export async function updatePlanSwitches(db: Db, input: { planId: string; billable: boolean; displayOrder: number }): Promise<void> {
   const { error } = await db.rpc('update_plan_switches', { p_plan_id: input.planId, p_billable: input.billable, p_display_order: input.displayOrder });
   if (error) staffOnly(error, 'plans.update_failed');

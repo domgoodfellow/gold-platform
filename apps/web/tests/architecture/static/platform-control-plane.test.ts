@@ -23,7 +23,7 @@ const allMigrations = () =>
 describe('platform control-plane scope boundaries', () => {
   it('reads no prices, rates or money anywhere a business is administered (ADR-057)', () => {
     const base = 'app/organizations/[organizationId]/administration';
-    for (const path of ['catalog/meters/page.tsx', 'catalog/products/page.tsx', 'catalog/products/[productKey]/page.tsx', 'providers/page.tsx', 'organizations/[targetOrganizationId]/page.tsx', 'organizations/[targetOrganizationId]/usage/page.tsx', 'billing-deliveries/page.tsx']) {
+    for (const path of ['developer/meters/page.tsx', 'developer/products/page.tsx', 'developer/products/line-items/page.tsx', 'developer/products/line-items/[productKey]/page.tsx', 'templates/page.tsx', 'providers/page.tsx', 'organizations/[targetOrganizationId]/page.tsx', 'organizations/[targetOrganizationId]/usage/page.tsx', 'billing-deliveries/page.tsx']) {
       expect(source(`${base}/${path}`), path).not.toMatch(/listProviderRates|listRetailRates|listPlanPrices|organizationPlanPrice|formatMoney|formatMicrosMoney|listEconomicsEvents|listCostComponents/);
     }
   });

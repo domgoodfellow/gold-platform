@@ -63,14 +63,14 @@ export function ResourceStatusSelect({ organizationId, resourceId, status }: { o
 
 /**
  * Save this business's setup as a starting template. It is saved unpublished: owners never see it
- * until it is published from Products. Its customers, jobs and money are never part of it.
+ * until it is published from Starting templates. Its customers, jobs and money are never part of it.
  */
 export function SaveTemplateDialog({ organizationId, businessName, industry }: { organizationId: string; businessName: string; industry: string | null }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(async (previous: typeof SAVE_TEMPLATE_INITIAL, data: FormData) => {
     const result = await saveAsTemplateAction(previous, data);
     if (!result.error) {
-      toast.success(`${result.saved} saved. Publish it from Products to offer it to new businesses.`);
+      toast.success(`${result.saved} saved. Publish it from Starting templates to offer it to new businesses.`);
       setOpen(false);
     }
     return result;

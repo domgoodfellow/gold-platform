@@ -25,7 +25,7 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
     <AppPage>
       <RecordHeader
         title={product.label}
-        crumbs={[...platformAncestry(goldId, 'products'), { label: 'Products', href: platformHref(goldId, 'catalog') }, { label: product.label }]}
+        crumbs={[...platformAncestry(goldId, 'products'), { label: 'Products', href: platformHref(goldId, 'developer/products') }, { label: product.label }]}
         actions={<EditProductSheet product={product} />}
       />
 

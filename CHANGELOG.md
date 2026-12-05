@@ -32,6 +32,13 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-05
+
+- Administration separates operating the platform from engineering it (ADR-062). The product, meter and connector registries moved into a Developer section, last in Administration's sidebar, under a new `platform.developer` permission that the database checks in every registry function and policy. Everyone who held `platform.catalogue` also received `platform.developer`; from now on they are granted separately. `platform.catalogue` keeps plan switch lists and starting templates, and Studio → Interface design now takes `platform.developer`. Old `administration/catalog` and `administration/integrations` links redirect to the same records.
+- Starting templates are their own Administration destination. The product registry is one table with a Products, Modules and Legacy line items view strip instead of a card grid and a row of links.
+- A connector app can be edited in place, is removed only after confirmation, and the features it supports can be added and removed (the operation existed with no control). Registry saves report with a toast, and every registry action proves the Developer permission before the database does.
+- A business's Administration record shows the plan and add-ons it holds. The "Use as GildOps workspace" control, which could never appear inside Administration, was removed; the bootstrap stays available to deployment scripts.
+
 ## 2026-12-04
 
 - Studio Home is recomposed on the shared workspace Dashboard: four summaries (Website, Forms, Responses, Booking), a restrained website thumbnail beside its publishing facts, and one entry point for each action; the explanatory sentences, the duplicate Edit website action and the separate Publishing panel are gone. Booking now opens the step that is missing: the feature switch while booking is off, Work types → Booking while no type is offered online, the public booking address while there is none, and booking management once set up. It never lands on an arbitrary work type.

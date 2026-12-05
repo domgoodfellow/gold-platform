@@ -5,12 +5,9 @@ import type { PlatformCapability } from '@/lib/domain/platform/permissions';
  * switch. These are development concerns of the platform, never a business's branding: no tenant
  * capability, including `organization.manage`, reaches them.
  *
- * There is no dedicated development permission yet. Adding one means extending the
- * `platform_staff_capabilities_known` constraint, which is a migration, so this reuses the platform
- * permission over what GildOps' product consists of. Change this one value when a dedicated
- * permission exists.
+ * They are engineering the platform, so they take the Developer permission (ADR-062).
  */
-export const INTERFACE_DESIGN_CAPABILITY: PlatformCapability = 'platform.catalogue';
+export const INTERFACE_DESIGN_CAPABILITY: PlatformCapability = 'platform.developer';
 
 /**
  * The two arrangements of the organization sidebar. `contextual` is the default: entering a

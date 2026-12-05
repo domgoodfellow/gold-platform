@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePlatform } from '@/lib/route/platform';
+import { requirePlatformCapability, revalidatePlatform } from '@/lib/route/platform';
 import { getDb } from '@/lib/db/server';
 import { updateProduct, type Product } from '@/lib/domain/commercial/catalogue';
 import { DomainError } from '@/lib/domain/errors';
@@ -17,6 +17,7 @@ export type ProductState = { error: string | null; updated: boolean };
 export async function updateProductAction(_: ProductState, formData: FormData): Promise<ProductState> {
   const saleStatus = String(formData.get('saleStatus') ?? '');
   try {
+    await requirePlatformCapability('platform.developer');
     if (saleStatus !== 'active' && saleStatus !== 'unlisted' && saleStatus !== 'archived') {
       throw new DomainError('Choose a valid sale state.', 'commercial.sale_status_invalid');
     }

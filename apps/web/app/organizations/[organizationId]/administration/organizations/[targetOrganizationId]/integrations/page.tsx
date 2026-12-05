@@ -54,11 +54,12 @@ export default async function TenantIntegrations({ params }: PageProps<'/organiz
                 key: 'app',
                 header: 'App',
                 emphasis: 'primary',
-                cell: (row) => (
-                  <Link href={platformHref(goldId, `integrations/${row.connectorKey}`)} className="font-medium underline-offset-4 hover:underline">
+                // The connector's registry record is Developer's; linked only for an operator who may open it.
+                cell: (row) => permissions.has('platform.developer') ? (
+                  <Link href={platformHref(goldId, `developer/connectors/${row.connectorKey}`)} className="font-medium underline-offset-4 hover:underline">
                     {row.connectorName}
                   </Link>
-                ),
+                ) : <span className="font-medium">{row.connectorName}</span>,
               },
               { key: 'account', header: 'Account', cell: (row) => row.accountLabel ?? '—' },
               {

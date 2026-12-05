@@ -14,7 +14,7 @@ Workspace and feature surface specifications. System-wide rules, including **Cor
 
 All paths below are relative to `/organizations/{goldId}/administration`. `goldId` is the configured
 operating organization; `targetOrganizationId` is the separately administered business. The route
-tree currently has 26 working page files plus one catch-all not-found page. This inventory describes
+tree currently has 27 working page files plus one catch-all not-found page. This inventory describes
 the current implementation; it does not grant access or supersede accepted ownership decisions.
 
 | Surface and paths | Views and operations | Implementation and data owners |
@@ -22,8 +22,10 @@ the current implementation; it does not grant access or supersede accepted owner
 | Root (`/`) | Common Dashboard for all authorized platform operators; independently authorized health/provider metrics, findings and recent provider operations | `features/platform/platform-overview.tsx`, `application/platform/platform-overview.ts`, `platform_health_summary` and `provider_operational_overview`; health and provider aggregates/history retain independent permissions |
 | Organizations (`organizations`, `organizations/{targetOrganizationId}`) | Portfolio search, provisioning dialog, identity/lifecycle/support, links to the CRM customer and Finance subscription | `features/platform/organizations/`, tenancy/provisioning domains; organizations, memberships, support sessions, client–tenant relationships |
 | Organization operational pages (`organizations/{targetOrganizationId}/{providers,integrations,usage,failures}`) | Provider binding/resources and numbers; Connection diagnostics; metered units; scoped failures | Provider domains, integration connections, usage and failure projections; target scope is always distinct from shell scope |
-| Product Registry (`catalog`, `catalog/modules`, `catalog/products`, `catalog/products/{productKey}`, `catalog/families/{familyKey}`, `catalog/meters`) | Product/module/feature cards and edits; starting-template publish/rename; legacy line-item inspection; provider-service family detail; meter definitions | `features/platform/catalog/`, catalogue/configuration domains; `platform_catalog_*`, legacy `platform_products`, industry templates, provider services and meters |
-| Integration Registry (`integrations`, `integrations/new`, `integrations/{connectorKey}`) | Connector list, create page, registration/readiness and app-feature mapping | `features/platform/integrations/`, integration catalogue domains; `platform_connectors`, connector apps and app-feature mappings; never tenant OAuth values |
+| Starting templates (`templates`) | Templates new owners may start from: Rename (drawer), Publish/Unpublish; saved from an organization record's Save as template | `features/platform/templates/`, configuration proposals domain; `industry_templates`; `platform.catalogue` |
+| Developer → Products (`developer/products`, `developer/products/modules`, `developer/products/line-items`, `developer/products/line-items/{productKey}`, `developer/products/{familyKey}`) | Product registry table with one view strip (Products, Modules, Legacy line items); product record with Edit product, Edit module and per-feature Inspect drawers; legacy line-item metadata; Plans links to Finance for members who price | `features/platform/catalog/`, catalogue domain; `platform_catalog_*`, legacy `platform_products`; `platform.developer` (ADR-062) |
+| Developer → Meters (`developer/meters`) | Meter definitions, writers, allowances metering against each, observed usage | Commercial catalogue domain; `platform_meters`, `platform_plan_quotas`; `platform.developer` |
+| Developer → Connectors (`developer/connectors`, `developer/connectors/new`, `developer/connectors/{connectorKey}`) | Connector list with adapter/OAuth-client readiness; create; details, logo, apps (add, Edit drawer, confirmed Remove) and the features each app supports (Add, Remove) | `features/platform/integrations/`, integration catalogue domain; `platform_connectors`, connector apps and app-feature mappings; never tenant OAuth values; `platform.developer` |
 | Providers (`providers`, `providers/{providerKey}`, `providers/{providerKey}/configure`) | Provider list; generic Overview/Services views and all-account metadata table; Configure drawer and full account settings with shared account form, verification/default/status and explicit masked Reveal | `features/platform/providers/`, provider account/service domains; `platform_providers`, `platform_provider_accounts`, Vault references, runtime assignments |
 | Twilio (`providers/twilio`, `providers/twilio/configure`, `providers/twilio/subaccounts/{subaccountSid}`, `providers/twilio/subaccounts/resolve`) | Dashboard (account readiness, scheduled check), Accounts (shared accounts table), Subaccounts, Resources and Organizations tabs; account edit drawer (also opened from an account row)/full page; remote inventory/reconciliation; subaccount rename/suspend/reactivate/close; duplicate resolution; number search/purchase/register/configure/release | `twilio-provider-screen`, `TwilioConfiguration`, subaccount screens; `application/platform/{twilio-provider,telephony-duplicates}`, provider domain and API adapters; account → organization binding → resource; generated secrets in Vault |
 | AI Runtime (`ai-runtime`) | Runtime assignment workbench, assignment drawer and recent admitted-session state | `features/platform/ai-runtime/`, AI runtime domain and API; capability assignments, provider services/accounts, runtime session projections |
@@ -46,8 +48,8 @@ Consolidation findings for the ordered Administration workstream:
 - Navigation, provider collections and organization-level tabs use Providers consistently. Connector registrations and platform provider accounts retain distinct authority, even where they concern the same company.
 - Twilio's organization tab and the organization's Providers page project the same bindings from different entry contexts. They must share operations and state, not introduce another account store.
 - Twilio's drawer and full settings route share `TwilioConfiguration`; the generic drawer and full settings route share `ProviderConfiguration`. TwilioConfiguration delegates to ProviderConfiguration. Both use the same credential Reveal, verification, default and account-disable controls. Small account creation uses the shared guarded dialog; full settings links remain.
-- `catalog/products` is the older line-item model, labelled Legacy line items; `catalog` is the product/module/feature registry. They are different stored concepts, not interchangeable product authorities.
-- Registry group headings have no separate route. Product Registry, Integration Registry and Infrastructure open their first authorized real collection. Reliability opens Failures.
+- `developer/products/line-items` is the older line-item model, labelled Legacy line items; `developer/products` is the product/module/feature registry. They are different stored concepts, not interchangeable product authorities. The retired `catalog/**` and `integrations/**` addresses redirect to the same record under Developer (`next.config.ts`).
+- Group headings have no separate route. Infrastructure and Developer open their first authorized real collection. Reliability opens Failures.
 - Administration's entry always names its root Dashboard, so it cannot relabel a provider breadcrumb as Administration. Breadcrumbs omit registry group headings that have no page; the sidebar retains the groups.
 - Retired `/platform` and Administration financial routes are absent from the current route tree. Old generated build artifacts still mention them; those artifacts are not live routes. Prices, subscriptions, supplier costs and economics remain Finance-owned (ADR-057).
 - The current ordered workstream and product slices preserve ADR-057: commercial authority stays in Finance and tenant Connections remain separate from provider infrastructure.
@@ -141,23 +143,27 @@ Administration is an entered context of GildOps' own organization, at `/organiza
 ```text
 Dashboard
 Organizations
-Product Registry
-  Products
-  Meters
-Integration Registry
-  Connectors
+Starting templates
 Infrastructure
   Providers
   AI answering
 Reliability
   Failures
   Billing deliveries
+Developer
+  Products
+  Meters
+  Connectors
 ```
 
-Administration manages no money: plans, prices, subscriptions, supplier costs and economics are GildOps' Finance (Catalog & Pricing, Subscriptions, Costs, Economics). What a plan switches on is edited in a section of the plan's own item in Catalog & Pricing, by members who also hold `platform.catalogue`. An organization's record holds its identity (stable ID and slug), lifecycle, service access, provider resources, integrations, metered usage in units, failures and support sessions, and links to its subscription in Finance and its customer in CRM for members who may open them.
+Developer (ADR-062) engineers the platform; everything above it operates the platform. It requires
+`platform.developer`, is guarded once by `developer/layout.tsx`, and each of its actions proves the
+permission again before the database function checks it a third time.
 
-Product Registry describes the Product/Module/Feature capability catalogue. Its contextual Legacy
-line items screen preserves existing billing references and edits their display/lifecycle metadata;
+Administration manages no money: plans, prices, subscriptions, supplier costs and economics are GildOps' Finance (Catalog & Pricing, Subscriptions, Costs, Economics). What a plan switches on is edited in a section of the plan's own item in Catalog & Pricing, by members who also hold `platform.catalogue`. An organization's record holds its identity (stable ID and slug), lifecycle, service access, the plan and add-ons it holds with their start date, provider resources, integrations, metered usage in units, failures and support sessions, and links to its subscription in Finance and its customer in CRM for members who may open them.
+
+Developer → Products describes the Product/Module/Feature capability catalogue. Its Legacy
+line items view preserves existing billing references and edits their display/lifecycle metadata;
 it creates no plans, prices or entitlements. New sellable plans and add-ons are recurring Finance
 catalog items with a separately authorized switch list. Provider provisioning remains an explicit
 infrastructure operation, not an automatic consequence of a plan being listed or paid for.

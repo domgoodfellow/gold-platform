@@ -8,16 +8,18 @@ import { DataTable } from '@/components/display/table';
 import { Badge } from '@/components/display/data';
 import { getDb } from '@/lib/db/server';
 import { listProducts, productKeyToUrlSegment } from '@/lib/domain/commercial/catalogue';
+import { RegistryViews } from '@/features/platform/catalog/registry-views';
 
-export default async function ProductsPage({ params }: PageProps<'/organizations/[organizationId]/administration/catalog/products'>) {
+export default async function LegacyLineItemsPage({ params }: PageProps<'/organizations/[organizationId]/administration/developer/products/line-items'>) {
   const { organizationId: goldId } = await platformParams(params);
-  await requirePlatformArea(goldId, 'platform.catalogue');
+  await requirePlatformArea(goldId, 'platform.developer');
   const db = await getDb();
   const products = await listProducts(db);
 
   return (
     <AppPage>
-      <PageHeader title="Legacy line items" crumbs={[...platformAncestry(goldId, 'products'), { label: 'Products', href: platformHref(goldId, 'catalog') }]} />
+      <PageHeader title="Legacy line items" crumbs={[...platformAncestry(goldId, 'products'), { label: 'Products', href: platformHref(goldId, 'developer/products') }]} />
+      <RegistryViews goldId={goldId} current="line-items" />
 
       <div>
         <DataTable
@@ -32,7 +34,7 @@ export default async function ProductsPage({ params }: PageProps<'/organizations
               cell: (product) => (
                 <div>
                   <Link
-                    href={platformHref(goldId, `catalog/products/${productKeyToUrlSegment(product.key)}`)}
+                    href={platformHref(goldId, `developer/products/line-items/${productKeyToUrlSegment(product.key)}`)}
                     className="font-medium underline underline-offset-4"
                   >
                     {product.label}
@@ -49,7 +51,7 @@ export default async function ProductsPage({ params }: PageProps<'/organizations
               header: 'Linked module',
               cell: (product) =>
                 product.moduleKey ? (
-                  <Link className="underline underline-offset-4" href={platformHref(goldId, 'catalog/modules')}>
+                  <Link className="underline underline-offset-4" href={platformHref(goldId, 'developer/products/modules')}>
                     {product.moduleKey}
                   </Link>
                 ) : (

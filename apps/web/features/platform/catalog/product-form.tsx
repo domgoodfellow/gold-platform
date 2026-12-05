@@ -5,7 +5,7 @@ import { useActionState, useEffect } from 'react';
 import { Button } from '@/components/controls/button';
 import { ErrorText, FieldLabel, TextInput } from '@/components/controls/inputs';
 import type { Product } from '@/lib/domain/commercial/catalogue';
-import { updateProductAction, type ProductState } from '@/app/organizations/[organizationId]/administration/catalog/products/actions';
+import { updateProductAction, type ProductState } from '@/app/organizations/[organizationId]/administration/developer/products/line-items/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const PRODUCT_INITIAL: ProductState = { error: null, updated: false };
