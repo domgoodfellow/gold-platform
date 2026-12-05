@@ -95,11 +95,10 @@ export function DomainsList({
         return (
           <div key={domain.id} className="mt-6 flex flex-col gap-2">
             <h3 className="text-sm font-medium">Records for {domain.hostname}</h3>
-            <Hint>
-              {automated
-                ? 'DNS is managed through your connected Cloudflare account. GildOps is publishing these records automatically — this can take a few minutes. Press Check again to confirm.'
-                : 'Add these at the company that manages DNS for this domain, then press Check again.'}
-            </Hint>
+            {automated
+              ? <Hint role="status">Publishing through your Cloudflare account. Press Check again in a few minutes.</Hint>
+              // ui-copy-allow: an instruction needed before acting — where to add these records and how to confirm them
+              : <Hint>Add these at the company that manages DNS for this domain, then press Check again.</Hint>}
             <DnsRecordTable records={domain.dnsRecords} />
           </div>
         );

@@ -15,13 +15,18 @@ import { listWorkItemStatuses } from '@/lib/domain/work-items/statuses';
 import { listWorkItemTransitions } from '@/lib/domain/work-items/transitions';
 import { listBookingIntakeForms } from '@/lib/domain/booking/intake';
 import { getTypeBooking, listWorkItemTypes } from '@/lib/domain/work-items/types';
+import { listBookableTypes } from '@/lib/domain/booking/booking';
 import { requireConfigurationTarget } from '@/lib/route/workspace-configuration';
 import { areaAvailable } from '@/lib/navigation';
 import { loadTypeEconomics } from '@/lib/application/finance/expected-economics';
 
 export const dynamic = 'force-dynamic';
 
-/** Work's own configuration route: job types, stages, moves, checklist templates, and booking. */
+/**
+ * Work types (`docs/surfaces/work.md`): job types, stages, moves, checklist templates, booking. The
+ * location is Work › Work items › Work types; a selected type (`?type=`) or a view across every type
+ * (`?tab=fields`, `?tab=booking` without a type) is a selection on this page, not another level.
+ */
 export default async function WorkConfigurationPage({
   params,
   searchParams,
@@ -37,9 +42,12 @@ export default async function WorkConfigurationPage({
   const { db, organization, gate } = await requireConfigurationTarget(organizationId, 'work-configuration');
 
   const types = await listWorkItemTypes(db, { organizationId, includeArchived: true });
-  // Fields belong to all work, not to one type: `?tab=fields` opens them on their own.
+  // Fields belong to all work, not to one type: `?tab=fields` opens them on their own. So does
+  // booking across every type: `?tab=booking` without a type, where Studio's Booking lands.
+  const typeRequested = typeof requestedType === 'string' && types.some((type) => type.id === requestedType);
   const fieldsOpen = requestedTab === 'fields';
-  const selectedType = fieldsOpen ? null : types.find((type) => type.id === requestedType) ?? types[0] ?? null;
+  const bookingOpen = requestedTab === 'booking' && !typeRequested;
+  const selectedType = fieldsOpen || bookingOpen ? null : types.find((type) => type.id === requestedType) ?? types[0] ?? null;
   const has = (capability: (typeof organization.capabilities)[number]) => organization.capabilities.includes(capability);
   const sells = areaAvailable('finance-catalog', { ...gate, enabled: gate.enabledModules });
 
@@ -75,22 +83,26 @@ export default async function WorkConfigurationPage({
         mayManagePrices: has('price.manage'),
       }
     : undefined;
+  const bookingEnabled = enabledModules.has('booking');
+  const bookingOverview = bookingOpen && bookingEnabled ? {
+    publicPath: organization.slug ? `/book/${organization.slug}` : null,
+    addressHref: has('organization.manage') ? `/organizations/${organizationId}/settings/domains#booking-address` : undefined,
+    offered: Object.fromEntries((await listBookableTypes(db, { organizationId })).map((type) => [type.id, type.durationMinutes])),
+  } : undefined;
   const deletable = selectedType?.archivedAt ? (await db.rpc('work_type_deletable', { p_type_id: selectedType.id })).data === true : false;
   const mayConfigure = organization.capabilities.includes('field.manage');
 
   return (
     <AppPage>
-      {/* The configuration layout's section navigation and the workspace bar already name this place. */}
+      {/* The workspace bar names this place; the selected type is named by its own heading. */}
       <PageHeader
-        title={<span className="sr-only">Work type settings</span>}
-        breadcrumbLabel={fieldsOpen ? 'Fields' : selectedType?.name ?? 'Work types'}
-        crumbs={[...workspaceConfigCrumbs(organizationId, 'work-configuration', gate), ...(selectedType ? [{ label: 'Work types', href: listHref }] : [])]}
-       
+        title="Work types"
+        crumbs={workspaceConfigCrumbs(organizationId, 'work-configuration', gate)}
         actions={!selectedType?.archivedAt && (returnTo === 'create' || statuses.length > 0) && organization.capabilities.includes('work_item.create') ? <NewWorkAction organizationId={organizationId} typeId={selectedType?.id} returnTo={quote === '1' ? 'quote' : undefined} setupStep={step ?? undefined} /> : undefined}
       />
       <WorkConfiguration
         variant="page"
-        typeRequested={typeof requestedType === 'string' && types.some((type) => type.id === requestedType)}
+        typeRequested={typeRequested}
         listHref={listHref}
         createOpen={requestedNew === '1'}
         initialTab={typeof requestedTab === 'string' ? requestedTab : undefined}
@@ -101,6 +113,9 @@ export default async function WorkConfigurationPage({
         pricing={pricing}
         fieldsOpen={fieldsOpen}
         fieldsHref={`/organizations/${organizationId}/work/configuration?${new URLSearchParams([...context, ['tab', 'fields']])}`}
+        bookingOpen={bookingOpen}
+        bookingHref={bookingEnabled ? `/organizations/${organizationId}/work/configuration?${new URLSearchParams([...context, ['tab', 'booking']])}` : undefined}
+        bookingOverview={bookingOverview}
         types={types}
         selectedType={selectedType}
         statuses={statuses}
@@ -109,7 +124,7 @@ export default async function WorkConfigurationPage({
         fieldDefinitions={fieldDefinitions}
         prices={prices}
         booking={booking}
-        bookingEnabled={enabledModules.has('booking')}
+        bookingEnabled={bookingEnabled}
         requirements={requirements}
         capabilities={capabilities}
         intakeForms={intakeForms}

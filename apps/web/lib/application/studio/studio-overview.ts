@@ -38,6 +38,19 @@ export type StudioAttentionItem = {
   label: string;
 };
 
+/**
+ * Public booking's readiness, as the first missing step: the booking module is not usable, no work
+ * type is offered online, no public booking address (slug) exists, or it is set up. Each is a
+ * different fix in a different place, so they are never collapsed into one "needs setting up".
+ */
+export type StudioBookingState = 'off' | 'no-types' | 'no-address' | 'ready';
+export type StudioBooking = { state: StudioBookingState; bookableTypeCount: number; publicPath: string | null };
+
+export function studioBookingState(input: { moduleUsable: boolean; bookableTypeCount: number; slug: string | null }): StudioBooking {
+  const state: StudioBookingState = !input.moduleUsable ? 'off' : input.bookableTypeCount === 0 ? 'no-types' : !input.slug ? 'no-address' : 'ready';
+  return { state, bookableTypeCount: input.bookableTypeCount, publicPath: state === 'ready' ? `/book/${input.slug}` : null };
+}
+
 export type StudioFormsSummary = {
   /** Forms that are not archived. */
   total: number;
@@ -59,7 +72,7 @@ export type StudioOverview = {
   recentPublishing: Array<{ id: string; number: number; status: string }>;
   suggestions: Array<{ key: string; label: string }>;
   brand: { logoConfigured: boolean; accentConfigured: boolean };
-  booking: { bookableTypeCount: number; available: boolean };
+  booking: StudioBooking;
   portal: { activeInviteCount: number };
   /** The GildOps-managed address this business's slug resolves to, or null until it has a slug or the deployment offers none. */
   publicUrl: string | null;
@@ -130,7 +143,9 @@ export async function studioOverview(
       }
     : null;
   if (liveForms.some((form) => form.publishedRevisionNumber === null)) attention.push({ key: 'form-unpublished', label: 'A form has never been published.' });
-  if (modules.has('booking') && bookableTypes.length === 0) attention.push({ key: 'no-bookable-type', label: 'No bookable type exists.' });
+  const booking = studioBookingState({ moduleUsable: modules.has('booking'), bookableTypeCount: bookableTypes.length, slug: input.slug });
+  if (booking.state === 'no-types') attention.push({ key: 'booking-no-type', label: 'No work type is offered for online booking.' });
+  if (booking.state === 'no-address') attention.push({ key: 'booking-no-address', label: 'Online booking has no public address.' });
   if (liveForms.some((form) => form.hasDraft && form.publishedRevisionNumber !== null)) attention.push({ key: 'form-draft', label: 'A published form has unpublished changes.' });
   // Optional polish, not an exception: a business may publish with no logo and no introduction.
   const suggestions: Array<{ key: string; label: string }> = [];
@@ -150,7 +165,7 @@ export async function studioOverview(
       status: revision.status,
     })),
     brand: { logoConfigured: Boolean(brand.logoPath), accentConfigured: Boolean(brand.accent) },
-    booking: { bookableTypeCount: bookableTypes.length, available: modules.has('booking') && Boolean(input.slug) && bookableTypes.length > 0 },
+    booking,
     portal: { activeInviteCount: portal.active },
     publicUrl: managedAddress.state === 'ready' && siteState?.published ? `https://${managedAddress.hostname}` : null,
     hostname: managedAddress.state === 'ready' ? managedAddress.hostname : null,

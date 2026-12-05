@@ -1308,6 +1308,8 @@ Avoid:
 - generic card grids with no action;
 - a second “Overview” destination.
 
+Composition: a workspace Dashboard is `WorkspaceHome` with `location` (the resolver names it, ADR-047), never its own `AppPage` and `PageHeader` or a title of its own. A multi-view workspace component (Support, Marketing) passes `location` for its Dashboard view. A fact is stated once and an entry point appears once; a summary and an attention item about the same concern open the same destination, and that destination is the step that resolves it. `tests/architecture/static/composition-ownership.test.ts` enforces this.
+
 ---
 
 ### A2 — Collection

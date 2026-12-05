@@ -28,7 +28,9 @@
   flex: 1;
   flex-direction: column;
 }
-[data-dashboard-page] [data-slot='operational-panel-body'] > :is([data-state], [data-slot='compact-empty']) {
+/* `PanelState` kinds only: Radix controls (a select's trigger, a popover's trigger) also carry
+   `data-state`, and must keep their own size inside a dashboard panel. */
+[data-dashboard-page] [data-slot='operational-panel-body'] > :is([data-state='empty'], [data-state='not-configured'], [data-state='unavailable'], [data-state='restricted'], [data-slot='compact-empty']) {
   flex: 1;
   justify-content: center;
 }
@@ -47,7 +49,7 @@
 /* A one-line all-clear keeps its normal footprint even beside a growing panel. */
 [data-dashboard-panels] > [role='status'] { align-self: start; }
 [data-dashboard-panels]:has(> [role='status']) { grid-template-rows: minmax(min-content, 1fr) auto; }
-[data-dashboard-panel] [data-state] { min-block-size: var(--dashboard-panel-min-height); }
+[data-dashboard-panel] :is([data-state='empty'], [data-state='not-configured'], [data-state='unavailable'], [data-state='restricted']) { min-block-size: var(--dashboard-panel-min-height); }
 
 @media (max-width: 639px) {
   [data-dashboard-page] { --dashboard-panel-min-height: 13rem; }

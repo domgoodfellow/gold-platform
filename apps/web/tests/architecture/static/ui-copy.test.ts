@@ -49,6 +49,20 @@ describe('what the check flags', () => {
     expect(rules('<ul>{rows.map((row) => (<li key={row.id}>{row.name}<Info className="size-4" /></li>))}</ul>')).toEqual(['info-icon']);
     expect(rules('<ul>{rows.map((row) => (<li key={row.id}>{row.name}<InfoPopover label="About">x</InfoPopover></li>))}</ul>')).toEqual(['info-icon']);
   });
+
+  // Studio Home's regression: both sentences survived because one sat inside an expression and the
+  // other after the panel's content, where the subtitle rule did not look.
+  it('a sentence written as the fallback for a missing value', () => {
+    expect(rules("<div><Badge>Draft</Badge><p className=\"mt-2 text-xs text-muted\">{data.hostname ?? 'A private preview is available without a public domain.'}</p></div>")).toEqual(['fallback-sentence']);
+  });
+
+  it('a muted sentence closing a titled panel after its content', () => {
+    expect(rules('<OperationalPanel title="Public surfaces"><NavigationList label="Public surfaces" items={items} /><p className="mt-2 text-xs text-muted">Invite customers to their portal from their Customer page.</p></OperationalPanel>')).toEqual(['panel-footnote']);
+  });
+
+  it('a subtitle written inside an expression', () => {
+    expect(rules("<section><h2>Domains</h2><Hint>{ready ? 'Your address is ready for visitors to use now.' : 'Point your records at us to use your own address.'}</Hint><List /></section>")).toEqual(['subtitle']);
+  });
 });
 
 describe('what the check keeps, by structure', () => {
@@ -74,6 +88,12 @@ describe('what the check keeps, by structure', () => {
 
   it('a sentence that is the whole section, such as a blocker', () => {
     expect(rules('<Section><SectionHeading>Needs classification</SectionHeading><p className="text-sm text-muted">Edit this contact to classify it before managing affiliations.</p></Section>')).toEqual([]);
+  });
+
+  it('a value with a short fallback, or the default wording of a reason or an emptiness', () => {
+    expect(rules("<p className=\"text-xs text-muted\">{data.hostname ?? 'Not set'}</p>")).toEqual([]);
+    expect(rules("<p className=\"text-sm text-muted\">{state.configurationError ?? 'This allowance can’t be shown right now.'}</p>")).toEqual([]);
+    expect(rules("<div><PageHeader title=\"Deliveries\" /><Hint>{environment ? `Environment: ${environment}` : 'No billing service is set up here.'}</Hint><Table /></div>")).toEqual([]);
   });
 
   it('a line marked with a reason', () => {

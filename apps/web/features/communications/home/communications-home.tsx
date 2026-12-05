@@ -1,10 +1,9 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Mail, MessageSquare, Phone } from 'lucide-react';
-import { AppPage } from '@/components/layout/app-page';
+import { WorkspaceHome } from '@/components/patterns/workspace-home';
 import { Badge } from '@/components/display/data';
 import { ButtonLink } from '@/components/controls/button';
-import { PageHeader } from '@/components/headers/page-header';
 import { CompactEmptyState, MetricTile, OperationalPanel } from '@/components/operational/primitives';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@gold/ui/components/table';
 import { ViewNav } from '@/components/navigation/view-nav';
@@ -14,7 +13,6 @@ import { callStatusLabel } from '@/lib/domain/reception/calls';
 import type { InboxItem } from '@/lib/domain/reception/inbox';
 import type { CommunicationsDashboard } from '@/lib/application/communications/dashboard';
 import { formatPhoneForDisplay } from '@/lib/display/phone';
-import { workspaceAncestry } from '@/lib/navigation';
 import { ConversationActions, NewCallButton } from './communication-actions';
 import { PeriodSelect } from '@/components/controls/period-select';
 
@@ -73,15 +71,14 @@ export function CommunicationsHome({ organizationId, timezone, data, configure, 
   const blocker = data.callingBlocker;
   const noAttention = !attentionTabs.some(tab => tab.count > 0);
 
-  return <AppPage data-dashboard-page data-communications-dashboard className="@container/comms pb-14 md:pb-0">
-    <PageHeader title="Dashboard" crumbs={workspaceAncestry(organizationId, 'comms')}
+  return <WorkspaceHome dashboard location={{}} className="@container/comms pb-14 md:pb-0"
       meta={<PeriodSelect label="Communication date range" size="default" value={params.when} options={PERIODS.map(entry => ({ ...entry, href: link({ when: entry.value }) }))} />}
       actions={<>
       {mayMessage ? <ButtonLink tone="primary" href={inbox}><MessageSquare aria-hidden /> Conversations</ButtonLink> : null}
       {data.canCall ? <NewCallButton organizationId={organizationId} /> : null}
       {data.canCompose ? <ButtonLink tone="secondary" href={`${inbox}/new?channel=${data.composeChannel}`}><Mail aria-hidden /> New message</ButtonLink> : null}
       {configure}
-    </>} />
+    </>}>
     {mayCall && blocker ? <div role="status" data-state={blocker.kind} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm"><Phone aria-hidden className="size-4 shrink-0 text-muted" /><p className="min-w-0 flex-1">{blocker.reason}</p>{blocker.setup && setupHref ? <ButtonLink tone="text" href={setupHref}>Number assignments</ButtonLink> : null}</div> : null}
     <div className="grid grid-cols-2 gap-3 @min-[64rem]/comms:grid-cols-4">
       {mayCall ? <><MetricTile label="Missed calls" value={data.missed?.total ?? '—'} detail={period} href={`${calls}?state=missed&when=${params.when}#call-history`} /><MetricTile label="Needs wrap-up" value={data.counts?.needsWrapUp ?? '—'} detail="Outstanding" href={`${calls}?wrap=1#call-history`} /></> : null}
@@ -106,5 +103,5 @@ export function CommunicationsHome({ organizationId, timezone, data, configure, 
         {mayCall ? <OperationalPanel density="compact" title="Call performance" meta={period}><dl className="space-y-3 text-sm"><div className="flex justify-between gap-3"><dt className="text-muted">Recorded calls</dt><dd className="font-medium tabular-nums">{data.calls?.total ?? '—'}</dd></div><div className="flex justify-between gap-3"><dt className="text-muted">Answer rate</dt><dd className="font-medium tabular-nums">{!params.search && data.calls?.total ? `${Math.round(data.answered / data.calls.total * 100)}%` : '—'}</dd></div></dl>{!data.calls?.total ? <p className="mt-3 text-xs text-muted">No calls recorded in this period.</p> : params.search ? <p className="mt-3 text-xs text-muted">Clear the search to see the answer rate.</p> : <p className="mt-3 text-xs text-muted">{data.answered} answered of {data.calls.total} recorded calls.</p>}</OperationalPanel> : null}
       </aside>
     </div>
-  </AppPage>;
+  </WorkspaceHome>;
 }

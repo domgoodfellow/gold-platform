@@ -24,6 +24,7 @@ export function WorkspaceHome({
   activity = false,
   configure = false,
   dashboard = false,
+  className,
   children,
 }: {
   /** Required unless `location` is given. */
@@ -39,10 +40,12 @@ export function WorkspaceHome({
   activity?: boolean;
   configure?: boolean;
   dashboard?: boolean;
+  /** The page frame's own classes: a named container a dashboard's grid queries, phone clearance. */
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <AppPage data-dashboard-page={dashboard || undefined}>
+    <AppPage data-dashboard-page={dashboard || undefined} className={className}>
       {/* A workspace name is not passed through the business vocabulary, as before: `recordTitle`. */}
       <PageHeader archetype="workspace-home" recordTitle title={title} crumbs={crumbs} location={location ? {} : undefined} meta={meta} actions={actions} activity={activity} insights={insights} configure={configure} />
       {children}

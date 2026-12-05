@@ -10,5 +10,5 @@ export default async function StudioPage({ params }: PageProps<'/organizations/[
   const { db, organization } = await requireOrganization(organizationId);
   const mayManage = organization.capabilities.includes('organization.manage');
   const overview = await studioOverview(db, { organizationId, slug: organization.slug, organizationName: organization.name, mayManageWebsite: mayManage });
-  return <StudioHome organizationId={organizationId} timezone={organization.timezone} mayManage={mayManage} overview={overview} configure={<WorkspaceConfigure organizationId={organizationId} workspace="studio" />} />;
+  return <StudioHome organizationId={organizationId} timezone={organization.timezone} capabilities={organization.capabilities} overview={overview} configure={<WorkspaceConfigure organizationId={organizationId} workspace="studio" />} />;
 }

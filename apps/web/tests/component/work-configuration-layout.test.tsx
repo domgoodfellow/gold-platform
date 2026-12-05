@@ -150,3 +150,52 @@ describe('fields and pricing', () => {
     expect(screen.queryByRole('heading', { name: 'Time and cost per stage' })).toBeNull();
   });
 });
+
+describe('one Work types context', () => {
+  const booked = { id: 's1', name: 'Booked', position: 0, releasesResource: false, marksComplete: false };
+
+  it('configures the Work items page’s type in the rail, with no second type switcher', () => {
+    render(<WorkConfiguration {...props({ variant: 'rail', statuses: [booked] })} />);
+    // Work items' own toolbar chooses the type; the rail does not repeat that choice.
+    expect(screen.queryByRole('navigation', { name: 'Work types' })).toBeNull();
+    expect(screen.getAllByRole('heading', { name: 'Install' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'New type' })).toBeTruthy();
+  });
+
+  it('keeps the chosen tab in the address on the page, and only locally in the rail', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    window.history.replaceState(null, '', '/c?type=t1');
+    render(<WorkConfiguration {...props({ statuses: [booked], initialTab: 'general' })} />);
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Checklists' }));
+    expect(new URL(window.location.href).searchParams.get('tab')).toBe('checklists');
+    cleanup();
+    window.history.replaceState(null, '', '/work?type=t1');
+    render(<WorkConfiguration {...props({ variant: 'rail', statuses: [booked], initialTab: 'general' })} />);
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Checklists' }));
+    expect(new URL(window.location.href).searchParams.get('tab')).toBeNull();
+  });
+
+  it('shows booking across every type, each opening its own Booking tab', () => {
+    const types = [type('t1', 'Install', true), type('t2', 'Quote', false), type('t3', 'Repair', true)];
+    render(<WorkConfiguration {...props({ types, selectedType: null, bookingEnabled: true, bookingOpen: true, bookingHref: '/c?tab=booking', bookingOverview: { publicPath: '/book/shop', offered: { t1: 60 } } })} />);
+    expect(screen.getByRole('heading', { name: 'Booking', level: 2 })).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(within(screen.getByRole('navigation', { name: 'All work' })).getByRole('link', { name: /Booking/ })).toHaveAttribute('aria-current', 'page');
+    const byType = within(screen.getByRole('navigation', { name: 'Booking by work type' }));
+    expect(byType.getByRole('link', { name: /Install/ })).toHaveAttribute('href', '/c?type=t1&tab=booking');
+    expect(byType.getByRole('link', { name: /Install/ })).toHaveTextContent('Offered online · 60 min');
+    expect(byType.getByRole('link', { name: /Repair/ })).toHaveTextContent('Not offered');
+    expect(byType.getByRole('link', { name: /Quote/ })).toHaveTextContent('Not scheduled');
+    expect(screen.getByRole('link', { name: '/book/shop' })).toHaveAttribute('href', '/book/shop');
+  });
+
+  it('names a missing public booking address with where it is set, and says when booking is off', () => {
+    render(<WorkConfiguration {...props({ selectedType: null, bookingEnabled: true, bookingOpen: true, bookingOverview: { publicPath: null, addressHref: '/s/domains#booking-address', offered: {} } })} />);
+    expect(screen.getByText(/No public booking address/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Set the address' })).toHaveAttribute('href', '/s/domains#booking-address');
+    cleanup();
+    render(<WorkConfiguration {...props({ selectedType: null, bookingEnabled: false, bookingOpen: true })} />);
+    expect(screen.getByText('Online booking is off.')).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Booking by work type' })).toBeNull();
+  });
+});

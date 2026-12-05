@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Button } from '@/components/controls/button';
 import { TextInput, FieldLabel, ErrorText } from '@/components/controls/inputs';
 import { OperationalPanel } from '@/components/operational/primitives';
+import { InfoPopover } from '@/components/controls/info-popover';
 import { CurrencyField } from '@/features/locale/locale-fields';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
 import type { PriceBookItem } from '@/lib/domain/pricing/price-book';
@@ -19,9 +20,10 @@ type Draft = { id: number; scenario: PricingScenario; catalogId: string };
 export function PricingPlanner({ currency, items }: { currency: string | null; items: PriceBookItem[] }) {
   const [drafts, setDrafts] = useState<Draft[]>(() => [{ id: 1, scenario: emptyScenario(currency ?? ''), catalogId: '' }]);
   const update = (id: number, scenario: PricingScenario, catalogId: string) => setDrafts(current => current.map(d => d.id === id ? { ...d, scenario, catalogId } : d));
-  return <OperationalPanel title="Economics & pricing planning" density="compact" action={
+  return <OperationalPanel title="Economics & pricing planning" density="compact" action={<>
+    <InfoPopover label="How planning is calculated" align="end">Target margin = profit ÷ selling price. Labor cost rounds half up once; suggested price rounds up to the smallest currency unit. All assumptions use the selected currency. A comparison is for one catalog unit, before tax.</InfoPopover>
     <Button tone="secondary" disabled={drafts.length >= 3} onClick={() => setDrafts(current => [...current, { ...structuredClone(current[current.length - 1]), id: Math.max(...current.map(d => d.id)) + 1 }])}>Compare another scenario</Button>
-  }>
+  </>}>
     {/* ui-copy-allow: docs/surfaces/finance.md requires the panel to state that scenarios are lost on leaving or reload */}
     <p className="mb-2 text-sm text-muted">Estimated costs and suggested prices · unsaved. Changes stay on this page and are lost when you leave or reload.</p>
     <p className="mb-4 text-sm text-muted">Forecast profit is not realized profit. Catalog prices, quotes and invoices are unchanged.</p>
@@ -29,7 +31,6 @@ export function PricingPlanner({ currency, items }: { currency: string | null; i
     <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
       {drafts.map(draft => <ScenarioCard key={draft.id} draft={draft} items={items} onChange={(scenario, catalogId = draft.catalogId) => update(draft.id, scenario, catalogId)} onRemove={drafts.length > 1 ? () => setDrafts(current => current.filter(d => d.id !== draft.id)) : undefined} />)}
     </div>
-    <p className="mt-3 text-xs text-muted">Target margin = profit ÷ selling price. Labor cost rounds half up once; suggested price rounds up to the smallest currency unit. All assumptions use the selected currency; changing it clears the amounts. A comparison is for one catalog unit, before tax.</p>
   </OperationalPanel>;
 }
 

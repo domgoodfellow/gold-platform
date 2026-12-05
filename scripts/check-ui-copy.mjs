@@ -7,6 +7,9 @@
 //   subtitle          a muted sentence immediately after a heading, or first inside a titled OperationalPanel
 //   nav-description   a NavigationList item whose description is a written sentence
 //   info-icon         an info or help icon drawn inside a list's .map(), i.e. one per row
+//   fallback-sentence a muted line whose text is a sentence written for when a value is missing
+//                     (`{hostname ?? 'A private preview is available without a domain.'}`)
+//   panel-footnote    a muted sentence closing a titled OperationalPanel, after its content
 //   word              a banned word (docs/ui-system.md → Words we use) in text a person reads
 //
 // Public surfaces follow docs/public-web.md and are excluded by path from the layout rules above.
@@ -183,6 +186,9 @@ function keptByStructure(attrs, raw) {
   const literal = literalText(raw);
   if (/^(No|Nothing|None)\b/.test(literal)) return 'empty-state text';
   const words = literal.split(' ').filter((w) => /[A-Za-z]{2,}/.test(w));
+  // A sentence written inside an expression (`{value ?? 'Sentence.'}`) is still read as a sentence.
+  // Judged like literal text: a sentence that states emptiness ("No billing service is set up here.") is kept.
+  if (words.length === 0 && [...raw.matchAll(/(['"`])([^'"`{}]{3,})\1/g)].some(([, , text]) => isSentence(text) && !/^(No|Nothing|None)\b/.test(text))) return null;
   // A value drawn from data that is itself a description is still a subtitle.
   if (words.length === 0 && /\b\w*(description|summary|intro|purpose|explanation|DESCRIPTIONS)\w*\b|\{\s*text\s*\}/.test(raw)) return null;
   if (words.length < 5) return 'factual metadata';
@@ -191,6 +197,11 @@ function keptByStructure(attrs, raw) {
   if (facts.length > 1 && facts.every((fact) => fact.trim().split(/\s+/).filter(Boolean).length <= 3)) return 'factual metadata';
   return null;
 }
+
+// Prose a person reads as a sentence: five or more words, capitalised.
+const isSentence = (text) => /^[A-Z]/.test(text.trim()) && text.trim().split(/\s+/).filter((w) => /[A-Za-z]{2,}/.test(w)).length >= 5;
+const FALLBACK_SENTENCE = /<(p|span|div)\b[^>]*\b(?:text-muted|text-subtle)\b[^>]*>\s*\{[^{}]*?(?:\?\?|\|\|)\s*(['"`])([^'"`{}]+)\2\s*\}/g;
+const PANEL_FOOTNOTE = /<p\b([^>]*\b(?:text-muted|text-subtle)\b[^>]*)>([^<{}]+)<\/p>\s*<\/OperationalPanel>/g;
 
 const EMPTY_REGION = /(data-slot|id|aria-labelledby)=["'{`][^"'}`]*empty/i;
 
@@ -285,6 +296,20 @@ export function scanSource(src, rel) {
     let depth = 0;
     for (const c of before.slice(map + 4)) { if (c === '(') depth++; else if (c === ')') depth--; }
     if (depth > 0) push('info-icon', icon.index, `<${icon[1]}> inside .map()`);
+  }
+
+  // A sentence standing in for a missing value: copy added because the value is absent. Show the
+  // value's state ("Not set") or nothing.
+  // The default wording of a reason or error (`{state.error ?? 'It can't be shown right now.'}`) is
+  // the state's own message, not copy for a missing value, and is kept.
+  for (const f of src.matchAll(FALLBACK_SENTENCE)) {
+    const value = f[0].slice(f[0].indexOf('{'), f[0].search(/\?\?|\|\|/));
+    if (isSentence(f[3]) && !/^(No|Nothing|None)\b/.test(f[3]) && !/(reason|error|message|blocker)\b/i.test(value)) push('fallback-sentence', f.index, f[3].slice(0, 80));
+  }
+  // A muted sentence after a panel's content describes the feature; it is not the panel's state.
+  for (const f of src.matchAll(PANEL_FOOTNOTE)) {
+    const before = src.slice(Math.max(0, f.index - 200), f.index);
+    if (!/<OperationalPanel\b[^>]*>\s*$/.test(before) && isSentence(f[2]) && !keptByStructure(f[1], f[2])) push('panel-footnote', f.index, f[2].trim().slice(0, 80));
   }
   return findings;
 }

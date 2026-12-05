@@ -1,11 +1,13 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { cx } from '@/components/class-names';
-import { Badge } from '@/components/display/data';
+import { Badge, DefinitionList, Detail } from '@/components/display/data';
 import { DividedList, EmptyState } from '@/components/surfaces/section';
-import { ViewNav } from '@/components/navigation/view-nav';
 import { NavigationList } from '@/components/navigation/navigation-list';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@gold/ui/components/tabs';
+import { AddressTabs } from '@/components/navigation/address-tabs';
+import { CompactEmptyState } from '@/components/operational/primitives';
+import { TabsContent, TabsList, TabsTrigger } from '@gold/ui/components/tabs';
 import { EntityFieldsConfiguration } from '@/features/custom-fields/configuration/entity-fields-configuration';
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import type { PriceBookItem } from '@/lib/domain/pricing/price-book';
@@ -72,12 +74,33 @@ export type WorkConfigurationData = {
   fieldsOpen?: boolean;
   /** Page variant only: where Fields opens. */
   fieldsHref?: string;
+  /** Page variant only: online booking across every type is open instead of a type (`?tab=booking` with no type). */
+  bookingOpen?: boolean;
+  /** Page variant only: where Booking opens. Given only while online booking is on. */
+  bookingHref?: string;
+  /** What the Booking view reads: the public page, or where its address is set, and each offered type's length. */
+  bookingOverview?: BookingOverview;
+};
+
+export type BookingOverview = {
+  /** The public booking page (`/book/{slug}`), or null while the business has no public booking address. */
+  publicPath: string | null;
+  /** Where the public booking address is set, for a member who may set it. */
+  addressHref?: string;
+  /** Types offered online, by id, with the length a booking takes. */
+  offered: Record<string, number>;
 };
 
 /**
  * Kinds of work, workflow, requirements, checklists and fields — the shape of Work, apart from
- * doing it. One component behind both the routed configuration page and the Work page's Configure
- * rail, so both read and change the same thing; only the arrangement differs by `variant`.
+ * doing it. One component behind both the routed Work types page and the Work items Configure rail,
+ * so both read and change the same thing; only the arrangement differs by `variant`.
+ *
+ * The page is a master–detail: the types, then the views across every type (Fields, Booking), beside
+ * the selection; on a narrow screen one level at a time. A selected type is a query selection, not a
+ * trail level, so the page's location ends at Work types and the type is named by its own heading.
+ * The rail configures the type the Work items page is showing: that page's toolbar already chooses
+ * the type, so the rail carries no second type switcher.
  *
  * Deliberately excludes operating hours: those describe Schedule, not Work, and stay on the
  * owner route directly rather than in this shared, rail-hosted component.
@@ -96,19 +119,13 @@ export function WorkConfiguration(props: WorkConfigurationData) {
     );
   }
 
-  if (variant === 'rail') {
-    return (
-      <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-start gap-2">
-          <ViewNav label="Work types" className="flex-1" current={selectedType?.id} views={types.map(type => ({ key: type.id, label: type.name, href: typeHref(type.id) }))} />
-          {newType}
-        </div>
-        <TypeDetail {...props} />
-      </div>
-    );
-  }
+  if (variant === 'rail') return <TypeDetail {...props} headingAction={newType} />;
 
-  const showDetail = Boolean(props.typeRequested || props.fieldsOpen);
+  const showDetail = Boolean(props.typeRequested || props.fieldsOpen || props.bookingOpen);
+  const across = [
+    ...(props.fieldsHref ? [{ key: 'fields', title: 'Fields', href: props.fieldsHref, chevron: true }] : []),
+    ...(props.bookingHref ? [{ key: 'booking', title: 'Booking', href: props.bookingHref, chevron: true }] : []),
+  ];
   return (
     <div className="@container min-w-0">
     <div className="grid min-w-0 gap-5 @3xl:grid-cols-[13rem_minmax(0,1fr)] @3xl:items-start">
@@ -116,9 +133,9 @@ export function WorkConfiguration(props: WorkConfigurationData) {
         <div className="mb-1 flex min-h-9 items-center justify-between gap-2">
           <h2 className="text-sm font-medium">Work types</h2>{newType}
         </div>
-        <NavigationList label="Work types" density="compact" current={props.fieldsOpen ? undefined : selectedType?.id} items={types.map(type => ({ key: type.id, title: type.name, href: typeHref(type.id), metadata: type.archivedAt ? 'Archived' : type.schedulable ? 'Scheduled' : 'Not scheduled', chevron: true }))} />
-        {props.fieldsHref ? (
-          <NavigationList label="All work" density="compact" className="mt-3 border-t border-border pt-3" current={props.fieldsOpen ? 'fields' : undefined} items={[{ key: 'fields', title: 'Fields', href: props.fieldsHref, metadata: 'Every work type', chevron: true }]} />
+        <NavigationList label="Work types" density="compact" current={props.fieldsOpen || props.bookingOpen ? undefined : selectedType?.id} items={types.map(type => ({ key: type.id, title: type.name, href: typeHref(type.id), metadata: type.archivedAt ? 'Archived' : type.schedulable ? 'Scheduled' : 'Not scheduled', chevron: true }))} />
+        {across.length ? (
+          <NavigationList label="All work" density="compact" className="mt-3 border-t border-border pt-3" current={props.fieldsOpen ? 'fields' : props.bookingOpen ? 'booking' : undefined} items={across} />
         ) : null}
       </div>
 
@@ -129,7 +146,7 @@ export function WorkConfiguration(props: WorkConfigurationData) {
             Work types
           </Link>
         ) : null}
-        {props.fieldsOpen ? <WorkFields {...props} /> : <TypeDetail {...props} />}
+        {props.fieldsOpen ? <WorkFields {...props} /> : props.bookingOpen ? <WorkBooking {...props} /> : <TypeDetail {...props} />}
       </div>
     </div>
     </div>
@@ -139,13 +156,11 @@ export function WorkConfiguration(props: WorkConfigurationData) {
 /** One type's configuration. Everything here belongs to `selectedType` — nothing reaches another type. */
 function TypeDetail({
   organizationId,
-  role,
   mayConfigure,
   selectedType,
   statuses,
   transitions,
   templateSteps,
-  fieldDefinitions,
   prices,
   booking,
   bookingEnabled,
@@ -155,7 +170,9 @@ function TypeDetail({
   initialTab,
   deletable = false,
   pricing,
-}: WorkConfigurationData) {
+  variant = 'page',
+  headingAction,
+}: WorkConfigurationData & { headingAction?: ReactNode }) {
   if (!selectedType) return null;
 
   const tabs = ['general', 'workflow', ...(selectedType.schedulable ? ['requirements'] : []), 'checklists', ...(bookingEnabled ? ['booking'] : []), ...(pricing ? ['pricing'] : [])];
@@ -170,9 +187,11 @@ function TypeDetail({
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="wrap-break-word text-lg font-semibold">{selectedType.name}</h2>
         {mayConfigure ? null : <Badge>View only</Badge>}
+        {headingAction ? <div className="ml-auto">{headingAction}</div> : null}
       </div>
 
-      <Tabs key={`${selectedType.id}:${initialTab ?? 'default'}`} defaultValue={startTab} className="min-w-0 gap-5">
+      {/* The routed page keeps the chosen tab in its address; the rail sits on the Work items address and keeps it locally. */}
+      <AddressTabs key={`${selectedType.id}:${initialTab ?? 'default'}`} param={variant === 'page' ? 'tab' : undefined} defaultValue={startTab} className="min-w-0 gap-5">
         <TabsList aria-label="Work settings">
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="workflow">Workflow</TabsTrigger>
@@ -290,7 +309,36 @@ function TypeDetail({
             <TypePricing organizationId={organizationId} typeId={selectedType.id} typeName={selectedType.name} data={pricing} />
           </TabsContent>
         ) : null}
-      </Tabs>
+      </AddressTabs>
+    </div>
+  );
+}
+
+/**
+ * Online booking across every type: the public page, or the missing address, then each active type
+ * and whether customers can book it, each opening that type's Booking tab. Studio's Booking entry
+ * point lands here, so the person sees every type rather than an arbitrary first one.
+ */
+function WorkBooking({ types, bookingEnabled, bookingOverview, typeHref }: WorkConfigurationData) {
+  const active = types.filter((type) => !type.archivedAt);
+  const offered = bookingOverview?.offered ?? {};
+  return (
+    <div className="flex min-w-0 max-w-2xl flex-col gap-4">
+      <h2 className="text-lg font-semibold">Booking</h2>
+      {!bookingEnabled ? <CompactEmptyState kind="not-configured">Online booking is off.</CompactEmptyState> : <>
+        <DefinitionList>
+          <Detail label="Public page">{bookingOverview?.publicPath
+            ? <a href={bookingOverview.publicPath} target="_blank" rel="noreferrer" className="text-accent-text hover:underline">{bookingOverview.publicPath}</a>
+            : <span>No public booking address{bookingOverview?.addressHref ? <> · <Link href={bookingOverview.addressHref} className="text-accent-text hover:underline">Set the address</Link></> : null}</span>}</Detail>
+        </DefinitionList>
+        <NavigationList label="Booking by work type" density="compact" items={active.map((type) => ({
+          key: type.id,
+          title: type.name,
+          href: `${typeHref(type.id)}&tab=booking`,
+          metadata: offered[type.id] !== undefined ? `Offered online · ${offered[type.id]} min` : type.schedulable ? 'Not offered' : 'Not scheduled',
+          chevron: true,
+        }))} />
+      </>}
     </div>
   );
 }

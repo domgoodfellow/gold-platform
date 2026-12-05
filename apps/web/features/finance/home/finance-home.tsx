@@ -45,7 +45,7 @@ export function FinanceHome({ organizationId, timezone, today, data, capabilitie
   const localDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
   const monthLabel = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(`${period.from}T12:00:00Z`));
 
-  if (!data.billingEnabled) return <WorkspaceHome title="Finance">
+  if (!data.billingEnabled) return <WorkspaceHome location={{}}>
     <OperationalPanel title="Billing is off"><PanelState kind="not-configured" action={has('feature.manage') ? <ButtonLink tone="secondary" href={`${base}/settings/features`}>Manage features</ButtonLink> : undefined}>This business does not price, quote or invoice in GildOps. Records made while billing was on stay as they were.</PanelState></OperationalPanel>
   </WorkspaceHome>;
 
@@ -95,7 +95,7 @@ export function FinanceHome({ organizationId, timezone, today, data, capabilitie
     } : {}),
   };
   return <DashboardEditingProvider available>
-    <WorkspaceHome dashboard title="Finance" meta={periodControl ?? undefined} actions={<FinanceHeaderActions organizationId={organizationId} today={today} firstRun={!data.started}
+    <WorkspaceHome dashboard location={{}} meta={periodControl ?? undefined} actions={<FinanceHeaderActions organizationId={organizationId} today={today} firstRun={!data.started}
       mayQuote={may('work_item.price') || mayManageCatalog} mayRecord={may('payment.record') && data.started} mayInvoice={may('invoice.issue') && data.started} mayCreateWork={has('work_item.create')} mayManageCatalog={mayManageCatalog} />}>
       <DashboardLayoutGrid label="Finance dashboard" registry={FINANCE_WIDGETS} saved={layout} readable={[...readable]} widgets={widgets}
         onSave={saveFinanceDashboardLayout.bind(null, organizationId)} onReset={resetFinanceDashboardLayout.bind(null, organizationId)} />

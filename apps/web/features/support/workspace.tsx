@@ -583,8 +583,8 @@ export function SupportWorkspace({
   return (
     <AppPage data-dashboard-page={view === "home" || undefined} className="@container">
       <PageHeader
-        crumbs={view === "home" ? [] : [{ label: "Support", href: base }]}
-        title={view === "detail" ? `${c?.case_number} · ${c?.title}` : titles[view]}
+        // The Dashboard's location and heading come from the resolver (ADR-047); the other views write their own trail.
+        {...(view === "home" ? { location: {} } : { crumbs: [{ label: "Support", href: base }], title: view === "detail" ? `${c?.case_number} · ${c?.title}` : titles[view] })}
         meta={
           view === "detail" && c ? (
             <span className="flex flex-wrap gap-2">
