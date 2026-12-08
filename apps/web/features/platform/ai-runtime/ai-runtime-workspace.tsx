@@ -1,4 +1,5 @@
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { AI_CAPABILITIES, AI_CAPABILITY_LABEL, type AiRuntimeAssignment } from '@/lib/domain/ai/runtime';
 import { RuntimeAssignmentRow } from './runtime-assignment-row';
 import type { RuntimeAccount, RuntimeService } from './runtime-assignment-form';
@@ -21,7 +22,7 @@ export function AiRuntimeWorkspace({
 
   return (
     <div className="flex flex-col gap-6">
-      <Section>
+      <Card as="section">
         <SectionHeading>Assignments</SectionHeading>
         <ul className="mt-2 flex flex-col divide-y divide-border">
           {AI_CAPABILITIES.map((capability) => (
@@ -35,7 +36,7 @@ export function AiRuntimeWorkspace({
             />
           ))}
         </ul>
-      </Section>
+      </Card>
     </div>
   );
 }

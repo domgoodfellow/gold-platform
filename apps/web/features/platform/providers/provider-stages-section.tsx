@@ -1,5 +1,6 @@
 import { Badge, DefinitionList, Detail } from '@/components/display/data';
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { CREDENTIAL_LABEL, type ProviderStages } from '@/lib/domain/providers/stages';
 
 /**
@@ -9,7 +10,7 @@ import { CREDENTIAL_LABEL, type ProviderStages } from '@/lib/domain/providers/st
  */
 export function ProviderStagesSection({ stages }: { stages: ProviderStages }) {
   return (
-    <Section>
+    <Card as="section">
       <SectionHeading>Readiness</SectionHeading>
       <DefinitionList className="mt-3">
         <Detail label="Catalogued">Yes</Detail>
@@ -38,6 +39,6 @@ export function ProviderStagesSection({ stages }: { stages: ProviderStages }) {
           {stages.blocker ? <span className="ml-2 text-sm text-muted">{stages.blocker}</span> : null}
         </Detail>
       </DefinitionList>
-    </Section>
+    </Card>
   );
 }

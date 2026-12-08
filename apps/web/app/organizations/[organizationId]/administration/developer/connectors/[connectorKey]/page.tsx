@@ -4,7 +4,8 @@ import { platformAncestry, platformHref } from '@/lib/platform-navigation';
 import { notFound } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
-import { DividedList, Section, SectionHeading } from '@/components/surfaces/section';
+import { DividedList, SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { Hint } from '@/components/controls/inputs';
 import { getDb } from '@/lib/db/server';
 import { connectorLogoUrl, getConnector } from '@/lib/domain/integrations/connectors';
@@ -46,7 +47,7 @@ export default async function ConnectorPage({ params }: PageProps<'/organization
         redirectUri={detail?.redirectUri ?? null}
       />
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Identity</SectionHeading>
         {isBuiltInConnector(connector.key) ? (
           <Hint className="mt-1 block">
@@ -65,14 +66,14 @@ export default async function ConnectorPage({ params }: PageProps<'/organization
             <LogoForm connectorKey={connector.key} />
           </>
         )}
-      </Section>
+      </Card>
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Details</SectionHeading>
         <ConnectorForm connector={connector} />
-      </Section>
+      </Card>
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Apps inside this connector</SectionHeading>
         {connector.apps.length === 0 ? (
           <Hint className="mt-2 block">None.</Hint>
@@ -97,7 +98,7 @@ export default async function ConnectorPage({ params }: PageProps<'/organization
           </DividedList>
         )}
         <AppForm connectorKey={connector.key} />
-      </Section>
+      </Card>
     </AppPage>
   );
 }

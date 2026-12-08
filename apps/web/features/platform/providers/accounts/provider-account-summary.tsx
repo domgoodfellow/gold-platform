@@ -1,4 +1,5 @@
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { Badge, Detail, DefinitionList } from '@/components/display/data';
 import type { ProviderAccount } from '@/lib/domain/providers/accounts';
 import { ACCOUNT_STATUS_LABEL, VERIFICATION_LABEL, verificationTone } from '../labels';
@@ -10,7 +11,7 @@ import { ACCOUNT_STATUS_LABEL, VERIFICATION_LABEL, verificationTone } from '../l
  */
 export function ProviderAccountSummary({ account }: { account: ProviderAccount | null }) {
   return (
-    <Section>
+    <Card as="section">
       <SectionHeading>Account</SectionHeading>
       {account ? (
         <DefinitionList>
@@ -26,6 +27,6 @@ export function ProviderAccountSummary({ account }: { account: ProviderAccount |
       ) : (
         <p className="mt-2 text-sm text-muted">Add an account to begin.</p>
       )}
-    </Section>
+    </Card>
   );
 }

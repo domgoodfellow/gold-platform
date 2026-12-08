@@ -18,7 +18,13 @@ describe('visual configuration admission and precedence', () => {
       const properties = designProperties({ preset });
       expect(Object.keys(properties).some((key) => /success|danger|warning|accent-text|on-accent|font/.test(key))).toBe(false);
       expect(properties).toHaveProperty('--visual-radius');
+      expect(properties).toHaveProperty('--visual-control-elevation');
     }
+  });
+  it('buttons are flat in Minimal and lifted in Layered and Expressive', () => {
+    expect(designProperties({ preset: 'minimal' })).toMatchObject({ '--visual-control-elevation': 'none' });
+    expect(designProperties({ preset: 'layered' })['--visual-control-elevation' as keyof object]).not.toBe('none');
+    expect(designProperties({ preset: 'expressive' })['--visual-control-elevation' as keyof object]).not.toBe('none');
   });
   it('shape and density resolve independently of the preset', () => {
     expect(designProperties({ preset: 'expressive', shape: 'square', density: 'comfortable' })).toMatchObject({ '--visual-radius': '0.25rem', '--control-height': '2.75rem' });

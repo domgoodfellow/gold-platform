@@ -3,7 +3,8 @@ import { requirePlatformArea } from '@/lib/route/platform';
 import { platformAncestry } from '@/lib/platform-navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { Hint } from '@/components/controls/inputs';
 import { getDb } from '@/lib/db/server';
 import { listProviders } from '@/lib/domain/commercial/catalogue';
@@ -58,10 +59,10 @@ export default async function AiRuntimePage({ params }: PageProps<'/organization
       <Hint className="block">
         An unassigned capability keeps this deployment&rsquo;s existing default; an assigned one never silently falls back to another vendor. Assignments select a service, account and model; they do not verify a provider run.
       </Hint>
-      <Section><SectionHeading>Recent voice sessions</SectionHeading>
+      <Card as="section"><SectionHeading>Recent voice sessions</SectionHeading>
         {voiceSessions.length?<ul className="mt-3 divide-y divide-border">{voiceSessions.map(session=><li key={session.id} className="space-y-1 py-3 text-sm"><p>{session.provider_account_label} ? {session.state}</p><p className="break-all text-muted">Business {session.organization_id} ? Call {session.call_id}</p><p>{session.reported_seconds===null?`Usage unknown; ${session.max_seconds} seconds reserved`:`${session.reported_seconds} reported seconds`}</p></li>)}</ul>:<p className="mt-3 text-sm text-muted">No admitted voice sessions.</p>}
         {voiceSessions.length ? <Hint className="mt-2">The latest 25 admitted sessions. Unknown usage retains the maximum reservation; an uncertain transfer or connection needs provider/carrier reconciliation.</Hint> : null}
-      </Section>
+      </Card>
     </AppPage>
   );
 }

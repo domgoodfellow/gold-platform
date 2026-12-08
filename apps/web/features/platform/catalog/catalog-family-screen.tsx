@@ -1,6 +1,7 @@
 import { platformAncestry, platformHref } from '@/lib/platform-navigation';
 import { RecordHeader } from '@/components/headers/record-header';
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { Badge } from '@/components/display/data';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@gold/ui/components/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@gold/ui/components/accordion';
@@ -50,13 +51,13 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
         </TabsList>
 
         <TabsContent value="overview" className="mt-4">
-          <Section className="border-t-0 pt-0">
+          <Card as="section" className="">
             <SectionHeading>What is built</SectionHeading>
             <p className="mt-1 text-sm text-muted-foreground">
               {byState.available} available, {byState.partial} partial, {byState.planned} planned — out of {totalFeatures}{' '}
               catalogued Features.
             </p>
-          </Section>
+          </Card>
         </TabsContent>
 
         <TabsContent value="modules" className="mt-4">

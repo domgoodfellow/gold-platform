@@ -100,5 +100,7 @@ describe('preset surfaces', () => {
     const css = readFileSync(join(__dirname, '..', '..', 'app', 'globals.css'), 'utf8');
     expect(css).toMatch(/:scope :is\(\[data-slot=card\], \[data-slot=operational-panel\], \[data-slot=table-frame\]\) :where\(\[data-slot=card\], \[data-slot=operational-panel\], \[data-slot=metric-tile\]\) \{\s+box-shadow: none;/);
     expect(css).toMatch(/:is\(\[data-slot=card\], \[data-slot=operational-panel\][^)]*\) \[data-slot=table-frame\] \{\s+border: 0;/);
+    // Buttons take the preset's control depth, except text-like and disabled ones.
+    expect(css).toMatch(/:scope :where\(\[data-slot=button\]\):not\(\[data-variant=ghost\], \[data-variant=link\], :disabled, \[aria-disabled=true\]\) \{\s+box-shadow: var\(--visual-control-elevation\);/);
   });
 });

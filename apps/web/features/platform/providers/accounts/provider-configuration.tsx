@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Badge, Detail, DefinitionList } from '@/components/display/data';
 import { Hint } from '@/components/controls/inputs';
 import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import type { ProviderAccount } from '@/lib/domain/providers/accounts';
 import { MakeProviderAccountDefaultButton, ProviderAccountStatusControl, VerifyProviderAccountButton } from './provider-account-controls';
 import { ProviderAccountForm } from './provider-account-form';
@@ -16,9 +17,9 @@ export function ProviderConfiguration({providerKey,account,accountForm,verificat
   providerKey:string; account?:ProviderAccount; accountForm?:ReactNode; verificationDetails?:ReactNode; defaultHint?:ReactNode;
 }) {
   const form=accountForm??<ProviderAccountForm key={account?.id??'new'} providerKey={providerKey} account={account} />;
-  if(!account)return form;
-  return <div className="flex min-w-0 flex-col gap-6">
-    <section className="flex min-w-0 flex-col gap-3">
+  if(!account)return <Card>{form}</Card>;
+  return <div className="flex min-w-0 flex-col gap-(--page-gap)">
+    <Card as="section" className="flex min-w-0 flex-col gap-3">
       <SectionHeading>Credential</SectionHeading>
       <DefinitionList>
         <Detail label="Credential">{account.credentialSetAt?<Badge>Stored</Badge>:<Badge>Not set</Badge>}</Detail>
@@ -34,19 +35,19 @@ export function ProviderConfiguration({providerKey,account,accountForm,verificat
         <VerifyProviderAccountButton accountId={account.id} requestId={randomUUID()} />
         <ProviderCredential key={`${account.id}:${account.credentialSetAt}`} accountId={account.id} />
       </>:null}
-    </section>
-    <section className="flex min-w-0 flex-col gap-3">
+    </Card>
+    <Card as="section" className="flex min-w-0 flex-col gap-3">
       <SectionHeading>Account</SectionHeading>
       {form}
-    </section>
-    <section className="flex flex-col gap-3">
+    </Card>
+    <Card as="section" className="flex flex-col gap-3">
       <SectionHeading>Default account</SectionHeading>
       {defaultHint?<Hint>{defaultHint}</Hint>:null}
       {account.isDefault?<Badge>Default account</Badge>:account.status==='active'?<MakeProviderAccountDefaultButton accountId={account.id} />:null}
-    </section>
-    <section className="flex flex-col gap-3 border-t border-border pt-4">
+    </Card>
+    <Card as="section" className="flex flex-col gap-3">
       <SectionHeading>Danger zone</SectionHeading>
       <ProviderAccountStatusControl accountId={account.id} status={account.status} />
-    </section>
+    </Card>
   </div>;
 }

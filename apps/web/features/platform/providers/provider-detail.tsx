@@ -1,4 +1,5 @@
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import type { ProviderService } from '@/lib/domain/providers/services';
 import { ImplementationStateBadge } from '@/features/catalogue/implementation-state';
 
@@ -25,7 +26,7 @@ export function ProviderDetail({
   return (
     <>
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Services</SectionHeading>
         {services.length === 0 ? (
           <p className="mt-2 text-sm text-muted">No services catalogued yet.</p>
@@ -62,7 +63,7 @@ export function ProviderDetail({
             ))}
           </div>
         )}
-      </Section>
+      </Card>
     </>
   );
 }

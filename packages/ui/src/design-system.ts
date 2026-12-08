@@ -12,12 +12,13 @@ export type SurfaceVariant = 'default' | 'quiet' | 'outlined' | 'elevated' | 'ac
  * Minimal: clean surfaces, light borders, no elevation, neutral selection.
  * Layered: clear surface hierarchy, moderate elevation, a faint brand tint on selection.
  * Expressive: larger shapes, stronger depth and a restrained selection tint.
+ * `control` is the depth a button takes: none in Minimal, a hairline lift in Layered, a soft lift in Expressive.
  * Density, shape and motion stay independent overrides; no preset adds animation of its own.
  */
 export const VISUAL_PRESETS = {
-  minimal: { label: 'Minimal', radius: '0.375rem', elevation: 'none', overlay: '0 4px 16px rgb(0 0 0 / .12)', duration: '100ms', feedback: '0%', border: '55%', selected: '0%' },
-  layered: { label: 'Layered', radius: '0.625rem', elevation: '0 2px 6px rgb(0 0 0 / .08), 0 12px 24px rgb(0 0 0 / .04)', overlay: '0 8px 32px rgb(0 0 0 / .18)', duration: '160ms', feedback: '4%', border: '100%', selected: '4%' },
-  expressive: { label: 'Expressive', radius: '1rem', elevation: '0 6px 16px rgb(0 0 0 / .12), 0 22px 44px rgb(0 0 0 / .10)', overlay: '0 12px 40px rgb(0 0 0 / .24)', duration: '220ms', feedback: '10%', border: '100%', selected: '8%' },
+  minimal: { label: 'Minimal', radius: '0.375rem', elevation: 'none', overlay: '0 4px 16px rgb(0 0 0 / .12)', duration: '100ms', feedback: '0%', border: '55%', selected: '0%', control: 'none' },
+  layered: { label: 'Layered', radius: '0.625rem', elevation: '0 2px 6px rgb(0 0 0 / .08), 0 12px 24px rgb(0 0 0 / .04)', overlay: '0 8px 32px rgb(0 0 0 / .18)', duration: '160ms', feedback: '4%', border: '100%', selected: '4%', control: '0 1px 2px rgb(0 0 0 / .08)' },
+  expressive: { label: 'Expressive', radius: '1rem', elevation: '0 6px 16px rgb(0 0 0 / .12), 0 22px 44px rgb(0 0 0 / .10)', overlay: '0 12px 40px rgb(0 0 0 / .24)', duration: '220ms', feedback: '10%', border: '100%', selected: '8%', control: '0 1px 2px rgb(0 0 0 / .10), 0 4px 10px rgb(0 0 0 / .10)' },
 } as const;
 
 /** Optional application canvas backgrounds; a personal choice, never part of a preset or publication. */
@@ -54,6 +55,7 @@ export function designProperties(selection: DesignSelection): CSSProperties {
       '--visual-overlay-shadow': preset.overlay, '--motion-fast': preset.duration,
       '--motion-normal': preset.duration, '--visual-accent-mix': preset.feedback,
       '--visual-border-strength': preset.border, '--visual-selected-mix': preset.selected,
+      '--visual-control-elevation': preset.control,
     });
   }
   const shapes = { square: '0.25rem', rounded: '0.625rem', soft: '1rem' };

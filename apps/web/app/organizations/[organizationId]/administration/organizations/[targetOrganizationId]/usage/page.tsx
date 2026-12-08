@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { EmptyState } from '@/components/surfaces/section';
 import { AllowanceMeter } from '@/features/catalogue/allowance-meter';
+import { Card } from '@/components/surfaces/card';
 import { TenantWorkspaceHeader } from '@/features/platform/tenant-workspace';
 import { getDb } from '@/lib/db/server';
 import { organizationAllowanceStates } from '@/lib/domain/commercial/allowances';
@@ -28,13 +29,13 @@ export default async function AdministrationOrganizationUsage({ params }: PagePr
         {allowances.length === 0 ? (
           <EmptyState>No allowance is metered for this business.</EmptyState>
         ) : (
-          <ul className="flex flex-col divide-y divide-border">
+          <Card as="ul" className="flex flex-col divide-y divide-border px-4 py-0 gap-0">
             {allowances.map((state) => (
               <li key={state.allowanceKey}>
                 <AllowanceMeter state={state} />
               </li>
             ))}
-          </ul>
+          </Card>
         )}
       </div>
     </AppPage>

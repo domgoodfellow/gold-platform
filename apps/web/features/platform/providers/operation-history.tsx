@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Section, SectionHeader } from '@/components/surfaces/section';
+import { SectionHeader } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { DataTable } from '@/components/display/table';
 import { Badge } from '@/components/display/data';
 import { platformHref } from '@/lib/platform-navigation';
@@ -18,7 +19,7 @@ function actor(operation: ProviderOperation): string {
 export function ProviderOperationHistory({ goldId, operations, accounts }: {
   operations: ProviderOperation[]; goldId: string; accounts: { id: string; providerKey: string; label: string }[];
 }) {
-  return <Section aria-label="Recent operations">
+  return <Card as="section" aria-label="Recent operations">
     <SectionHeader title="Recent operations" />
     <DataTable tableFrom="wide" rows={operations} rowKey={operation => operation.id} empty="No operations recorded."
       columns={[
@@ -47,5 +48,5 @@ export function ProviderOperationHistory({ goldId, operations, accounts }: {
         { key: 'actor', header: 'By', cell: operation => <span className="block max-w-48 whitespace-normal break-words [overflow-wrap:anywhere]">{actor(operation)}</span> },
       ]}
       actions={operation => <ReviewWithAgent accountId={operation.accountId} operationId={operation.id} />} />
-  </Section>;
+  </Card>;
 }

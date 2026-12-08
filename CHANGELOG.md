@@ -38,6 +38,7 @@ Entries describe the product or operational change, not every file touched.
 - A card, panel or tile inside another one no longer adds a second shadow, which removes the card-in-a-card look in Home's Business performance.
 - Settings groups use the shared settings card everywhere: Branding, Public profile and Schedule configuration now match General, and Branding uses the full page width for its editor and preview. Record tabs on Assets, Locations and Resources sit on cards.
 - Home's overview counts sit beside their labels in tiles sized to their content.
+- Buttons follow the Appearance preset: flat in Minimal, a hairline lift in Layered and a soft lift in Expressive; ghost, link and disabled buttons stay flat. Administration's grouped sections (the overview, provider and Twilio screens, AI runtime, connectors, line items, account configuration and a business's usage) are shared cards instead of ruled-off groups.
 - Selected items in the Setup step list, the inbox, Studio's form and site structure, form submissions and previews use the shared selection colour instead of the hover grey.
 
 ## 2026-12-07

@@ -7,7 +7,8 @@ import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
 import { AppPage } from '@/components/layout/app-page';
 import { ConfigureRegistrar } from '@/components/panels/configure-registrar';
 import { PageHeader } from '@/components/headers/page-header';
-import { Section, SectionHeader } from '@/components/surfaces/section';
+import { SectionHeader } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { ButtonLink } from '@/components/controls/button';
 import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
@@ -79,15 +80,15 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory, openConfig
           <Widget title="Recorded resources" value={selected?resourceTotal:'Unavailable'} href={platformHref(goldId,`providers/twilio?tab=resources${accountContext?`&account=${encodeURIComponent(accountContext)}`:''}`)} />
         </WidgetGrid>
         {blocker?<Alert><AlertTitle>Account needs attention</AlertTitle><AlertDescription className="break-words [overflow-wrap:anywhere]">{blocker}</AlertDescription></Alert>:null}
-        <Section>
+        <Card as="section">
           <SectionHeader title="Accounts" action={<ButtonLink tone="ghost" size="small" href={platformHref(goldId,`providers/twilio?tab=accounts${accountContext?`&account=${encodeURIComponent(accountContext)}`:''}`)}>View all</ButtonLink>} />
           <ProviderAccountsTable goldId={goldId} providerKey="twilio" accounts={selected?[selected]:accounts.slice(0,3)} editHref={editHref('overview')} />
-        </Section>
+        </Card>
         {selected ? <ScheduledCheckSection account={selected} delegation={model.delegation} canReconcile /> : null}
-        <Section>
+        <Card as="section">
           <SectionHeader title="Provisioning and reconciliation" action={<ButtonLink tone="ghost" size="small" href={platformHref(goldId,`providers/twilio?tab=organizations${accountContext?`&account=${encodeURIComponent(accountContext)}`:''}`)}>Review organizations</ButtonLink>} />
           <TenantTable goldId={goldId} rows={Object.assign(attention.slice(0,8),{total:attention.length})} accountLabel={accountLabel} />
-        </Section>
+        </Card>
       </> : null}
 
       {tab === 'accounts' ? (
@@ -112,7 +113,7 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory, openConfig
 
       {tab === 'resources' ? <>
         <SubaccountAccountPicker goldId={goldId} accounts={accounts} current={selected?.id??null} tab="resources" />
-        {!selected?<p className="text-sm text-muted">Choose a parent account to inspect its recorded resources.</p>:<Section>
+        {!selected?<p className="text-sm text-muted">Choose a parent account to inspect its recorded resources.</p>:<Card as="section">
           <SectionHeader title="Resources" />
           <DataTable rows={Object.assign(model.resourceInventory?.resources??[],{total:model.resourceInventory?.total??0})} rowKey={resource=>resource.id}
             empty="No resources recorded under this account. Open an organization to provision its calling account or manage numbers."
@@ -122,12 +123,12 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory, openConfig
               {key:'status',header:'Status',cell:resource=><Badge tone={resource.status==='active'?'success':resource.status==='failed'?'danger':'neutral'}>{resourceStatusLabel(resource.status)}</Badge>},
               {key:'identifier',header:'Identifier',visibility:'card-only',cell:resource=><span className="break-all font-mono text-xs">{resource.externalId}</span>},
             ]} actions={resource=><ButtonLink size="small" tone="secondary" href={platformHref(goldId,`organizations/${resource.organizationId}/providers#numbers`)}>Manage</ButtonLink>} />
-        </Section>}
-        <Section><SectionHeader title="Number management" />
+        </Card>}
+        <Card as="section"><SectionHeader title="Number management" />
           <DataTable rows={model.bound} rowKey={row=>row.organizationId} empty="Provision an organization's calling account before adding numbers."
             columns={[{key:'organization',header:'Organization',emphasis:'primary',cell:row=>row.organizationName},{key:'status',header:'Calling account',cell:row=><TenantHealthBadge health={localHealth(row)} />}]}
             actions={row=><ButtonLink size="small" tone="secondary" href={platformHref(goldId,`organizations/${row.organizationId}/providers#numbers`)}>Manage numbers</ButtonLink>} />
-        </Section>
+        </Card>
       </>:null}
 
       {tab === 'organizations' ? (

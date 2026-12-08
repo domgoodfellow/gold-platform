@@ -6,7 +6,8 @@ import { notFound } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { RecordHeader } from '@/components/headers/record-header';
 import { DefinitionList, Detail } from '@/components/display/data';
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { getDb } from '@/lib/db/server';
 import { getProduct, productKeyFromUrlSegment } from '@/lib/domain/commercial/catalogue';
 import { ProductForm } from '@/features/platform/catalog/product-form';
@@ -49,10 +50,10 @@ export default async function ProductPage({
         </Detail>
       </DefinitionList>
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Presentation and sale state</SectionHeading>
         <ProductForm product={product} />
-      </Section>
+      </Card>
     </AppPage>
   );
 }

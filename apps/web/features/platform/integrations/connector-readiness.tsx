@@ -1,6 +1,7 @@
 import { Badge } from '@/components/display/data';
 import { Hint } from '@/components/controls/inputs';
-import { DividedList, Section, SectionHeading } from '@/components/surfaces/section';
+import { DividedList, SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import type { Connector, ConnectorOperationalState } from '@/lib/domain/integrations/connectors';
 import { CONNECTOR_STATUS_LABEL, connectorOperationalState } from '@/lib/domain/integrations/connectors';
 import type { ConnectorReadinessDetail } from '@/lib/domain/integrations/readiness';
@@ -45,7 +46,7 @@ export function ConnectorRuntime({
   const oauth = connector.authMethod === 'oauth2';
 
   return (
-    <Section className="mt-6">
+    <Card as="section" className="mt-6">
       <SectionHeading>In GildOps</SectionHeading>
       <DividedList className="mt-2">
         <Row label="Product status">
@@ -77,7 +78,7 @@ export function ConnectorRuntime({
           The catalogue says this is {CONNECTOR_STATUS_LABEL[connector.status].toLowerCase()}, but no adapter exists for it, so businesses are not offered it.
         </Hint>
       ) : null}
-    </Section>
+    </Card>
   );
 }
 

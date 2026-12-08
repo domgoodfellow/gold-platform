@@ -1,6 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
 import { Badge, Detail, DefinitionList } from '@/components/display/data';
-import { EmptyState, Section, SectionHeader } from '@/components/surfaces/section';
+import { EmptyState, SectionHeader } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import type { ProviderAccount } from '@/lib/domain/providers/accounts';
 import type { ProviderCheckDelegation } from '@/lib/domain/providers/check-delegations';
 import { checkResultLabel, checksLabel, delegationRefusalLabel, everyLabel } from './labels';
@@ -16,15 +17,15 @@ export function ScheduledCheckSection({ account, delegation, canReconcile }: {
   account: ProviderAccount; delegation: ProviderCheckDelegation | null; canReconcile: boolean;
 }) {
   if (!delegation) {
-    return <Section aria-label="Scheduled check" className="flex flex-col gap-3">
+    return <Card as="section" aria-label="Scheduled check" className="flex flex-col gap-3">
       <SectionHeader title="Scheduled check" action={account.status === 'active'
         ? <ScheduledCheckSetup accountId={account.id} accountLabel={account.label} canReconcile={canReconcile} /> : undefined} />
       <EmptyState>{account.status === 'active' ? 'No scheduled check.' : 'Enable this account to schedule its check.'}</EmptyState>
-    </Section>;
+    </Card>;
   }
   const last = delegation.lastRun ? checkResultLabel(delegation.lastRun) : null;
   const overdue = delegation.overdue && !delegation.refusal;
-  return <Section aria-label="Scheduled check" className="flex flex-col gap-3">
+  return <Card as="section" aria-label="Scheduled check" className="flex flex-col gap-3">
     <SectionHeader title="Scheduled check" action={<ScheduledCheckRunNow accountId={account.id} operations={delegation.operations} />} />
     {delegation.refusal ? <Alert variant="destructive">
       <AlertTitle>Scheduled runs are refused</AlertTitle>
@@ -43,5 +44,5 @@ export function ScheduledCheckSection({ account, delegation, canReconcile }: {
       <Detail label="Delegated by">{delegation.grantedByName ?? 'Former member'} · {when(delegation.grantedAt)}</Detail>
     </DefinitionList>
     <ScheduledCheckManage delegation={delegation} accountLabel={account.label} />
-  </Section>;
+  </Card>;
 }

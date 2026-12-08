@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { ProviderOperationHistory } from './providers/operation-history';
 import { platformAncestry, platformHref } from '@/lib/platform-navigation';
 import { WorkspaceHome } from '@/components/patterns/workspace-home';
-import { EmptyState, Section, SectionHeader } from '@/components/surfaces/section';
+import { EmptyState, SectionHeader } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
 import { Widget, WidgetGrid } from '@/components/display/widget';
@@ -32,7 +33,7 @@ export function PlatformOverview({ goldId,summary,providers,destinations,operati
         <Widget title="Provisioning failures" value={bindingFailures} href={platformHref(goldId,'providers')} />
       </> : null}
     </WidgetGrid>:null}
-    {providers ? <Section aria-label="Account findings">
+    {providers ? <Card as="section" aria-label="Account findings">
       <SectionHeader title="Account findings" />
       <DataTable rows={Object.assign(accountFindings.slice(0,8),{total:providers.findingsTotal})} rowKey={account=>account.id} empty="No account verification requires attention."
         columns={[
@@ -40,9 +41,9 @@ export function PlatformOverview({ goldId,summary,providers,destinations,operati
           {key:'verification',header:'Verification',cell:account=>{const state=account.verificationState as keyof typeof VERIFICATION_LABEL;return <Badge tone={verificationTone(state)}>{VERIFICATION_LABEL[state]??'Not verified'}</Badge>;}},
           {key:'finding',header:'Finding',cell:account=><span className="block max-w-prose whitespace-normal break-words [overflow-wrap:anywhere]">{account.verificationError??(account.credentialSetAt?'Verify the stored credential.':'Set a credential before verification.')}</span>},
         ]} />
-    </Section> : null}
+    </Card> : null}
     {providers ? <ProviderOperationHistory goldId={goldId} accounts={providers.accounts} operations={operations} /> : null}
-    {summary ? <Section>
+    {summary ? <Card as="section">
       <SectionHeader title="Recently provisioned" />
       <DataTable rows={summary.organizations.recent} rowKey={organization=>organization.id} empty="No organization has been provisioned."
         columns={[
@@ -50,7 +51,7 @@ export function PlatformOverview({ goldId,summary,providers,destinations,operati
           {key:'state',header:'Lifecycle',cell:organization=><Badge>{organization.operationalState==='live'?'Live':'Setting up'}</Badge>},
           {key:'activity',header:'Last activity',cell:organization=>organization.lastActivityAt?new Date(organization.lastActivityAt).toLocaleString('en-CA',{timeZone:organization.timezone}):'Nothing recorded'},
         ]} />
-    </Section> : null}
+    </Card> : null}
     {!summary&&!providers ? <EmptyState>No operational summaries are available for your permissions.</EmptyState> : null}
   </WorkspaceHome>;
 }

@@ -8,7 +8,8 @@ import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/platform-
 import { AppPage } from '@/components/layout/app-page';
 import { ConfigureRegistrar } from '@/components/panels/configure-registrar';
 import { PageHeader } from '@/components/headers/page-header';
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { ViewNav } from '@/components/navigation/view-nav';
 import { Detail, DefinitionList } from '@/components/display/data';
 import { getDb } from '@/lib/db/server';
@@ -111,7 +112,7 @@ export default async function ProviderDetailPage({
           {platformEmail ? <PlatformEmailReadinessSection readiness={platformEmail} /> : null}
 
           {isAiRuntimeProvider ? (
-            <Section>
+            <Card as="section">
               <SectionHeading>AI answering</SectionHeading>
               {runtimeUsage.length === 0 ? (
                 <p className="mt-2 text-sm text-muted">Not assigned to any AI job yet.</p>
@@ -130,7 +131,7 @@ export default async function ProviderDetailPage({
               >
                 Open AI answering →
               </a>
-            </Section>
+            </Card>
           ) : null}
         </div>
       )}

@@ -1,5 +1,6 @@
 import { Badge, Detail, DefinitionList } from '@/components/display/data';
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { InfoPopover } from '@/components/controls/info-popover';
 import type { PlatformEmailReadiness } from '@/lib/route/provider-environment';
 
@@ -26,7 +27,7 @@ function when(value: string | null) {
 export function PlatformEmailReadinessSection({ readiness }: { readiness: PlatformEmailReadiness }) {
   const badge = STATE[readiness.state];
   return (
-    <Section>
+    <Card as="section">
       <div className="flex items-center gap-1">
         <SectionHeading>Platform email (team invitations)</SectionHeading>
         <InfoPopover label="About this evidence">
@@ -52,6 +53,6 @@ export function PlatformEmailReadinessSection({ readiness }: { readiness: Platfo
           ))}
         </ul>
       ) : null}
-    </Section>
+    </Card>
   );
 }

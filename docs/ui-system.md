@@ -196,7 +196,7 @@ Expressive adds larger shapes, stronger depth and a restrained brand-tinted sele
 configuration editors and board columns retain their normal thin borders on every side, with
 no decorative top stripe. The preset tokens `--visual-border-strength` and `--visual-selected-mix` carry these
 differences; selection keeps its neutral foundation with a 4% brand mix in Layered and 8% in
-Expressive. Elevation describes a surface on the page: a card, panel or metric tile inside another card, panel or table frame keeps its edge but drops its own shadow. A selected row, step or list item uses the shared selection fill (`bg-selected`), never the hover colour. Segmented tabs use selected fill and weight; line tabs use their existing underline.
+Expressive. Elevation describes a surface on the page: a card, panel or metric tile inside another card, panel or table frame keeps its edge but drops its own shadow. A selected row, step or list item uses the shared selection fill (`bg-selected`), never the hover colour. Buttons take the preset's control depth (`--visual-control-elevation`): none in Minimal, a hairline lift in Layered, a soft lift in Expressive; ghost, link and disabled buttons stay flat, and pressed feedback replaces the lift during activation. Segmented tabs use selected fill and weight; line tabs use their existing underline.
 Selectable cards use selected fill and a foreground border (with caller-supplied checks where
 appropriate), without a second brand ring or elevation. Hover remains subtle and transient,
 pressed feedback lasts only during activation, and the keyboard outline stays independent.
