@@ -32,6 +32,14 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-08
+
+- The Appearance preset now reaches every operator page alike. Every table sits on a frame that follows the preset (and gives way inside a card, panel or drawer), so list pages in Administration, Settings, CRM, Finance, Library, Automations and elsewhere are no longer flat. Hand-built boxes that looked like panels but ignored the preset, including the Support dashboard's case list, the Communications inbox list and calling settings, Studio's forms, templates and website bars, and the shared dashboard `Widget`, are now shared cards. On phones a table's rows are one divided list on the same frame instead of separate bordered boxes, and Calling settings groups are titled with ordinary section headings rather than small uppercase labels.
+- A card, panel or tile inside another one no longer adds a second shadow, which removes the card-in-a-card look in Home's Business performance.
+- Settings groups use the shared settings card everywhere: Branding, Public profile and Schedule configuration now match General, and Branding uses the full page width for its editor and preview. Record tabs on Assets, Locations and Resources sit on cards.
+- Home's overview counts sit beside their labels in tiles sized to their content.
+- Selected items in the Setup step list, the inbox, Studio's form and site structure, form submissions and previews use the shared selection colour instead of the hover grey.
+
 ## 2026-12-07
 
 - Every page has one address. The old addresses kept as redirects after earlier moves were removed: `/sales`, `/customers`, `/opportunities` and `/follow-ups` (now under `/crm`), `/fields`, `/pricing`, `/roles`, `/insights`, `/integrations`, the old Automations, Numbers, Finance configuration and Settings addresses, each workspace's calendar address (the shared Calendar takes a `?workspace=` filter), and the redirect list in `next.config.ts`. An old address now shows not-found inside the workspace.

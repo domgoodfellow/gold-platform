@@ -30,14 +30,14 @@ export function FormStructure({ definition, selected, disabled, onSelect, onAdd,
           type="button"
           onClick={() => onSelect('form')}
           aria-current={selected === 'form' ? 'true' : undefined}
-          className={cx('rounded-md px-2 py-1.5 text-left text-sm font-medium transition', FOCUS_RING, selected === 'form' ? 'bg-secondary' : 'hover:bg-secondary')}
+          className={cx('rounded-md px-2 py-1.5 text-left text-sm font-medium transition', FOCUS_RING, selected === 'form' ? 'bg-selected' : 'hover:bg-secondary')}
         >
           Form settings
         </button>
         {definition.fields.length === 0 ? <p className="px-2 py-1 text-sm text-muted">No questions yet. Add one below.</p> : null}
         <ol className="flex flex-col gap-1">
           {definition.fields.map((field, index) => (
-            <li key={field.id} className={cx('grid gap-1 rounded-md border border-transparent pb-1', selected === field.id && 'border-border bg-secondary')}>
+            <li key={field.id} className={cx('grid gap-1 rounded-md border border-transparent pb-1', selected === field.id && 'border-border bg-selected')}>
               <button
                 type="button"
                 onClick={() => onSelect(field.id)}

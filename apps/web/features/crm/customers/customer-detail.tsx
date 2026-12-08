@@ -44,6 +44,7 @@ import { CustomerLocationsSection } from './customer-locations-section';
 import { CustomerRelatedWork } from './customer-related-work';
 import { EditContactDialog } from './edit-contact-dialog';
 import { SECTION_LABELS, SECTION_VIEWS, VIEW_LABELS, recordHref, resolveRecordLocation, type Availability, type RecordSection, type RecordView } from './record-sections';
+import { Card } from '@/components/surfaces/card';
 
 const TYPE_LABEL = { person: 'Person', company: 'Company', unspecified: 'Unspecified' } as const;
 
@@ -191,11 +192,11 @@ export function CustomerDetail(props: {
         </section>
         <section aria-labelledby="contact-related" className="flex flex-col gap-2">
           <SectionHeader id="contact-related" title="Related" />
-          <ul className="divide-y divide-border overflow-hidden rounded-[var(--visual-radius,0.625rem)] border border-border bg-surface">
+          <Card as="ul" className="divide-y divide-border overflow-hidden p-0 py-0 gap-0">
             {related.map(item => <li key={item.label}><Link href={item.href} className={cx('flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-hover', FOCUS_RING)}>
               <span>{item.label}</span>{item.count !== undefined ? <span className="tabular-nums text-muted">{item.count}</span> : <span aria-hidden className="text-muted">›</span>}
             </Link></li>)}
-          </ul>
+          </Card>
         </section>
       </div>
     </div>;

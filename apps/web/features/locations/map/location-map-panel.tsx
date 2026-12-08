@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, X } from 'lucide-react';
 import { Button } from '@/components/controls/button';
 import type { Location } from '@/lib/domain/locations/locations';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * What selecting a marker or a rail row reveals — compact, not the record. The full detail stays
@@ -18,7 +19,7 @@ export function LocationMapPanel({
   onClose: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border bg-background p-3">
+    <Card className="flex flex-col gap-2 p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="font-medium">{location.label}</div>
         <Button type="button" tone="secondary" size="tiny" aria-label="Close" onClick={onClose}>
@@ -38,6 +39,6 @@ export function LocationMapPanel({
       >
         View location <ArrowRight aria-hidden className="size-3.5" />
       </Link>
-    </div>
+    </Card>
   );
 }

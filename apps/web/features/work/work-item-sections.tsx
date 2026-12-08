@@ -32,6 +32,7 @@ import { RequestCardPaymentForm } from './billing-forms';
 import type { CoverageView, ResourceNeedsView } from '@/lib/domain/work-items/requirements';
 import { AssignResourcesForm, AssignSuggestedForm, MoveWorkItemForm, ScheduleWorkItemForm } from './work-operations-forms';
 import { WORK_SECTIONS, WORK_SECTION_LABELS, workSectionHref, type WorkSection } from './work-record-sections';
+import { Card } from '@/components/surfaces/card';
 
 const people = (workItem: WorkItem) => workItem.resources.map(resource => resource.label).join(', ');
 
@@ -82,7 +83,7 @@ export function WorkIdentity({ organizationId, workItem, definitions, assetsEnab
 }) {
   const base = `/organizations/${organizationId}`;
   return (
-    <section aria-label="Work details" className="rounded-[var(--visual-radius,0.625rem)] border border-border bg-surface p-4">
+    <Card as="section" aria-label="Work details" className="p-4 gap-0">
       <DefinitionList>
         <Detail label={<BusinessLabel>Customer</BusinessLabel>}>
           {workItem.customer ? <Link href={`${base}/crm/contacts/${workItem.customer.id}`} className="underline underline-offset-4">{workItem.customer.label}</Link> : <span className="text-muted">None</span>}
@@ -106,7 +107,7 @@ export function WorkIdentity({ organizationId, workItem, definitions, assetsEnab
         ) : null}
         <CustomFieldDetails definitions={definitions} custom={workItem.custom} />
       </DefinitionList>
-    </section>
+    </Card>
   );
 }
 

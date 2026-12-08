@@ -196,7 +196,7 @@ Expressive adds larger shapes, stronger depth and a restrained brand-tinted sele
 configuration editors and board columns retain their normal thin borders on every side, with
 no decorative top stripe. The preset tokens `--visual-border-strength` and `--visual-selected-mix` carry these
 differences; selection keeps its neutral foundation with a 4% brand mix in Layered and 8% in
-Expressive. Segmented tabs use selected fill and weight; line tabs use their existing underline.
+Expressive. Elevation describes a surface on the page: a card, panel or metric tile inside another card, panel or table frame keeps its edge but drops its own shadow. A selected row, step or list item uses the shared selection fill (`bg-selected`), never the hover colour. Segmented tabs use selected fill and weight; line tabs use their existing underline.
 Selectable cards use selected fill and a foreground border (with caller-supplied checks where
 appropriate), without a second brand ring or elevation. Hover remains subtle and transient,
 pressed feedback lasts only during activation, and the keyboard outline stays independent.
@@ -218,7 +218,8 @@ Canonical variant ownership:
 
 | Concern | Owner and supported API |
 | --- | --- |
-| Card | `@gold/ui/components/card`: default, quiet, outlined, elevated, accent; web `surfaces/card` forwards the variant |
+| Card | `@gold/ui/components/card`: default, quiet, outlined, elevated, accent; web `surfaces/card` forwards the variant and renders as any element (`as`), taking that element's own attributes; `Widget` is built on it |
+| Table frame | `components/display/table` `TableFrame`: the surface under every table; `DataTable` includes it; gives way inside another surface |
 | Operational panel | `components/operational/primitives`: same surface variant map, existing density and composition retained |
 | Button | `@gold/ui/components/button`: existing variants plus soft and loading; web `controls/button` maps soft/ghost tones and forwards loading |
 | Selectable card | `components/controls/selectable-card`: native button over shared Button; aria-pressed, selected fill/border, keyboard focus outline, caller-owned selection policy; no nested actions |
@@ -395,7 +396,7 @@ No workspace spells a palette colour. A test (`e2e/workspace-convergence.spec.ts
 | Component | Owns | A workspace still decides |
 | --- | --- | --- |
 | `OperationalPanel` | titled section: heading, count, destination link, action, explicit inset or edge-to-edge body, `compact` or `standard` density | the content and which destination it links to |
-| `MetricTile` | label, value, detail, optional passive icon, linked or plain; `emphasis` only for a platform-reported exception; gutters follow Display density as cards do | the figure, its meaning and its destination |
+| `MetricTile` | label, value, detail, optional passive icon, linked or plain; `emphasis` only for a platform-reported exception; gutters follow Display density as cards do; `layout="inline"` sets the label beside the figure in a content-width tile for a row of headline counts | the figure, its meaning and its destination |
 | `StatePill` / `StatusTone` | neutral, accent, success, warning, danger | which platform-owned fact maps to a tone; tenant labels stay neutral |
 | `PanelState` | `empty`, `not-configured`, `unavailable`, `restricted` | the message and any first action |
 | `ViewNav` (`components/navigation/view-nav`) | URL-backed sibling views; segmented by default, optional line; current view uses `aria-current="page"` and weight | the views and their URLs |
@@ -1423,8 +1424,10 @@ Typical composition:
 - Settings breadcrumb;
 - page identity;
 - local sibling navigation when appropriate;
-- semantic sections or form groups;
+- form groups, each on the shared `CardSection` (or `Card` when the group has no heading of its own), so the Appearance preset reaches every Settings page alike;
 - state/help near the relevant control.
+
+A Settings page with an editor and a live preview side by side (Branding) uses the fluid page width; single-column forms keep the form width.
 
 Do not repeat peer scope destinations inside another scope.
 
@@ -1662,6 +1665,8 @@ Tables should support:
 
 Do not force a desktop table into unreadable stacked cells solely to avoid horizontal scrolling.
 
+A table always sits on a surface. `DataTable` draws its own `TableFrame` (`data-slot="table-frame"`), which follows the Appearance preset like a panel; a hand-written table wraps itself in `TableFrame`. Inside a card, panel, dialog, sheet or drawer the frame gives way to that surface's edge, so a table never draws a box inside a box.
+
 ---
 
 ### Cards
@@ -1669,6 +1674,8 @@ Do not force a desktop table into unreadable stacked cells solely to avoid horiz
 A Card is a container primitive, not an archetype.
 
 Use cards when they communicate a meaningful independent object or grouping.
+
+Settings form groups are meaningful groupings and use `CardSection` (see A7); the rule below is about adding a card for its own sake.
 
 Do not use a card simply because:
 

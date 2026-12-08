@@ -1,3 +1,5 @@
+import { Card } from '@/components/surfaces/card';
+
 /**
  * Shown inside the layout while a page's own data loads — the sidebar and brand stay on screen
  * and only the content column changes. Draws bars, not a copy of the page, since each tenant's
@@ -11,10 +13,10 @@ export default function Loading() {
       <div className="h-6 w-48 rounded bg-border" />
       <div className="mt-6 flex flex-col gap-3">
         {[0, 1, 2].map((row) => (
-          <div key={row} aria-hidden className="rounded border border-border p-4">
+          <Card key={row} aria-hidden>
             <div className="h-4 w-1/3 rounded bg-border" />
             <div className="mt-3 h-3 w-2/3 rounded bg-border" />
-          </div>
+          </Card>
         ))}
       </div>
     </div>

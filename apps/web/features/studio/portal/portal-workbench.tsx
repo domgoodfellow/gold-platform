@@ -15,6 +15,7 @@ import type { PublicProfile } from '@/lib/domain/tenancy/profile';
 import { BrandStyle } from '@/features/branding/brand-style';
 import { PublicHeader } from '@/features/public-profile/public-header';
 import { SelectField } from '@/components/controls/select-field';
+import { Card } from '@/components/surfaces/card';
 
 type EditorSelection = { pageId?:string; moduleId:string|null; selection:'settings'|'page'|'instance' };
 type Props = { organizationId: string; timezone: string; enabled: boolean; definition: PortalDefinition|null; history: PortalRevision[]; availability: PortalAvailability; brand: Brand; profile: PublicProfile; logo: string|null; initialTemplate?: string };
@@ -103,10 +104,10 @@ function PortalEditor({ organizationId, timezone, definition, history, availabil
     {!definition?.revision_number ? <p className="text-sm text-muted">Existing invitations keep the default Portal until your first custom publication.</p> : null}
     <ErrorText role="alert">{validation ?? (!valid ? 'Check page paths are unique, required text is filled in, and navigation and sections are complete.' : null)}</ErrorText>
     <EditorLayout id="portal" structure={structure} inspector={inspector}>{canvas}</EditorLayout>
-    <details open={historyOpen} onToggle={event=>onHistoryOpenChange(event.currentTarget.open)} className="rounded-lg border border-border p-4"><summary className="cursor-pointer font-medium">Publishing history & access</summary><div className="mt-4 space-y-4"><ButtonLink tone="text" href={`/organizations/${organizationId}/crm/contacts`}>Manage customer invitations</ButtonLink>{published ? <form action={action}>{context}<input type="hidden" name="operation" value="unpublish"/><Button tone="danger" disabled={pending||dirty}>Unpublish portal</Button><p className="text-sm text-muted">Customer access pauses; invitations and records remain.</p></form> : null}
+    <Card as="details" open={historyOpen} onToggle={event=>onHistoryOpenChange(event.currentTarget.open)} className="p-4 gap-0"><summary className="cursor-pointer font-medium">Publishing history & access</summary><div className="mt-4 space-y-4"><ButtonLink tone="text" href={`/organizations/${organizationId}/crm/contacts`}>Manage customer invitations</ButtonLink>{published ? <form action={action}>{context}<input type="hidden" name="operation" value="unpublish"/><Button tone="danger" disabled={pending||dirty}>Unpublish portal</Button><p className="text-sm text-muted">Customer access pauses; invitations and records remain.</p></form> : null}
       {revisions.length ? <ol className="divide-y divide-border">{revisions.map(revision=><li key={revision.id} className="flex flex-wrap items-center gap-3 py-3 text-sm"><span>Revision {revision.number} · {new Intl.DateTimeFormat('en-CA',{timeZone:timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(revision.published_at))}{revision.id===published?.id ? ' · Live' : ''}</span><Button type="button" size="small" tone="secondary" onClick={()=>setHistorical(revision)}>Inspect revision {revision.number}</Button><form action={action}>{context}<input type="hidden" name="operation" value="restore"/><input type="hidden" name="revisionId" value={revision.id}/><Button size="small" tone="secondary" disabled={pending||dirty}>Restore revision {revision.number} to draft</Button></form></li>)}</ol> : <p className="text-sm text-muted">No published revisions yet.</p>}
       <ErrorText role="alert">{historyError}</ErrorText>{moreHistory ? <Button type="button" tone="secondary" disabled={historyPending} onClick={loadHistory}>{historyPending ? 'Loading history...' : 'Load older revisions'}</Button> : null}
-    </div></details>
+    </div></Card>
     <PageDrawer open={!!historical} onOpenChange={open=>{if(!open)setHistorical(null);}}><PageDrawerContent><PageDrawerHeader><PageDrawerTitle>Historical Portal revision {historical?.number}</PageDrawerTitle></PageDrawerHeader><div className="min-h-0 flex-1 overflow-y-auto">{historical ? <HistoricalPreview revision={historical} brand={brand} profile={profile} logo={logo}/> : null}</div></PageDrawerContent></PageDrawer>
   </div>;
 }

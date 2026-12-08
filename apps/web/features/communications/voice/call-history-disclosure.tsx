@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cx, FOCUS_RING } from '@/components/class-names';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * Call history beneath the Dialer: secondary to calling, so closed until it is wanted. It opens
@@ -31,12 +32,12 @@ export function CallHistoryDisclosure({ open, summary, children }: { open: boole
   }, []);
 
   return (
-    <details ref={ref} id="call-history" open={open} className="group scroll-mt-20 rounded-lg border border-border bg-surface">
+    <Card as="details" ref={ref} id="call-history" open={open} className="group scroll-mt-20 p-0 py-0 gap-0">
       <summary className={cx('flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden', FOCUS_RING)}>
         {summary}
         <ChevronDown aria-hidden className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
       </summary>
       <div className="border-t border-border p-4">{children}</div>
-    </details>
+    </Card>
   );
 }

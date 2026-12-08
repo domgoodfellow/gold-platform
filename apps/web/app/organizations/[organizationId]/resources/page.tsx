@@ -19,6 +19,7 @@ import { listMembers } from '@/lib/domain/tenancy/members';
 import { areaLabel, workspaceAncestry } from '@/lib/navigation';
 import { requireOrganization } from '@/lib/route/organization';
 import { SelectField } from '@/components/controls/select-field';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,11 +81,11 @@ export default async function ResourcesPage({
             />
           </ConfigureRegistrar>
         ) : null}
-        <form method="get" className="flex flex-wrap items-end gap-2 rounded-lg border border-border p-3">
+        <Card as="form" method="get" className="flex flex-wrap items-end gap-2 p-3 flex-row">
           <label className="text-xs text-muted">Resource class<SelectField name="class" defaultValue={resourceClass ?? ''} options={[{ value: '', label: 'All classes' }, ...Object.entries(RESOURCE_CLASS_LABELS).map(([id, label]) => ({ value: id, label: label }))]} /></label>
           <label className="text-xs text-muted">Skill<SelectField name="capability" defaultValue={typeof query.capability === 'string' ? query.capability : ''} options={[{ value: '', label: 'All skills' }, ...vocabulary.map((c) => ({ value: c.id, label: c.name }))]} /></label>
           <label className="text-xs text-muted">Availability date<TextInput type="date" name="on" defaultValue={date}/></label><Button size="small">Apply filters</Button>
-        </form>
+        </Card>
         <div>
           <p className="mb-2 text-xs text-muted">{resources.total} resources ? Page {page} ? Times in {organization.timezone}</p>
           <ResourceTable organizationId={organizationId} resources={resources} definitions={definitions} schedule={days[0].resources} timezone={organization.timezone} />

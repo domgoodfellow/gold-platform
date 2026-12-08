@@ -74,7 +74,7 @@ export function WorkHome({ organizationId, timezone, today, data: d, capabilitie
   ].filter(category => category.count > 0);
   const attention = categories.length
     ? <OperationalPanel className="h-full min-w-0" title="Needs attention"><AttentionCategories categories={categories} /></OperationalPanel>
-    : <p role="status" className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm"><CircleCheck aria-hidden className="size-4 shrink-0 text-muted" /><span><span className="font-medium">Needs attention:</span> every scheduled job has its resources, nothing is outside availability{isToday ? ' today' : ` on ${dayName}`}, and nothing is waiting for a time.</span></p>;
+    : <Card as="p" role="status" className="flex items-center gap-2 px-4 py-2.5 text-sm flex-row"><CircleCheck aria-hidden className="size-4 shrink-0 text-muted" /><span><span className="font-medium">Needs attention:</span> every scheduled job has its resources, nothing is outside availability{isToday ? ' today' : ` on ${dayName}`}, and nothing is waiting for a time.</span></Card>;
 
   const schedule = <OperationalPanel className="h-full min-w-0" density="compact" title={dayName} count={d.todayCount} href={`${base}/schedule?on=${d.date}&view=day`} hrefLabel={d.todayCount > d.today.length ? `View all ${d.todayCount}` : 'Schedule'}>
     {d.today.length ? <ol className="divide-y divide-border">{d.today.map(w => <li key={w.id} className="flex gap-3 py-2">

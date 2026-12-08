@@ -18,7 +18,7 @@ export function Card<T extends ElementType = 'div'>({
   className,
   variant = 'default',
   ...props
-}: { as?: T; variant?: SurfaceVariant } & Omit<ComponentProps<'div'>, 'ref'>) {
+}: { as?: T; variant?: SurfaceVariant; className?: string } & Omit<ComponentProps<T>, 'as' | 'className'>) {
   const Element = (as ?? 'div') as ElementType;
   return (
     <ShadcnCard asChild variant={variant} className={cx('gap-0 p-4 py-4', className)}>

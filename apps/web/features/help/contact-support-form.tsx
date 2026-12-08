@@ -5,6 +5,7 @@ import { Button } from '@/components/controls/button';
 import { FormField } from '@/components/controls/form';
 import { ErrorText, TextArea, TextInput } from '@/components/controls/inputs';
 import { contactSupportAction, type ContactSupportState } from '@/app/organizations/[organizationId]/help/contact/actions';
+import { Card } from '@/components/surfaces/card';
 
 const INITIAL: ContactSupportState = { error: null, sent: false };
 
@@ -13,10 +14,10 @@ export function ContactSupportForm({ organizationId, page }: { organizationId: s
 
   if (state.sent) {
     return (
-      <div role="status" className="rounded-lg border border-border p-4">
+      <Card role="status" className="p-4 gap-0">
         <p className="font-medium">Your request has been sent to GildOps.</p>
         <p className="mt-1 text-sm text-muted">It is recorded against your business and your account. You do not need to send it again.</p>
-      </div>
+      </Card>
     );
   }
 

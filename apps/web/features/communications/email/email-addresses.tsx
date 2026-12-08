@@ -1,5 +1,6 @@
 'use client';
 
+import { TableFrame } from '@/components/display/table';
 import { useActionState } from 'react';
 import { Button } from '@/components/controls/button';
 import { ErrorText, Hint, TextInput } from '@/components/controls/inputs';
@@ -89,8 +90,8 @@ export function EmailAddresses({
       {identities.length === 0 ? (
         <Hint className="mt-3">No address has been named yet.</Hint>
       ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-left text-sm">
+        <div className="mt-3">
+          <TableFrame><div className="overflow-x-auto"><table className="w-full min-w-[32rem] text-left text-sm">
             <thead>
               <tr className="border-b border-border text-muted">
                 <th className="py-2 pr-4 font-medium">Address</th>
@@ -115,7 +116,7 @@ export function EmailAddresses({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div></TableFrame>
           <Hint className="mt-2">
             Receiving is separate: turn it on only once the domain&apos;s mail records point at GildOps, otherwise nothing
             sent to the address will arrive.

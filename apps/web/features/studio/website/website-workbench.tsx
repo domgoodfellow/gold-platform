@@ -34,6 +34,7 @@ import { NavigationEditor } from './navigation-editor';
 import { CreateWebsite } from './create-website';
 import { WebsiteHistorySheet } from './website-history-sheet';
 import type { FormOption, Selection } from './types';
+import { Card } from '@/components/surfaces/card';
 
 const INITIAL: WebsiteActionState = { error: null };
 
@@ -74,7 +75,7 @@ function NoDraftState({ organizationId, timezone, published, history, historyOpe
   const panel = useHistoryPanel(historyOpen);
   return (
     <div className="grid min-w-0 gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3">
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-3 flex-row">
         <span className="text-sm font-medium">{published ? `Revision ${published.number} · Published` : 'Nothing published'}</span>
         <div className="flex flex-wrap items-center gap-2">
           <WebsiteHistorySheet organizationId={organizationId} timezone={timezone} history={history} workingId={null} publishedId={published?.id ?? null} {...panel} />
@@ -84,7 +85,7 @@ function NoDraftState({ organizationId, timezone, published, history, historyOpe
             <Button size="small" disabled={creating}>{published ? 'Create draft from published website' : 'Create draft'}</Button>
           </form>
         </div>
-      </div>
+      </Card>
       <ErrorText>{createState.error}</ErrorText>
     </div>
   );
@@ -248,7 +249,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
 
   return (
     <div className="grid min-w-0 gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3">
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-3 flex-row">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="text-sm font-medium" data-working-revision={working.number}>Revision {working.number} · {isDraft ? 'Draft' : 'In review'}</span>
           <span className={cx('text-xs', dirty ? 'font-medium text-foreground' : 'text-muted')} role="status">{saveStatus}</span>
@@ -305,7 +306,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
             </form>
           )}
         </div>
-      </div>
+      </Card>
       {[saveState, submitState, publishState, discardState].map((state, index) => <ErrorText key={index}>{state.error}</ErrorText>)}
       <StaleAlert organizationId={organizationId} working={working} published={published} />
 

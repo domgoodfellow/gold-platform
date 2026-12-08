@@ -21,6 +21,7 @@ import {
   PopoverTrigger,
 } from "@gold/ui/components/popover";
 import { Button, ButtonLink } from "@/components/controls/button";
+import { Card } from "@/components/surfaces/card";
 import {
   ActivityList,
   FilterMenu,
@@ -188,10 +189,11 @@ export function SupportHome({
             </Button>
           </div>
         )}
-        <section
+        <Card
+          as="section"
           aria-label="Case workbench"
           data-dashboard-panel
-          className="min-w-0 overflow-hidden rounded-md border border-border bg-background"
+          className="min-w-0 p-0 py-0"
         >
           <h2 className="sr-only">Active Cases</h2>
           <div
@@ -328,7 +330,7 @@ export function SupportHome({
               View all cases →
             </Link>
           </div>
-        </section>
+        </Card>
         <div className="grid gap-3 @3xl:grid-cols-2">
           <OperationalPanel
             title="Resolution performance"

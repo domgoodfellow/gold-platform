@@ -81,6 +81,7 @@ export function MetricTile({
   icon,
   href,
   emphasis,
+  layout = "stacked",
 }: {
   label: string;
   value: ReactNode;
@@ -88,7 +89,23 @@ export function MetricTile({
   icon?: LucideIcon;
   href?: string;
   emphasis?: "warning" | "danger";
+  /** `inline` sets the label beside the figure and sizes the tile to its content, for a row of headline counts. */
+  layout?: "stacked" | "inline";
 }) {
+  if (layout === "inline") {
+    const inline = (
+      <>
+        <span className="text-sm text-muted">{label}</span>
+        <span className={cx("text-lg font-semibold tabular-nums", emphasis && toneText[emphasis])}>{value}</span>
+      </>
+    );
+    const shell = "inline-flex min-w-0 items-baseline gap-2 rounded-lg border border-border bg-surface px-4 py-2.5";
+    return href ? (
+      <Link href={href} data-slot="metric-tile" className={cx(shell, "transition-colors hover:bg-hover", FOCUS_RING)}>{inline}</Link>
+    ) : (
+      <div data-slot="metric-tile" className={shell}>{inline}</div>
+    );
+  }
   const body = (
     <>
       {icon ? <IconWell icon={icon} round /> : null}

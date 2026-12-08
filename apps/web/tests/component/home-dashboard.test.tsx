@@ -71,8 +71,8 @@ describe('Business overview', () => {
     expect(tiles.map(tile => tile.getAttribute('data-slot'))).toEqual(['metric-tile', 'metric-tile', 'metric-tile', 'metric-tile']);
     expect(tiles.map(tile => tile.textContent)).toEqual(['Active Work0', 'Open opportunities3', 'Contacts0', 'Outstanding invoices · CADCA$0.00']);
     expect(within(overview).queryByText('Now')).not.toBeInTheDocument();
-    // Each tile fills one equal cell, so a wrapping label cannot make one tile taller than its row.
-    for (const tile of tiles) expect(tile.parentElement).toHaveClass('grid');
+    // Each tile sets its label beside the figure and is as wide as its content.
+    for (const tile of tiles) expect(tile).toHaveClass('inline-flex');
   });
 });
 
@@ -161,9 +161,11 @@ describe('Business performance and panel sizing', () => {
     expect(span('activity')).toBe('12');
   });
 
-  it('lets a short overview fill the row instead of leaving empty columns', () => {
+  it('sizes overview tiles to their content and wraps them, so a short overview leaves no stretched tiles', () => {
     render(<HomeDashboard data={home([ready('CRM')])} />);
-    expect(screen.getByRole('region', { name: 'Business overview' })).toHaveClass('grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))]');
+    const overview = screen.getByRole('region', { name: 'Business overview' });
+    expect(overview).toHaveClass('flex', 'flex-wrap');
+    expect(overview).not.toHaveClass('grid');
   });
 });
 

@@ -87,7 +87,7 @@ export function PreviewSurface({ title, trigger, pages, actions, defaultViewport
                 type="button"
                 aria-current={entry.key === page?.key ? 'page' : undefined}
                 onClick={() => setPageKey(entry.key)}
-                className={cx('shrink-0 rounded px-2.5 py-1 text-sm transition', FOCUS_RING, entry.key === page?.key ? 'bg-secondary font-medium text-foreground' : 'text-muted hover:text-foreground')}
+                className={cx('shrink-0 rounded px-2.5 py-1 text-sm transition', FOCUS_RING, entry.key === page?.key ? 'bg-selected font-medium text-foreground' : 'text-muted hover:text-foreground')}
               >
                 {entry.label}
               </button>

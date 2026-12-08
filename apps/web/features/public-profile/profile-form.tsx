@@ -3,6 +3,7 @@
 import { PhoneInput } from '@/components/controls/phone-input';
 import { ErrorText, TextArea, TextInput } from '@/components/controls/inputs';
 import { Button } from '@/components/controls/button';
+import { Card } from '@/components/surfaces/card';
 import { useActionState } from 'react';
 import type { PublicProfile } from '@/lib/domain/tenancy/profile';
 
@@ -34,7 +35,8 @@ export function ProfileForm({
   const [state, formAction, pending] = useActionState(action, { error: null });
 
   return (
-    <form action={formAction} className="mt-4 flex flex-col gap-3">
+    <Card>
+    <form action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="organizationId" value={organizationId} />
 
       <label className="flex flex-col gap-1 text-sm">
@@ -110,5 +112,6 @@ export function ProfileForm({
 
       <ErrorText role="alert">{state.error}</ErrorText>
     </form>
+    </Card>
   );
 }

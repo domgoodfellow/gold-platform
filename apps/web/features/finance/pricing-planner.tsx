@@ -10,6 +10,7 @@ import { formatMoney } from '@/lib/domain/work-items/consumption';
 import type { PriceBookItem } from '@/lib/domain/pricing/price-book';
 import { calculatePricingScenario, emptyScenario, type PricingScenario } from '@/lib/domain/pricing/planning';
 import { SelectField } from '@/components/controls/select-field';
+import { Card } from '@/components/surfaces/card';
 
 const COST_FIELDS = [
   ['laborRate', 'Labor cost per hour'], ['materials', 'Materials cost'],
@@ -46,7 +47,7 @@ function ScenarioCard({ draft, items, onChange, onRemove }: { draft: Draft; item
     <TextInput id={`${id}-${key}`} inputMode="decimal" value={s[key]} placeholder="Unknown" aria-invalid={Boolean(s[key] && result.errors[key])} aria-describedby={s[key] && result.errors[key] ? `${id}-${key}-error` : undefined} onChange={e => set(key, e.target.value)} />
     <ErrorText id={`${id}-${key}-error`}>{s[key] ? result.errors[key] : null}</ErrorText>
   </div>;
-  return <fieldset aria-label={`Scenario ${draft.id}`} className="min-w-0 space-y-3 rounded-lg border border-border p-3">
+  return <Card as="fieldset" aria-label={`Scenario ${draft.id}`} className="min-w-0 space-y-3 p-3 gap-0">
     <legend className="px-1 text-sm font-semibold">Scenario {draft.id}</legend>
     {onRemove ? <Button tone="ghost" onClick={onRemove} aria-label={`Remove scenario ${draft.id}`}>Remove</Button> : null}
     <CurrencyField id={`${id}-currency`} value={s.currency} hint="Currency of these assumptions. Changing it clears amounts." onChange={currency => onChange({ ...emptyScenario(currency), laborQuantity: s.laborQuantity, targetMargin: s.targetMargin }, catalogId)} />
@@ -82,7 +83,7 @@ function ScenarioCard({ draft, items, onChange, onRemove }: { draft: Draft; item
       {result.estimatedCostMinor === null ? <p className="mt-2 text-xs text-muted">Complete every cost assumption. Missing costs are unknown, never zero.</p> : null}
       {result.suggestedPriceMinor === 0 ? <p className="mt-2 text-xs text-muted">A zero selling price has no defined gross margin.</p> : null}
     </div>
-  </fieldset>;
+  </Card>;
 }
 
 function ResultRow({ label, value }: { label: string; value: React.ReactNode }) {

@@ -1,3 +1,4 @@
+import { TableFrame } from "@/components/display/table";
 import { cloneElement, isValidElement, type ReactNode } from "react";
 import { PanelState, StatePill } from "@/components/operational/primitives";
 
@@ -26,7 +27,7 @@ export function Table({
 }) {
   return (
     <>
-      <div className="max-w-full overflow-x-auto">
+      <TableFrame><div className="max-w-full overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-border bg-secondary text-[11px] text-muted">
             <tr>
@@ -39,7 +40,7 @@ export function Table({
           </thead>
           <tbody className="divide-y divide-border">{children}</tbody>
         </table>
-      </div>
+      </div></TableFrame>
       {!hasRows && <PanelState>{empty}</PanelState>}
     </>
   );

@@ -13,6 +13,7 @@ import { CompactEmptyState } from '@/components/operational/primitives';
 import { inboxCountsAction, listInboxAction } from '@/app/organizations/[organizationId]/comms/inbox/actions';
 import type { ConversationStatus, InboxCounts, InboxFilter, InboxItem } from '@/lib/domain/reception/inbox';
 import { CONVERSATION_STATUS_LABEL, INBOX_CHANGED, relativeTime } from './format';
+import { Card } from '@/components/surfaces/card';
 
 type Channel = 'all' | 'sms' | 'email' | 'web';
 type View = 'everything' | 'unread' | 'mine' | 'unassigned';
@@ -160,7 +161,7 @@ export function InboxShell({ organizationId, children }: { organizationId: strin
   };
 
   return (
-    <div className="@container/conversations overflow-hidden rounded-lg border border-border bg-surface">
+    <Card className="@container/conversations overflow-hidden p-0 py-0 gap-0">
       <>
       <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
         <ViewNav label="Conversation views" current={view} scroll={false} className="max-w-full flex-nowrap! overflow-x-auto" views={VIEWS.map(option => ({ key: option.key, label: <>{option.label}{option.count && counts && counts[option.count] > 0 ? ` (${counts[option.count]})` : ''}</>, href: hrefWith({ view: option.key }) }))} />
@@ -199,7 +200,7 @@ export function InboxShell({ organizationId, children }: { organizationId: strin
                     href={destination}
                     scroll={false}
                     aria-current={selected ? 'true' : undefined}
-                    className={`block border-b border-border px-3 py-2 hover:bg-hover ${selected ? 'bg-hover' : ''}`}
+                    className={`block border-b border-border px-3 py-2 ${selected ? 'bg-selected' : 'hover:bg-hover'}`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-1.5">
@@ -236,6 +237,6 @@ export function InboxShell({ organizationId, children }: { organizationId: strin
       </section> : null}
       </div>
       </>
-    </div>
+    </Card>
   );
 }

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import { Maximize2, MoveLeft } from 'lucide-react';
 import { cx, FOCUS_RING } from '../class-names';
+import { Card } from '../surfaces/card';
 
 /**
  * A dashboard: tiles you read at a glance, any of which opens as the screen.
@@ -68,13 +69,10 @@ export function Widget({
   );
 
   return (
-    <section
+    <Card
+      as="section"
       {...props}
-      className={cx(
-        'flex min-w-0 flex-col rounded border border-border bg-surface p-4',
-        wide && 'md:col-span-2',
-        className,
-      )}
+      className={cx('min-w-0', wide && 'md:col-span-2', className)}
     >
       <h2 className="text-base font-semibold">
         {href ? (
@@ -99,7 +97,7 @@ export function Widget({
 
       {/* `flex-1` so tiles sharing a row end level whatever their contents. */}
       {children === undefined ? null : <div className="mt-3 min-w-0 flex-1">{children}</div>}
-    </section>
+    </Card>
   );
 }
 

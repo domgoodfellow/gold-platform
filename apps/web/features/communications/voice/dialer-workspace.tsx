@@ -33,6 +33,7 @@ import { callListEntryAction, completeCallTaskAction, nextCallListEntryAction } 
 import type { CallContact } from '@/lib/domain/reception/calls';
 import type { CallListCounts } from '@/lib/domain/tasks/call-list-views';
 import type { RecentCallRow } from './format';
+import { Card } from '@/components/surfaces/card';
 
 type Mode = 'standard' | 'focus';
 type Region = 'queue' | 'call' | 'context';
@@ -739,10 +740,10 @@ export function DialerWorkspace({
     {!focus ? <div role="group" aria-label="Dialer region" data-slot="tabs-list" data-variant="segmented" className={cx(tabListStyles(), 'w-full @min-[64rem]/dialer:hidden')}>
       {REGIONS.map(({ key, label }) => <button key={key} type="button" data-slot="tabs-trigger" aria-pressed={region === key} className={cx(tabTriggerStyles, 'flex-1')} onClick={() => setRegion(key)}>{label}</button>)}
     </div> : null}
-    {live && !focus && region !== 'call' ? <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface p-3 text-sm @min-[64rem]/dialer:hidden">
+    {live && !focus && region !== 'call' ? <Card role="status" className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm @min-[64rem]/dialer:hidden flex-row">
       <span>{incoming ? 'Incoming call' : `On a call with ${formatPhoneForDisplay(activeCall?.contactLabel ?? 'a caller')}`}</span>
       <Button type="button" tone="secondary" size="small" onClick={() => setRegion('call')}>Show call controls</Button>
-    </div> : null}
+    </Card> : null}
 
     <div
       ref={grid}

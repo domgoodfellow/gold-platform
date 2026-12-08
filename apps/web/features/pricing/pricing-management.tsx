@@ -11,6 +11,7 @@ import type { PriceBookItem } from '@/lib/domain/pricing/price-book';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
 import { DeliveryTypeForm } from './delivery-type-form';
 import type { WorkItemType } from '@/lib/domain/work-items/types';
+import { Card } from '@/components/surfaces/card';
 
 const ROW = 'grid gap-1 px-3 py-3 @min-[40rem]/prices:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] @min-[40rem]/prices:items-center @min-[40rem]/prices:gap-2';
 
@@ -34,7 +35,7 @@ export function PricingManagement({ organizationId, items, currency, mayManage, 
   const add = mayAdd ? <Button ref={(node) => { triggers.current.set('new', node); }} size="small" disabled={editing !== null} onClick={() => setEditing('new')}><Plus aria-hidden className="size-4" />Add price item</Button> : null;
 
   return (
-    <section aria-labelledby="price-book-heading" className="@container/prices rounded-lg border border-border bg-surface">
+    <Card as="section" aria-labelledby="price-book-heading" className="@container/prices p-0 py-0 gap-0">
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3">
         <h2 id="price-book-heading" className="font-semibold">Price book <span className="text-sm font-normal text-muted">({items.length})</span></h2>
         {add}
@@ -67,6 +68,6 @@ export function PricingManagement({ organizationId, items, currency, mayManage, 
           <p className="max-w-prose text-muted">{mayAdd ? 'Use Add price item for each thing this business charges: a name, a unit such as hour or visit, and a price.' : 'Price items appear here once someone who manages pricing adds them.'} Quoting Work copies these prices; it creates no Work.</p>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

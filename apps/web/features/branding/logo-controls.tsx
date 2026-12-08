@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { Button } from '@/components/controls/button';
+import { Card } from '@/components/surfaces/card';
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { ErrorText, Hint } from '@/components/controls/inputs';
 import {
@@ -34,7 +35,7 @@ export function LogoControls({
   const [fileError, setFileError] = useState<string | null>(null);
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="logo-heading">
+    <Card as="section" className="gap-3" aria-labelledby="logo-heading">
       <h2 id="logo-heading" className="text-sm font-medium">
         Logo
       </h2>
@@ -100,6 +101,6 @@ export function LogoControls({
         shown.
       </Hint>
       <ErrorText role="alert">{fileError || state.error || removeState.error}</ErrorText>
-    </section>
+    </Card>
   );
 }

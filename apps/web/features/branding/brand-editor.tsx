@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { Button } from '@/components/controls/button';
+import { Card } from '@/components/surfaces/card';
 import { ErrorText, FieldLabel, Hint, TextInput } from '@/components/controls/inputs';
 import { cx, FOCUS_RING_WITHIN } from '@/components/class-names';
 import { updateBrandAction, type BrandState } from '@/app/organizations/[organizationId]/settings/actions';
@@ -66,8 +67,8 @@ export function BrandEditor({
   const link = preview('accent') ? organizationPalette({ primary: preview('accent') }).primary.textLight : null;
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-8">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-6">
         <LogoControls organizationId={organizationId} logoUrl={logoUrl} name={name} readOnly={readOnly} />
 
         <form action={formAction} className="flex flex-col gap-6">
@@ -78,6 +79,7 @@ export function BrandEditor({
           <input type="hidden" name="headingFont" value={headingFont} />
           <input type="hidden" name="bodyFont" value={bodyFont} />
 
+          <Card className="gap-6">
           <fieldset disabled={readOnly} className="flex flex-col gap-3">
             <legend className="mb-2 text-sm font-medium">Brand palette</legend>
             <div role="group" aria-label="Colour styles" className="grid grid-cols-2 gap-2">
@@ -138,12 +140,15 @@ export function BrandEditor({
                   : (colours.highlight ? 'Used for non-semantic emphasis such as highlighted marks.' : 'Not chosen — the primary is used.')}</Hint>}
             </fieldset>
           ))}
+          </Card>
 
+          <Card>
           <fieldset disabled={readOnly} className="flex flex-col gap-4">
             <legend className="mb-2 text-sm font-medium">Typography</legend>
             <FontChoice label="Headings" name="heading" value={headingFont} onChange={setHeadingFont} />
             <FontChoice label="Everything else" name="body" value={bodyFont} onChange={setBodyFont} />
           </fieldset>
+          </Card>
 
           {readOnly ? (
             <Hint>Your role cannot change how this business looks.</Hint>
@@ -187,7 +192,7 @@ export function BrandEditor({
         </form>
       </div>
 
-      <div className="min-w-0 lg:sticky lg:top-4">
+      <Card className="min-w-0 lg:sticky lg:top-4">
         <h2 className="mb-2 text-sm font-medium">Preview</h2>
         <BrandPreview
           accent={preview('accent')}
@@ -198,7 +203,7 @@ export function BrandEditor({
           logoUrl={logoUrl}
           name={name}
         />
-      </div>
+      </Card>
     </div>
   );
 }

@@ -168,8 +168,8 @@ export function HomeDashboard({ data }: { data: HomeData }) {
     <PageHeader title={greeting} breadcrumbLabel="Home" meta={meta} actions={<>{availableOptional.length ? <CustomizeHome hidden={preferences.hidden} toggle={preferences.toggle} available={availableOptional}/> : null}<QuickActions actions={data.quickActions}/></>}/>
     {preferences.error ? <p role="alert" className="text-sm text-danger">{preferences.error}</p> : null}
     {unavailable.length && !outage.dismissed ? <div role="alert" className="flex items-start justify-between gap-2 rounded-lg border border-border bg-warning/10 px-4 py-3 text-xs"><div><p className="font-medium">Some sources are temporarily unavailable</p><p className="mt-1">{unavailable.map(result=>result.source).join(', ')} could not load. Refresh to try again.</p></div><DismissButton label="Close notice" onClick={outage.dismiss} className="-my-2 -mr-3" /></div> : null}
-    {/* Every overview figure is current, independent of the reporting period; tiles share one size. */}
-    {overview.length ? <section aria-label="Business overview" data-home-overview className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">{overview.map(metric=><div key={metric.key} className="grid" title={metric.definition}><MetricTile label={metric.label} value={metric.value} href={metric.href}/></div>)}</section> : null}
+    {/* Every overview figure is current, independent of the reporting period; each tile is as wide as its label and figure. */}
+    {overview.length ? <section aria-label="Business overview" data-home-overview className="flex flex-wrap gap-3">{overview.map(metric=><div key={metric.key} className="flex" title={metric.definition}><MetricTile layout="inline" label={metric.label} value={metric.value} href={metric.href}/></div>)}</section> : null}
     <DashboardLayoutGrid registry={HOME_WIDGETS} saved={HOME_LAYOUT} readable={[...readable]} widgets={widgets} label="Organization Home"/>
   </AppPage>;
 }

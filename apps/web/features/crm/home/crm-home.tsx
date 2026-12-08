@@ -18,6 +18,7 @@ import type { RelationshipOverview,RelationshipRow } from '@/lib/domain/contacts
 import type { CrmSummary,CurrencyTotal,SalesComposition } from '@/lib/application/crm/dashboard';
 import { winRate } from '@/lib/application/crm/dashboard';
 import { formatOpportunityValue } from '@/lib/domain/opportunities/money';
+import { Card } from '@/components/surfaces/card';
 export type CrmHomeProps = {
   organizationId:string;timezone:string;month:string;/** Null for a role that may not view contacts: the contact panels are left out, never shown empty. */
   overview:RelationshipOverview|null;
@@ -71,7 +72,7 @@ export function CrmHome({organizationId,timezone,month,overview,relationships,sa
     <div data-dashboard-panels className={`grid min-w-0 gap-6 ${overview&&attentionSources&&!allClear?'xl:grid-cols-[minmax(0,1fr)_24rem]':''}`}>
       {overview?<RecentRelationships organizationId={organizationId} timezone={timezone} {...relationships} hrefFor={group=>dashboardHref(base,{month:sales?monthParam:undefined,group})} totalContacts={overview.total} mayAddContacts={mayAddContacts}/>:null}
       {attentionSources&&!allClear?<OperationalPanel className="min-w-0" title="Needs attention" action={followUpsEnabled&&followUpOptions.mayManage?<FollowUpSheet {...followUpOptions}/>:null}><NeedsAttention counts={attention} overdue={overdue} today={today} noNext={noNext} unassigned={unassigned} options={followUpOptions} followUpsEnabled={followUpsEnabled} salesEnabled={salesEnabled}/></OperationalPanel>:null}
-      {allClear?<p role="status" className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm"><CircleCheck aria-hidden className="size-4 text-muted"/><span><span className="font-medium">Needs attention:</span> nothing overdue{followUpsEnabled?' or due today':''}{salesEnabled?', and every open opportunity has an owner':''}.</span></p>:null}
+      {allClear?<Card as="p" role="status" className="flex items-center gap-2 px-4 py-2.5 text-sm flex-row"><CircleCheck aria-hidden className="size-4 text-muted"/><span><span className="font-medium">Needs attention:</span> nothing overdue{followUpsEnabled?' or due today':''}{salesEnabled?', and every open opportunity has an owner':''}.</span></Card>:null}
     </div>
     {calendar?<div className="min-w-0">{calendar}</div>:null}
     {salesComposition==='setup'?<OperationalPanel title="Opportunities & Pipeline" density="compact"><PanelState kind="not-configured" action={<ButtonLink tone="secondary" href={`${base}/crm/configuration/opportunity-stages`}>Set up opportunity stages</ButtonLink>}>Track specific sales pursuits by naming opportunity stages. CRM works without them.</PanelState></OperationalPanel>:null}

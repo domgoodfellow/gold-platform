@@ -15,6 +15,7 @@ import type { CommunicationsDashboard } from '@/lib/application/communications/d
 import { formatPhoneForDisplay } from '@/lib/display/phone';
 import { ConversationActions, NewCallButton } from './communication-actions';
 import { PeriodSelect } from '@/components/controls/period-select';
+import { Card } from '@/components/surfaces/card';
 
 const PERIODS = [{ value: 'today', label: 'Today' }, { value: 'week', label: 'Last 7 days' }, { value: 'month', label: 'Last 30 days' }] as const;
 function Initials({ name }: { name: string }) {
@@ -79,7 +80,7 @@ export function CommunicationsHome({ organizationId, timezone, data, configure, 
       {data.canCompose ? <ButtonLink tone="secondary" href={`${inbox}/new?channel=${data.composeChannel}`}><Mail aria-hidden /> New message</ButtonLink> : null}
       {configure}
     </>}>
-    {mayCall && blocker ? <div role="status" data-state={blocker.kind} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm"><Phone aria-hidden className="size-4 shrink-0 text-muted" /><p className="min-w-0 flex-1">{blocker.reason}</p>{blocker.setup && setupHref ? <ButtonLink tone="text" href={setupHref}>Number assignments</ButtonLink> : null}</div> : null}
+    {mayCall && blocker ? <Card role="status" data-state={blocker.kind} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm flex-row"><Phone aria-hidden className="size-4 shrink-0 text-muted" /><p className="min-w-0 flex-1">{blocker.reason}</p>{blocker.setup && setupHref ? <ButtonLink tone="text" href={setupHref}>Number assignments</ButtonLink> : null}</Card> : null}
     <div className="grid grid-cols-2 gap-3 @min-[64rem]/comms:grid-cols-4">
       {mayCall ? <><MetricTile label="Missed calls" value={data.missed?.total ?? '—'} detail={period} href={`${calls}?state=missed&when=${params.when}#call-history`} /><MetricTile label="Needs wrap-up" value={data.counts?.needsWrapUp ?? '—'} detail="Outstanding" href={`${calls}?wrap=1#call-history`} /></> : null}
       {mayMessage ? <><MetricTile label="Unread conversations" value={data.inboxCounts?.unread ?? '—'} detail="Outstanding" href={`${inbox}?view=unread`} /><MetricTile label="Unassigned conversations" value={data.inboxCounts?.unassigned ?? '—'} detail="Outstanding" href={`${inbox}?view=unassigned`} /></> : null}

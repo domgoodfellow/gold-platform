@@ -9,6 +9,11 @@ import { FormField } from '@/components/controls/form';
 import { TextInput } from '@/components/controls/inputs';
 import { runAxe } from '@/tests/support/axe';
 import { DecorativeBackground } from '@/components/display/background-treatment';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DataTable } from '@/components/display/table';
+import { Widget } from '@/components/display/widget';
+import { MetricTile } from '@/components/operational/primitives';
 
 afterEach(cleanup);
 describe('decorative background treatments', () => {
@@ -74,5 +79,26 @@ describe('visual foundation behavior', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Enter an address');
     expect(await runAxe(container)).toEqual([]);
+  });
+});
+
+describe('preset surfaces', () => {
+  it('a table always sits on a frame that follows the preset', () => {
+    const { container } = render(<DataTable columns={[{ key: 'name', header: 'Name', cell: (row: { id: string }) => row.id }]} rows={[{ id: 'Alfa' }]} rowKey={(row) => row.id} empty="None" />);
+    expect(container.querySelector('[data-slot="table-frame"] table')).not.toBeNull();
+  });
+  it('a dashboard widget is the shared card, so Appearance reaches it', () => {
+    render(<Widget title="Organizations" value={3} />);
+    expect(screen.getByRole('heading', { name: 'Organizations' }).closest('section')).toHaveAttribute('data-slot', 'card');
+  });
+  it('an inline metric tile keeps its label beside the figure in one tile', () => {
+    render(<MetricTile layout="inline" label="Contacts" value={93} />);
+    const tile = screen.getByText('Contacts').closest('[data-slot="metric-tile"]');
+    expect(tile).toContainElement(screen.getByText('93'));
+  });
+  it('nested surfaces drop their own shadow and a nested table frame gives way', () => {
+    const css = readFileSync(join(__dirname, '..', '..', 'app', 'globals.css'), 'utf8');
+    expect(css).toMatch(/:scope :is\(\[data-slot=card\], \[data-slot=operational-panel\], \[data-slot=table-frame\]\) :where\(\[data-slot=card\], \[data-slot=operational-panel\], \[data-slot=metric-tile\]\) \{\s+box-shadow: none;/);
+    expect(css).toMatch(/:is\(\[data-slot=card\], \[data-slot=operational-panel\][^)]*\) \[data-slot=table-frame\] \{\s+border: 0;/);
   });
 });

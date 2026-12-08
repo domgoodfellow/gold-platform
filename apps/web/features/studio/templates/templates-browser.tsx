@@ -12,6 +12,7 @@ import { PORTAL_TEMPLATES } from '@/lib/domain/portal/composition';
 import { ButtonLink } from '@/components/controls/button';
 import { PortalTemplatePreview } from '@/features/studio/portal/portal-template-preview';
 import { SelectField } from '@/components/controls/select-field';
+import { Card } from '@/components/surfaces/card';
 
 type Filter = 'all' | 'website' | 'pages' | 'sections' | 'forms' | 'portal';
 type TemplateMetadata = { name: string; description: string; category?: string; kind?: string };
@@ -54,11 +55,11 @@ export function TemplatesBrowser({ organizationId, hasWebsite, hasPortal = false
   const show = (kind: Exclude<Filter, 'all'>) => filter === 'all' || filter === kind;
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap gap-2 rounded-lg border border-border bg-surface p-3">
+      <Card className="flex flex-wrap gap-2 p-3 flex-row">
         <TextInput type="search" aria-label="Search templates" placeholder="Search templates…" value={search} onChange={(event) => setSearch(event.target.value)} className="sm:max-w-sm" />
         <SelectField aria-label="Template category" value={category} onValueChange={(next) => setCategory(next)} options={[{ value: 'all', label: 'All categories' }, ...categories.map((value) => ({ value: value, label: value }))]} />
         <SelectField aria-label="Sort templates" value={sort} onValueChange={(next) => setSort(next)} options={[{ value: 'recommended', label: 'Catalog order' }, { value: 'name', label: 'Name' }]} />
-      </div>
+      </Card>
       <div role="group" aria-label="Kind of template" className="flex flex-wrap gap-1">
         {FILTERS.map((entry) => (
           <button
@@ -69,12 +70,12 @@ export function TemplatesBrowser({ organizationId, hasWebsite, hasPortal = false
           </button>
         ))}
       </div>
-      {show('website') ? <section aria-label="Website templates" className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface p-4"><h2 className="text-base font-semibold">Website</h2><SiteTemplateList organizationId={organizationId} templates={visible(siteTemplates)} hasWebsite={hasWebsite} frame={frame} /></section> : null}
+      {show('website') ? <Card as="section" aria-label="Website templates" className="grid min-w-0 gap-3 p-4"><h2 className="text-base font-semibold">Website</h2><SiteTemplateList organizationId={organizationId} templates={visible(siteTemplates)} hasWebsite={hasWebsite} frame={frame} /></Card> : null}
       {/* ui-copy-allow: each portal template's description is what a person chooses between */}
-      {show('portal') ? <section aria-label="Portal templates" className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface p-4"><h2 className="text-base font-semibold">Portal</h2>{visible([...PORTAL_TEMPLATES]).map(item => <article key={item.key} className="rounded-md border border-border p-3"><h3 className="font-medium">{item.name}</h3><p className="mt-2 text-sm text-muted">{item.description}</p>{hasPortal ? <p className="mt-2 text-sm text-muted">Your organization already owns a Portal. <ButtonLink href={`/organizations/${organizationId}/studio/portal`} tone="text">Open Portal draft</ButtonLink></p> : <ButtonLink href={`/organizations/${organizationId}/studio/portal?template=${item.key}`} tone="secondary">Start with {item.name}</ButtonLink>}<details className="mt-3"><summary>Preview template</summary><PortalTemplatePreview content={item.definition}/></details></article>)}</section> : null}
-      {show('pages') ? <section aria-label="Page templates" className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface p-4"><h2 className="text-base font-semibold">Pages</h2><PageTemplateList organizationId={organizationId} templates={visible(pageTemplates)} frame={frame} /></section> : null}
-      {show('sections') ? <section aria-label="Section patterns" className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface p-4"><h2 className="text-base font-semibold">Sections</h2><SectionPatternList organizationId={organizationId} patterns={visible(sectionPatterns)} frame={frame} /></section> : null}
-      {show('forms') ? <section aria-label="Form templates" className="grid min-w-0 gap-3 rounded-lg border border-border bg-surface p-4"><h2 className="text-base font-semibold">Forms</h2><TemplateList organizationId={organizationId} templates={visible(formTemplates)} /></section> : null}
+      {show('portal') ? <Card as="section" aria-label="Portal templates" className="grid min-w-0 gap-3 p-4"><h2 className="text-base font-semibold">Portal</h2>{visible([...PORTAL_TEMPLATES]).map(item => <article key={item.key} className="rounded-md border border-border p-3"><h3 className="font-medium">{item.name}</h3><p className="mt-2 text-sm text-muted">{item.description}</p>{hasPortal ? <p className="mt-2 text-sm text-muted">Your organization already owns a Portal. <ButtonLink href={`/organizations/${organizationId}/studio/portal`} tone="text">Open Portal draft</ButtonLink></p> : <ButtonLink href={`/organizations/${organizationId}/studio/portal?template=${item.key}`} tone="secondary">Start with {item.name}</ButtonLink>}<details className="mt-3"><summary>Preview template</summary><PortalTemplatePreview content={item.definition}/></details></article>)}</Card> : null}
+      {show('pages') ? <Card as="section" aria-label="Page templates" className="grid min-w-0 gap-3 p-4"><h2 className="text-base font-semibold">Pages</h2><PageTemplateList organizationId={organizationId} templates={visible(pageTemplates)} frame={frame} /></Card> : null}
+      {show('sections') ? <Card as="section" aria-label="Section patterns" className="grid min-w-0 gap-3 p-4"><h2 className="text-base font-semibold">Sections</h2><SectionPatternList organizationId={organizationId} patterns={visible(sectionPatterns)} frame={frame} /></Card> : null}
+      {show('forms') ? <Card as="section" aria-label="Form templates" className="grid min-w-0 gap-3 p-4"><h2 className="text-base font-semibold">Forms</h2><TemplateList organizationId={organizationId} templates={visible(formTemplates)} /></Card> : null}
       {![...(show('website') ? siteTemplates : []), ...(show('pages') ? pageTemplates : []), ...(show('sections') ? sectionPatterns : []), ...(show('forms') ? formTemplates : []), ...(show('portal') ? PORTAL_TEMPLATES : [])].some(matches) ? <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted">No templates match these filters.</p> : null}
     </div>
   );

@@ -94,7 +94,7 @@ export function SiteStructure({
                 className={cx(
                   'flex w-full items-baseline justify-between gap-2 rounded px-2.5 py-2 text-left text-sm transition',
                   FOCUS_RING,
-                  current && selected === 'page' ? 'bg-foreground font-medium text-background' : current ? 'bg-secondary font-medium' : 'text-muted hover:bg-secondary hover:text-foreground',
+                  current && selected === 'page' ? 'bg-foreground font-medium text-background' : current ? 'bg-selected font-medium' : 'text-muted hover:bg-secondary hover:text-foreground',
                 )}
               >
                 <span className="truncate">{page.name}</span>

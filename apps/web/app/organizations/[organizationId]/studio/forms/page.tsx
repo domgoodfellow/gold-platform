@@ -10,6 +10,7 @@ import { listForms, placementLabels, stableFormPath, type FormListEntry } from '
 import { areaLabel, workspaceAncestry } from '@/lib/navigation';
 import { requireOrganization } from '@/lib/route/organization';
 import { SelectField } from '@/components/controls/select-field';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +67,7 @@ export default async function StudioFormsPage({ params, searchParams }: PageProp
           }
         />
       ) : (
-        <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface" aria-label="Forms collection">
+        <Card as="section" className="min-w-0 overflow-hidden p-0 py-0 gap-0" aria-label="Forms collection">
           <form className="flex flex-wrap items-center gap-2 border-b border-border p-3">
             <TextInput name="q" type="search" aria-label="Search forms" placeholder="Search forms..." defaultValue={term} className="w-full sm:w-60" />
             <SelectField name="status" aria-label="Publication status" defaultValue={status} options={[{ value: 'all', label: 'All active' }, { value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }, { value: 'changes', label: 'Published with changes' }, { value: 'archived', label: 'Archived' }]} />
@@ -90,7 +91,7 @@ export default async function StudioFormsPage({ params, searchParams }: PageProp
           </div>
           {rows.length === 0 ? <p className="p-8 text-center text-sm text-muted">No forms match these filters.</p> : null}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted"><span>{filtered.length} forms - Page {pageNumber} of {Math.max(1, Math.ceil(filtered.length / 25))}</span><div className="flex gap-3">{pageNumber > 1 ? <Link href={pageHref(pageNumber - 1)}>Previous</Link> : null}{pageNumber * 25 < filtered.length ? <Link href={pageHref(pageNumber + 1)}>Next</Link> : null}</div></div>
-        </section>
+        </Card>
       )}
     </AppPage>
   );

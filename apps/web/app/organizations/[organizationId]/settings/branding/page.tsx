@@ -18,7 +18,7 @@ export default async function BrandingSettingsPage({
   const mayManage = organization.capabilities.includes('organization.manage');
 
   return (
-    <SettingsPageFrame>
+    <SettingsPageFrame width="fluid">
       <SettingsPageHeader
         title="Branding"
       />

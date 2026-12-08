@@ -24,6 +24,7 @@ import { RevisionHistorySheet } from '../website/revision-history-sheet';
 import { addField, duplicateField, moveField, removeField, updateField } from './form-editing';
 import { FieldInspector, FormSettingsInspector } from './form-inspector';
 import { FormStructure, type FormSelection } from './form-structure';
+import { Card } from '@/components/surfaces/card';
 
 const snapshot = (name: string, definition: FormDefinition) => JSON.stringify({ name, definition });
 
@@ -92,7 +93,7 @@ export function FormBuilder({ organizationId, state, distribution }: {
     return (
       <div className="@container/editor grid min-w-0 gap-4">
         {archivedBar}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3">
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-3 flex-row">
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm text-muted">{published ? `Published · Revision ${published.number}` : 'Not published'}</span>
           </div>
@@ -115,7 +116,7 @@ export function FormBuilder({ organizationId, state, distribution }: {
               </>
             ) : null}
           </div>
-        </div>
+        </Card>
         {message ? (message.tone === 'error' ? <ErrorText role="alert">{message.text}</ErrorText> : <Hint role="status">{message.text}</Hint>) : null}
         {published ? (
           <div data-public-design className="mx-auto w-full max-w-xl rounded-lg border border-border bg-surface p-6">
@@ -176,7 +177,7 @@ export function FormBuilder({ organizationId, state, distribution }: {
   return (
     <div className="@container/editor grid min-w-0 gap-4">
       {archivedBar}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3">
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-3 flex-row">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm text-muted">
             Revision {working.number} · Draft{published ? ` · Revision ${published.number} is live` : ' · Not published'}
@@ -204,7 +205,7 @@ export function FormBuilder({ organizationId, state, distribution }: {
             Publish
           </Button>
         </div>
-      </div>
+      </Card>
 
       {message ? (message.tone === 'error' ? <ErrorText role="alert">{message.text}</ErrorText> : <Hint role="status">{message.text}</Hint>) : null}
       {!parsed.success ? <ErrorText role="alert">{parsed.error.issues[0]?.message ?? 'The form is not valid.'}</ErrorText> : null}

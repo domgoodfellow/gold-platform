@@ -11,6 +11,7 @@ import {requireOrganization} from '@/lib/route/organization';
 import {getResourceSync,listResourceRecords,listResources} from '@/lib/domain/integrations/resources';
 import {SourceRecordPreview} from '@/features/integrations/sources/record-preview';
 import {ResourceSyncControl} from '@/features/integrations/sources/resource-sync-control';
+import { Card } from '@/components/surfaces/card';
 
 export default async function SourcePage({params}:{params:Promise<{organizationId:string;resourceId:string}>}) {
   const {organizationId,resourceId}=await params;
@@ -41,7 +42,7 @@ export default async function SourcePage({params}:{params:Promise<{organizationI
         const run = runs.find(run => run.mappingId === mapping.id);
         const lastSuccess = runs.find(run => run.mappingId === mapping.id && run.status === 'completed');
         const confirmed = runs.some(run => run.mappingId === mapping.id && ['completed','completed_with_errors'].includes(run.status));
-        return <div key={mapping.id} className="space-y-2 rounded border border-border p-3">
+        return <Card key={mapping.id} className="space-y-2 p-3 gap-0">
           <p className="text-sm">Saved CRM synchronization / {run?.status.replaceAll('_',' ') ?? 'Awaiting initial review'}</p>
           <p className="text-sm text-muted">Last successful CRM import: {lastSuccess?.finishedAt ? new Date(lastSuccess.finishedAt).toISOString() : 'Not completed yet'}</p>
           {run ? <ButtonLink tone="text" href={libraryImportHref(organizationId,run.id)}>Review latest run{run.finishedAt ? ` / ${new Date(run.finishedAt).toISOString()}` : ''}</ButtonLink> : null}
@@ -51,7 +52,7 @@ export default async function SourcePage({params}:{params:Promise<{organizationI
             <p className="mt-1 text-xs text-muted">Sync now refreshes the worksheet and opens a review before applying CRM updates.</p>
           </form> : <p className="text-sm">Confirm the pending import before synchronizing again.</p>}
           <form action={disableCrmSyncAction}><input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="resourceId" value={resourceId}/><input type="hidden" name="mappingId" value={mapping.id}/><Button type="submit" tone="text">Stop CRM synchronization</Button></form>
-        </div>;
+        </Card>;
       })}
     </section> : null}
     {/* ui-copy-allow: factual bound on the records listed, not a description */}

@@ -37,6 +37,7 @@ import { directoryFilter, directoryFiltered } from '@/lib/application/crm/contac
 import { callListAvailable } from '@/lib/application/communications/call-list';
 import { AddToListMenu } from '@/features/communications/voice/add-to-list-menu';
 import { ContactSelection, ContactSelectionBar } from '@/features/crm/customers/contact-selection';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -160,7 +161,7 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
             ) : null}
         {/* Contacts owns relationship stages and contact fields; Pipeline owns opportunity stages. */}
         {emptyCollection ? (
-          <section className="rounded-lg border border-border bg-surface px-5 py-12 text-center" aria-labelledby="customers-empty-heading">
+          <Card as="section" className="px-5 py-12 text-center gap-0" aria-labelledby="customers-empty-heading">
             <h2 id="customers-empty-heading" className="text-base font-semibold"><BusinessLabel>No contacts yet</BusinessLabel></h2>
             <p className="mx-auto mt-2 w-full max-w-lg text-sm text-muted">
               Add a person or company directly or bring existing contact records into this organization.
@@ -168,7 +169,7 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {mayIntake ? <AddContactsTrigger /> : null}
             </div>
-          </section>
+          </Card>
         ) : (
           <>
           <div>

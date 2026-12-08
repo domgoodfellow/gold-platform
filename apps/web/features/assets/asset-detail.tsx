@@ -1,3 +1,4 @@
+import { Card } from '@/components/surfaces/card';
 import Link from 'next/link';
 import { DefinitionList, Detail } from '@/components/display/data';
 import { DividedList, EmptyState, Section, SectionHeading } from '@/components/surfaces/section';
@@ -61,7 +62,7 @@ export function AssetDetail({
         <TabsTrigger value="activity">Activity</TabsTrigger>
       </TabsList>
 
-      <TabsContent value="overview" className="mt-6">
+      <TabsContent value="overview" className="mt-6"><Card>
         <DefinitionList>
           <Detail label="Owned by">
             {asset.customer ? (
@@ -119,9 +120,9 @@ export function AssetDetail({
             <Hint className="mt-2">Your role, {role}, cannot record readings here.</Hint>
           )}
         </Section>
-      </TabsContent>
+      </Card></TabsContent>
 
-      <TabsContent value="work" className="mt-6">
+      <TabsContent value="work" className="mt-6"><Card>
         {workItems.length === 0 ? (
           <EmptyState className="mt-2">No work recorded against this asset.</EmptyState>
         ) : (
@@ -139,9 +140,9 @@ export function AssetDetail({
             ))}
           </DividedList>
         )}
-      </TabsContent>
+      </Card></TabsContent>
 
-      <TabsContent value="documents" className="mt-6">
+      <TabsContent value="documents" className="mt-6"><Card>
         <DocumentsSection
           organizationId={organizationId}
           documents={documents}
@@ -151,15 +152,15 @@ export function AssetDetail({
           hiddenFields={{ organizationId, assetId: asset.id }}
           className="mt-0"
         />
-      </TabsContent>
+      </Card></TabsContent>
 
-      <TabsContent value="activity" className="mt-6">
+      <TabsContent value="activity" className="mt-6"><Card>
         {/* Not capability-gated, the same reasoning Customer and Work Item's own History
             sections give: `events` is already restricted by RLS to this tenant, so there is
             nothing here a member of this business may not see. Separate from Readings above,
             deliberately — a reading is the counter log, this is what happened around the asset. */}
         <ActivityList timeline={timeline} timezone={timezone} />
-      </TabsContent>
+      </Card></TabsContent>
     </Tabs>
   );
 }

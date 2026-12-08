@@ -1,3 +1,4 @@
+import { Card } from '@/components/surfaces/card';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { RecordHeader } from '@/components/headers/record-header';
@@ -92,7 +93,7 @@ export default async function ResourcePage({
           <TabsTrigger value="work">Work</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="mt-6 flex flex-col gap-6">
+        <TabsContent value="overview" className="mt-6 flex flex-col gap-6"><Card>
           <div>
             <div className="text-sm font-medium text-muted">Type</div>
             {mayUpdate ? (
@@ -149,9 +150,9 @@ export default async function ResourcePage({
             )}
           </div>
           <CustomFieldValues definitions={definitions} custom={resource.custom} />
-        </TabsContent>
+        </Card></TabsContent>
 
-        <TabsContent value="availability" className="mt-6 flex flex-col gap-8">
+        <TabsContent value="availability" className="mt-6 flex flex-col gap-8"><Card>
           <section aria-labelledby="working-hours-heading" className="flex flex-col gap-3">
             <h2 id="working-hours-heading" className="text-base font-semibold">Availability</h2>
             <ResourceWorkingHoursEditor
@@ -191,9 +192,9 @@ export default async function ResourcePage({
               </DividedList>
             </section>
           ) : null}
-        </TabsContent>
+        </Card></TabsContent>
 
-        <TabsContent value="work" className="mt-6">
+        <TabsContent value="work" className="mt-6"><Card>
           {workItems.length === 0 ? (
             <EmptyState className="mt-2">No work scheduled against this resource.</EmptyState>
           ) : (
@@ -211,7 +212,7 @@ export default async function ResourcePage({
               ))}
             </DividedList>
           )}
-        </TabsContent>
+        </Card></TabsContent>
       </Tabs>
     </>
   );

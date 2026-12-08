@@ -2,6 +2,7 @@ import { FieldSet, FieldLegend, FieldGroup } from '@gold/ui/components/field';
 import type { OperatingHours } from '@/lib/domain/scheduling/operating-hours';
 import { OperatingHoursEditor } from './operating-hours-editor';
 import { ScheduleBufferForm } from './schedule-buffer-form';
+import { Card } from '@/components/surfaces/card';
 
 export type ScheduleConfigurationData = {
   organizationId: string;
@@ -27,7 +28,8 @@ export function ScheduleConfiguration({
   bufferMinutes,
 }: ScheduleConfigurationData) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-(--page-gap)">
+      <Card>
       <FieldSet>
         <FieldLegend>Opening hours</FieldLegend>
         <FieldGroup>
@@ -40,6 +42,8 @@ export function ScheduleConfiguration({
           />
         </FieldGroup>
       </FieldSet>
+      </Card>
+      <Card>
       <FieldSet>
         <FieldLegend>Scheduling buffer</FieldLegend>
         <FieldGroup>
@@ -50,6 +54,7 @@ export function ScheduleConfiguration({
           />
         </FieldGroup>
       </FieldSet>
+      </Card>
     </div>
   );
 }

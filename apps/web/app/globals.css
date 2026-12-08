@@ -484,12 +484,17 @@ h1, h2, h3, h4 {
   transition-timing-function: var(--motion-ease);
 }
 :scope [data-slot=card-title] { font-size: var(--type-title); }
-:scope :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile]) {
+:scope :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=table-frame]) {
   border-radius: var(--visual-radius);
 }
 :scope :where([data-slot=card], [data-slot=operational-panel])[data-surface-variant=default],
-:scope :where([data-slot=metric-tile]) {
+:scope :where([data-slot=metric-tile], [data-slot=table-frame]) {
   box-shadow: var(--visual-elevation);
+}
+/* Depth describes a surface on the page, never a surface inside another one: a tile, card or panel
+   placed in a card or panel keeps its edge but not a second shadow. */
+:scope :is([data-slot=card], [data-slot=operational-panel], [data-slot=table-frame]) :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile]) {
+  box-shadow: none;
 }
 :scope :where([data-slot=button], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger], [data-slot=selectable-card], [data-slot=toolbar], [data-slot=field-group]) {
   border-radius: var(--visual-radius);
@@ -515,10 +520,17 @@ h1, h2, h3, h4 {
 /* Preset character: border strength and brand-tinted selection come from the preset's tokens,
    so Minimal, Layered and Expressive read differently on the
    same surfaces. Semantic status colours and the focus ring are never touched here. */
-:scope :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=board-column], [data-slot=board-card], [data-slot=configuration-editor], [data-slot=entity-row], [data-slot=preview-frame]) {
+:scope :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=table-frame], [data-slot=board-column], [data-slot=board-card], [data-slot=configuration-editor], [data-slot=entity-row], [data-slot=preview-frame]) {
   border-color: color-mix(in srgb, var(--border) var(--visual-border-strength, 100%), transparent);
 }
-:scope[data-visual-preset=minimal] :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=board-card]) {
+:scope[data-visual-preset=minimal] :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=table-frame], [data-slot=board-card]) {
+  box-shadow: none;
+}
+/* A table already inside a surface gives way to that surface's edge. */
+:scope :is([data-slot=card], [data-slot=operational-panel], [data-slot=dialog-content], [data-slot=sheet-content], [data-slot=drawer-content], [role=dialog], [data-slot=popover-content], [data-slot=board-column], [data-slot=configuration-editor]) [data-slot=table-frame] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -586,6 +598,17 @@ h1, h2, h3, h4 {
   color: var(--foreground);
   background: var(--background);
 }
+
+/* A table frame gives way inside another surface with or without a personal appearance scope, and
+   only a frame that draws its own edge insets its outer cells from that edge. */
+:is([data-slot=card], [data-slot=operational-panel], [data-slot=dialog-content], [data-slot=sheet-content], [data-slot=drawer-content], [role=dialog], [data-slot=popover-content], [data-slot=board-column], [data-slot=configuration-editor]) [data-slot=table-frame] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+[data-slot=table-frame]:not(:is([data-slot=card], [data-slot=operational-panel], [data-slot=dialog-content], [data-slot=sheet-content], [data-slot=drawer-content], [role=dialog], [data-slot=popover-content], [data-slot=board-column], [data-slot=configuration-editor]) *) :is(th, td):first-child { padding-inline-start: 1rem; }
+[data-slot=table-frame]:not(:is([data-slot=card], [data-slot=operational-panel], [data-slot=dialog-content], [data-slot=sheet-content], [data-slot=drawer-content], [role=dialog], [data-slot=popover-content], [data-slot=board-column], [data-slot=configuration-editor]) *) :is(th, td):last-child { padding-inline-end: 1rem; }
 
 /* Variant ownership also applies outside an opt-in personal appearance scope. */
 [data-slot=tabs-list][data-variant=segmented] > [data-slot=tabs-trigger] {

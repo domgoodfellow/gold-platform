@@ -68,7 +68,7 @@ function PanelToggle({ label, pressed, onClick, children }: { label: string; pre
       title={label}
       aria-pressed={pressed}
       onClick={onClick}
-      className={cx('inline-flex size-8 items-center justify-center rounded-md text-muted transition hover:bg-hover hover:text-foreground aria-pressed:text-foreground', FOCUS_RING)}
+      className={cx('inline-flex size-8 items-center justify-center rounded-md text-muted transition hover:bg-hover hover:text-foreground aria-pressed:bg-selected aria-pressed:text-foreground', FOCUS_RING)}
     >
       {children}
     </button>

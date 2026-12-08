@@ -1,3 +1,4 @@
+import { Card } from '@/components/surfaces/card';
 import Link from 'next/link';
 import { DefinitionList, Detail } from '@/components/display/data';
 import { DividedList, EmptyState, Section, SectionHeading } from '@/components/surfaces/section';
@@ -65,7 +66,7 @@ export function LocationDetail({
         <TabsTrigger value="activity">Activity</TabsTrigger>
       </TabsList>
 
-      <TabsContent value="overview" className="mt-6">
+      <TabsContent value="overview" className="mt-6"><Card>
         {/* No general "edit address" here, by design (docs/ui-domain-coverage.md): moving a
             location to a different address would silently relocate every job ever done there.
             The address and access notes shown here are exactly what was typed at creation. */}
@@ -122,9 +123,9 @@ export function LocationDetail({
             <Hint className="mt-2">Your role, {role}, cannot link customers here.</Hint>
           )}
         </Section>
-      </TabsContent>
+      </Card></TabsContent>
 
-      <TabsContent value="work" className="mt-6">
+      <TabsContent value="work" className="mt-6"><Card>
         {workItems.length === 0 ? (
           <EmptyState className="mt-2">No work recorded at this location.</EmptyState>
         ) : (
@@ -142,9 +143,9 @@ export function LocationDetail({
             ))}
           </DividedList>
         )}
-      </TabsContent>
+      </Card></TabsContent>
 
-      <TabsContent value="assets" className="mt-6">
+      <TabsContent value="assets" className="mt-6"><Card>
         {assets.length === 0 ? (
           <EmptyState className="mt-2">No assets recorded at this location.</EmptyState>
         ) : (
@@ -158,9 +159,9 @@ export function LocationDetail({
             ))}
           </DividedList>
         )}
-      </TabsContent>
+      </Card></TabsContent>
 
-      <TabsContent value="documents" className="mt-6">
+      <TabsContent value="documents" className="mt-6"><Card>
         <DocumentsSection
           organizationId={organizationId}
           documents={documents}
@@ -170,14 +171,14 @@ export function LocationDetail({
           hiddenFields={{ organizationId, locationId: location.id }}
           className="mt-0"
         />
-      </TabsContent>
+      </Card></TabsContent>
 
-      <TabsContent value="activity" className="mt-6">
+      <TabsContent value="activity" className="mt-6"><Card>
         {/* Not capability-gated, the same reasoning Customer and Work Item's own History
             sections give: `events` is already restricted by RLS to this tenant, so there is
             nothing here a member of this business may not see. */}
         <ActivityList timeline={timeline} timezone={timezone} />
-      </TabsContent>
+      </Card></TabsContent>
     </Tabs>
   );
 }

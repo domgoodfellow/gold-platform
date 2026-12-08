@@ -5,6 +5,7 @@ import type { SiteTemplate } from '@gold/schemas';
 import { Button } from '@/components/controls/button';
 import { ErrorText, Hint } from '@/components/controls/inputs';
 import { createWebsiteAction, type WebsiteActionState } from '@/app/organizations/[organizationId]/studio/website/actions';
+import { Card } from '@/components/surfaces/card';
 
 const INITIAL: WebsiteActionState = { error: null };
 
@@ -13,7 +14,7 @@ function Option({ organizationId, templateKey, name, description, detail, label,
   action: (formData: FormData) => void; pending: boolean;
 }) {
   return (
-    <li className="grid gap-3 rounded-lg border border-border bg-surface p-4">
+    <Card as="li" className="grid gap-3 p-4">
       <div className="grid gap-1">
         <p className="font-medium">{name}</p>
         <p className="text-sm text-muted">{description}</p>
@@ -24,7 +25,7 @@ function Option({ organizationId, templateKey, name, description, detail, label,
         <input type="hidden" name="templateKey" value={templateKey} />
         <Button size="small" tone={templateKey ? 'secondary' : 'primary'} disabled={pending} aria-label={`${label}: ${name}`}>{label}</Button>
       </form>
-    </li>
+    </Card>
   );
 }
 

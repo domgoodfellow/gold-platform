@@ -13,11 +13,11 @@ import { Hint } from '../controls/inputs';
 import { EmptyState } from '../surfaces/section';
 
 /**
- * A table above a breakpoint, a list of cards below it. Uses `@container`, not a viewport query —
+ * A table above a breakpoint, a divided list below it, both on one `TableFrame`. Uses `@container`, not a viewport query —
  * the operator shell's sidebar means viewport width isn't the same as this component's column
  * width. `actions` is a first-class slot rather than a column, so a row's action sits where the
  * reader is already looking. `secondary` columns drop from the narrow rendering only — kept in
- * the card, so nothing is lost.
+ * the list, so nothing is lost.
  */
 export type Column<T> = {
   key: string;
@@ -59,7 +59,16 @@ export type DataTableProps<T> = {
 };
 
 // Container breakpoints, spelled out so the class names exist at build time.
-const TABLE_FROM = { default: { table: 'hidden overflow-x-auto @min-[38rem]:block', cards: 'flex flex-col gap-3 @min-[38rem]:hidden' }, medium: { table: 'hidden overflow-x-auto @min-[48rem]:block', cards: 'flex flex-col gap-3 @min-[48rem]:hidden' }, wide: { table: 'hidden overflow-x-auto @min-[64rem]:block', cards: 'flex flex-col gap-3 @min-[64rem]:hidden' } } as const;
+const TABLE_FROM = { default: { frame: 'hidden @min-[38rem]:block', table: 'overflow-x-auto', cards: '@min-[38rem]:hidden' }, medium: { frame: 'hidden @min-[48rem]:block', table: 'overflow-x-auto', cards: '@min-[48rem]:hidden' }, wide: { frame: 'hidden @min-[64rem]:block', table: 'overflow-x-auto', cards: '@min-[64rem]:hidden' } } as const;
+
+/**
+ * The surface a table sits on (`data-slot="table-frame"`), so a list page follows the Appearance
+ * preset like any panel. Inside a card, panel, dialog or sheet it gives way to that surface's own
+ * edge (globals.css), so a table never draws a box inside a box.
+ */
+export function TableFrame({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="table-frame" {...props} className={cx('min-w-0 overflow-hidden rounded-lg border border-border bg-surface', className)} />;
+}
 
 export function DataTable<T>({
   columns,
@@ -81,6 +90,7 @@ export function DataTable<T>({
 
   return (
     <div className="@container">
+      <TableFrame className={TABLE_FROM[tableFrom].frame}>
       <div className={TABLE_FROM[tableFrom].table}>
         <Table>
           <TableHeader>
@@ -130,9 +140,11 @@ export function DataTable<T>({
           {footer ? <TableFooter>{footer}</TableFooter> : null}
         </Table>
       </div>
+      </TableFrame>
 
       {select ? <div className={cx(TABLE_FROM[tableFrom].cards, 'mb-3 px-3')}>{select.cardHeader ?? select.header}</div> : null}
-      <ul className={TABLE_FROM[tableFrom].cards}>
+      <TableFrame className={TABLE_FROM[tableFrom].cards}>
+      <ul className="flex flex-col divide-y divide-border">
         {rows.map((row) => {
           const heading = columns.filter((column) => column.emphasis === 'primary');
           const rest = columns.filter((column) => column.emphasis !== 'primary');
@@ -140,7 +152,7 @@ export function DataTable<T>({
           const rowActions = actions ? actions(row) : null;
 
           return (
-            <li key={rowKey(row)} className="rounded border border-border p-3">
+            <li key={rowKey(row)} className="p-3">
               {heading.map((column) => (
                 <div key={column.key} className={cx('font-medium', select && 'flex items-start gap-3')}>
                   {select ? <><span className="pt-0.5">{select.cell(row)}</span><div className="min-w-0 flex-1">{column.cell(row)}</div></> : column.cell(row)}
@@ -168,8 +180,9 @@ export function DataTable<T>({
             </li>
           );
         })}
-        {footer ? <li className="rounded border border-border p-3 text-sm">{footer}</li> : null}
+        {footer ? <li className="p-3 text-sm">{footer}</li> : null}
       </ul>
+      </TableFrame>
 
       {partial ? (
         <Hint weight="subtle" className="mt-3">

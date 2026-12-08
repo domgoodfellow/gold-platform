@@ -8,6 +8,7 @@ import { ErrorText, Hint } from '@/components/controls/inputs';
 import { GroupHeading } from '@/components/surfaces/section';
 import { embedSnippet, placementLabels, stableFormPath, type FormPlacements } from '@/lib/domain/forms/forms';
 import { setPortalFormAction } from '@/app/organizations/[organizationId]/studio/forms/actions';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * Where a published form can be put, and where it already is: a section of the form's own page,
@@ -45,7 +46,7 @@ export function FormSharing({ organizationId, formId, formSlug, publicKey, siteH
   };
 
   return (
-    <section id="sharing" aria-labelledby="form-sharing-heading" className="scroll-mt-20 rounded-lg border border-border bg-surface p-4">
+    <Card as="section" id="sharing" aria-labelledby="form-sharing-heading" className="scroll-mt-20 p-4 gap-0">
       <h2 id="form-sharing-heading" className="text-sm font-semibold">Sharing</h2>
       {/* ui-copy-allow: actionable blocker, shown only while the form is unpublished */}
       {!published ? <Hint className="mt-1">Publish this form to share it. Links and embeds open the published version only.</Hint> : null}
@@ -88,6 +89,6 @@ export function FormSharing({ organizationId, formId, formSlug, publicKey, siteH
 
           <ErrorText role="alert" className="@min-[48rem]/editor:col-span-2">{error}</ErrorText>
         </div>
-    </section>
+    </Card>
   );
 }

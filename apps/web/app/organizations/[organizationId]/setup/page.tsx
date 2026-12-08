@@ -114,7 +114,7 @@ export default async function SetupPage({
         }
       />
 
-      <div>
+      <div className="flex min-w-0 flex-col gap-(--page-gap)">
         <GuidedSetup organizationId={organizationId} steps={steps} selected={selected} overview={overview} live={!inSetup}
           business={mayLaunch ? <><OrganizationSettingsForm organizationId={organizationId} name={organization.name} timezone={organization.timezone} currency={organization.currency} identity={identity} /><BusinessProfileSettings organizationId={organizationId} embedded/></> : <Hint>Your role cannot change business information.</Hint>}
           handoff={foundingHandoff ? <FoundingHandoff handoff={foundingHandoff} /> : null}

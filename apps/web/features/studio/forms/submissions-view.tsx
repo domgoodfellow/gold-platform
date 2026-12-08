@@ -11,6 +11,7 @@ import { displayAnswer } from '@/features/forms/answer-display';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import { EmptyState } from '@/components/surfaces/section';
 import type { FormCustomerCandidate, FormSubmissionEntry, FormSubmissionsRead } from '@/lib/domain/forms/forms';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * Master and detail: who responded and when on one side, the answers on the other. Each response is
@@ -88,7 +89,7 @@ export function SubmissionsView({ organizationId, formId, formName, read, initia
 
   return (
     <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <div className="rounded-lg border border-border bg-surface">
+      <Card className="p-0 py-0 gap-0">
         <p className="border-b border-border px-3 py-2 text-xs text-subtle">
           {read.total} response{read.total === 1 ? '' : 's'}{read.total > read.submissions.length ? ` · showing ${offset + 1}–${offset + read.submissions.length}` : ''}
         </p>
@@ -99,7 +100,7 @@ export function SubmissionsView({ organizationId, formId, formName, read, initia
                 type="button"
                 onClick={() => setSelectedId(submission.id)}
                 aria-current={submission.id === selectedId ? 'true' : undefined}
-                className={cx('block w-full px-3 py-2 text-left text-sm transition', FOCUS_RING, submission.id === selectedId ? 'bg-secondary' : 'hover:bg-secondary')}
+                className={cx('block w-full px-3 py-2 text-left text-sm transition', FOCUS_RING, submission.id === selectedId ? 'bg-selected' : 'hover:bg-secondary')}
               >
                 <span className="block font-medium">{new Date(submission.submittedAt).toLocaleString()}</span>
                 <span className="block text-xs text-muted">{FORM_SOURCE_LABEL[submission.source]} · {submission.customerName ?? 'Not linked to a customer'}</span>
@@ -112,10 +113,10 @@ export function SubmissionsView({ organizationId, formId, formName, read, initia
             </li>
           ))}
         </ul>
-      </div>
+      </Card>
 
       {selected && revision ? (
-        <article aria-label="Response detail" className="min-w-0 rounded-lg border border-border bg-surface p-5">
+        <Card as="article" aria-label="Response detail" className="min-w-0 p-5 gap-0">
           <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm text-muted">
             <dt>Submitted</dt><dd>{new Date(selected.submittedAt).toLocaleString()}</dd>
             <dt>Form</dt><dd>{formName}</dd>
@@ -137,7 +138,7 @@ export function SubmissionsView({ organizationId, formId, formName, read, initia
               </div>
             ))}
           </dl>
-        </article>
+        </Card>
       ) : null}
     </div>
   );

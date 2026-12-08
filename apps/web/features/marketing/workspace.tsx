@@ -1,5 +1,6 @@
 'use client';
 
+import { TableFrame } from '@/components/display/table';
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -18,7 +19,7 @@ function Status({ value }: { value: string }) {
   return <StatePill tone={tone}>{value.replaceAll('_', ' ')}</StatePill>;
 }
 function Table({ headings, children, hasRows, empty }: { headings: string[]; children: ReactNode; hasRows: boolean; empty: string }) {
-  return <><div className="max-w-full overflow-x-auto"><table className="w-full text-left text-xs"><thead className="border-b border-border bg-secondary text-[11px] text-muted"><tr>{headings.map(h => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead><tbody className="divide-y divide-border">{children}</tbody></table></div>{!hasRows && <PanelState>{empty}</PanelState>}</>;
+  return <><TableFrame><div className="max-w-full overflow-x-auto"><table className="w-full text-left text-xs"><thead className="border-b border-border bg-secondary text-[11px] text-muted"><tr>{headings.map(h => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead><tbody className="divide-y divide-border">{children}</tbody></table></div></TableFrame>{!hasRows && <PanelState>{empty}</PanelState>}</>;
 }
 const td='px-3 py-2.5 align-middle';
 

@@ -18,6 +18,7 @@ import { FINANCE_WIDGETS, readableFinanceWidgets } from '@/lib/application/finan
 import { agingCharts, invoiceStatusChart, paymentsTrendCharts, performanceCharts } from '@/lib/application/finance/dashboard-charts';
 import type { StoredDashboardLayout } from '@/lib/domain/preferences/dashboard-layouts';
 import { resetFinanceDashboardLayout, saveFinanceDashboardLayout } from '@/app/organizations/[organizationId]/finance/dashboard-actions';
+import { Card } from '@/components/surfaces/card';
 
 /** Each currency on its own line; amounts in different currencies are never added together. */
 function Amounts({ values, empty }: { values: CurrencyAmount[]; empty: string }) {
@@ -79,7 +80,7 @@ export function FinanceHome({ organizationId, timezone, today, data, capabilitie
   </div>;
   const attention = !data.started ? <GettingStarted organizationId={organizationId} priced={data.priceBookCount > 0} mayManageCatalog={mayManageCatalog} mayQuote={may('work_item.price') || mayManageCatalog} mayCreateWork={has('work_item.create')} />
     : categories.length ? <OperationalPanel className="h-full min-w-0" title="Needs attention"><AttentionCategories categories={categories} /></OperationalPanel>
-    : <p role="status" className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm"><CircleCheck aria-hidden className="size-4 shrink-0 text-muted" /><span><span className="font-medium">Needs attention:</span> nothing overdue or due in the next {DUE_SOON_DAYS} days, and no priced Work waiting for an invoice.</span></p>;
+    : <Card as="p" role="status" className="flex items-center gap-2 px-4 py-2.5 text-sm flex-row"><CircleCheck aria-hidden className="size-4 shrink-0 text-muted" /><span><span className="font-medium">Needs attention:</span> nothing overdue or due in the next {DUE_SOON_DAYS} days, and no priced Work waiting for an invoice.</span></Card>;
   const reportsLink = <p className="mt-2 text-right text-xs"><Link className="text-accent-text underline-offset-4 hover:underline" href={`${finance}/reports`}>Open financial reports</Link></p>;
   // Built only for widgets this viewer may read; a hidden-by-permission chart is never computed.
   const widgets: Record<string, DashboardWidgetContent> = {
