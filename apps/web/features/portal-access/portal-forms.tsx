@@ -5,7 +5,7 @@ import type { FormPublication } from '@gold/schemas';
 import { Button } from '@/components/controls/button';
 import { DividedList } from '@/components/surfaces/section';
 import { PublicForm } from '@/features/forms/public-form';
-import { submitPortalFormAction } from '@/app/(public)/portal/actions';
+import { submitPortalFormAction } from '@/app/(customer-pages)/portal/actions';
 
 /**
  * The forms a business offers its customers in the portal. Each opens in place and is the same

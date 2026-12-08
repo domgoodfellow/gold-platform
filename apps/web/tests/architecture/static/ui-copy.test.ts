@@ -101,7 +101,7 @@ describe('what the check keeps, by structure', () => {
   });
 
   it('public surfaces, which follow docs/public-web.md for layout', () => {
-    for (const file of ['apps/web/app/(marketing)/pricing/page.tsx', 'apps/web/app/(public)/book/[slug]/page.tsx', 'apps/web/app/(auth)/login/page.tsx', 'apps/web/features/public-site/section-renderers.tsx', 'apps/web/components/marketing/product-card.tsx', 'apps/web/features/portal-access/portal-page.tsx', 'apps/web/features/studio/portal/portal-renderer.tsx']) {
+    for (const file of ['apps/web/app/(gildops-site)/pricing/page.tsx', 'apps/web/app/(customer-pages)/book/[slug]/page.tsx', 'apps/web/app/(sign-in)/login/page.tsx', 'apps/web/features/public-site/section-renderers.tsx', 'apps/web/components/marketing/product-card.tsx', 'apps/web/features/portal-access/portal-page.tsx', 'apps/web/features/studio/portal/portal-renderer.tsx']) {
       expect(isExcluded(file), file).toBe(true);
     }
     expect(isExcluded('apps/web/features/crm/customers/customer-detail.tsx')).toBe(false);
@@ -155,7 +155,7 @@ describe('what the word rule flags', () => {
   });
 
   it('public pages, lib/, and error, not-found and loading pages', () => {
-    for (const file of ['apps/web/app/(public)/book/[slug]/page.tsx', 'apps/web/app/(marketing)/page.tsx', 'apps/web/app/organizations/[organizationId]/error.tsx', 'apps/web/app/not-found.tsx']) {
+    for (const file of ['apps/web/app/(customer-pages)/book/[slug]/page.tsx', 'apps/web/app/(gildops-site)/page.tsx', 'apps/web/app/organizations/[organizationId]/error.tsx', 'apps/web/app/not-found.tsx']) {
       expect(words('<p>This deployment cannot send email yet.</p>', file), file).toHaveLength(1);
     }
     expect(words("return { error: 'This deployment cannot send email yet.' };", 'apps/web/lib/domain/email/messages.ts')).toHaveLength(1);

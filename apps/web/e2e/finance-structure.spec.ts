@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { COLLEAGUE_STORAGE_STATE, OWNER_STORAGE_STATE, loadDemoContext } from './helpers';
+import { OWNER_STORAGE_STATE, loadDemoContext } from './helpers';
 import { populateFinanceBusiness, provisionFinanceBusiness, signInOwner, type FinanceFixture } from './finance-fixtures';
 import { assertCapturable, guardedShot } from './visual-guard';
 import { chooseOption, selectFieldValue } from './select-field';
@@ -48,39 +48,11 @@ test.describe.serial('Finance structural correction', () => {
     const page = await signedOut.newPage();
     await page.goto(`/organizations/${fx.organizationId}/finance`);
     await expect(assertCapturable(page, { url: `/organizations/${fx.organizationId}/finance`, content: page.getByRole('main') })).rejects.toThrow(/Refusing to capture/);
-    // The old payments address gives a signed-out visitor nothing but the sign-in page.
-    await page.goto(`/organizations/${fx.organizationId}/finance/configuration/pricing#getting-paid`);
+    // Payment settings give a signed-out visitor nothing but the sign-in page.
+    await page.goto(`/organizations/${fx.organizationId}/settings/payments`);
     await expect(page).toHaveURL(/\/login/);
     await expect(page.getByText('Getting paid')).toHaveCount(0);
     await signedOut.close();
-  });
-
-  test.describe('reduced-role colleague', () => {
-    test.use({ storageState: COLLEAGUE_STORAGE_STATE });
-
-    test('the old addresses refuse another business and show no payment settings without permission', async ({ page }) => {
-      // Not a member of this business: the redirect is refused, never forwarded to its settings.
-      // The payments address is a plain HTTP redirect: a non-member gets 404 and no Location.
-      const direct = await page.request.get(`/organizations/${fx.organizationId}/finance/configuration/pricing`, { maxRedirects: 0 });
-      expect(direct.status()).toBe(404);
-      expect(direct.headers()['location']).toBeUndefined();
-      expect(await direct.text()).not.toContain('Getting paid');
-      for (const old of ['finance/configuration/pricing#getting-paid', 'finance/configuration']) {
-        await page.goto(`/organizations/${fx.organizationId}/${old}`);
-        await expect(page).not.toHaveURL(/\/settings\/general/);
-        await expect(page.getByText('Getting paid')).toHaveCount(0);
-        await expect(page.getByText(fx.organizationId)).toHaveCount(0);
-      }
-      // The landing address renders the application's own refusal for a business they do not belong to.
-      await expect(page.getByText('This business is not available')).toBeVisible();
-      // Their own business: Customer payments is not theirs to open, so they land on General, which offers no payment settings.
-      const own = loadDemoContext().organizationId;
-      await page.goto(`/organizations/${own}/finance/configuration/pricing#getting-paid`);
-      await expect(page).toHaveURL(`/organizations/${own}/settings/general#getting-paid`);
-      await expect(page.getByRole('heading', { name: 'Getting paid' })).toHaveCount(0);
-      await expect(page.locator('#getting-paid')).toHaveCount(0);
-      await expect(page.getByRole('link', { name: 'Manage payment features' })).toHaveCount(0);
-    });
   });
 
   test.describe('owner', () => {
@@ -107,11 +79,6 @@ test.describe.serial('Finance structural correction', () => {
         await expect(page.getByRole('navigation', { name: 'breadcrumb' }).getByText('Configuration', { exact: true })).toHaveCount(0);
         await expect(page.getByRole('main').getByRole('button', { name: 'Configure', exact: true })).toHaveCount(0);
       }
-      // The old Finance configuration addresses land on Customer payments, never on a Finance landing.
-      await page.goto(`${base}/finance/configuration`);
-      await expect(page).toHaveURL(`${base}/settings/payments`);
-      await page.goto(`${base}/finance/configuration/pricing#getting-paid`);
-      await expect(page).toHaveURL(`${base}/settings/payments#getting-paid`);
       // Catalog & Pricing links to the one owner of payment collection.
       await page.goto(`${base}/finance/catalog`);
       await page.getByRole('main').getByRole('link', { name: 'Payment settings', exact: true }).click();

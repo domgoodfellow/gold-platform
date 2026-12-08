@@ -11,7 +11,7 @@ import { useUnsavedChanges } from '@/components/controls/use-unsaved-changes';
 import { EditorLayout } from '../editor-layout';
 import { FormRenderer, type FormValues, type FormErrors } from '@/features/forms/form-renderer';
 import { FormSharing } from './form-sharing';
-import type { FormEditorState } from '@/lib/domain/forms/forms';
+import { stableFormPath, type FormEditorState } from '@/lib/domain/forms/forms';
 import {
   createFormDraftAction,
   publishFormAction,
@@ -36,7 +36,7 @@ const snapshot = (name: string, definition: FormDefinition) => JSON.stringify({ 
 export function FormBuilder({ organizationId, state, distribution }: {
   organizationId: string;
   state: FormEditorState;
-  distribution: { origin: string; organizationSlug: string | null; siteHostname: string | null };
+  distribution: { origin: string; siteHostname: string | null };
 }) {
   const router = useRouter();
   const archiveFormId = useId();
@@ -70,7 +70,7 @@ export function FormBuilder({ organizationId, state, distribution }: {
   ) : null;
 
   const publicLink = published && !form.archived ? (
-    <ButtonLink tone="secondary" size="small" href={`/f/${form.publicKey}`} target="_blank" rel="noreferrer">Open public form</ButtonLink>
+    <ButtonLink tone="secondary" size="small" href={stableFormPath(form.publicKey)} target="_blank" rel="noreferrer">Open public form</ButtonLink>
   ) : null;
   // The sharing section belongs to the page; the toolbar only links down to it.
   const shareLink = <ButtonLink tone="secondary" size="small" href="#sharing">Sharing</ButtonLink>;
@@ -80,7 +80,6 @@ export function FormBuilder({ organizationId, state, distribution }: {
       formId={form.id}
       formSlug={form.slug}
       publicKey={form.publicKey}
-      organizationSlug={distribution.organizationSlug}
       siteHostname={distribution.siteHostname}
       origin={distribution.origin}
       published={published !== null && !form.archived}

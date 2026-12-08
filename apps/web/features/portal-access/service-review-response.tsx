@@ -4,7 +4,7 @@ import { Button } from '@/components/controls/button';
 import { FormField } from '@/components/controls/form';
 import { ErrorText, TextArea } from '@/components/controls/inputs';
 import { REVIEW_STATES, type PortalServiceReview } from '@/lib/domain/customers/service-reviews';
-import { respondServiceReviewAction, type ReviewResponseState } from '@/app/(public)/portal/review-actions';
+import { respondServiceReviewAction, type ReviewResponseState } from '@/app/(customer-pages)/portal/review-actions';
 
 export function ServiceReviewResponse({ review, timezone }: { review: PortalServiceReview; timezone: string }) {
   const [mode, setMode] = useState<'approved' | 'changes_requested' | null>(null);

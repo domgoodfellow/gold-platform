@@ -273,7 +273,7 @@ test('F: Studio, the portal and a public form open together, and none ends anoth
   await studio.reload();
   await expect(studio).toHaveURL(new RegExp(`${customers}$`));
 
-  await site.goto(`/f/${intakeForm.publicKey}`);
+  await site.goto(`/forms/${intakeForm.publicKey}`);
   await site.getByLabel('Vehicle', { exact: true }).fill('Studio-side visitor');
   await site.getByRole('button', { name: 'Send' }).click();
   await expect(site.getByRole('status')).toBeVisible();

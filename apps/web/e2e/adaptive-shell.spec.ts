@@ -258,12 +258,12 @@ test.describe('account menu and icon-bearing Settings', () => {
 });
 
 
-test.describe('legacy Communications configuration compatibility', () => {
+test.describe('configuration pages mark their own sidebar entry', () => {
   test.use({ storageState: OWNER_STORAGE_STATE });
-  test('preserves query values and fragments and resolves each canonical owner', async ({ page }) => {
+  test('keeps query values and fragments and marks each page current', async ({ page }) => {
     const { organizationId } = loadDemoContext();
-    for (const [legacy, canonical] of [['settings/calls', 'comms/configuration/calling'], ['settings/communications', 'comms/configuration/messaging'], ['comms/numbers', 'comms/configuration/numbers'], ['settings/sales-stages', 'crm/configuration/relationship-stages'], ['settings/opportunity-stages', 'crm/configuration/opportunity-stages'], ['settings/pricing', 'finance/catalog']]) {
-      await page.goto(`/organizations/${organizationId}/${legacy}?filter=a&filter=b#recording`);
+    for (const canonical of ['comms/configuration/calling', 'comms/configuration/messaging', 'comms/configuration/numbers', 'crm/configuration/relationship-stages', 'crm/configuration/opportunity-stages', 'finance/catalog']) {
+      await page.goto(`/organizations/${organizationId}/${canonical}?filter=a&filter=b#recording`);
       await expect(page).toHaveURL(`/organizations/${organizationId}/${canonical}?filter=a&filter=b#recording`);
       // Batch A: configuration pages draw no second navigation column, and no workspace has a landing.
       // The canonical page's own sidebar entry is current: a door in a several-page group, or Finance's

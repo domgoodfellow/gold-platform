@@ -445,14 +445,13 @@ describe('Month navigates coherently and keeps the resource filter and URL-backe
 
 
 describe('CRM and Work use one calendar foundation', () => {
-  it('keeps Calendar within its workspace and redirects legacy addresses', () => {
+  it('keeps one Calendar address: no workspace keeps a calendar route of its own', () => {
     const page = code(read(`${WEB}/features/calendar/workspace-calendar-page.tsx`));
     expect(page).toContain('loadOrganizationCalendar');
     expect(page).not.toContain('notFound');
-    const legacy = code(read(`${ROUTES}/crm/tasks/calendar/page.tsx`));
-    expect(legacy).toContain('redirect(');
-    expect(legacy).toContain('/calendar');
-    expect(legacy).not.toContain('listFollowUps');
+    for (const old of ['crm/tasks/calendar', 'crm/calendar', 'field/calendar', 'comms/calendar', 'marketing/calendar', 'support/calendar', 'finance/calendar', 'automations/calendar', 'ai/calendar', 'studio/calendar']) {
+      expect(existsSync(`${ROUTES}/${old}`), old).toBe(false);
+    }
   });
   it('both compose shared navigation, toolbar and frame with contextual filters', () => {
     for (const path of [`${CALENDAR}/schedule-workspace.tsx`, `${WEB}/features/calendar/workspace-calendar-page.tsx`]) {

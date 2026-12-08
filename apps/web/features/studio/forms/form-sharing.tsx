@@ -6,7 +6,7 @@ import { Button, ButtonLink } from '@/components/controls/button';
 import { CopyField } from '@/components/controls/copy-field';
 import { ErrorText, Hint } from '@/components/controls/inputs';
 import { GroupHeading } from '@/components/surfaces/section';
-import { embedSnippet, placementLabels, publicFormPath, stableFormPath, type FormPlacements } from '@/lib/domain/forms/forms';
+import { embedSnippet, placementLabels, stableFormPath, type FormPlacements } from '@/lib/domain/forms/forms';
 import { setPortalFormAction } from '@/app/organizations/[organizationId]/studio/forms/actions';
 
 /**
@@ -19,12 +19,11 @@ import { setPortalFormAction } from '@/app/organizations/[organizationId]/studio
  * The form is never copied into a place. The website names it, the portal lists it, and a link or an
  * embed opens it; each owner keeps its own reference, and this panel only asks them.
  */
-export function FormSharing({ organizationId, formId, formSlug, publicKey, organizationSlug, siteHostname, origin, published, placements }: {
+export function FormSharing({ organizationId, formId, formSlug, publicKey, siteHostname, origin, published, placements }: {
   organizationId: string;
   formId: string;
   formSlug: string;
   publicKey: string;
-  organizationSlug: string | null;
   /** The business's own address for its website, when it has one that resolves. */
   siteHostname: string | null;
   origin: string;
@@ -56,7 +55,6 @@ export function FormSharing({ organizationId, formId, formSlug, publicKey, organ
             <GroupHeading>Link</GroupHeading>
             <CopyField label="Form link" value={`${origin}${stableFormPath(publicKey)}`} />
             <Hint>This link keeps working if you rename the form or your business.</Hint>
-            {organizationSlug ? <CopyField label="Readable form link" value={`${origin}${publicFormPath(organizationSlug, formSlug)}`} size="small" /> : null}
             {siteHostname ? <CopyField label="Form link on your site" value={`https://${siteHostname}/forms/${formSlug}`} size="small" /> : null}
           </section> : null}
 

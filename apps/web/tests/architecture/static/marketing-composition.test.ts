@@ -104,7 +104,7 @@ describe('content no composition fits keeps the shared renderer', () => {
 
 describe('the composition system stays out of tenant websites and Studio', () => {
   it('leaves the shared section renderer, the tenant site and Studio\'s canvas without it', () => {
-    for (const file of ['features/public-site/section-renderers.tsx', 'features/public-site/site-view.tsx', 'features/studio/website/website-canvas.tsx', 'app/(public)/layout.tsx']) {
+    for (const file of ['features/public-site/section-renderers.tsx', 'features/public-site/site-view.tsx', 'features/studio/website/website-canvas.tsx', 'app/(customer-pages)/layout.tsx']) {
       const source = read(file);
       expect(source, file).not.toMatch(/visual-composition|marketing-site|FragmentGroup|data-material/);
     }
@@ -123,7 +123,7 @@ describe('the composition system stays out of tenant websites and Studio', () =>
       expect(read(file), file).not.toMatch(/^['"]use client['"]/);
     }
     // The marketing layout wears the one frame; the frame owns the light, only where it owns the window.
-    expect(read('app/(marketing)/layout.tsx')).toContain('<MarketingFrame');
+    expect(read('app/(gildops-site)/layout.tsx')).toContain('<MarketingFrame');
     expect(read('features/marketing-site/frame.tsx')).toContain('{standalone ? <LightingController /> : null}');
     expect(read('app/globals.css')).not.toMatch(/kintsugi|gilded/);
   });

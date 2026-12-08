@@ -11,9 +11,9 @@ import { describe, expect, it } from 'vitest';
 const WEB = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (path: string) => readFileSync(`${WEB}/${path}`, 'utf8');
 
-const ACTIONS = read('app/(public)/portal/actions.ts');
+const ACTIONS = read('app/(customer-pages)/portal/actions.ts');
 const PAGE = read('features/portal-access/portal-page.tsx');
-const ROUTE = read('app/(public)/portal/[token]/route.ts');
+const ROUTE = read('app/(customer-pages)/portal/[token]/route.ts');
 
 describe('the link is exchanged once, where a cookie can be kept', () => {
   it('exchanges in a route handler, never while a page renders', () => {

@@ -70,7 +70,7 @@ export function portalPageForPath(content: PortalContent, path?: string): Portal
   return (path === undefined ? content.pages.find(page => page.id === content.defaultPageId) : content.pages.find(page => page.path === path)) ?? null;
 }
 export function portalPageHref(page: PortalPage, content: PortalContent): string {
-  return page.id === content.defaultPageId ? '/portal' : `/portal/p/${encodeURIComponent(page.path || 'home')}`;
+  return page.id === content.defaultPageId ? '/portal' : `/portal/pages/${encodeURIComponent(page.path || 'home')}`;
 }
 export function removePortalPage(content: PortalContent, id: string): PortalContent {
   if (content.pages.length === 1) return content;

@@ -7,7 +7,7 @@ const FALLBACK_TAGLINE = 'AI, automation and business software, set up around ho
 
 /**
  * The one frame every GildOps marketing page and credential screen wears: header, page, footer.
- * Not `AppShell`, and never a tenant's `(public)` surface.
+ * Not `AppShell`, and never a tenant's `(customer-pages)` surface.
  *
  * `data-marketing-site` is where GildOps' own palette lands (globals.css): charcoal, cool porcelain
  * and gold for the primary action, scoped to this frame so a business's published website and

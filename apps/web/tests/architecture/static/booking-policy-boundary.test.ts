@@ -53,7 +53,7 @@ describe('policy is not feasibility', () => {
   });
 
   it('a screen never decides what a customer may do: it asks the database’s answer', () => {
-    for (const file of callers.filter((path) => path.startsWith('app/(public)/book') || path.startsWith('features/'))) {
+    for (const file of callers.filter((path) => path.startsWith('app/(customer-pages)/book') || path.startsWith('features/'))) {
       expect(read(file), file).not.toMatch(/cutoff(minutes)?\s*[<>]=?\s*[\w(]|minimumNoticeMinutes\s*[*+<>]\s*[\w(]/i);
     }
   });

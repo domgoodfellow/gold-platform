@@ -7,8 +7,8 @@ const WEB = fileURLToPath(new URL('../../../', import.meta.url));
 const read = (relative: string) => readFileSync(join(WEB, relative), 'utf8');
 
 describe('the credential screens share one composition', () => {
-  const layout = read('app/(auth)/layout.tsx');
-  const form = read('app/(auth)/credentials-form.tsx');
+  const layout = read('app/(sign-in)/layout.tsx');
+  const form = read('app/(sign-in)/credentials-form.tsx');
 
   it('holds every screen in one bounded, bordered surface', () => {
     expect(layout).toMatch(/w-full max-w-sm/);
@@ -24,29 +24,29 @@ describe('the credential screens share one composition', () => {
   it('puts Forgot password in the Password label row, and only where the caller asks', () => {
     expect(form).toMatch(/recoveryHref\?: string/);
     expect(form).toMatch(/htmlFor="password">Password<[\s\S]*?Forgot password\?/);
-    expect(read('app/(auth)/login/page.tsx')).toMatch(/recoveryHref="\/forgot-password"/);
+    expect(read('app/(sign-in)/login/page.tsx')).toMatch(/recoveryHref="\/forgot-password"/);
     // Sign-up has nothing to recover, and the settings password change is already signed in.
-    expect(read('app/(auth)/sign-up/page.tsx')).not.toMatch(/recoveryHref/);
+    expect(read('app/(sign-in)/sign-up/page.tsx')).not.toMatch(/recoveryHref/);
     expect(read('app/settings/account/security/page.tsx')).not.toMatch(/recoveryHref/);
   });
 
   it('separates Google from the credential form and offers sign-up as a secondary action', () => {
-    const login = read('app/(auth)/login/page.tsx');
+    const login = read('app/(sign-in)/login/page.tsx');
     expect(login.indexOf('<AuthDivider')).toBeGreaterThan(login.indexOf('<CredentialsForm'));
     expect(login.indexOf('<GoogleAuthButton')).toBeGreaterThan(login.indexOf('<AuthDivider'));
     expect(login).toMatch(/href="\/sign-up"/);
-    expect(read('app/(auth)/google-auth-button.tsx')).toMatch(/Continue with Google/);
-    expect(read('app/(auth)/sign-up/page.tsx')).toMatch(/<GoogleAuthButton/);
-    expect(read('app/(auth)/sign-up/page.tsx')).toMatch(/href="\/login"/);
+    expect(read('app/(sign-in)/google-auth-button.tsx')).toMatch(/Continue with Google/);
+    expect(read('app/(sign-in)/sign-up/page.tsx')).toMatch(/<GoogleAuthButton/);
+    expect(read('app/(sign-in)/sign-up/page.tsx')).toMatch(/href="\/login"/);
   });
 
   it('keeps the autocomplete hints a password manager reads', () => {
     expect(form).toMatch(/autoComplete="email"/);
     expect(form).toMatch(/autoComplete=\{passwordAutoComplete\}/);
     expect(form).toMatch(/name="passwordConfirmation"[^>]*autoComplete="new-password"/);
-    expect(read('app/(auth)/login/page.tsx')).toMatch(/passwordAutoComplete="current-password"/);
-    expect(read('app/(auth)/sign-up/page.tsx')).toMatch(/passwordAutoComplete="new-password"/);
-    expect(read('app/(auth)/reset-password/page.tsx')).toMatch(/passwordAutoComplete="new-password"/);
+    expect(read('app/(sign-in)/login/page.tsx')).toMatch(/passwordAutoComplete="current-password"/);
+    expect(read('app/(sign-in)/sign-up/page.tsx')).toMatch(/passwordAutoComplete="new-password"/);
+    expect(read('app/(sign-in)/reset-password/page.tsx')).toMatch(/passwordAutoComplete="new-password"/);
   });
 
   it('keeps the error alert and the pending state, and each screen its own action', () => {
@@ -59,14 +59,14 @@ describe('the credential screens share one composition', () => {
       'reset-password': 'resetPasswordAction',
     };
     for (const [route, action] of Object.entries(actions)) {
-      expect(read(`app/(auth)/${route}/page.tsx`), route).toMatch(new RegExp(`action=\\{${action}\\}`));
-      expect(read(`app/(auth)/${route}/page.tsx`), route).toMatch(/<AuthHeading/);
+      expect(read(`app/(sign-in)/${route}/page.tsx`), route).toMatch(new RegExp(`action=\\{${action}\\}`));
+      expect(read(`app/(sign-in)/${route}/page.tsx`), route).toMatch(/<AuthHeading/);
     }
   });
 });
 
 describe('demo sign-in exists only for next dev against a local Supabase', () => {
-  const login = read('app/(auth)/login/page.tsx');
+  const login = read('app/(sign-in)/login/page.tsx');
 
   it('gates the demo buttons on the development Supabase target before drawing them', () => {
     expect(login).toMatch(/if \(developmentSupabaseTarget\(\) !== 'local'\) return null;[\s\S]*<DemoAccountButtons/);

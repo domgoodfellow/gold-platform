@@ -116,23 +116,6 @@ test.describe('canonical Settings routes', () => {
     });
   }
 
-  test('legacy organization URLs redirect directly to canonical Settings destinations', async ({ page }) => {
-    const { organizationId } = loadDemoContext();
-    for (const [legacy, canonical] of [
-      ['pricing', 'finance/catalog'],
-      ['fields', 'crm/configuration/fields'],
-      ['roles?view=roles', 'settings/access/roles'],
-      ['integrations?view=browse', 'settings/connections?catalog=open'],
-    ] as const) {
-      // Some addresses pass through more than one redirect; wait for the last one to settle before
-      // the next address, or the next navigation interrupts it.
-      await page.goto(`/organizations/${organizationId}/${legacy}`);
-      await expect(page).toHaveURL(`/organizations/${organizationId}/${canonical}`);
-      await page.waitForLoadState('networkidle');
-      await expect(page).toHaveURL(`/organizations/${organizationId}/${canonical}`);
-    }
-  });
-
   test('a personal Account page names Settings in the bar and itself once, as its title', async ({ page }) => {
     const { organizationId } = loadDemoContext();
     await page.goto(`/settings/account/security?org=${organizationId}`);

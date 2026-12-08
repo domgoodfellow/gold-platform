@@ -12,7 +12,7 @@ import {
   createPriceItemAction,
   updatePriceItemAction,
   type PriceItemState,
-} from '@/app/organizations/[organizationId]/finance/configuration/pricing/actions';
+} from '@/app/organizations/[organizationId]/finance/catalog/price-actions';
 
 const INITIAL: PriceItemState = { error: null };
 /**

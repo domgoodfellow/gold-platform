@@ -88,14 +88,13 @@ const PROPOSAL_PREFIX = '/proposal/';
 const PROPOSAL_HOME = '/proposal';
 
 /**
- * A business's published form, on the same terms as booking: the organization and form are named
- * by slug in the path, `published_form` answers only for a published one, and a visitor gets an
+ * A business's published form, on the same terms as booking: the form is named by its public key
+ * in the path, `published_form_by_key` answers only for a published one, and a visitor gets an
  * anonymous session for exactly the length of one submission. Nothing here decides anything.
  */
 const FORMS_PREFIX = '/forms/';
 
-/** A form's stable address, and the frameable fragment other sites embed. Same terms as `/forms/`. */
-const FORM_KEY_PREFIX = '/f/';
+/** The frameable fragment other sites embed. Same terms as `/forms/`. */
 const EMBED_PREFIX = '/embed/';
 
 /**
@@ -120,7 +119,6 @@ export function isPublic(pathname: string): boolean {
     pathname === PROPOSAL_HOME ||
     pathname.startsWith(PROPOSAL_PREFIX) ||
     pathname.startsWith(FORMS_PREFIX) ||
-    pathname.startsWith(FORM_KEY_PREFIX) ||
     pathname.startsWith(EMBED_PREFIX) ||
     pathname.startsWith(ACCEPT_INVITE_PREFIX)
   );

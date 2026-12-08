@@ -36,7 +36,7 @@ vi.mock('@/app/organizations/[organizationId]/finance/catalog/expected-cost-acti
   const action = vi.fn(async () => ({ error: null }));
   return { addItemExpectedCostAction: action, removeItemExpectedCostAction: action, setStageExpectedCostAction: action };
 });
-vi.mock('@/app/organizations/[organizationId]/finance/configuration/pricing/actions', () => ({ setDeliveryTypeAction: vi.fn(async () => ({ error: null })) }));
+vi.mock('@/app/organizations/[organizationId]/finance/catalog/price-actions', () => ({ setDeliveryTypeAction: vi.fn(async () => ({ error: null })) }));
 
 afterEach(cleanup);
 beforeEach(() => {

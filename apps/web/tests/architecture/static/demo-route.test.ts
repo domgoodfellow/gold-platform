@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  * a server component.
  */
 
-const ROUTE = fileURLToPath(new URL('../../../app/(marketing)/demo', import.meta.url));
+const ROUTE = fileURLToPath(new URL('../../../app/(gildops-site)/demo', import.meta.url));
 const page = readFileSync(`${ROUTE}/page.tsx`, 'utf8');
 const form = readFileSync(`${ROUTE}/demo-form.tsx`, 'utf8');
 const actions = readFileSync(`${ROUTE}/actions.ts`, 'utf8');

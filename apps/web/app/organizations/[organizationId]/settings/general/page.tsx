@@ -2,10 +2,7 @@ import Link from 'next/link';
 import { Alert } from '@gold/ui/components/alert';
 import { Hint } from '@/components/controls/inputs';
 import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/settings-page-frame';
-import { LegacyAnchorRedirect } from '@/features/settings/legacy-anchor-redirect';
 import { requireOrganization } from '@/lib/route/organization';
-import { legacyPaymentSettingsHref } from '@/lib/route/settings';
-import { configurationTargetOffered } from '@/lib/route/workspace-configuration';
 import { OrganizationSettingsForm } from '@/features/tenancy/organization-settings-form';
 import { getOrganizationIdentity, missingIdentity } from '@/lib/domain/tenancy/identity';
 
@@ -13,7 +10,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * The business profile: identity, primary address, contact, and regional settings. Customer payments
- * and Words & navigation are their own Settings pages; old `#getting-paid` links forward there.
+ * and Words & navigation are their own Settings pages.
  */
 export default async function GeneralSettingsPage({
   params,
@@ -23,11 +20,9 @@ export default async function GeneralSettingsPage({
   const mayManage = organization.capabilities.includes('organization.manage');
   const identity = await getOrganizationIdentity(db, organizationId);
   const missing = missingIdentity(identity);
-  const paymentsOffered = await configurationTargetOffered(organizationId, 'payments');
 
   return (
     <SettingsPageFrame>
-      {paymentsOffered ? <LegacyAnchorRedirect anchors={{ 'getting-paid': `${legacyPaymentSettingsHref(organizationId, true)}#getting-paid` }} /> : null}
       <SettingsPageHeader title="General" />
 
       {mayManage ? (

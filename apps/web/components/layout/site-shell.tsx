@@ -8,7 +8,7 @@ import { PLATFORM_NAME } from '@/lib/brand';
  * belongs to GOLD rather than to a business. The marketing pages and the credential screens wear
  * `MarketingShell` instead.
  *
- * **Never the `(public)` surfaces, and this is the whole reason it is a separate component from
+ * **Never the `(customer-pages)` surfaces, and this is the whole reason it is a separate component from
  * `AppShell`.** `/book/{slug}` and `/portal/{token}` belong to a *tenant* — a customer of theirs
  * meets that business's name, that business's brand, and no mention of the platform underneath
  * (the deferred tenant-marketing decision, and `public-profile.test.ts` fails the build over a platform sentence there). Putting a

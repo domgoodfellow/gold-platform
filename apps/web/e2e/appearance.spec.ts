@@ -196,7 +196,7 @@ test('draft, durable save, opposite-system theme, account scope, public regressi
   await expect(page.locator('[data-account-appearance]')).toHaveCount(0);
   expect(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
   await page.screenshot({ path: info.outputPath('public-portal-unaffected.png'), fullPage: true });
-  expect((await page.goto(`/f/${publicFormKey}`))?.status()).toBe(200);
+  expect((await page.goto(`/forms/${publicFormKey}`))?.status()).toBe(200);
   await expect(page.getByLabel('Your name')).toBeVisible();
   await expect(page.locator('[data-account-appearance], [data-visual-preset]')).toHaveCount(0);
   expect(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');

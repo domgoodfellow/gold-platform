@@ -72,9 +72,9 @@ type LocationNode = {
 
 /**
  * Areas whose route exists only to redirect. Their address is never a link and never a current
- * page; `library` and `settings` are also the plain-text grouping levels of their sections.
+ * page; they are also the plain-text grouping levels of their sections.
  */
-const REDIRECT_AREAS = new Set(['library', 'crm-calendar', 'work-calendar', 'follow-up-calendar', 'insights', 'pricing', 'fields', 'roles', 'integrations', 'settings']);
+const REDIRECT_AREAS = new Set(['library', 'settings']);
 
 /** Labels for Settings pages the Settings projection does not list. */
 const SETTINGS_LABELS: Readonly<Record<string, string>> = { 'custom-fields': 'Custom fields', 'public-profile': 'Public profile', secrets: 'Secrets & credentials', team: 'Access' };
@@ -131,7 +131,6 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   { id: 'view:interface-navigation', scope: 'organization', kind: 'view', pattern: 'studio/interface/navigation', parent: 'group:interface-design', label: 'Navigation' },
   // Library: imports are Sources' history.
   { id: 'record:library-source', scope: 'organization', kind: 'record', pattern: 'library/sources/[resourceId]', parent: 'library:sources', record: 'resourceId' },
-  { id: 'redirect:library-imports', scope: 'organization', kind: 'group', pattern: 'library/imports', redirect: true, label: 'Imports' },
   { id: 'create:import', scope: 'organization', kind: 'create', pattern: 'library/imports/new', parent: 'library:sources', label: 'Import customers' },
   { id: 'record:import-run', scope: 'organization', kind: 'record', pattern: 'library/imports/[runId]', parent: 'library:sources', record: 'runId' },
   // Help and Setup
@@ -220,13 +219,11 @@ function deriveNodes(): LocationNode[] {
 
   for (const area of AREAS) {
     const route = area.route ?? area.segment;
-    if (area.segment === 'home' || workspaceHomes.has(area.segment)) continue;
+    // Insights is a gate whose address is Home's; Home owns the location.
+    if (area.segment === 'home' || workspaceHomes.has(area.segment) || route === areaRoute('home')) continue;
     // The configuration target at the same address owns it; its read-only use is an open decision (U-3).
     if (targetPaths.has(route)) continue;
-    if (REDIRECT_AREAS.has(area.segment) || (route.endsWith('/calendar') && area.segment !== 'calendar')) {
-      if (area.segment !== 'library' && area.segment !== 'settings') nodes.push({ id: `area:${area.segment}`, scope: 'organization', kind: 'destination', pattern: route, area: area.segment, redirect: true });
-      continue;
-    }
+    if (REDIRECT_AREAS.has(area.segment)) continue;
     nodes.push({ id: `area:${area.segment}`, scope: 'organization', kind: 'destination', pattern: route, area: area.segment, workspace: area.workspace, ...(area.workspace ? { parent: area.segment === 'pipeline' ? 'area:customers' : `workspace:${area.workspace}` } : {}) });
   }
 

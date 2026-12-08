@@ -53,8 +53,6 @@ test.describe('an owner', () => {
     await page.goto(`${base}/crm/configuration`);
     await expect(page).toHaveURL(`${base}/crm/configuration/relationship-stages`);
     await page.goBack(); await expect(page).toHaveURL(`${base}/crm`);
-    await page.goto(`${base}/settings/sales-stages`);
-    await expect(page).toHaveURL(`${base}/crm/configuration/relationship-stages`);
   });
 
   test('Contacts offers relationship stages and fields, while Pipeline configures only opportunity stages', async ({ page }) => {

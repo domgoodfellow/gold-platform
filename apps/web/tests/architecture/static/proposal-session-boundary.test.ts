@@ -11,10 +11,10 @@ import { describe, expect, it } from 'vitest';
 const WEB = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (path: string) => readFileSync(`${WEB}/${path}`, 'utf8');
 
-const ACTIONS = read('app/(public)/proposal/actions.ts');
-const PAGE = read('app/(public)/proposal/page.tsx');
-const FORM = read('app/(public)/proposal/respond-form.tsx');
-const ROUTE = read('app/(public)/proposal/[token]/route.ts');
+const ACTIONS = read('app/(customer-pages)/proposal/actions.ts');
+const PAGE = read('app/(customer-pages)/proposal/page.tsx');
+const FORM = read('app/(customer-pages)/proposal/respond-form.tsx');
+const ROUTE = read('app/(customer-pages)/proposal/[token]/route.ts');
 
 describe('the proposal link is exchanged once, where a cookie can be kept', () => {
   it('exchanges in a route handler, never while a page renders', () => {

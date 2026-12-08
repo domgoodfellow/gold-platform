@@ -14,8 +14,8 @@ const NAVIGATED = [...PRODUCT_LINKS, ...COMPANY_LINKS, ...HEADER_LINKS, ...LEGAL
 describe('the marketing header and footer have no dead links', () => {
   it('points every link at a page that exists', () => {
     for (const href of NAVIGATED) {
-      const marketing = existsSync(`${APP}/(marketing)${href}/page.tsx`);
-      const auth = existsSync(`${APP}/(auth)${href}/page.tsx`);
+      const marketing = existsSync(`${APP}/(gildops-site)${href}/page.tsx`);
+      const auth = existsSync(`${APP}/(sign-in)${href}/page.tsx`);
       expect(marketing || auth, `${href} has no page`).toBe(true);
     }
   });
@@ -40,7 +40,7 @@ describe('the marketing header and footer have no dead links', () => {
 
 describe('every marketing page shares one frame', () => {
   it('renders header and footer from the group layout alone, with one primary action and no fixed phone bar', () => {
-    const layout = read('app/(marketing)/layout.tsx');
+    const layout = read('app/(gildops-site)/layout.tsx');
     const shell = read('components/marketing/marketing-shell.tsx');
     expect(layout).toContain('MarketingShell');
     expect(shell).toContain('MarketingHeader');
@@ -56,7 +56,7 @@ describe('every marketing page shares one frame', () => {
     const css = read('app/globals.css');
     expect(shell).toContain('data-marketing-site');
     expect(css).toContain('[data-marketing-site] {');
-    for (const file of ['features/public-site/section-renderers.tsx', 'features/public-site/site-view.tsx', 'app/(public)/layout.tsx']) {
+    for (const file of ['features/public-site/section-renderers.tsx', 'features/public-site/site-view.tsx', 'app/(customer-pages)/layout.tsx']) {
       const path = fileURLToPath(new URL(`../../../${file}`, import.meta.url));
       if (existsSync(path)) expect(readFileSync(path, 'utf8'), file).not.toContain('data-marketing-site');
     }
@@ -65,13 +65,13 @@ describe('every marketing page shares one frame', () => {
   it('gives every marketing page its own metadata', () => {
     for (const path of MARKETING_PATHS) {
       if (path === '/') continue;
-      const page = read(`app/(marketing)${path}/page.tsx`);
+      const page = read(`app/(gildops-site)${path}/page.tsx`);
       expect(page, `${path} lacks metadata`).toMatch(/export const metadata|generateMetadata/);
     }
   });
 
-  it('never puts GOLD marketing chrome on a tenant (public) page', () => {
-    for (const file of ['app/(public)/layout.tsx']) {
+  it('never puts GOLD marketing chrome on a tenant customer page', () => {
+    for (const file of ['app/(customer-pages)/layout.tsx']) {
       expect(read(file)).not.toMatch(/MarketingShell|MarketingHeader|MarketingFooter/);
     }
   });
@@ -86,7 +86,7 @@ describe('every marketing page shares one frame', () => {
 
 describe('the contact page is not the demo page', () => {
   it('enters GOLD through the shared intake, as a contact', () => {
-    expect(read('app/(marketing)/contact/actions.ts')).toMatch(/kind: 'contact'/);
-    expect(read('app/(marketing)/demo/actions.ts')).toMatch(/kind: 'demo'/);
+    expect(read('app/(gildops-site)/contact/actions.ts')).toMatch(/kind: 'contact'/);
+    expect(read('app/(gildops-site)/demo/actions.ts')).toMatch(/kind: 'demo'/);
   });
 });

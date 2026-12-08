@@ -63,13 +63,10 @@ describe('one canonical Inbox', () => {
     }
   });
 
-  it('leaves the old Text messages and Email addresses as redirects, not as second operating screens', () => {
+  it('keeps no Text messages or Email page beside the Inbox', () => {
     for (const legacy of ['messages', 'email']) {
-      expect(existsSync(join(ROUTES, 'comms', legacy, 'page.tsx')), `comms/${legacy} must not be a page`).toBe(false);
+      expect(existsSync(join(ROUTES, 'comms', legacy)), `comms/${legacy} must not be a page`).toBe(false);
     }
-    const config = readFileSync(join(WEB, 'next.config.ts'), 'utf8');
-    expect(config).toMatch(/comms\/messages[^}]*comms\/inbox\?channel=sms/);
-    expect(config).toMatch(/comms\/email[^}]*comms\/inbox\?channel=email/);
   });
 
   it('shows no provider anywhere in the Inbox', () => {

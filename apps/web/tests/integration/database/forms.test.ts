@@ -16,7 +16,7 @@ import {
   saveFormDraft,
   setFormArchived,
 } from '@/lib/domain/forms/forms';
-import { publishedForm, submitPublicForm } from '@/lib/domain/forms/public-forms';
+import { publishedFormByKey, submitPublicFormByKey } from '@/lib/domain/forms/public-forms';
 import { foundBusiness } from '@/tests/support/founding';
 
 /**
@@ -121,7 +121,7 @@ describe('forms', () => {
       expect(state?.working?.number).toBe(1);
       expect(state?.working?.definition.fields).toEqual([]);
       expect(state?.published).toBeNull();
-      expect(await publishedForm(visitor(), a.slug, state!.form.slug)).toBeNull();
+      expect(await publishedFormByKey(visitor(), state!.form.publicKey)).toBeNull();
     });
 
     it('refuses to publish a form with no questions', async () => {
@@ -130,15 +130,15 @@ describe('forms', () => {
     });
 
     it('serves only the published revision: a draft edit leaves the public form untouched until publish', async () => {
-      const { formId, slug } = await publishedQuote(a, 'Journey C');
-      expect((await publishedForm(visitor(), a.slug, slug))?.definition.title).toBe('Request a quote');
+      const { formId, publicKey } = await publishedQuote(a, 'Journey C');
+      expect((await publishedFormByKey(visitor(), publicKey))?.definition.title).toBe('Request a quote');
 
       const draftId = await createFormDraft(a.db, a.organizationId, formId);
       await saveFormDraft(a.db, { organizationId: a.organizationId, revisionId: draftId, definition: { ...QUOTE, title: 'Get a price' } });
-      expect((await publishedForm(visitor(), a.slug, slug))?.definition.title).toBe('Request a quote');
+      expect((await publishedFormByKey(visitor(), publicKey))?.definition.title).toBe('Request a quote');
 
       await publishFormRevision(a.db, { organizationId: a.organizationId, revisionId: draftId });
-      const live = await publishedForm(visitor(), a.slug, slug);
+      const live = await publishedFormByKey(visitor(), publicKey);
       expect(live?.definition.title).toBe('Get a price');
       expect(live?.revisionNumber).toBe(2);
 
@@ -173,21 +173,21 @@ describe('forms', () => {
     });
 
     it('takes an archived form off the public address and keeps its responses', async () => {
-      const { formId, slug } = await publishedQuote(a, 'To archive');
-      await submitPublicForm(visitor(), { organizationSlug: a.slug, formSlug: slug, revisionId: (await publishedForm(visitor(), a.slug, slug))!.revisionId, answers: { name: 'Ada' } });
+      const { formId, publicKey } = await publishedQuote(a, 'To archive');
+      await submitPublicFormByKey(visitor(), { publicKey, source: 'hosted', revisionId: (await publishedFormByKey(visitor(), publicKey))!.revisionId, answers: { name: 'Ada' } });
       await setFormArchived(a.db, { organizationId: a.organizationId, formId, archived: true });
-      expect(await publishedForm(visitor(), a.slug, slug)).toBeNull();
+      expect(await publishedFormByKey(visitor(), publicKey)).toBeNull();
       expect((await listFormSubmissions(a.db, a.organizationId, formId))?.total).toBe(1);
       await setFormArchived(a.db, { organizationId: a.organizationId, formId, archived: false });
-      expect(await publishedForm(visitor(), a.slug, slug)).not.toBeNull();
+      expect(await publishedFormByKey(visitor(), publicKey)).not.toBeNull();
     });
   });
 
   describe('public submission', () => {
     it('persists against the exact revision submitted, and the answer survives a later change', async () => {
-      const { formId, slug } = await publishedQuote(a, 'Journey A');
-      const live = (await publishedForm(visitor(), a.slug, slug))!;
-      const result = await submitPublicForm(visitor(), { organizationSlug: a.slug, formSlug: slug, revisionId: live.revisionId, answers: { name: ' Ada ', vehicle_type: 'van' } });
+      const { formId, publicKey } = await publishedQuote(a, 'Journey A');
+      const live = (await publishedFormByKey(visitor(), publicKey))!;
+      const result = await submitPublicFormByKey(visitor(), { publicKey, source: 'hosted', revisionId: live.revisionId, answers: { name: ' Ada ', vehicle_type: 'van' } });
       expect(result).toEqual({ ok: true });
 
       // The form changes afterwards: the label is renamed and the field removed.
@@ -206,17 +206,17 @@ describe('forms', () => {
     });
 
     it('records form.submitted with ids only, never the answers', async () => {
-      const { slug } = await publishedQuote(a, 'Event');
-      const live = (await publishedForm(visitor(), a.slug, slug))!;
-      await submitPublicForm(visitor(), { organizationSlug: a.slug, formSlug: slug, revisionId: live.revisionId, answers: { name: 'Grace' } });
+      const { publicKey } = await publishedQuote(a, 'Event');
+      const live = (await publishedFormByKey(visitor(), publicKey))!;
+      await submitPublicFormByKey(visitor(), { publicKey, source: 'hosted', revisionId: live.revisionId, answers: { name: 'Grace' } });
       const { rows } = await pgQuery(`select payload from public.events where organization_id = $1 and action = 'form.submitted' order by occurred_at desc limit 1`, [a.organizationId]);
       expect(Object.keys(rows[0].payload).sort()).toEqual(['form_id', 'revision_id', 'revision_number', 'source']);
       expect(JSON.stringify(rows[0].payload)).not.toContain('Grace');
     });
 
     it('refuses an answer to a revision that is no longer the published one', async () => {
-      const { formId, slug, publicKey } = await publishedQuote(a, 'Stale');
-      const shown = (await publishedForm(visitor(), a.slug, slug))!;
+      const { formId, publicKey } = await publishedQuote(a, 'Stale');
+      const shown = (await publishedFormByKey(visitor(), publicKey))!;
       const draftId = await createFormDraft(a.db, a.organizationId, formId);
       await publishFormRevision(a.db, { organizationId: a.organizationId, revisionId: draftId });
 
@@ -228,8 +228,8 @@ describe('forms', () => {
     });
 
     it('enforces required answers, choices and size in the database itself', async () => {
-      const { slug, publicKey } = await publishedQuote(a, 'Strict answers');
-      const live = (await publishedForm(visitor(), a.slug, slug))!;
+      const { publicKey } = await publishedQuote(a, 'Strict answers');
+      const live = (await publishedFormByKey(visitor(), publicKey))!;
       const attempt = visitor();
       await attempt.auth.signInAnonymously();
       const send = (answers: unknown) => attempt.rpc('submit_public_form_by_key', { p_public_key: publicKey, p_revision_id: live.revisionId, p_answers: answers as never });
@@ -241,8 +241,8 @@ describe('forms', () => {
     });
 
     it('needs a session: a caller with none cannot write', async () => {
-      const { slug, publicKey } = await publishedQuote(a, 'No session');
-      const live = (await publishedForm(visitor(), a.slug, slug))!;
+      const { publicKey } = await publishedQuote(a, 'No session');
+      const live = (await publishedFormByKey(visitor(), publicKey))!;
       const { error } = await visitor().rpc('submit_public_form_by_key', { p_public_key: publicKey, p_revision_id: live.revisionId, p_answers: { name: 'x' } });
       expect(error).not.toBeNull();
     });
@@ -250,7 +250,7 @@ describe('forms', () => {
     it('names the form by its key alone: an unknown key, a draft and a revision of another form all refuse', async () => {
       const own = await publishedQuote(a, 'Mine');
       const other = await publishedQuote(b, 'Theirs');
-      const live = (await publishedForm(visitor(), a.slug, own.slug))!;
+      const live = (await publishedFormByKey(visitor(), own.publicKey))!;
       const attempt = visitor();
       await attempt.auth.signInAnonymously();
       const send = (key: string, revision: string) => attempt.rpc('submit_public_form_by_key', { p_public_key: key, p_revision_id: revision, p_answers: { name: 'x' } });
@@ -263,8 +263,8 @@ describe('forms', () => {
     });
 
     it('limits only the public sources: portal and booking are not claimable by a visitor', async () => {
-      const { publicKey, slug } = await publishedQuote(a, 'Sources');
-      const live = (await publishedForm(visitor(), a.slug, slug))!;
+      const { publicKey } = await publishedQuote(a, 'Sources');
+      const live = (await publishedFormByKey(visitor(), publicKey))!;
       const attempt = visitor();
       await attempt.auth.signInAnonymously();
       for (const source of ['portal', 'booking', 'anything']) {
@@ -278,8 +278,8 @@ describe('forms', () => {
     });
 
     it('stops a flood: a form takes a bounded number of responses a minute', async () => {
-      const { publicKey, slug } = await publishedQuote(a, 'Flood');
-      const live = (await publishedForm(visitor(), a.slug, slug))!;
+      const { publicKey } = await publishedQuote(a, 'Flood');
+      const live = (await publishedFormByKey(visitor(), publicKey))!;
       const attempt = visitor();
       await attempt.auth.signInAnonymously();
       let refused = 0;

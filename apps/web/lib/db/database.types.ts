@@ -18335,10 +18335,6 @@ export type Database = {
           suite: string
         }[]
       }
-      published_form: {
-        Args: { p_form_slug: string; p_organization_slug: string }
-        Returns: Json
-      }
       published_form_by_key: { Args: { p_key: string }; Returns: Json }
       published_gold_homepage: { Args: never; Returns: Json }
       published_hostname_form: {

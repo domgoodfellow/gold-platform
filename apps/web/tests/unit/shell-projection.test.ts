@@ -114,10 +114,10 @@ describe('Work follows the declared shape and entitlement', () => {
   const field = (schedulableWork?: boolean, overrides: Partial<ShellInput> = {}) => projectedItems(project(['field.manage'], { schedulableWork, ...overrides })).find((item) => item.key === 'workspace-field')!;
   it('keeps schedule-dependent aliases only where the work shape allows them', () => {
     const paths = (scheduled?: boolean) => field(scheduled).activeHrefs!.filter(href => !href.includes('configuration')).map((href) => href.split('/').at(-1));
-    expect(paths(true)).toEqual(['field', 'work', 'calendar', 'schedule', 'resources', 'locations', 'assets']);
-    expect(paths(false)).toEqual(['field', 'work', 'calendar', 'assets']);
+    expect(paths(true)).toEqual(['field', 'work', 'schedule', 'resources', 'locations', 'assets']);
+    expect(paths(false)).toEqual(['field', 'work', 'assets']);
     expect(paths(undefined)).toEqual(paths(true));
-    expect(field(false, { enabledModules: new Set(), featureAvailability: new Set() }).activeHrefs?.filter(href => !href.includes('configuration'))).toEqual([`/organizations/${ORG}/field`, `/organizations/${ORG}/work`, `/organizations/${ORG}/field/calendar`]);
+    expect(field(false, { enabledModules: new Set(), featureAvailability: new Set() }).activeHrefs?.filter(href => !href.includes('configuration'))).toEqual([`/organizations/${ORG}/field`, `/organizations/${ORG}/work`]);
   });
   it('configuration eligibility keeps the same shape gate', () => {
     expect(configTargetOffered(configTarget('schedule-configuration'), gate(['field.manage'], { schedulableWork: false }))).toBe(false);
@@ -650,7 +650,7 @@ describe('workspace Calendar shortcut', () => {
     expect(projectedItems(reduced).find((item) => item.key === 'workspace-communications')?.calendar).toBeUndefined();
   });
   it('reaches the calendar from inside the workspace and keeps the workspace context there', () => {
-    const context = workspaceNavigation(project(), `${base}/crm/calendar`)!;
+    const context = workspaceNavigation(project(), `${base}/crm`)!;
     expect(context.workspace.key).toBe('workspace-crm');
     expect(context.workspace.calendar?.href).toBe(`${base}/calendar?workspace=crm`);
   });

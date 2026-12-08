@@ -86,12 +86,6 @@ test.describe.serial('Finance V2.0', () => {
       await sidebarNav(page).getByRole('link', { name: 'Catalog & Pricing' }).click();
       await expect(page).toHaveURL(`${base}/catalog`);
       await expect(sidebarNav(page).getByRole('link', { name: 'Catalog & Pricing' })).toHaveAttribute('aria-current', 'page');
-      // Old addresses still resolve inside Finance, never to /platform.
-      for (const legacy of ['pricing', 'settings/pricing']) {
-        await page.goto(`/organizations/${fx.organizationId}/${legacy}`);
-        await expect(page).toHaveURL(`${base}/catalog`);
-        await expect(page.getByRole('link', { name: 'Catalog & Pricing' }).last()).toBeVisible();
-      }
     });
 
     test('the populated Dashboard reads overview, attention, activity and reporting, with currencies apart', async ({ page }) => {

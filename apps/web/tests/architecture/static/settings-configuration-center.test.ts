@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { legacyPaymentSettingsHref } from '@/lib/route/settings';
 
 /**
  * Settings as the Configuration Center, and Work split into operating it versus defining it
@@ -129,7 +128,6 @@ describe('Pricing, Automations, Custom fields and Team are canonical, not Settin
     // One editor per setting: General no longer renders payment collection or the business words editor.
     expect(general).not.toContain('<GettingPaidSection');
     expect(general).not.toContain('<BusinessProfileSettings');
-    expect(general).toContain("'getting-paid'");
     const payments = readFileSync(`${ROUTES}/settings/payments/page.tsx`, 'utf8');
     expect(payments).toContain('<GettingPaidSection');
     expect(payments).toContain("requireConfigurationTarget(organizationId, 'payments')");
@@ -141,11 +139,8 @@ describe('Pricing, Automations, Custom fields and Team are canonical, not Settin
     const terminology = readFileSync(`${ROUTES}/settings/terminology/page.tsx`, 'utf8');
     expect(terminology).toContain('<BusinessProfileSettings');
     expect(terminology).toContain("requireConfigurationTarget(organizationId, 'terminology')");
-    // A plain HTTP redirect (so the browser carries `#getting-paid` across it), with a relative Location.
-    const pricing = readFileSync(`${ROUTES}/finance/configuration/pricing/route.ts`, 'utf8');
-    expect(pricing).toContain('status: 307');
-    expect(pricing).toContain('headers: { Location: `${legacyPaymentSettingsHref(');
-    expect(existsSync(`${ROUTES}/finance/configuration/pricing/page.tsx`)).toBe(false);
+    // Finance keeps no configuration address of its own: payments are configured here, in Settings.
+    expect(existsSync(`${ROUTES}/finance/configuration`)).toBe(false);
   });
 
   it('/automations is canonical Automations Home; Workflows, Message templates and Runs are its three pages, and a workflow is its own detail route', () => {
@@ -157,17 +152,15 @@ describe('Pricing, Automations, Custom fields and Team are canonical, not Settin
     // The sidebar is the one navigation for the three: no tab strip over the same routes.
     expect(page).not.toMatch(/AutomationsViewTabs|MessagesView|ActivityView/);
     expect(existsSync(`${WEB_FEATURES}/automations/workspace/view-tabs.tsx`)).toBe(false);
-    // The old ?view= addresses still land somewhere: on the pages that replaced them.
-    expect(page).toContain("redirect(areaHref(organizationId, 'automation-messages'))");
-    expect(page).toContain("redirect(areaHref(organizationId, 'automation-activity'))");
+    // Messages and Runs are their own addresses; Home answers no `?view=` for them.
+    expect(page).not.toContain('redirect(');
     expect(page).not.toContain('AutomationRuleCard');
 
     const workflows = readFileSync(`${ROUTES}/automations/workflows/page.tsx`, 'utf8');
     expect(workflows).toContain('RulesTable');
-    // Creating a workflow is its own page, not a drawer over the list; the old ?create=1 lands there.
+    // Creating a workflow is its own page, not a drawer over the list.
     expect(workflows).not.toContain('NewAutomationSheet');
     expect(workflows).toContain('paths.newWorkflow');
-    expect(workflows).toContain("if (first('create') === '1') redirect(paths.newWorkflow)");
     expect(existsSync(`${WEB_FEATURES}/automations/rules/new-automation-sheet.tsx`)).toBe(false);
     const creating = readFileSync(`${ROUTES}/automations/workflows/new/page.tsx`, 'utf8');
     expect(creating).toContain('requireOrganization(organizationId)');
@@ -176,9 +169,9 @@ describe('Pricing, Automations, Custom fields and Team are canonical, not Settin
     expect(workflows).toContain('ManagedAutomations');
     expect(readFileSync(`${ROUTES}/automations/messages/page.tsx`, 'utf8')).toContain('MessagesView');
     expect(readFileSync(`${ROUTES}/automations/runs/page.tsx`, 'utf8')).toContain('ActivityView');
-    // The retired addresses redirect to their replacements rather than rendering a second copy.
-    for (const retired of ['rules/page.tsx', 'activity/page.tsx', '[ruleId]/page.tsx']) {
-      expect(readFileSync(`${ROUTES}/automations/${retired}`, 'utf8')).toContain('redirect(');
+    // The retired addresses are gone, not kept beside their replacements.
+    for (const retired of ['rules', 'activity', '[ruleId]']) {
+      expect(existsSync(`${ROUTES}/automations/${retired}`), retired).toBe(false);
     }
 
     const detail = readFileSync(`${ROUTES}/automations/workflows/[ruleId]/page.tsx`, 'utf8');
@@ -229,21 +222,10 @@ describe('Pricing, Automations, Custom fields and Team are canonical, not Settin
     expect(rolesTable).toContain("teamViewHref(organizationId, 'roles')");
   });
 
-  it('sends every retired Settings sub-route to its new canonical home, never a dead end', () => {
-    for (const [segment, destination] of [
-      ['settings/people', 'settings/access'],
-      ['settings/data-automation', 'settings/custom-fields'],
-    ] as const) {
-      const page = readFileSync(`${ROUTES}/${segment}/page.tsx`, 'utf8');
-      expect(page, `${segment} no longer redirects to ${destination}`).toContain(`/${destination}`);
-      expect(page).toContain('redirect(');
+  it('keeps no retired Settings sub-route: each page has one address', () => {
+    for (const segment of ['settings/people', 'settings/data-automation', 'settings/commerce', 'settings/organization', 'settings/calls', 'settings/communications', 'settings/pricing', 'settings/sales-stages', 'settings/opportunity-stages']) {
+      expect(existsSync(`${ROUTES}/${segment}`), `${segment} is a second address for a page that lives elsewhere`).toBe(false);
     }
-    // Commerce held card payments: it lands on Customer payments, or General for a member who cannot manage it.
-    const commerce = readFileSync(`${ROUTES}/settings/commerce/page.tsx`, 'utf8');
-    expect(commerce).toContain('redirect(legacyPaymentSettingsHref(');
-    expect(commerce).toContain("configurationTargetOffered(organizationId, 'payments')");
-    expect(legacyPaymentSettingsHref('org', true)).toBe('/organizations/org/settings/payments');
-    expect(legacyPaymentSettingsHref('org', false)).toBe('/organizations/org/settings/general');
   });
 });
 
@@ -254,11 +236,8 @@ describe('Website is a canonical Studio operating page, not a Settings sub-route
     expect(page).not.toContain('redirect(');
   });
 
-  it('settings/website only redirects to the canonical route, for an old bookmark', () => {
-    const page = readFileSync(`${ROUTES}/settings/website/page.tsx`, 'utf8');
-    expect(page).toContain('redirect(');
-    expect(page).toContain('/studio/website');
-    expect(page).not.toContain('WebsiteWorkbench');
+  it('has no settings/website address beside the canonical route', () => {
+    expect(existsSync(`${ROUTES}/settings/website`)).toBe(false);
   });
 
   it('the website config target is retired from the Settings map â€” Website is reached from Studio Home, not Settings', () => {

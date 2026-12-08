@@ -11,8 +11,8 @@ const actions = vi.hoisted(() => ({
   submitFormByKeyAction: vi.fn(async () => ({ status: 'sent' as const })),
   submitPortalFormAction: vi.fn(async () => ({ status: 'sent' as const })),
 }));
-vi.mock('@/app/(public)/forms/actions', () => actions);
-vi.mock('@/app/(public)/portal/actions', () => actions);
+vi.mock('@/app/(customer-pages)/forms/actions', () => actions);
+vi.mock('@/app/(customer-pages)/portal/actions', () => actions);
 
 const DEFINITION: FormDefinition = {
   title: 'Request a quote',

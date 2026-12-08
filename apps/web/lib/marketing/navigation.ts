@@ -2,7 +2,7 @@ import { OFFERINGS } from './content';
 
 /**
  * Every link the marketing header and footer draw, in one list. `marketing-shell.test.ts` proves
- * each one resolves to a page in `app/(marketing)`, is publicly reachable, and is in the sitemap
+ * each one resolves to a page in `app/(gildops-site)`, is publicly reachable, and is in the sitemap
  * and crawl policy — so a link added here cannot be dead, uncrawlable, or behind sign-in.
  */
 export const COMPANY_LINKS = [

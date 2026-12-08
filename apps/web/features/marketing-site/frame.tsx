@@ -7,7 +7,7 @@ import { PLATFORM_NAME } from '@/lib/brand';
 
 /**
  * GildOps' marketing frame — brand, header, footer and, on a page of its own, the one light — for
- * every place the marketing site is drawn: the live `(marketing)` layout, a private revision
+ * every place the marketing site is drawn: the live `(gildops-site)` layout, a private revision
  * preview, the Studio thumbnail and the Studio canvas. One component, so those cannot drift.
  *
  * `standalone` is the frame owning a whole browser window: it fills the viewport height and runs

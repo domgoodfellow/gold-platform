@@ -3,7 +3,7 @@ import { FOCUS_RING, cx } from '@/components/class-names';
 import { MarketingActions, MarketingNav } from './marketing-nav';
 
 /**
- * GOLD's own header: a floating bar that stays with the reader. Never on a `(public)` tenant
+ * GOLD's own header: a floating bar that stays with the reader. Never on a `(customer-pages)` tenant
  * surface — that would put GOLD's wordmark on somebody else's shop front.
  *
  * One row at every width. The full navigation needs the room it has from `lg`; below that the

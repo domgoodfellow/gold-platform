@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { resolveTeamView } from '@/features/team/team-views';
@@ -132,14 +132,11 @@ describe('Roles is a compact collection, and a role is edited on its own page', 
   });
 });
 
-describe('Settings compatibility is preserved', () => {
-  it('/settings/people still redirects to /roles, and Settings is not the canonical Team owner', () => {
-    const redirectPage = fileURLToPath(
-      new URL('../../../app/organizations/[organizationId]/settings/people/page.tsx', import.meta.url),
-    );
-    const page = readFileSync(redirectPage, 'utf8');
-    expect(page).toContain('redirect(');
-    expect(page).toContain('/settings/access');
+describe('Team has one address', () => {
+  it('keeps no /settings/people or /roles address beside Settings → Access', () => {
+    for (const old of ['settings/people', 'roles']) {
+      expect(existsSync(fileURLToPath(new URL(`../../../app/organizations/[organizationId]/${old}`, import.meta.url))), old).toBe(false);
+    }
 
     const settings = readFileSync(
       fileURLToPath(new URL('../../../app/organizations/[organizationId]/settings/page.tsx', import.meta.url)),

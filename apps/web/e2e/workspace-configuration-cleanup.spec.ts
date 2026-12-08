@@ -86,11 +86,6 @@ test.describe('an owner', () => {
       await expect(nav.getByRole('link', { name: 'Configuration', exact: true })).toHaveCount(0);
       await expect(breadcrumb(page).getByText('Configuration', { exact: true })).toHaveCount(0);
     }
-    // The old addresses land on Customer payments, the one owner of payment collection, and keep the anchor.
-    await page.goto(`${base}/finance/configuration/pricing#getting-paid`);
-    await expect(page).toHaveURL(`${base}/settings/payments#getting-paid`);
-    await page.goto(`${base}/finance/configuration`);
-    await expect(page).toHaveURL(`${base}/settings/payments`);
   });
 
   test('Work Home offers a Configure menu instead of a "Configuration" landing link', async ({ page }) => {

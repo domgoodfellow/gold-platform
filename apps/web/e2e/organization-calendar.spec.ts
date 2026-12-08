@@ -100,11 +100,11 @@ test('shared Calendar has primary navigation, time blocks, attributed event edit
   await chooseOption(page.getByRole('combobox', { name: 'Calendar workspace', exact: true }), '');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Calendar installation', exact: true })).toBeVisible();
-  await page.goto(`${base}/field/calendar`);
+  await page.goto(`${base}/calendar?workspace=field`);
   await expect(page.getByRole('link', { name: 'Calendar installation', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Team planning', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Proposal meeting', exact: true })).toHaveCount(0);
-  await page.goto(`${base}/crm/calendar?view=day&on=${today}`);
+  await page.goto(`${base}/calendar?workspace=crm&view=day&on=${today}`);
   await expect(page).toHaveURL(new RegExp(`${base}/calendar\\?`));
   await chooseOption(page.getByRole('combobox', { name: 'Calendar workspace', exact: true }), '');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -130,7 +130,7 @@ test('shared Calendar has primary navigation, time blocks, attributed event edit
   await drawer.getByRole('button', { name: 'Cancel event', exact: true }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByRole('button', { name: 'Team planning', exact: true })).toHaveCount(0);
-  await page.goto(`${base}/support/calendar`);
+  await page.goto(`${base}/calendar?workspace=support`);
   await expect(page).toHaveURL(new RegExp(`${base}/calendar\\?.*workspace=support`));
   await expect(page.getByRole('button', { name: 'Proposal meeting', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'New event', exact: true }).click();

@@ -618,7 +618,7 @@ Do not create a separate “visible workspaces” hard-coded list.
 
 ### Areas/pages
 
-CRM route ownership follows the approved `/crm` hierarchy in `docs/product.md`. Legacy `/sales`, `/customers` and `/opportunities` paths exist only as temporary compatibility redirects. Route composition delegates to canonical domain commands; a redirect does not own a second page.
+CRM route ownership follows the approved `/crm` hierarchy in `docs/product.md`. The retired `/sales`, `/customers`, `/opportunities` and `/follow-ups` addresses are removed, not redirected. Route composition delegates to canonical domain commands.
 
 ---
 
@@ -690,7 +690,7 @@ Phone numbers require explicit E.164 (`+` and 2-15 digits); no country inference
 formatting parser is installed. Empty optional contact fields become null. Country codes use assigned
 ISO 3166-1 alpha-2 identifiers. Addresses have length bounds without country-specific postal rules.
 
-Legacy Settings routes may redirect to canonical owners.
+A page has one address. A retired Settings route is removed, not redirected to its canonical owner.
 
 Redirect compatibility must not be rendered as duplicate navigation.
 
@@ -1431,7 +1431,7 @@ Studio links to them. Business hours remain Scheduling-owned; currency remains G
 
 ### Configuration migration inventory
 
-Classification precedes route migration. A legacy URL is compatibility only, never another editor.
+Classification precedes route migration. The routes in the "before" column are retired and removed; none is kept as a redirect or another editor.
 
 | Concern | Classification and canonical owner | Current route before consolidation | Destination |
 | --- | --- | --- | --- |
@@ -1457,7 +1457,7 @@ Classification precedes route migration. A legacy URL is compatibility only, nev
 | GildOps' plans, subscriptions, costs and economics | Finance | GildOps organization/finance | Finance permissions in GildOps' organization (ADR-057) |
 
 
-The migration inventory above is implemented through the existing registries. CRM stages and customer fields live under `sales/configuration`; legacy customer-field URLs redirect to CRM, while work-item field URLs redirect to the existing Work field tab. Other entity definitions retain the shared field engine and their existing entity-specific controls. The operating Relationship pipeline links to the Relationship stages editor rather than keeping an inline copy; CRM configuration is otherwise reached from CRM's own sidebar group and Home Configure menu. Finance owns price-book/payment configuration; General remains the sole currency editor. Work and Scheduling retain their existing route owners and share the Work configuration section projection.
+The migration inventory above is implemented through the existing registries. CRM stages and customer fields live under `crm/configuration`; Custom fields sends its customer and work-item entities to CRM's field editor and the existing Work field tab, so neither has a second editor. Other entity definitions retain the shared field engine and their existing entity-specific controls. The operating Relationship pipeline links to the Relationship stages editor rather than keeping an inline copy; CRM configuration is otherwise reached from CRM's own sidebar group and Home Configure menu. Finance owns price-book/payment configuration; General remains the sole currency editor. Work and Scheduling retain their existing route owners and share the Work configuration section projection.
 
 Support configuration reads only `support_queues` and `support_service_levels` through existing RLS. It does not call `support_read` or fetch Cases/metrics. Its existing command contract still requires both `support.read` and `support.configure`; `ConfigTarget.requiresAll` records that prerequisite without changing database permissions. Operating queue triage stays at `/support/queues` and links to its canonical editor. AI keeps its agent/deployment/knowledge/tool routes and existing feature/management authority, with a shared configuration layout. Marketing and Automations expose no invented policy/configuration root; their currently implemented campaigns, rules, templates and activity remain operating surfaces. Studio's Configure control links to shared Branding/Public profile/Domains owners while website/forms/templates remain Studio operations.
 

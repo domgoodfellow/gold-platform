@@ -44,7 +44,6 @@ describe('canonical Settings route contract', () => {
 
   it('provides real path-backed Access and Connections destinations', () => {
     for (const path of [
-      'settings/organization/page.tsx',
       'settings/general/page.tsx',
       'settings/access/page.tsx',
       'settings/access/members/page.tsx',
@@ -54,7 +53,7 @@ describe('canonical Settings route contract', () => {
       'settings/access/roles/[roleId]/page.tsx',
       'settings/access/history/page.tsx',
       'settings/connections/page.tsx',
-      'settings/connections/apps/page.tsx',
+      'settings/connections/apps/[applicationKey]/page.tsx',
       'settings/connections/[connectionId]/page.tsx',
       'settings/custom-fields/page.tsx',
     ]) expect(existsSync(route(path)), path).toBe(true);
@@ -77,29 +76,15 @@ describe('canonical Settings route contract', () => {
     expect(read('app/organizations/[organizationId]/settings/connections/[connectionId]/page.tsx')).toContain("label: 'Connections'");
   });
 
-  it('keeps legacy routes as direct redirects to final canonical destinations', () => {
-    expect(read('app/organizations/[organizationId]/pricing/page.tsx')).toContain('/finance/catalog');
-    // The retired Finance configuration addresses only redirect to Customer payments (General for a member who
-    // cannot manage it); neither renders a page or a breadcrumb.
-    for (const old of ['finance/configuration/page.tsx', 'finance/configuration/pricing/route.ts']) {
-      const source = read(`app/organizations/[organizationId]/${old}`);
-      expect(source, old).toContain('legacyPaymentSettingsHref(organizationId,');
-      expect(source, old).toContain("configurationTargetOffered(organizationId, 'payments')");
-      expect(source, old).toMatch(/redirect\(|status: 307, headers: \{ Location:/);
-      expect(source, old).not.toContain('workspaceConfigCrumbs');
-      expect(source, old).not.toContain('<PageHeader');
+  it('keeps no retired address beside the page that replaced it', () => {
+    for (const old of ['pricing', 'fields', 'roles', 'integrations', 'finance/configuration', 'settings/organization', 'settings/connections/apps/page.tsx']) {
+      expect(existsSync(route(old)), old).toBe(false);
     }
-    expect(existsSync(route('finance/configuration/layout.tsx'))).toBe(false);
-    expect(existsSync(route('finance/configuration/pricing/page.tsx'))).toBe(false);
-    expect(read('app/organizations/[organizationId]/fields/page.tsx')).toContain('/settings/custom-fields');
-    expect(read('app/organizations/[organizationId]/roles/page.tsx')).toContain('/settings/access/');
-    expect(read('app/organizations/[organizationId]/integrations/page.tsx')).toContain('/settings/connections');
   });
 });
 
 describe('Settings is one contextual sidebar, not a landing page or a directory', () => {
   const landing = read('app/organizations/[organizationId]/settings/page.tsx');
-  const organization = read('app/organizations/[organizationId]/settings/organization/page.tsx');
 
   it('the account menu enters Settings through the root, which redirects to a destination', () => {
     const menu = read('components/navigation/account-menu.tsx');
@@ -108,9 +93,7 @@ describe('Settings is one contextual sidebar, not a landing page or a directory'
     expect(landing).not.toContain('<PageHeader');
   });
 
-  it('/settings/organization is only a redirect to General, and renders no directory', () => {
-    expect(organization).toContain('redirect(`/organizations/${organizationId}/settings/general`)');
-    expect(organization).not.toContain('SettingsIndex');
+  it('renders no Settings directory', () => {
     expect(existsSync(`${ROOT}/features/settings/settings-index.tsx`)).toBe(false);
     expect(existsSync(`${ROOT}/features/settings/settings-landing.tsx`)).toBe(false);
   });

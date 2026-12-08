@@ -294,7 +294,7 @@ describe('the published catalogue', () => {
   it('leaves the marketing site with no connector or vendor list of its own', () => {
     const root = join(__dirname, '..', '..', '..');
     const content = readFileSync(join(root, 'lib/marketing/content.ts'), 'utf8');
-    const page = readFileSync(join(root, 'app/(marketing)/integrations/page.tsx'), 'utf8');
+    const page = readFileSync(join(root, 'app/(gildops-site)/integrations/page.tsx'), 'utf8');
     expect(content).not.toMatch(/export const INTEGRATIONS/);
     expect(page).toContain('getPublishedConnectors');
     for (const vendor of ['Twilio', 'Resend', 'OpenAI', 'Anthropic']) expect(page, vendor).not.toContain(vendor);

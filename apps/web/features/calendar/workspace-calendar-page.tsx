@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { CollectionHeader } from '@/components/patterns/collection-header';
 import { Button } from '@/components/controls/button';
@@ -8,19 +7,11 @@ import { EventSheet } from './event-sheet';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 import { OrganizationCalendar } from './organization-calendar';
 import { loadOrganizationCalendar, parseCalendarSource } from '@/lib/application/calendar/organization-calendar';
-import { calendarWorkspace, legacyCalendarHref } from '@/lib/application/calendar/navigation';
+import { calendarWorkspace } from '@/lib/application/calendar/navigation';
 import { todayInZone, shiftDate, startOfMonth, zonedDayRange, localDateTimeToInstant } from '@/lib/domain/scheduling/window';
 import { requireOrganization } from '@/lib/route/organization';
-import { WORKSPACES, areaHref, type WorkspaceKey } from '@/lib/navigation';
+import { WORKSPACES, areaHref } from '@/lib/navigation';
 import { SelectField } from '@/components/controls/select-field';
-
-export async function WorkspaceCalendarPage({params, searchParams, workspace}: {
-  workspace: WorkspaceKey; params: Promise<{organizationId:string}>; searchParams: Promise<Record<string,string|string[]|undefined>>;
-}) {
-  const {organizationId}=await params;
-  await requireOrganization(organizationId);
-  return redirect(legacyCalendarHref(organizationId, workspace, await searchParams));
-}
 
 export async function SharedCalendarPage({params, searchParams}: {
   params: Promise<{organizationId:string}>; searchParams: Promise<Record<string,string|undefined>>;

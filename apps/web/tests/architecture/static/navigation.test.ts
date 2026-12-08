@@ -299,7 +299,7 @@ describe('the operator shell navigation', () => {
     expect(['sales', 'customers', 'pipeline'].map(owner)).toEqual(['crm', 'crm', 'crm']);
     expect(['comms', 'calls', 'comms-inbox', 'comms-numbers'].map(owner)).toEqual(['communications', 'communications', 'communications', 'communications']);
     expect(['automations', 'automation-rules'].map(owner)).toEqual(['automations', 'automations']);
-    expect(owner('pricing')).toBe('finance');
+    expect(owner('finance-catalog')).toBe('finance');
     // Insights is cross-cutting, not a workspace — it belongs to no one workspace either.
     expect(owner('insights')).toBeUndefined();
     expect(['work', 'schedule', 'resources', 'locations', 'assets'].map(owner)).toEqual(Array(5).fill('field'));
@@ -322,7 +322,7 @@ describe('the operator shell navigation', () => {
 
   it('gives Work a Home, Work items, Schedule, Resources, Locations and Equipment & Assets as its pages', () => {
     expect(AREAS.filter((area) => area.workspace === 'field').map((area) => area.segment)).toEqual([
-      'field', 'work', 'work-calendar', 'schedule', 'resources', 'locations', 'assets',
+      'field', 'work', 'schedule', 'resources', 'locations', 'assets',
     ]);
     expect(existsSync(`${ROUTES}/field/page.tsx`)).toBe(true);
     // Customer-facing navigation no longer says Operations.
@@ -362,9 +362,7 @@ describe('the operator shell navigation', () => {
     expect(AREAS.some((area) => area.segment === 'ask')).toBe(false);
     expect(AREA_ICONS.ask).toBeUndefined();
     expect(existsSync(`${ROUTES}/ask`)).toBe(false);
-    // A bookmark still lands somewhere true; the assistant module and capability are untouched.
-    const config = readFileSync(`${WEB_ROOT}/next.config.ts`, 'utf8');
-    expect(config).toContain('/organizations/:organizationId/ask');
+    // The assistant module and capability are untouched.
     expect(MODULES.some((sold) => sold.key === 'assistant')).toBe(true);
   });
 
@@ -382,7 +380,7 @@ describe('the operator shell navigation', () => {
       'studio', 'studio-website', 'studio-portal', 'studio-forms', 'studio-templates',
       'settings',
     ]);
-    for (const segment of ['pricing', 'fields', 'roles', 'integrations', 'setup']) {
+    for (const segment of ['fields', 'roles', 'integrations', 'setup']) {
       const area = AREAS.find((entry) => entry.segment === segment)!;
       expect(area.sidebar, `${segment} is configuration and belongs outside operating navigation`).toBe(false);
       expect(area.group).toBe('settings');
@@ -505,11 +503,7 @@ describe('canonical Feature-level navigation gating', () => {
       'utilization',
     ]);
     expect(calls.featureKeys).toEqual(['inbound_calling', 'outbound_calling', 'recording', 'call_dispositions']);
-    expect(AREAS.find((a) => a.segment === 'pricing')?.featureKeys).toEqual([
-      'price_book',
-      'quote_creation',
-      'invoices',
-    ]);
+    expect(AREAS.find((a) => a.segment === 'finance-catalog')?.featureKeys).toEqual(['price_book']);
     expect(AREAS.find((a) => a.segment === 'automations')?.featureKeys).toEqual([
       'rule_authoring',
       'domain_event_trigger',
@@ -867,11 +861,11 @@ describe('Automations is a workspace; the configuration-only areas sit behind Se
       .map((area) => area.segment)).not.toContain('automations');
   });
 
-  it('keeps each configuration-only area addressable through the one href function, and out of the sidebar', () => {
-    for (const segment of ['pricing', 'fields', 'roles', 'integrations'] as const) {
+  it('sends each configuration-only area to the Settings page it is configured on, and keeps it out of the sidebar', () => {
+    for (const [segment, route] of [['fields', 'settings/custom-fields'], ['roles', 'settings/access'], ['integrations', 'settings/connections']] as const) {
       const area = AREAS.find((entry) => entry.segment === segment);
       expect(area, `${segment} was removed from AREAS entirely`).toBeDefined();
-      expect(areaHref('org-1', segment)).toBe(`/organizations/org-1/${segment}`);
+      expect(areaHref('org-1', segment)).toBe(`/organizations/org-1/${route}`);
       expect(
         AREA_GROUPS.flatMap((group) => areasIn(group.key)).map((entry) => entry.segment),
       ).not.toContain(segment);
@@ -879,7 +873,6 @@ describe('Automations is a workspace; the configuration-only areas sit behind Se
   });
 
   it('keeps the capability that makes each one relevant, for the Settings map to read', () => {
-    expect(AREAS.find((a) => a.segment === 'pricing')?.relevantCapabilities).toEqual(['price.manage']);
     expect(AREAS.find((a) => a.segment === 'fields')?.relevantCapabilities).toEqual(['field.manage']);
     expect(AREAS.find((a) => a.segment === 'roles')?.relevantCapabilities).toEqual(['role.manage']);
   });
@@ -887,18 +880,17 @@ describe('Automations is a workspace; the configuration-only areas sit behind Se
 
 /**
  * The Team workspace recomposition renamed only the user-facing noun — "People and roles" reads
- * as three separate nouns for one workspace; `roles` was already this Area's canonical route and
- * stays it (`CLAUDE.md`: the route is not renamed in this slice). Everything else about the Area
- * — segment, group, capability gating — is untouched.
+ * as three separate nouns for one workspace. The Area keeps its `roles` segment and capability
+ * gating; its address is Settings → Access, the one page Team is configured on.
  */
 describe('the roles Area reads as Team', () => {
-  it('keeps its segment, route and capability gating, and only the label changes', () => {
+  it('keeps its segment and capability gating, and opens Settings → Access', () => {
     const area = AREAS.find((entry) => entry.segment === 'roles');
     expect(area?.label).toBe('Team');
     expect(area?.segment).toBe('roles');
     expect(area?.group).toBe('settings');
     expect(area?.relevantCapabilities).toEqual(['role.manage']);
-    expect(areaHref('org-1', 'roles')).toBe('/organizations/org-1/roles');
+    expect(areaHref('org-1', 'roles')).toBe('/organizations/org-1/settings/access');
   });
 });
 
@@ -1003,14 +995,13 @@ describe('the organization shell taxonomy', () => {
     expect(organizationHomeHref('org-1', 'live')).toBe('/organizations/org-1/home');
   });
 
-  it('keeps Today and Reports off disk and out of the registry: they are redirects, not destinations', () => {
-    for (const old of ['today', 'reports']) {
-      expect(AREAS.some((area) => area.segment === old)).toBe(false);
+  it('keeps retired addresses off disk, out of the registry and out of the redirect list', () => {
+    for (const old of ['today', 'reports', 'customers', 'sales', 'opportunities', 'follow-ups', 'fields', 'pricing', 'roles', 'insights', 'integrations']) {
+      expect(AREAS.some((area) => (area.route ?? area.segment) === old), `${old} is a registered address`).toBe(false);
       expect(existsSync(`${ROUTES}/${old}`), `${old} must not be a route beside its replacement`).toBe(false);
     }
-    const config = readFileSync(`${WEB_ROOT}/next.config.ts`, 'utf8');
-    expect(config).toContain('source: "/organizations/:organizationId/today", destination: "/organizations/:organizationId/home"');
-    expect(config).toContain('source: "/organizations/:organizationId/reports", destination: "/organizations/:organizationId/insights/reports"');
+    // One address per page: no redirect stands in for a page that moved.
+    expect(readFileSync(`${WEB_ROOT}/next.config.ts`, 'utf8')).not.toContain('redirects()');
   });
 
   it('names the workspaces in the operator’s words', () => {
@@ -1058,15 +1049,10 @@ describe('the organization shell taxonomy', () => {
     expect(AREA_GROUPS.filter((group) => group.label !== null).map((group) => group.key)).toEqual(['workspaces']);
   });
 
-  it('keeps legacy Insights routes as compatibility redirects without global reporting UI', () => {
-    for (const route of ['insights', 'insights/reports']) {
-      const source = readFileSync(`${ROUTES}/${route}/page.tsx`, 'utf8');
-      expect(source).toContain('redirect(');
-      expect(source).toContain("redirect(areaHref(organizationId, 'home'))");
-      for (const retired of ['DashboardManagement', 'ReportManagement', 'InsightsViewNav']) {
-        expect(source).not.toContain(retired);
-      }
-    }
+  it('has no global reporting UI: Insights is read from each workspace, not from a page of its own', () => {
+    expect(existsSync(`${ROUTES}/insights`)).toBe(false);
+    expect(existsSync(`${WEB_ROOT}/features/reporting`)).toBe(false);
+    expect(AREAS.find((area) => area.segment === 'insights')?.route).toBe('home');
     expect(readFileSync(`${ROUTES}/finance/page.tsx`, 'utf8')).not.toContain('Financial insights');
   });
 });

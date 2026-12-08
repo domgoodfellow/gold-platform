@@ -12,6 +12,7 @@ import { PageDrawer, PageDrawerTrigger, PageDrawerContent, PageDrawerHeader, Pag
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/controls/confirm-submit';
 import { marketingCommandAction, previewAudienceAction, inspectInquiryAction, searchMarketingCustomersAction } from '@/app/organizations/[organizationId]/marketing/actions';
 import { OBJECTIVES, TRANSITIONS, type Campaign, type Audience, type InquiryDetail, type MarketingData } from '@/lib/domain/marketing/marketing';
+import { stableFormPath } from '@/lib/domain/forms/forms';
 import type { Json } from '@/lib/db/database.types';
 import { SelectField } from '@/components/controls/select-field';
 
@@ -100,7 +101,7 @@ export function AcquisitionLink({ publicKey, token, campaignName }: { publicKey:
   const [source, setSource] = useState(''); const [medium, setMedium] = useState(''); const [content, setContent] = useState(''); const [term, setTerm] = useState('');
   const query = new URLSearchParams({ campaign_token: token, utm_campaign: campaignName });
   for (const [key, value] of [['utm_source', source], ['utm_medium', medium], ['utm_content', content], ['utm_term', term]]) if (value) query.set(key, value);
-  const path = `/f/${publicKey}?${query}`;
+  const path = `${stableFormPath(publicKey)}?${query}`;
   return <div className="grid gap-3 border-t border-border p-3"><div className="grid grid-cols-2 gap-2">{[['Source', source, setSource], ['Medium', medium, setMedium], ['Content', content, setContent], ['Term', term, setTerm]].map(([label, value, setter]) => <Field key={String(label)} label={`UTM ${label}`}><TextInput maxLength={200} value={value as string} onChange={e => (setter as (value: string) => void)(e.target.value)} /></Field>)}</div><p className="break-all rounded border border-border bg-surface p-2 text-xs">{path}</p><div className="flex gap-2"><Button tone="secondary" size="small" onClick={async () => { try { await navigator.clipboard.writeText(new URL(path, window.location.origin).href); toast.success('Acquisition link copied'); } catch { toast.error('Copy failed. Select and copy the link above.'); } }}>Copy acquisition link</Button><Link className="text-sm text-accent-text" href={path} target="_blank">Open form</Link></div></div>;
 }
 

@@ -55,11 +55,11 @@ describe('crawl surface', () => {
 
   it('marks auth and tenant transaction layouts noindex', () => {
     const auth = readFileSync(
-      fileURLToPath(new URL('../../../app/(auth)/layout.tsx', import.meta.url)),
+      fileURLToPath(new URL('../../../app/(sign-in)/layout.tsx', import.meta.url)),
       'utf8',
     );
     const tenant = readFileSync(
-      fileURLToPath(new URL('../../../app/(public)/layout.tsx', import.meta.url)),
+      fileURLToPath(new URL('../../../app/(customer-pages)/layout.tsx', import.meta.url)),
       'utf8',
     );
     expect(auth).toMatch(/index:\s*false/);
@@ -82,7 +82,7 @@ describe('crawl surface', () => {
 describe('not-found ownership', () => {
   it('keeps GOLD chrome off the tenant-specific not-found state', () => {
     const tenantNotFound = readFileSync(
-      fileURLToPath(new URL('../../../app/(public)/not-found.tsx', import.meta.url)),
+      fileURLToPath(new URL('../../../app/(customer-pages)/not-found.tsx', import.meta.url)),
       'utf8',
     );
     expect(tenantNotFound).not.toContain('SiteShell');

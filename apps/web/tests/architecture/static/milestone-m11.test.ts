@@ -113,10 +113,6 @@ describe('M11 — a destructive action with nothing between it and the write', (
       forms: `${FEATURES_ROOT}/automations/templates/delete-message-dialog.tsx`,
     },
     {
-      actions: `${APP_ROOT}/organizations/[organizationId]/insights/actions.ts`,
-      forms: `${FEATURES_ROOT}/reporting/report-forms.tsx`,
-    },
-    {
       actions: `${APP_ROOT}/organizations/[organizationId]/settings/actions.ts`,
       forms: `${FEATURES_ROOT}/tenancy/organization-settings-form.tsx`,
     },

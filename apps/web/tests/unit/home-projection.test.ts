@@ -43,9 +43,9 @@ describe('Home semantic projections', () => {
     assignSetupHealth(results, [
       feature('customer_profile', '/organizations/a/comms/configuration/calling', 'No calling number'),
       feature('booking_intake', '/organizations/a/settings/domains', 'No public address'),
-      feature('price_book', '/organizations/a/finance/configuration/pricing', 'Nothing is priced yet'),
-      feature('invoices', '/organizations/a/finance/configuration/pricing', 'Nothing is priced yet'),
-    ], new Set(['organization.manage']));
+      feature('price_book', '/organizations/a/finance/catalog', 'Nothing is priced yet'),
+      feature('invoices', '/organizations/a/finance/catalog', 'Nothing is priced yet'),
+    ], new Set(['organization.manage', 'price.manage']));
     const health = results.flatMap(result => result.state === 'ready' ? result.data.health : []);
     expect(health.map(item => [item.source, item.detail])).toEqual(expect.arrayContaining([
       ['Communications', 'No calling number'], ['Studio', 'No public address'], ['Finance', 'Nothing is priced yet'],
@@ -55,7 +55,7 @@ describe('Home semantic projections', () => {
   });
   it('does not offer setup destinations that the actor cannot configure', () => {
     const results: HomeResult[] = [{ source: 'Finance', state: 'ready', data: emptySource('Finance') }];
-    assignSetupHealth(results, [{ featureKey: 'price_book', setupHref: '/organizations/a/finance/configuration/pricing', reason: 'No prices', entitled: true, activation: 'active', readiness: 'setup_required' }], new Set());
+    assignSetupHealth(results, [{ featureKey: 'price_book', setupHref: '/organizations/a/finance/catalog', reason: 'No prices', entitled: true, activation: 'active', readiness: 'setup_required' }], new Set());
     expect(results[0].state === 'ready' && results[0].data.health).toEqual([]);
   });
   it('preserves exact Home period and actionable missed-call filters in Communications', () => {

@@ -1,16 +1,4 @@
-import { configTarget } from '@/lib/navigation';
-
-/** Compatibility paths resolve through the canonical configuration registry. */
-export function legacyConfigurationPath(pathname: string): string | null {
-  const match = /^\/organizations\/([^/]+)\/(settings\/(?:calls|communications|sales-stages|opportunity-stages|pricing)|comms\/numbers(?:\/[^/]+)?)\/?$/.exec(pathname);
-  if (!match) return null;
-  const keys: Record<string, string> = { 'settings/calls': 'call-setup', 'settings/communications': 'communications', 'settings/sales-stages': 'sales-stages', 'settings/opportunity-stages': 'opportunity-stages', 'settings/pricing': 'price-book' };
-  const legacy = match[2];
-  const path = legacy.startsWith('comms/numbers') ? configTarget('phone-numbers').path + legacy.slice('comms/numbers'.length) : configTarget(keys[legacy]).path;
-  return `/organizations/${match[1]}/${path}`;
-}
-
-/** Legacy routes preserve repeated query values. Proxy HTTP redirects retain browser fragments. */
+/** A redirect into a configuration page keeps the query it was given, repeated values included. */
 export function configurationRedirectHref(organizationId: string, path: string, query: Record<string, string | string[] | undefined>): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {

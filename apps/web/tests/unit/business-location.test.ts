@@ -115,7 +115,7 @@ describe('the Settings context', () => {
   it('knows Settings pages from workspace-owned configuration pages', () => {
     for (const path of ['settings', 'settings/general', 'settings/access/roles', 'settings/connections/mcp', 'settings/plan']) expect(inSettingsContext(`/organizations/${ORG}/${path}`, ORG), path).toBe(true);
     expect(inSettingsContext('/settings/account/security', ORG)).toBe(true);
-    for (const path of ['finance/configuration/pricing', 'comms/configuration/calling', 'work/configuration', 'finance', 'settings/public-profile']) expect(inSettingsContext(`/organizations/${ORG}/${path}`, ORG), path).toBe(false);
+    for (const path of ['finance/catalog', 'comms/configuration/calling', 'work/configuration', 'finance', 'settings/public-profile']) expect(inSettingsContext(`/organizations/${ORG}/${path}`, ORG), path).toBe(false);
   });
 
   it('searches both Settings destinations and the configuration workspaces own, each routed to its owner', () => {

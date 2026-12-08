@@ -44,7 +44,7 @@ function state(overrides: Partial<FormEditorState> = {}): FormEditorState {
 function renderBuilder(next = state()) {
   return render(
     <WorkspaceRailProvider>
-      <FormBuilder organizationId="o1" state={next} distribution={{ origin: 'http://localhost:3000', organizationSlug: 'acme', siteHostname: null }} />
+      <FormBuilder organizationId="o1" state={next} distribution={{ origin: 'http://localhost:3000', siteHostname: null }} />
     </WorkspaceRailProvider>,
   );
 }
@@ -155,7 +155,7 @@ describe('form builder', () => {
   it('keeps the live version visible and says so while a draft is open', () => {
     renderBuilder(state({ published: { id: 'p1', number: 1, status: 'published', definition: DEFINITION, publishedAt: '2026-01-01T00:00:00Z' }, working: { id: 'r2', number: 2, status: 'draft', definition: DEFINITION, publishedAt: null } }));
     expect(screen.getByText(/Visitors keep seeing Revision 1/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open public form' }).getAttribute('href')).toBe('/f/abcdef012345');
+    expect(screen.getByRole('link', { name: 'Open public form' }).getAttribute('href')).toBe('/forms/abcdef012345');
   });
 
   it('with no draft, offers to edit a published form instead of editing it in place', async () => {

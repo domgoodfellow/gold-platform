@@ -32,6 +32,12 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-07
+
+- Every page has one address. The old addresses kept as redirects after earlier moves were removed: `/sales`, `/customers`, `/opportunities` and `/follow-ups` (now under `/crm`), `/fields`, `/pricing`, `/roles`, `/insights`, `/integrations`, the old Automations, Numbers, Finance configuration and Settings addresses, each workspace's calendar address (the shared Calendar takes a `?workspace=` filter), and the redirect list in `next.config.ts`. An old address now shows not-found inside the workspace.
+- A published form has one public address, `/forms/{public key}`; the short `/f/` address and the readable `/forms/{business}/{form}` address are gone, and so is Studio's "Readable form link". A form at a business's own domain is unchanged. Customer portal pages are at `/portal/pages/{page}`.
+- The web app's route groups are named for whom they serve: `(gildops-site)` for GildOps' own website, `(customer-pages)` for the pages a business's customers open, and `(sign-in)` for the sign-in screens. The website chat widget's endpoint is `/api/website-chat`.
+
 ## 2026-12-05
 
 - Administration separates operating the platform from engineering it (ADR-062). The product, meter and connector registries moved into a Developer section, last in Administration's sidebar, under a new `platform.developer` permission that the database checks in every registry function and policy. Everyone who held `platform.catalogue` also received `platform.developer`; from now on they are granted separately. `platform.catalogue` keeps plan switch lists and starting templates, and Studio → Interface design now takes `platform.developer`. Old `administration/catalog` and `administration/integrations` links redirect to the same records.

@@ -200,7 +200,6 @@ describe('hostname and key addresses', () => {
     await pg.query('update public.organizations set slug = $1 where id = $2', [newSlug, a.organizationId]);
     try {
       expect((await publishedFormByKey(client(), form.publicKey))?.formId).toBe(form.formId);
-      expect((await client().rpc('published_form', { p_organization_slug: oldSlug, p_form_slug: form.slug })).data).toBeNull();
     } finally {
       await pg.query('update public.organizations set slug = $1 where id = $2', [oldSlug, a.organizationId]);
     }

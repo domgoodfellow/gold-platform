@@ -1,4 +1,4 @@
-import { VerificationForm } from '@/app/(auth)/verify-email/verification-form';
+import { VerificationForm } from '@/app/(sign-in)/verify-email/verification-form';
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,7 +10,7 @@ import { PersonalProfileForm, ChangeEmailForm } from '@/features/account/profile
 import { updateProfileAction } from '@/app/settings/account/actions';
 import { ChangePasswordForm } from '@/features/account/change-password-form';
 
-vi.mock('@/app/(auth)/verify-email/actions', () => ({
+vi.mock('@/app/(sign-in)/verify-email/actions', () => ({
   verifyEmailAction: vi.fn(async () => ({ error: 'That code is invalid, expired, or already used. Request a new code.' })),
   resendEmailAction: vi.fn(async () => ({ error: null, message: 'A new code is on its way.' })),
 }));

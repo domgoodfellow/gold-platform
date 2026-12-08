@@ -29,12 +29,10 @@ test('Settings is one contextual sidebar, and Back to app returns to where the p
   await expect(page).toHaveURL(`/organizations/${organizationId}/finance`);
 });
 
-test('a deep Settings link carries the Settings navigation, and the old Organization page lands on General', async ({ page }) => {
+test('a deep Settings link carries the Settings navigation', async ({ page }) => {
   const { organizationId } = loadDemoContext();
   await page.goto(`/organizations/${organizationId}/settings/plan`);
   await expect(page.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name: 'Plan & usage' })).toHaveAttribute('aria-current', 'page');
-  await page.goto(`/organizations/${organizationId}/settings/organization`);
-  await expect(page).toHaveURL(`/organizations/${organizationId}/settings/general`);
 });
 
 test('searching Settings finds configuration a workspace owns and opens it there', async ({ page }) => {

@@ -44,7 +44,7 @@ export default async function StudioFormPage({ params }: PageProps<'/organizatio
         key={`${state.working?.id ?? 'none'}:${state.published?.id ?? 'none'}`}
         organizationId={organizationId}
         state={state}
-        distribution={{ origin: await requestOrigin(), organizationSlug: organization.slug, siteHostname: managed.state === 'ready' ? managed.hostname : null }}
+        distribution={{ origin: await requestOrigin(), siteHostname: managed.state === 'ready' ? managed.hostname : null }}
       />
     </AppPage>
   );

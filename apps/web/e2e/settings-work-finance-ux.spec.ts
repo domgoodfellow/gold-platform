@@ -15,7 +15,7 @@ import { selectFieldValue } from './select-field';
  * Settings, Work and Finance UX correction, in a real browser against disposable businesses:
  * General holds only the business profile and regional settings (the stored currency shows even
  * with no country, and is never replaced); Customer payments and Words & navigation are their own
- * Settings pages, and old `#getting-paid` links reach them; New work recovers from a type with no
+ * Settings pages; New work recovers from a type with no
  * starting stage in place; Work has no Configuration row; Finance's first run offers one setup
  * action. Every capture passes `assertCapturable`. Screenshots land in `.artifacts/ux-correction`.
  */
@@ -81,7 +81,7 @@ test.describe.serial('Settings, Work and Finance UX correction', () => {
     expect((await owner.db.from('organizations').select('currency').eq('id', fresh).single()).data?.currency).toBe('CAD');
   });
 
-  test('2. Customer payments is its own page, separate from Plan & usage, and old anchors reach it', async ({ page }) => {
+  test('2. Customer payments is its own page, separate from Plan & usage', async ({ page }) => {
     const base = `/organizations/${fresh}`;
     await page.goto(`${base}/settings/payments`);
     await expect(main(page).getByRole('heading', { level: 1, name: 'Customer payments' })).toBeVisible();
@@ -90,11 +90,6 @@ test.describe.serial('Settings, Work and Finance UX correction', () => {
     await expect(sidebar(page).getByRole('link', { name: 'Customer payments' })).toHaveAttribute('aria-current', 'page');
     await expect(sidebar(page).getByRole('link', { name: 'Plan & usage' })).toHaveAttribute('href', `${base}/settings/plan`);
     await captureAll(page, 'settings-payments', `${base}/settings/payments`, p => main(p).getByRole('heading', { name: 'Card payments' }));
-    for (const old of ['settings/general#getting-paid', 'finance/configuration/pricing#getting-paid', 'finance/configuration', 'settings/commerce']) {
-      await page.goto(`${base}/${old}`);
-      await expect(page, old).toHaveURL(new RegExp(`${base}/settings/payments`));
-      await expect(main(page).getByRole('heading', { level: 1, name: 'Customer payments' })).toBeVisible();
-    }
   });
 
   test('3. Words & navigation edits the business profile on its own page', async ({ page }) => {

@@ -9,11 +9,6 @@ import { LibraryNav } from '@/features/library/library-nav';
 import { libraryHref, libraryImportHref, libraryNewImportHref, librarySourceHref } from '@/lib/route/library';
 import type { Connector } from '@/lib/domain/integrations/connectors';
 import type { IntegrationConnection } from '@/lib/domain/integrations/connections';
-import LegacyImports from '@/app/organizations/[organizationId]/integrations/imports/page';
-import LegacyNewImport from '@/app/organizations/[organizationId]/integrations/imports/new/page';
-import LegacyImportRun from '@/app/organizations/[organizationId]/integrations/imports/[runId]/page';
-import LegacySources from '@/app/organizations/[organizationId]/integrations/sources/page';
-import LegacySource from '@/app/organizations/[organizationId]/integrations/sources/[resourceId]/page';
 
 vi.mock('@/features/integrations/connections/connection-controls', () => ({ DisconnectForm: () => <button>Disconnect</button> }));
 vi.mock('next/navigation', () => ({
@@ -81,22 +76,7 @@ describe('Library owns Sources and Imports', () => {
     expect(screen.getByRole('link', { name: 'Sources' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('link', { name: 'Imports' })).not.toBeInTheDocument();
   });
-  const redirectOf = async (call: () => Promise<unknown>) => {
-    try { await call(); } catch (error) { return (error as Error).message.replace('REDIRECT:', ''); }
-    return null;
-  };
-  const search = () => Promise.resolve({ resourceId: 'r1', status: ['a', 'b'] });
-  const org = () => Promise.resolve({ organizationId: 'org' });
-  it.each([
-    ['imports', () => LegacyImports({ params: org(), searchParams: search() }), '/organizations/org/library/imports?resourceId=r1&status=a&status=b'],
-    ['new import', () => LegacyNewImport({ params: org(), searchParams: search() }), '/organizations/org/library/imports/new?resourceId=r1&status=a&status=b'],
-    ['import run', () => LegacyImportRun({ params: Promise.resolve({ organizationId: 'org', runId: 'run' }), searchParams: search() }), '/organizations/org/library/imports/run?resourceId=r1&status=a&status=b'],
-    ['sources', () => LegacySources({ params: org(), searchParams: search() }), '/organizations/org/library/sources?resourceId=r1&status=a&status=b'],
-    ['source', () => LegacySource({ params: Promise.resolve({ organizationId: 'org', resourceId: 'r1' }), searchParams: search() }), '/organizations/org/library/sources/r1?resourceId=r1&status=a&status=b'],
-  ])('redirects the legacy %s route, keeping its query', async (_name, call, expected) => {
-    expect(await redirectOf(call)).toBe(expected);
-  });
-  it('leaves no link to a legacy integrations source or import route outside the redirect pages', () => {
+  it('leaves no link to the retired integrations source or import addresses', () => {
     const root = join(__dirname, '..', '..');
     const offenders: string[] = [];
     const walk = (dir: string) => {

@@ -49,8 +49,7 @@ describe('the one address', () => {
     expect(decideRedirect({ kind: 'account', userId: 'u' }, '/settings/account/security')).toBeNull();
   });
 
-  it('retires /account by redirect and leaves no page of its own', () => {
-    expect(read('next.config.ts')).toMatch(/source:\s*"\/account",\s*destination:\s*"\/settings\/account"/);
+  it('has no /account page: Personal settings has one address', () => {
     expect(() => readFileSync(`${WEB}/app/account/page.tsx`)).toThrow();
   });
 });
@@ -95,9 +94,6 @@ describe('scope stays honest in both directions', () => {
     const landing = read('app/organizations/[organizationId]/settings/page.tsx');
     expect(landing).toContain('redirect(defaultSettingsHref(');
     expect(landing).not.toContain('PersonalSettingsEntries');
-    const organizationDirectory = read('app/organizations/[organizationId]/settings/organization/page.tsx');
-    expect(organizationDirectory).toContain('/settings/general');
-    expect(organizationDirectory).not.toContain('SettingsIndex');
     // The retired global tab bar is gone outright, not merely unused.
     expect(() => read('features/settings/settings-scope-nav.tsx')).toThrow();
   });

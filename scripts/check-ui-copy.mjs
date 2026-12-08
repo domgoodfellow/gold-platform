@@ -87,10 +87,10 @@ export const wordExempt = (rel) => WORD_EXEMPT.find(([re]) => re.test(rel))?.[1]
 // Not operator surfaces, or not product UI at all.
 export const EXCLUDED_PATHS = [
   /\/node_modules\//, /\/tests?\//, /\/e2e\//, /\.(test|spec)\.tsx$/,
-  /^apps\/web\/app\/\(marketing\)\//, // GildOps marketing site
+  /^apps\/web\/app\/\(gildops-site\)\//, // GildOps marketing site
   /^apps\/web\/components\/marketing\//,
-  /^apps\/web\/app\/\(public\)\//, // public customer pages: booking, portal, proposal, forms
-  /^apps\/web\/app\/\(auth\)\//, // sign-in
+  /^apps\/web\/app\/\(customer-pages\)\//, // public customer pages: booking, portal, proposal, forms
+  /^apps\/web\/app\/\(sign-in\)\//, // sign-in
   /^apps\/web\/features\/public-site\//, // tenant website renderers
   /^apps\/web\/features\/forms\//, // public form renderer
   /^apps\/web\/features\/portal-access\//, // customer portal

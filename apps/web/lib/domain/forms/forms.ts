@@ -85,14 +85,12 @@ export type FormTemplate = {
 
 export type FormCustomerCandidate = { id: string; name: string; email: string | null; phone: string | null };
 
-/** The one place a form's address is spelled, so a link shown in Studio is the link the public route serves. */
-export function publicFormPath(organizationSlug: string, formSlug: string): string {
-  return `/forms/${organizationSlug}/${formSlug}`;
-}
-
-/** The address a business should share: it keeps working when the business or the form is renamed. */
+/**
+ * A form's address, and the one place it is spelled, so a link shown in Studio is the link the
+ * public route serves. It keeps working when the business or the form is renamed.
+ */
 export function stableFormPath(publicKey: string): string {
-  return `/f/${publicKey}`;
+  return `/forms/${publicKey}`;
 }
 
 /** The snippet another site pastes in: one element and one script, both ours. */

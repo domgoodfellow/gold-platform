@@ -431,7 +431,7 @@ test('the header carries page identity and actions, never the workspace destinat
   page.on('pageerror', (error) => errors.push(error.message));
   await signIn(page, fixture.owner);
   const base = `/organizations/${fixture.full}`;
-  const registered = { crm: '/crm/calendar', communications: '/comms/calendar', support: '/support/calendar', work: '/field/calendar', finance: '/finance/calendar', studio: '/studio/calendar' } as const;
+  const registered = { crm: '/calendar?workspace=crm', communications: '/calendar?workspace=communications', support: '/calendar?workspace=support', work: '/calendar?workspace=field', finance: '/calendar?workspace=finance', studio: '/calendar?workspace=studio' } as const;
   const results: Record<string, unknown> = {};
   for (const width of [320, 390, 820, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -459,8 +459,8 @@ test('the header carries page identity and actions, never the workspace destinat
   }
   writeFileSync(path.join(OUT, 'header-acceptance.json'), JSON.stringify(results, null, 2));
 
-  // Workspace destinations remain in the sidebar. Primary Calendar and legacy contextual doors
-  // resolve to the same shared screen (not only its loading state).
+  // Workspace destinations remain in the sidebar. Primary Calendar and a workspace-filtered
+  // Calendar are the same shared screen (not only its loading state).
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [key, workspace] of Object.entries(WORKSPACES) as [keyof typeof WORKSPACES, (typeof WORKSPACES)[keyof typeof WORKSPACES]][]) {
     await page.goto(`${base}${workspace.home}`);

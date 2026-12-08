@@ -67,7 +67,7 @@ describe('route recognition', () => {
   });
 
   it('gives redirect-only addresses no location of their own', () => {
-    for (const path of ['', '/settings', '/library', '/insights', '/pricing', '/settings/access', '/library/imports']) {
+    for (const path of ['', '/settings', '/library', '/settings/access']) {
       expect(resolveLocation({ pathname: `${ORG}${path}` }).status, path).toBe('redirect');
     }
   });
@@ -121,14 +121,10 @@ describe('every location is a real page, and every shell page has a location', (
     walk(roots.organization);
     walk(join(app, 'settings', 'account'));
     const uncovered = pages.filter((page) => !served.has(page)).map((page) => relative(app, page).replace(/\\/g, '/').replace(/\/page\.tsx$/, ''));
-    // Catch-alls render not-found; the bare organization address is answered as a redirect directly;
-    // the rest are redirect-only files with no registry entry (Phase 1 inventory, LEG). Redirect-only
-    // areas (`calendar`, `fields`, `roles`, …) are recognized as redirects and so are not listed.
+    // Catch-alls render not-found and the bare organization address is answered as a redirect
+    // directly. No other page is left out: a retired address is removed, not kept as a redirect.
     const expected = [
       'organizations/[organizationId]', 'organizations/[organizationId]/[...unmatched]', 'organizations/[organizationId]/administration/[...unmatched]',
-      ...['customers', 'follow-ups', 'opportunities', 'sales'].map((legacy) => `organizations/[organizationId]/${legacy}/[[...legacyPath]]`),
-      ...['automations/[ruleId]', 'automations/activity', 'automations/rules', 'comms/numbers', 'comms/numbers/[phoneNumberId]', 'finance/configuration', 'insights/reports', 'integrations/[connectionId]', 'integrations/imports', 'integrations/imports/[runId]', 'integrations/imports/new', 'integrations/sources', 'integrations/sources/[resourceId]',
-        'settings/calls', 'settings/commerce', 'settings/communications', 'settings/connections/apps', 'settings/data-automation', 'settings/opportunity-stages', 'settings/organization', 'settings/people', 'settings/pricing', 'settings/sales-stages', 'settings/website'].map((path) => `organizations/[organizationId]/${path}`),
     ];
     expect(uncovered.sort()).toEqual(expected.sort());
   });

@@ -295,7 +295,7 @@ export type Area = {
    * route, href, capability and module gating are all unchanged — it is still a real, directly
    * addressable page — it simply is not one of the permanent rows a business scans every day
    * (Guided setup alone, while `operationalState === 'setup'` gives it its own elevated
-   * treatment instead). A configuration-only area — Pricing, Custom fields, Team,
+   * treatment instead). A configuration-only area — Custom fields, Team,
    * Connections, Setup — is reached from the Settings map rather than holding a permanent row;
    * a genuine workspace belongs in the sidebar. Absent (the default) means shown.
    */
@@ -351,15 +351,12 @@ export const AREAS: readonly Area[] = [
   // CRM retains its existing landing route. The shell offers Dashboard explicitly;
   // Contacts and opportunity Pipeline are principal destinations, relationship stages contextual.
   { segment: 'sales', route: 'crm', label: 'CRM', group: 'workspaces', workspace: 'crm' },
-  ...WORKSPACES.filter(workspace => !['crm', 'field'].includes(workspace.key)).map(workspace => ({ segment: `${workspace.key}-calendar`, label: `${workspace.label} calendar`, group: 'workspaces' as const, workspace: workspace.key, route: `${workspace.home}/calendar`, sidebar: false })),
-  { segment: 'follow-up-calendar', label: 'Calendar (legacy link)', group: 'workspaces', workspace: 'crm', route: 'crm/tasks/calendar', sidebar: false },
   // The contact directory and its stage board are entirely contacts, so they follow `customer.read`;
   // the rest of CRM (opportunities, tasks, search) stays open and withholds only the contacts.
   { segment: 'customers', route: 'crm/contacts', label: 'Contacts', group: 'workspaces', workspace: 'crm', relevantCapabilities: ['customer.read'] },
   { segment: 'pipeline', label: 'Relationship stages', group: 'workspaces', workspace: 'crm', route: 'crm/contacts/stages', sidebar: false, module: 'reception', relevantCapabilities: ['customer.read'], featureKeys: ['pipeline', 'configurable_stages', 'qualification_state'] },
   { segment: 'opportunities', route: 'crm/opportunities', label: 'Opportunities', group: 'workspaces', workspace: 'crm', sidebar: false },
   { segment: 'opportunity-pipeline', label: 'Pipeline', group: 'workspaces', workspace: 'crm', route: 'crm/pipeline' },
-  { segment: 'crm-calendar', label: 'CRM calendar (legacy link)', group: 'workspaces', workspace: 'crm', route: 'crm/calendar', sidebar: false },
   { segment: 'follow-ups', route: 'crm/tasks', label: 'Tasks', group: 'workspaces', workspace: 'crm', sidebar: false, featureKeys: ['follow_ups'] },
   { segment: 'crm-search', label: 'Search CRM', group: 'workspaces', workspace: 'crm', route: 'crm/search', sidebar: false },
   // Communications. Home is the workspace's own destination, so it is offered to anyone who can
@@ -376,7 +373,7 @@ export const AREAS: readonly Area[] = [
   { segment: 'comms', label: 'Communications', group: 'workspaces', workspace: 'communications', module: 'reception', relevantCapabilities: ['call.place', 'message.send'], featureKeys: ['inbound_calling', 'outbound_calling', 'recording', 'call_dispositions', 'inbound_sms', 'outbound_sms', 'sending'] },
   { segment: 'calls', label: 'Dialer', group: 'workspaces', workspace: 'communications', module: 'reception', relevantCapabilities: ['call.place'], featureKeys: ['inbound_calling', 'outbound_calling', 'recording', 'call_dispositions'] },
   // Inbox: one list of every asynchronous conversation, SMS and email together, and the one screen a conversation opens in. It replaced
-  // the separate Text messages and Email pages (their old addresses redirect here, filtered). Gated by the sending authority (`message.send`)
+  // the separate Text messages and Email pages. Gated by the sending authority (`message.send`)
   // and by either channel's Features: a business with only one of the two channels still has its Inbox.
   { segment: 'comms-inbox', label: 'Conversations', group: 'workspaces', workspace: 'communications', route: 'comms/inbox', module: 'reception', relevantCapabilities: ['message.send'], featureKeys: ['inbound_sms', 'outbound_sms', 'sending'] },
   { segment: 'comms-numbers', label: 'Numbers', group: 'workspaces', workspace: 'communications', route: 'comms/configuration/numbers', sidebar: false, module: 'reception', relevantCapabilities: ['call.place', 'message.send'], featureKeys: ['number_inventory', 'caller_id'] },
@@ -431,7 +428,6 @@ export const AREAS: readonly Area[] = [
   // page behind a module.
   { segment: 'field', label: 'Work', group: 'workspaces', workspace: 'field' },
   { segment: 'work', label: 'Work items', group: 'workspaces', workspace: 'field' },
-  { segment: 'work-calendar', label: 'Work calendar', group: 'workspaces', workspace: 'field', route: 'field/calendar', sidebar: false },
   { segment: 'schedule', label: 'Schedule', group: 'workspaces', workspace: 'field', needsSchedulableWork: true },
   { segment: 'resources', label: 'Resources', group: 'workspaces', workspace: 'field', needsSchedulableWork: true },
   { segment: 'locations', label: 'Locations', group: 'workspaces', workspace: 'field', needsSchedulableWork: true },
@@ -452,17 +448,14 @@ export const AREAS: readonly Area[] = [
   { segment: 'studio-templates', label: 'Templates', group: 'workspaces', workspace: 'studio', route: 'studio/templates', relevantCapabilities: ['organization.manage'] },
 
   // Insights: dashboards and reports over the one reporting aggregate every workspace reads. Not a
-  // workspace of its own — no permanent sidebar row — but still a real, directly addressable
-  // route, read from each workspace's own Home and from a page's Insights support mode.
-  { segment: 'insights', label: 'Insights', group: 'workspaces', sidebar: false, module: 'reporting', relevantCapabilities: ['report.read', 'report.manage'], featureKeys: ['saved_dashboards', 'saved_reports', 'utilization'] },
+  // workspace and not a page of its own: it is read from each workspace's own Home and from a page's
+  // Insights support mode, and this entry is the gate for both. Its address is Home.
+  { segment: 'insights', label: 'Insights', group: 'workspaces', route: 'home', sidebar: false, module: 'reporting', relevantCapabilities: ['report.read', 'report.manage'], featureKeys: ['saved_dashboards', 'saved_reports', 'utilization'] },
 
-  // Configuration, not places somebody works: each is a real, directly addressable route with its
-  // module and capability gating unchanged, found from the Settings map (`sidebar: false`).
-  // Turning Pricing off also takes priced lines and the invoice off a job screen — see the work item route.
-  // Owned by Finance, whose Home links here for configuration rather than repeating it.
-  { segment: 'pricing', label: 'Pricing', group: 'settings', workspace: 'finance', module: 'billing', sidebar: false, relevantCapabilities: ['price.manage'], featureKeys: ['price_book', 'quote_creation', 'invoices'] },
-  { segment: 'fields', label: 'Custom fields', group: 'settings', sidebar: false, relevantCapabilities: ['field.manage'] },
-  { segment: 'roles', label: 'Team', group: 'settings', sidebar: false, relevantCapabilities: ['role.manage'] },
+  // Configuration, not places somebody works: each names the Settings page it is configured on,
+  // with its module and capability gating, and is found from the Settings map (`sidebar: false`).
+  { segment: 'fields', label: 'Custom fields', group: 'settings', route: 'settings/custom-fields', sidebar: false, relevantCapabilities: ['field.manage'] },
+  { segment: 'roles', label: 'Team', group: 'settings', route: 'settings/access', sidebar: false, relevantCapabilities: ['role.manage'] },
   // Product help for operators, opened from the account menu. Not a workspace and not the Support workspace.
   { segment: 'help', label: 'Help & documentation', group: 'settings', sidebar: false },
   // Setup is a lifecycle, not a permanent area: while SETUP lasts it is the one row `SetupEntry`
@@ -472,7 +465,7 @@ export const AREAS: readonly Area[] = [
   { segment: 'setup', label: 'Setup', group: 'settings', sidebar: false },
   // A business returns here to check a run or add a source, but connecting is configuring how
   // other workspaces get their data — so it is reached from Settings' Connections section.
-  { segment: 'integrations', label: 'Connections', group: 'settings', module: 'integrations', sidebar: false, relevantCapabilities: ['integration.manage'], featureKeys: ['app_connections', 'file_imports', 'data_mapping', 'scheduled_sync', 'triggers_actions', 'agent_tools'] },
+  { segment: 'integrations', label: 'Connections', group: 'settings', route: 'settings/connections', module: 'integrations', sidebar: false, relevantCapabilities: ['integration.manage'], featureKeys: ['app_connections', 'file_imports', 'data_mapping', 'scheduled_sync', 'triggers_actions', 'agent_tools'] },
   // Names no module — it's where the switches are, so a module able to hide it would lock a business out of its own account.
   { segment: 'settings', label: 'Settings', group: 'settings' },
 ] as const;

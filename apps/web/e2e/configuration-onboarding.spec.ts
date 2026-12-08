@@ -108,7 +108,7 @@ test.describe('configuration onboarding', () => {
     page.on('pageerror', (error) => { if (!/cannot have a negative time stamp/.test(error.message)) errors.push(error.message); });
     for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 1000 });
-      for (const [path, number] of [['', '09'], ['/organization', '10'], ['/general', '11'], ['/account/profile', '12'], ['/account/security', '13'], ['/access/members', '14'], ['/access/roles', '15'], ['/features', '16'], ['/connections', '17'], ['/connections/apps', '18'], ['/plan', '19'], ['/access/invitations', '21']] as const) {
+      for (const [path, number] of [['', '09'], ['/general', '11'], ['/account/profile', '12'], ['/account/security', '13'], ['/access/members', '14'], ['/access/roles', '15'], ['/features', '16'], ['/connections', '17'], ['/plan', '19'], ['/access/invitations', '21']] as const) {
         const destination = path === '/account/profile'
           ? `/settings/account?org=${organizationId}`
           : path === '/account/security'

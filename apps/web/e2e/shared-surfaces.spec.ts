@@ -50,12 +50,10 @@ test.describe('shared organization Calendar',()=>{
    await expect(nav.getByRole('link',{name:'Calendar',exact:true})).toHaveAttribute('aria-current','page');
    if(viewport.width<768)await page.keyboard.press('Escape');
   }
-  await page.goto(`${base}/crm/calendar?view=month&on=${date}&source=events`);
+  await page.goto(`${base}/calendar?workspace=crm&view=month&on=${date}&source=events`);
   await expect(page).toHaveURL(/\/calendar\?.*workspace=crm/);expect(new URL(page.url()).searchParams.get('on')).toBe(date);
   await expect(page.getByRole('button',{name:`${title} edited`,exact:true})).toHaveCount(0);
-  await page.goto(`${base}/crm/tasks/calendar?view=week&on=${date}&source=events`);
-  await expect(page).toHaveURL(/\/calendar\?.*view=week.*source=events.*workspace=crm/);
-  await page.goto(`${base}/field/calendar?view=day&on=${date}`);await expect(page).toHaveURL(/\/calendar\?.*workspace=field/);
+  await page.goto(`${base}/calendar?workspace=field&view=day&on=${date}`);await expect(page).toHaveURL(/\/calendar\?.*workspace=field/);
   await page.getByRole('button',{name:`${title} edited`,exact:true}).click();drawer=page.getByRole('dialog',{name:'Edit event',exact:true});await drawer.getByRole('button',{name:'Cancel event',exact:true}).click();await expect(drawer).toBeHidden();
   await expect(page.getByRole('button',{name:`${title} edited`,exact:true})).toHaveCount(0);
   expect((await db.from('calendar_events').select('workspace,created_by,status').eq('id',record.data.id).single()).data).toMatchObject({workspace:'field',created_by:login.data.user.id,status:'cancelled'});

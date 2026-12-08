@@ -18,12 +18,6 @@ function parse(data: unknown): FormProjection | null {
   return parsed.data;
 }
 
-export async function publishedForm(db: Db, organizationSlug: string, formSlug: string): Promise<FormProjection | null> {
-  const { data, error } = await db.rpc('published_form', { p_organization_slug: organizationSlug, p_form_slug: formSlug });
-  if (error) throw fromDatabaseError(error, 'forms.read_failed');
-  return parse(data);
-}
-
 export async function publishedFormByKey(db: Db, publicKey: string): Promise<FormProjection | null> {
   const { data, error } = await db.rpc('published_form_by_key', { p_key: publicKey });
   if (error) throw fromDatabaseError(error, 'forms.read_failed');
@@ -107,14 +101,4 @@ export async function submitPublicFormByKey(
   } finally {
     await session.end();
   }
-}
-
-/** The hosted address names the form by slug; it resolves to the key and the one door above. */
-export async function submitPublicForm(
-  db: Db,
-  input: { organizationSlug: string; formSlug: string; revisionId: string; answers: Record<string, unknown> },
-): Promise<SubmitFormResult> {
-  const form = await publishedForm(db, input.organizationSlug, input.formSlug);
-  if (!form) return CLOSED;
-  return submitPublicFormByKey(db, { publicKey: form.publicKey, revisionId: input.revisionId, answers: input.answers, source: 'hosted' });
 }

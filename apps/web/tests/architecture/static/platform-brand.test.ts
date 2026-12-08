@@ -21,7 +21,7 @@ function rendered(source: string): string {
 }
 
 // First-party surfaces: what GildOps says about itself. Whole directories, so a new screen is
-// covered the day it lands. `app/(public)` is a tenant's own surface and is guarded separately below.
+// covered the day it lands. `app/(customer-pages)` is a tenant's own surface and is guarded separately below.
 const FIRST_PARTY = [
   'app',
   'components',
@@ -48,13 +48,13 @@ describe('the platform is named GildOps on its own surfaces', () => {
   });
 
   it('keeps the platform name off a tenant’s public pages', () => {
-    for (const file of files('app/(public)')) {
+    for (const file of files('app/(customer-pages)')) {
       expect(readFileSync(file, 'utf8'), `${file} names the platform`).not.toMatch(/PLATFORM_NAME|@\/lib\/brand/);
     }
   });
 
   it('draws the marketing chrome and metadata from the platform name, not the operator organization', () => {
-    const layout = readFileSync(join(WEB, 'app/(marketing)/layout.tsx'), 'utf8');
+    const layout = readFileSync(join(WEB, 'app/(gildops-site)/layout.tsx'), 'utf8');
     // The chrome is `MarketingFrame`, shared with Studio's previews of GildOps' site.
     const frame = readFileSync(join(WEB, 'features/marketing-site/frame.tsx'), 'utf8');
     expect(layout).toContain('<MarketingFrame');

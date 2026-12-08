@@ -5,7 +5,7 @@ import { Button } from "@/components/controls/button";
 import { Textarea } from "@gold/ui/components/textarea";
 type Entry = { id: string; direction: "inbound" | "outbound"; body: string };
 function visitorKey(siteId: string) {
-  const key = `gold.public-communication.${siteId}`,
+  const key = `gold.website-chat.${siteId}`,
     prior = localStorage.getItem(key);
   if (prior) return prior;
   const next = crypto.randomUUID();
@@ -41,7 +41,7 @@ export function PublicCommunicationWidget({
             siteId,
             visitorKey: visitorKey(siteId),
           }),
-          response = await fetch(`/api/public-communication?${params}`, {
+          response = await fetch(`/api/website-chat?${params}`, {
             cache: "no-store",
           });
         if (!response.ok) return;
@@ -76,7 +76,7 @@ export function PublicCommunicationWidget({
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/public-communication", {
+      const response = await fetch("/api/website-chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({

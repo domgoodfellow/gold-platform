@@ -8,7 +8,6 @@ import {
 import { getAutomationSummary } from '@/lib/domain/automation/monitoring';
 import { workspaceAncestry } from '@/lib/navigation';
 import { RulesTable } from '@/features/automations/rules/rules-table';
-import { redirect } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { automationPaths } from '@/features/automations/paths';
 import { TextInput } from '@/components/controls/inputs';
@@ -33,8 +32,6 @@ export default async function AutomationWorkflowsPage({
   const { db, organization } = await requireOrganization(organizationId);
   const mayManage = organization.capabilities.includes('automation.manage');
   const paths = automationPaths(organizationId);
-  // The former `?create=1` address opened a drawer here; creating a workflow is now its own page.
-  if (first('create') === '1') redirect(paths.newWorkflow);
   const create = mayManage ? (
     <ButtonLink tone="primary" size="small" href={paths.newWorkflow}>
       <Plus aria-hidden className="size-4" /> New workflow

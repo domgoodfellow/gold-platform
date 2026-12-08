@@ -26,7 +26,7 @@ const FORMS_FILES = [
   ...filesUnder('lib/domain/forms'),
   ...filesUnder('features/forms'),
   ...filesUnder('features/studio/forms'),
-  ...filesUnder('app/(public)/forms'),
+  ...filesUnder('app/(customer-pages)/forms'),
   ...filesUnder('app/organizations/[organizationId]/studio/forms'),
   ...filesUnder('app/organizations/[organizationId]/studio/templates'),
 ];
@@ -48,9 +48,9 @@ describe('forms are not booking', () => {
   });
 
   it('the booking page draws the business\'s questions with the one field renderer, never Studio\'s UI', () => {
-    const page = read('app/(public)/book/[slug]/booking-form.tsx');
+    const page = read('app/(customer-pages)/book/[slug]/booking-form.tsx');
     expect(page).toContain("@/features/forms/form-renderer");
-    for (const file of filesUnder('app/(public)/book')) expect(read(file), file).not.toMatch(/features\/studio|studio\/forms/);
+    for (const file of filesUnder('app/(customer-pages)/book')) expect(read(file), file).not.toMatch(/features\/studio|studio\/forms/);
     expect(read('lib/domain/booking/booking.ts')).not.toMatch(/features\/studio/);
   });
 
@@ -59,7 +59,7 @@ describe('forms are not booking', () => {
     expect(booking).toContain('p_intake_revision_id');
     expect(booking).not.toMatch(/submit_public_form|submitPublicForm|submit_portal_form/);
     // And the form to ask is never named by the browser: the action reads it from the type.
-    const action = read('app/(public)/book/[slug]/actions.ts');
+    const action = read('app/(customer-pages)/book/[slug]/actions.ts');
     expect(action).not.toMatch(/formData\.get\('formId'\)|p_form_id/);
   });
 });
@@ -79,18 +79,20 @@ describe('one renderer', () => {
 });
 
 describe('the public address names the form; a caller never supplies an id', () => {
-  it('has a public route resolved by slug, and no organization id anywhere on it', () => {
-    for (const file of filesUnder('app/(public)/forms')) {
+  it('has one public route resolved by public key, and no organization id anywhere on it', () => {
+    for (const file of filesUnder('app/(customer-pages)/forms')) {
       expect(read(file), file).not.toMatch(/organizationId|organization_id|p_organization_id/);
     }
-    expect(existsSync(`${WEB}/app/(public)/forms/[organizationSlug]/[formSlug]/page.tsx`)).toBe(true);
+    expect(existsSync(`${WEB}/app/(customer-pages)/forms/[publicKey]/page.tsx`)).toBe(true);
+    expect(existsSync(`${WEB}/app/(customer-pages)/forms/[organizationSlug]`)).toBe(false);
+    expect(existsSync(`${WEB}/app/(customer-pages)/f`)).toBe(false);
   });
 
   it('reads and writes only through the anonymous doors, and writes through exactly one', () => {
     const source = read('lib/domain/forms/public-forms.ts');
     const doors = [...source.matchAll(/\.rpc\('([a-z_]+)'/g)].map((match) => match[1]).sort();
     // One submission is one write: attributed (Marketing) and plain submissions are two doors, chosen once by `input.attribution`.
-    expect(doors).toEqual(['published_form', 'published_form_by_key', 'published_hostname_form', 'submit_marketing_form', 'submit_public_form_by_key']);
+    expect(doors).toEqual(['published_form_by_key', 'published_hostname_form', 'submit_marketing_form', 'submit_public_form_by_key']);
     expect(source.match(/input\.attribution \? await db\.rpc\('submit_marketing_form'/g)).toHaveLength(1);
     expect(source).not.toMatch(/\.from\(/);
   });
@@ -192,7 +194,7 @@ describe('a public write ends only the session it began', () => {
     expect(portal).toContain('cookieOptions: { name: PORTAL_COOKIE_NAME }');
     expect(portal).toMatch(/httpOnly: true/);
     // The only code that exchanges a link builds that client itself, and ends sessions locally only.
-    expect(read('app/(public)/portal/[token]/route.ts')).toContain('createPortalClient');
+    expect(read('app/(customer-pages)/portal/[token]/route.ts')).toContain('createPortalClient');
     expect(read('lib/domain/portal/portal.ts')).toMatch(/signOut\(\{ scope: 'local' \}\)/);
     // The account session's client never learns the portal's cookie.
     expect(read('lib/db/server.ts')).not.toMatch(/gold-portal|PORTAL_COOKIE/);

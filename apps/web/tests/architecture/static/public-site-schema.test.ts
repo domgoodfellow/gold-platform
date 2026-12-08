@@ -134,9 +134,9 @@ describe('publication', () => {
   });
 
   it('never lets the homepage prerender at build time against a database migrations have not reached yet', () => {
-    expect(read('app/(marketing)/page.tsx')).toContain("export const dynamic = 'force-dynamic'");
-    expect(read('app/(public)/sites/[hostname]/page.tsx')).toContain("export const dynamic = 'force-dynamic'");
-    expect(read('app/(public)/sites/[hostname]/[slug]/page.tsx')).toContain("export const dynamic = 'force-dynamic'");
+    expect(read('app/(gildops-site)/page.tsx')).toContain("export const dynamic = 'force-dynamic'");
+    expect(read('app/(customer-pages)/sites/[hostname]/page.tsx')).toContain("export const dynamic = 'force-dynamic'");
+    expect(read('app/(customer-pages)/sites/[hostname]/[slug]/page.tsx')).toContain("export const dynamic = 'force-dynamic'");
   });
 
   it('answers a path no page owns with the neutral public 404, resolving the hostname itself', () => {

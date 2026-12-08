@@ -15,7 +15,7 @@ import type { Role } from '@/lib/domain/tenancy/roles';
 const marketing = vi.hoisted(() => ({ marketingCommandAction: vi.fn(), previewAudienceAction: vi.fn(), inspectInquiryAction: vi.fn(), searchMarketingCustomersAction: vi.fn() }));
 vi.mock('@/app/organizations/[organizationId]/marketing/actions', () => marketing);
 const pricing = vi.hoisted(() => ({ createPriceItemAction: vi.fn(), updatePriceItemAction: vi.fn(), chooseCurrencyAction: vi.fn(), setDeliveryTypeAction: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/finance/configuration/pricing/actions', () => pricing);
+vi.mock('@/app/organizations/[organizationId]/finance/catalog/price-actions', () => pricing);
 const access = vi.hoisted(() => ({ inviteMemberAction: vi.fn(), addMemberAction: vi.fn() }));
 vi.mock('@/app/organizations/[organizationId]/settings/access/actions', () => access);
 const studio = vi.hoisted(() => ({ setPortalFormAction: vi.fn() }));
@@ -161,7 +161,7 @@ describe('Customize Home is a popover', () => {
 });
 
 describe('Form sharing is a section of the form page', () => {
-  const props = { organizationId: 'org', formId: 'f1', formSlug: 'enquiry', publicKey: 'pk1', organizationSlug: 'acme', siteHostname: null, origin: 'http://localhost', placements: { websitePublished: false, websiteDraft: false, portal: false, booking: false } };
+  const props = { organizationId: 'org', formId: 'f1', formSlug: 'enquiry', publicKey: 'pk1', siteHostname: null, origin: 'http://localhost', placements: { websitePublished: false, websiteDraft: false, portal: false, booking: false } };
 
   it('renders inline with its links, placements and embed when published, and no drawer', () => {
     render(<FormSharing {...props} published />);
@@ -169,7 +169,7 @@ describe('Form sharing is a section of the form page', () => {
     expect(section).toHaveAttribute('id', 'sharing');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Distribute' })).toBeNull();
-    expect(within(section).getByRole('textbox', { name: 'Form link' })).toHaveValue('http://localhost/f/pk1');
+    expect(within(section).getByRole('textbox', { name: 'Form link' })).toHaveValue('http://localhost/forms/pk1');
     expect(within(section).getByRole('region', { name: 'Embed' })).toBeVisible();
     expect(within(section).getByRole('region', { name: 'Used by' })).toHaveTextContent('Nowhere yet.');
   });

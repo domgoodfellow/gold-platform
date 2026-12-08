@@ -206,8 +206,8 @@ describe('what a business says about itself', () => {
     const withoutComments = (source: string) =>
       source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
-    // Under `(public)` since the route groups landed. That group is a tenant's own customers;
-    // `(marketing)` is GOLD speaking for itself and is deliberately not scanned here — see
+    // Under `(customer-pages)` since the route groups landed. That group is a tenant's own customers;
+    // `(gildops-site)` is GOLD speaking for itself and is deliberately not scanned here — see
     // that page, and the deferred tenant-marketing decision, which had been using one word for both.
     //
     // **Every file under the group, found by walking it — not a list.** This was two paths
@@ -216,7 +216,7 @@ describe('what a business says about itself', () => {
     // and the first `loading.tsx` added to the booking route would have been outside it too.
     // A guard whose reach depends on a later author remembering to extend it is a guard for
     // careful authors, and this file's own docblock claims the opposite.
-    const group = fileURLToPath(new URL('../../../app/(public)', import.meta.url));
+    const group = fileURLToPath(new URL('../../../app/(customer-pages)', import.meta.url));
 
     const sourcesUnder = (directory: string): string[] =>
       readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -276,14 +276,14 @@ describe("GOLD's chrome, and the one place it must never appear", () => {
 
   it('dresses GOLD’s own pages in it', () => {
     // Both, because the point of the shell is that the two stop feeling like two applications.
-    for (const [group, shell] of [['(marketing)', 'MarketingShell'], ['(auth)', 'MarketingShell']] as const) {
+    for (const [group, shell] of [['(gildops-site)', 'MarketingShell'], ['(sign-in)', 'MarketingShell']] as const) {
       const uses = sourcesIn(group).some((source) => source.includes(shell));
       expect(uses, `${group} should render inside ${shell}`).toBe(true);
     }
   });
 
   it("keeps it off a tenant's own surfaces", () => {
-    const offenders = sourcesIn('(public)').filter((source) => /SiteShell|MarketingShell|MarketingHeader|MarketingFooter/.test(source));
+    const offenders = sourcesIn('(customer-pages)').filter((source) => /SiteShell|MarketingShell|MarketingHeader|MarketingFooter/.test(source));
     expect(offenders).toEqual([]);
   });
 });

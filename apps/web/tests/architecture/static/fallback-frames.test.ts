@@ -114,7 +114,7 @@ describe('who owns which failure', () => {
 
   it('public routes keep the public 404, and the root boundary is still the marketing one', () => {
     expect(read('app/not-found.tsx')).toContain('SiteShell');
-    expect(read('app/(public)/not-found.tsx')).not.toMatch(/SiteShell|Sidebar|WorkspaceShell/);
+    expect(read('app/(customer-pages)/not-found.tsx')).not.toMatch(/SiteShell|Sidebar|WorkspaceShell/);
     // The authenticated fallbacks never borrow it.
     for (const file of [
       'app/organizations/not-found.tsx',

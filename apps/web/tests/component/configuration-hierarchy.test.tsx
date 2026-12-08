@@ -90,7 +90,6 @@ describe('Retired configuration landings', () => {
     comms: () => import('@/app/organizations/[organizationId]/comms/configuration/page'),
     support: () => import('@/app/organizations/[organizationId]/support/configuration/page'),
     field: () => import('@/app/organizations/[organizationId]/field/configuration/page'),
-    finance: () => import('@/app/organizations/[organizationId]/finance/configuration/page'),
     studio: () => import('@/app/organizations/[organizationId]/studio/configuration/page'),
     ai: () => import('@/app/organizations/[organizationId]/ai/configuration/page'),
   };
@@ -104,8 +103,6 @@ describe('Retired configuration landings', () => {
     ['comms', 'comms/configuration/calling'],
     ['support', 'support/configuration/queues'],
     ['field', 'work/configuration'],
-    // Finance has no doors; its old address lands on Customer payments for a member who may manage it.
-    ['finance', 'settings/payments'],
     ['studio', 'settings/branding'],
     ['ai', 'ai/agents'],
   ] as const)('sends the old %s/configuration address to the first page the member may open and never renders a list', async (segment, path) => {

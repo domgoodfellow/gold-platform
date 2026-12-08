@@ -134,7 +134,7 @@ test('hosted: the form at the business hostname and at its stable link', async (
   await visitor.getByRole('button', { name: 'Submit' }).click();
   await expect(visitor.getByRole('status')).toContainText('Thank you');
 
-  await visitor.goto(`/f/${form.key}`);
+  await visitor.goto(`/forms/${form.key}`);
   await visitor.getByLabel('Your name').fill('Key Visitor');
   await visitor.getByRole('button', { name: 'Submit' }).click();
   await expect(visitor.getByRole('status')).toContainText('Thank you');
@@ -221,7 +221,7 @@ test('embed: another site frames the form, it resizes, and a submission is recor
 test('a signed-in Studio user submitting their own public form stays signed in', async ({ page, context }) => {
   const form = await publishForm(page, `Owner tries ${Date.now()}`);
   const second = await context.newPage();
-  await second.goto(`/f/${form.key}`);
+  await second.goto(`/forms/${form.key}`);
   await second.getByLabel('Your name').fill('The Owner');
   await second.getByRole('button', { name: 'Submit' }).click();
   await expect(second.getByRole('status')).toContainText('Thank you');

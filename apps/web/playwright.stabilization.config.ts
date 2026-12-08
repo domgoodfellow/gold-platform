@@ -9,7 +9,7 @@ export default defineConfig({
   globalSetup: './e2e/isolated-setup.ts',
   globalTeardown: './e2e/isolated-teardown.ts',
   testMatch: [
-    '**/crm-acceptance.spec.ts', '**/crm-legacy-links.spec.ts', '**/workspace-navigation.spec.ts',
+    '**/crm-acceptance.spec.ts', '**/workspace-navigation.spec.ts',
     '**/breadcrumbs.spec.ts', '**/responsive-shell.spec.ts',
   ],
   testIgnore: ['**/smoke/**', '**/design/**', '**/visual/**'],

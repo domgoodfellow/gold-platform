@@ -25,10 +25,6 @@ test('reaches Account through the one Settings entry, and its breadcrumbs return
   await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
   await expect(page.getByText(ctx.ownerEmail).first()).toBeVisible();
 
-  // The retired address lands here rather than on a second surface.
-  await page.goto('/account');
-  await expect(page).toHaveURL('/settings/account');
-
   // Back to app leaves Settings for the business.
   await page.goto(`/settings/account?org=${ctx.organizationId}`);
   await page.getByRole('link', { name: 'Back to app' }).click();

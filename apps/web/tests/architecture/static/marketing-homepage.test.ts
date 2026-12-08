@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { WebsiteSectionSchema } from '@gold/schemas';
 import { OFFERINGS, OFFERING_GROUPS } from '@/lib/marketing/content';
 
-const MARKETING = fileURLToPath(new URL('../../../app/(marketing)', import.meta.url));
+const MARKETING = fileURLToPath(new URL('../../../app/(gildops-site)', import.meta.url));
 const MIGRATIONS = fileURLToPath(new URL('../../../../../supabase/migrations', import.meta.url));
 const page = readFileSync(`${MARKETING}/page.tsx`, 'utf8');
 const layout = readFileSync(`${MARKETING}/layout.tsx`, 'utf8');
