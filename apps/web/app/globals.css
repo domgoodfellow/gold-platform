@@ -483,11 +483,11 @@ h1, h2, h3, h4 {
   transition-timing-function: var(--motion-ease);
 }
 :scope [data-slot=card-title] { font-size: var(--type-title); }
-:scope :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=table-frame]) {
+:scope :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=table-frame], [data-slot=chart-panel], [data-slot=calendar-board]) {
   border-radius: var(--visual-radius);
 }
 :scope :where([data-slot=card], [data-slot=operational-panel])[data-surface-variant=default],
-:scope :where([data-slot=metric-tile], [data-slot=table-frame]) {
+:scope :where([data-slot=metric-tile], [data-slot=table-frame], [data-slot=chart-panel], [data-slot=calendar-board]) {
   box-shadow: var(--visual-elevation);
 }
 /* Depth describes a surface on the page, never a surface inside another one: a tile, card or panel
@@ -524,10 +524,10 @@ h1, h2, h3, h4 {
 /* Preset character: border strength and brand-tinted selection come from the preset's tokens,
    so Minimal, Layered and Expressive read differently on the
    same surfaces. Semantic status colours and the focus ring are never touched here. */
-:scope :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=table-frame], [data-slot=board-column], [data-slot=board-card], [data-slot=configuration-editor], [data-slot=entity-row], [data-slot=preview-frame]) {
+:scope :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=table-frame], [data-slot=board-column], [data-slot=board-card], [data-slot=configuration-editor], [data-slot=entity-row], [data-slot=preview-frame], [data-slot=chart-panel], [data-slot=calendar-board]) {
   border-color: color-mix(in srgb, var(--border) var(--visual-border-strength, 100%), transparent);
 }
-:scope[data-visual-preset=minimal] :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=table-frame], [data-slot=board-card]) {
+:scope[data-visual-preset=minimal] :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile], [data-slot=table-frame], [data-slot=board-card], [data-slot=chart-panel], [data-slot=calendar-board]) {
   box-shadow: none;
 }
 /* A table already inside a surface gives way to that surface's edge. */
@@ -536,6 +536,7 @@ h1, h2, h3, h4 {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  padding: 0;
 }
 
 /* V1.4 shared CRM surfaces follow shape, preset and density like cards and controls do. */
@@ -610,6 +611,7 @@ h1, h2, h3, h4 {
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  padding: 0;
 }
 [data-slot=table-frame]:not(:is([data-slot=card], [data-slot=operational-panel], [data-slot=dialog-content], [data-slot=sheet-content], [data-slot=drawer-content], [role=dialog], [data-slot=popover-content], [data-slot=board-column], [data-slot=configuration-editor]) *) :is(th, td):first-child { padding-inline-start: 1rem; }
 [data-slot=table-frame]:not(:is([data-slot=card], [data-slot=operational-panel], [data-slot=dialog-content], [data-slot=sheet-content], [data-slot=drawer-content], [role=dialog], [data-slot=popover-content], [data-slot=board-column], [data-slot=configuration-editor]) *) :is(th, td):last-child { padding-inline-end: 1rem; }

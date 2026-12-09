@@ -4,7 +4,8 @@ import { TableFrame } from '@/components/display/table';
 import { useActionState } from 'react';
 import { Button } from '@/components/controls/button';
 import { ErrorText, Hint, TextInput } from '@/components/controls/inputs';
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import {
   addEmailAddressAction,
   setEmailReceivingAction,
@@ -85,7 +86,7 @@ export function EmailAddresses({
   allowAdding?: boolean;
 }) {
   return (
-    <Section>
+    <Card as="section">
       <SectionHeading>Addresses</SectionHeading>
       {identities.length === 0 ? (
         <Hint className="mt-3">No address has been named yet.</Hint>
@@ -125,6 +126,6 @@ export function EmailAddresses({
       )}
 
       {allowAdding ? <AddAddressForm organizationId={organizationId} domains={domains} /> : null}
-    </Section>
+    </Card>
   );
 }

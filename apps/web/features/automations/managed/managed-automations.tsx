@@ -12,6 +12,7 @@ import {
   PageDrawerTrigger,
 } from '@/components/panels/page-drawer';
 import type { ManagedAutomation } from '@/lib/domain/automation/managed';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * GildOps' own automated work for this business, beside the business's workflows and never mixed
@@ -27,7 +28,7 @@ export function ManagedAutomations({
   if (!entries.length) return null;
   const href = (path: string) => `/organizations/${organizationId}/${path}`;
   return (
-    <section aria-labelledby="managed-automations">
+    <Card as="section" aria-labelledby="managed-automations">
       <SectionHeader id="managed-automations" title="Managed by GildOps" />
       <DividedList className="mt-2 border-y border-border">
         {entries.map((entry) => (
@@ -42,7 +43,7 @@ export function ManagedAutomations({
           </li>
         ))}
       </DividedList>
-    </section>
+    </Card>
   );
 }
 

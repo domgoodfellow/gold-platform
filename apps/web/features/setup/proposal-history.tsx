@@ -1,6 +1,7 @@
 import { SectionHeading } from '@/components/surfaces/section';
 import { ErrorText } from '@/components/controls/inputs';
 import type { ConfigurationProposal } from '@/lib/domain/configuration/proposals';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * What has been proposed before, and what happened to it.
@@ -14,7 +15,7 @@ export function ProposalHistory({ proposals }: { proposals: ConfigurationProposa
   if (proposals.length === 0) return null;
 
   return (
-    <section className="mt-10 border-t border-border pt-4">
+    <Card as="section">
       <SectionHeading>What has been proposed before</SectionHeading>
       <ul className="mt-2 space-y-3">
         {proposals.map((proposal) => (
@@ -33,6 +34,6 @@ export function ProposalHistory({ proposals }: { proposals: ConfigurationProposa
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

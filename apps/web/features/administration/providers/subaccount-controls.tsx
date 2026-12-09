@@ -12,7 +12,7 @@ import { Button } from '@/components/controls/button';
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { ErrorText, FieldLabel, TextInput } from '@/components/controls/inputs';
 import { SelectableCard } from '@/components/controls/selectable-card';
-import { EmptyState, GroupHeading } from '@/components/surfaces/section';
+import { EmptyState, SectionHeading } from '@/components/surfaces/section';
 import { platformHref } from '@/lib/navigation/administration';
 import type { InventoryRow } from '@/lib/domain/providers/reconciliation';
 import type { RemoteSubaccountDetail } from '@/lib/adapters/telephony';
@@ -26,6 +26,7 @@ import {
   SUBACCOUNT_COMMAND_INITIAL,
   type ResolveState,
 } from '@/features/administration/providers/subaccount-action-states';
+import { Card } from '@/components/surfaces/card';
 
 /** Where each row leads. Changes happen on the subaccount's own page, which reads it fresh first. */
 export function SubaccountRowMenu({ goldId, accountId, row }: { goldId: string; accountId: string; row: InventoryRow }) {
@@ -116,8 +117,8 @@ export function SubaccountLifecycle({
 
   if (closedButRecorded) {
     return (
-      <section className="flex flex-col gap-3 border-t border-border pt-4">
-        <GroupHeading>Manage</GroupHeading>
+      <Card as="section" className="flex flex-col gap-3">
+        <SectionHeading>Manage</SectionHeading>
         <form id={releaseFormId} action={release.run}>{hidden}</form>
         <ConfirmSubmit
           formId={releaseFormId}
@@ -129,7 +130,7 @@ export function SubaccountLifecycle({
           className="w-fit"
         />
         <ErrorText role="alert">{release.state.error}</ErrorText>
-      </section>
+      </Card>
     );
   }
 
@@ -141,8 +142,8 @@ export function SubaccountLifecycle({
   ].filter(Boolean).join('; ');
 
   return (
-    <section className="flex flex-col gap-4 border-t border-border pt-4">
-      <GroupHeading>Manage</GroupHeading>
+    <Card as="section" className="flex flex-col gap-4">
+      <SectionHeading>Manage</SectionHeading>
       <form action={rename.run} className="flex max-w-md flex-col gap-1">
         {hidden}
         <input type="hidden" name="change" value="rename" />
@@ -187,7 +188,7 @@ export function SubaccountLifecycle({
         />
       </div>
       <ErrorText role="alert">{status.state.error ?? close.state.error}</ErrorText>
-    </section>
+    </Card>
   );
 }
 
@@ -232,7 +233,7 @@ export function DuplicateResolution({
   const toClose = candidates.filter((candidate) => candidate.subaccount.sid !== keep && closing.has(candidate.subaccount.sid));
   const outcome = state.resolved ? <ResolutionOutcome state={state} /> : null;
   if (candidates.length === 0) {
-    return outcome ?? <EmptyState title="No duplicates remain" />;
+    return <Card>{outcome ?? <EmptyState title="No duplicates remain" />}</Card>;
   }
   const numbersClosed = toClose.flatMap((candidate) => candidate.numbers.map((number) => number.e164));
   const toggle = (sid: string, on: boolean) =>
@@ -243,7 +244,7 @@ export function DuplicateResolution({
     });
 
   return (
-    <div className="flex flex-col gap-4">
+    <Card className="flex flex-col gap-4">
       <form id={formId} action={run}>
         <input type="hidden" name="accountId" value={accountId} />
         <input type="hidden" name="organizationId" value={organizationId} />
@@ -304,7 +305,7 @@ export function DuplicateResolution({
       </div>
 
       {outcome}
-    </div>
+    </Card>
   );
 }
 

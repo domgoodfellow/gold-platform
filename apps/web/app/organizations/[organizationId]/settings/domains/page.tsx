@@ -9,6 +9,7 @@ import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/setti
 import { getManagedHostname, listDomains, platformPublicDomain } from '@/lib/domain/domains/domains';
 import { listConnectedDnsZones } from '@/lib/domain/domains/dns-zones';
 import { requireOrganization } from '@/lib/route/organization';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +54,7 @@ export default async function DomainsSettingsPage({ params }: PageProps<'/organi
       ) : (
         <>
           <ManagedAddress address={address} generalHref={`/organizations/${organizationId}/settings/general`} />
-          <Hint>Your role, {organization.role}, cannot connect or manage domains for this business.</Hint>
+          <Card><Hint>Your role, {organization.role}, cannot connect or manage domains for this business.</Hint></Card>
         </>
       )}
       </div>

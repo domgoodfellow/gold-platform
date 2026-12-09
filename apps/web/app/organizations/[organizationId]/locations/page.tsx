@@ -18,6 +18,7 @@ import { listFieldDefinitions } from '@/lib/domain/fields/field-definitions';
 import { listLocations } from '@/lib/domain/locations/locations';
 import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -103,13 +104,13 @@ export default async function LocationsPage({
               hidden on the same condition as the create trigger above.
             */}
             {mayAdd ? (
-              <Disclosure summary="Link a customer to a location">
+              <Card><Disclosure summary="Link a customer to a location">
                 <LinkCustomerLocationForm
                   organizationId={organizationId}
                   customers={customers}
                   locations={locations.map((location) => ({ id: location.id, label: location.label }))}
                 />
-              </Disclosure>
+              </Disclosure></Card>
             ) : null}
 
             <div>

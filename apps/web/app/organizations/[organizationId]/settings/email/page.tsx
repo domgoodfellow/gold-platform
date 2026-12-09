@@ -9,6 +9,7 @@ import { isDnsAutomated, listConnectedDnsZones } from '@/lib/domain/domains/dns-
 import { emailSendingStatus, listEmailSenders, listEmailTestSends, type EmailSendingStatus } from '@/lib/domain/email/sender';
 import { emailSetupStep, listSendingDomains, type EmailSetupStep, type SendingDomain } from '@/lib/domain/email/sending-domains';
 import { requireConfigurationTarget } from '@/lib/route/workspace-configuration';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,10 +68,10 @@ export default async function EmailSendingSettingsPage({ params }: PageProps<'/o
       {hasDefault ? <ReplyToForm organizationId={organizationId} senders={senders} hasDefault /> : null}
       {hasDefault || tests.length > 0 ? <TestSendForm organizationId={organizationId} ready={status.state === 'ready'} tests={tests} /> : null}
 
-      <Hint>
+      <Card><Hint>
         Which addresses receive replies into Conversations is set in{' '}
         <Link className="text-accent-text underline" href={`/organizations/${organizationId}/comms/configuration/email`}>Communications → Incoming email</Link>.
-      </Hint>
+      </Hint></Card>
     </SettingsPageFrame>
   );
 }

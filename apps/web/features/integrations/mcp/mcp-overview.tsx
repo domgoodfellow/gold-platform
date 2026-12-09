@@ -64,10 +64,10 @@ export function McpOverview({
   return (
     <>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <Hint className="max-w-2xl">
+        <Card><Hint className="max-w-2xl">
           An MCP server offers tools to an agent. Finding a tool does not let anyone use it: you review it, enable it, then give it to an agent, and
           a person approves each use.
-        </Hint>
+        </Hint></Card>
         {mayManage ? <AddServerDialog organizationId={organizationId} /> : null}
       </div>
 
@@ -87,10 +87,10 @@ export function McpOverview({
 
       {live.length === 0 ? (
         <div className="mt-6">
-          <EmptyState
+          <Card><EmptyState
             title="No MCP servers yet"
             description="Add a server to see the tools it offers. Nothing is switched on until you have looked at it."
-          />
+          /></Card>
         </div>
       ) : (
         live.map((server) => (

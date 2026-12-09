@@ -17,6 +17,7 @@ import { customerForTenant } from '@/lib/domain/customers/client-tenants';
 import { platformBillingEnvironment } from '@/lib/adapters/platform-billing';
 import { describeServiceAccess, getOrganizationServiceAccess } from '@/lib/domain/platform-billing/service-access';
 import { platformHref } from '@/lib/navigation/administration';
+import { Card } from '@/components/surfaces/card';
 import { platformParams, requirePlatformArea, requirePlatformScope } from '@/lib/route/platform';
 
 export const dynamic = 'force-dynamic';
@@ -89,7 +90,7 @@ export default async function AdministrationOrganization({ params }: PageProps<'
         <MetricTile label="Lifecycle" value={tenant.operationalState === 'live' ? 'Live' : 'Setting up'} detail={`Created ${new Date(tenant.createdAt).toLocaleDateString()} · ${tenant.timezone}`} />
         <MetricTile label="Last activity" value={tenant.lastActivityAt ? new Date(tenant.lastActivityAt).toLocaleDateString() : 'No activity'} detail={tenant.moduleKeys.length ? `Optional features: ${tenant.moduleKeys.join(', ')}` : 'No optional features recorded.'} />
       </div>
-      <div>{session ? <SupportSessionBanner organizationId={organizationId} session={session} members={members} /> : <SupportSessionOpener organizationId={organizationId} />}</div>
+      {session ? <SupportSessionBanner organizationId={organizationId} session={session} members={members} /> : <Card><SupportSessionOpener organizationId={organizationId} /></Card>}
     </AppPage>
   );
 }

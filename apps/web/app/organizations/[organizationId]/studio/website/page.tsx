@@ -7,6 +7,7 @@ import { logoUrl } from '@/lib/domain/branding/brand';
 import { listForms } from '@/lib/domain/forms/forms';
 import { listPageTemplates, listSectionPatterns, listSiteTemplates, siteEditorState, sitePreview } from '@/lib/domain/public-site/public-site';
 import { requireOrganization } from '@/lib/route/organization';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +67,7 @@ export default async function StudioWebsitePage({ params, searchParams }: PagePr
           sectionPatterns={sectionPatterns}
         />
       ) : (
-        <Hint>{`Your role, ${organization.role}, cannot edit or preview this website.`}</Hint>
+        <Card><Hint>{`Your role, ${organization.role}, cannot edit or preview this website.`}</Hint></Card>
       )}
     </AppPage>
   );

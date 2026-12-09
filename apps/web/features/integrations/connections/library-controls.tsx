@@ -5,6 +5,8 @@ import { ErrorText, TextInput } from '@/components/controls/inputs';
 import { connectLibraryKey, runLibraryRead } from '@/features/integrations/connections/library-actions';
 import type { LibraryApplication } from '@/lib/domain/integrations/app-library';
 import { SelectField } from '@/components/controls/select-field';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 
 export function LibraryKeyForm({organizationId,application,connectionId}:{organizationId:string;application:string;connectionId?:string}) {
   const [state,action,pending]=useActionState(connectLibraryKey,{error:null});
@@ -23,8 +25,8 @@ export function LibraryReads({organizationId,connectionId,applications}:{organiz
   const [state,action,pending]=useActionState(runLibraryRead,{error:null,data:null});
   const operation=actions.find(a=>a.capability===selected);
   if(!actions.length)return null;
-  return <section className="mt-8 max-w-3xl">
-    <h2 className="font-medium">Read connected data</h2>
+  return <Card as="section" className="max-w-3xl">
+    <SectionHeading>Read connected data</SectionHeading>
     <form action={action} className="mt-3 space-y-3">
       <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="connectionId" value={connectionId}/>
       <label className="block text-sm">Operation<SelectField name="capability" value={selected} onValueChange={(next) => setSelected(next)} className='mt-1 block w-full' options={[...actions.map((a) => ({ value: a.capability, label: a.name }))]} /></label>
@@ -38,5 +40,5 @@ export function LibraryReads({organizationId,connectionId,applications}:{organiz
       <ErrorText role="alert">{state.error}</ErrorText>
     </form>
     {state.data?<pre tabIndex={0} className="mt-4 max-h-96 overflow-auto rounded border border-border p-3 text-xs" aria-label="Connected data">{state.data}</pre>:null}
-  </section>;
+  </Card>;
 }

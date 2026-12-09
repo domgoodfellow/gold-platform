@@ -775,7 +775,8 @@ export function ProposalReview({
         </div>
       </Section>
 
-      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      <Card className="mt-4">
+      <div className="flex flex-wrap items-center gap-2">
         <form action={save}>
           <input type="hidden" name="organizationId" value={organizationId} />
           <input type="hidden" name="proposalId" value={proposal.id} />
@@ -821,6 +822,7 @@ export function ProposalReview({
       <Error state={applyState} />
       <Error state={discardState} />
       <Error state={laterState} />
+      </Card>
     </div>
   );
 }

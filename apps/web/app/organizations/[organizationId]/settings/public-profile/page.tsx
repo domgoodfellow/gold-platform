@@ -4,6 +4,7 @@ import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/setti
 import { publicProfile } from '@/lib/domain/tenancy/profile';
 import { requireOrganization } from '@/lib/route/organization';
 import { updateProfileAction } from '@/features/settings/organization-actions';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,9 +24,9 @@ export default async function PublicProfileSettingsPage({
           <ProfileForm organizationId={organizationId} profile={profile} action={updateProfileAction} />
         </div>
       ) : (
-        <Hint>
+        <Card><Hint>
           Your role, {organization.role}, cannot change what this business says about itself.
-        </Hint>
+        </Hint></Card>
       )}
     </SettingsPageFrame>
   );

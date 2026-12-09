@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
-import { EmptyState, GroupHeading } from '@/components/surfaces/section';
+import { EmptyState, SectionHeading } from '@/components/surfaces/section';
 import { Badge, DefinitionList, Detail } from '@/components/display/data';
 import { Hint } from '@/components/controls/inputs';
 import {
@@ -30,6 +30,7 @@ import { listRoutes } from '@/lib/domain/reception/routing';
 import { areaLabel } from '@/lib/navigation/workspaces';
 import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { requireConfigurationTarget } from '@/lib/route/workspace-configuration';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -75,8 +76,8 @@ export default async function PhoneNumberDetailPage({
         meta={<Badge tone={READINESS_TONE[number.readiness]}>{READINESS_LABEL[number.readiness]}</Badge>}
       />
 
-      <section>
-        <GroupHeading>This number</GroupHeading>
+      <Card as="section">
+        <SectionHeading>This number</SectionHeading>
         <DefinitionList className="mt-2">
           <Detail label="Number">{formatPhoneForDisplay(number.e164)}</Detail>
           <Detail label="Name">{number.label}</Detail>
@@ -86,19 +87,19 @@ export default async function PhoneNumberDetailPage({
           <Detail label="Can do">{capabilities.length ? capabilities.join(' · ') : 'Nothing is switched on'}</Detail>
         </DefinitionList>
         <Hint className="mt-2">{ORIGIN_EXPLANATION[number.origin]} {READINESS_EXPLANATION[number.readiness]}</Hint>
-      </section>
+      </Card>
 
-      <section>
-        <GroupHeading>How this business uses it</GroupHeading>
+      <Card as="section">
+        <SectionHeading>How this business uses it</SectionHeading>
         {mayManage ? (
           <ConfigureNumberForm organizationId={organizationId} number={number} />
         ) : (
           <Hint className="mt-2">Your role, {organization.role}, cannot change how this number is used.</Hint>
         )}
-      </section>
+      </Card>
 
-      <section>
-        <GroupHeading>Who dials from it</GroupHeading>
+      <Card as="section">
+        <SectionHeading>Who dials from it</SectionHeading>
         {ownAssignments.length === 0 && !number.outboundShared ? (
           <EmptyState className="mt-2">Nobody is assigned to this number.</EmptyState>
         ) : (
@@ -130,10 +131,10 @@ export default async function PhoneNumberDetailPage({
         ) : iAmAssigned && number.voiceOutboundEnabled ? (
           <UseAsMineForm organizationId={organizationId} phoneNumberId={number.id} />
         ) : null}
-      </section>
+      </Card>
 
-      <section>
-        <GroupHeading>Where its calls go</GroupHeading>
+      <Card as="section">
+        <SectionHeading>Where its calls go</SectionHeading>
         {routedBy.length === 0 ? (
           <Hint className="mt-2">No routing is set for this number. Calls to it are not answered by GildOps yet.</Hint>
         ) : (
@@ -144,10 +145,10 @@ export default async function PhoneNumberDetailPage({
         <Hint className="mt-2">
           Routing is set under <Link href={`/organizations/${organizationId}/comms/configuration/calling#routing`} className="underline underline-offset-4">Calling & routing</Link>.
         </Hint>
-      </section>
+      </Card>
 
-      <section>
-        <GroupHeading>Recent calls</GroupHeading>
+      <Card as="section">
+        <SectionHeading>Recent calls</SectionHeading>
         {!mayCall ? <Hint className="mt-2">Your role cannot view call history.</Hint> :
         recent.items.length === 0 ? (
           <Hint className="mt-2">No calls have used this number yet.</Hint>
@@ -166,7 +167,7 @@ export default async function PhoneNumberDetailPage({
             <Link href={`${callsBase}?number=${number.id}`} className="mt-2 inline-block text-sm underline underline-offset-4">All calls on this number</Link>
           </>
         )}
-      </section>
+      </Card>
     </AppPage>
   );
 }

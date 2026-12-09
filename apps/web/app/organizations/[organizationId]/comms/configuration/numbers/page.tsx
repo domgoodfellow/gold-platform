@@ -6,6 +6,7 @@ import { listPhoneNumberAssignments, listPhoneNumbers } from '@/lib/domain/recep
 import { areaLabel } from '@/lib/navigation/workspaces';
 import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { requireConfigurationTarget } from '@/lib/route/workspace-configuration';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +41,7 @@ export default async function CommsNumbersPage({
         crumbs={workspaceConfigCrumbs(organizationId, 'phone-numbers', gate)}
       />
       <NumberList organizationId={organizationId} numbers={numbers} assignedCount={assignedCount} />
-      <Hint>Numbers are added to a business by GildOps.</Hint>
+      <Card><Hint>Numbers are added to a business by GildOps.</Hint></Card>
     </AppPage>
   );
 }

@@ -6,6 +6,7 @@ import { SettingsPageFrame } from '@/features/settings/settings-page-frame';
 import { DeleteStageControl, RelationshipStageDialog, StageMoveControls } from '@/features/crm/sales/relationship-stage-editor';
 import { customerStageUsage, listCustomerStages } from '@/lib/domain/customers/stages';
 import { requireConfigurationTarget } from '@/lib/route/workspace-configuration';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,7 +48,7 @@ export default async function SalesStagesSettingsPage({
         })}
         empty="No relationship stages yet."
       />
-      {!mayConfigure ? <Hint>Your role, {organization.role}, cannot change relationship stages.</Hint> : null}
+      {!mayConfigure ? <Card><Hint>Your role, {organization.role}, cannot change relationship stages.</Hint></Card> : null}
     </SettingsPageFrame>
   );
 }

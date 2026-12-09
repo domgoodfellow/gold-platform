@@ -5,7 +5,7 @@ import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { Badge, DefinitionList, Detail } from '@/components/display/data';
 import { Hint } from '@/components/controls/inputs';
-import { GroupHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
 import { LinkCustomerForm } from '@/features/communications/voice/link-customer-form';
 import { WrapUpCallSheet } from '@/features/communications/voice/wrap-up-sheet';
 import {
@@ -74,14 +74,14 @@ export default async function CallDetailPage({
 
       {live ? (
         // ui-copy-allow: persistent notice for an unresolved condition: a live call no one from the business may be on
-        <Hint>
+        <Card><Hint>
           This call is still going. It is operated from the call bar at the bottom of the screen on the browser that placed it; if that
           browser was closed or reloaded, no one from the business is on it until it ends.
-        </Hint>
+        </Hint></Card>
       ) : null}
 
-      <section>
-        <GroupHeading>Call</GroupHeading>
+      <Card as="section">
+        <SectionHeading>Call</SectionHeading>
         <DefinitionList className="mt-2">
           <Detail label="Started">{formatCallTime(call.startedAt, timeZone)}</Detail>
           <Detail label="Answered">{call.answeredAt ? formatCallTime(call.answeredAt, timeZone) : null}</Detail>
@@ -99,10 +99,10 @@ export default async function CallDetailPage({
           </Detail>
           <Detail label="Handled by">{call.handledBy.map((member) => member.name).join(', ')}</Detail>
         </DefinitionList>
-      </section>
+      </Card>
 
-      <section>
-        <GroupHeading>Contact</GroupHeading>
+      <Card as="section">
+        <SectionHeading>Contact</SectionHeading>
         {call.customerId ? (
           <p className="mt-2 text-sm">
             <Link href={`/organizations/${organizationId}/crm/contacts/${call.customerId}`} className="underline underline-offset-4">
@@ -115,18 +115,18 @@ export default async function CallDetailPage({
             {mayCall ? <LinkCustomerForm organizationId={organizationId} callId={call.id} customers={customers.map((customer) => ({ id: customer.id, name: customer.name }))} /> : null}
           </div>
         )}
-      </section>
+      </Card>
 
-      <section>
-        <GroupHeading>Outcome</GroupHeading>
+      <Card as="section">
+        <SectionHeading>Outcome</SectionHeading>
         <DefinitionList className="mt-2">
           <Detail label="How it went">{call.outcome?.name ?? <span className="text-subtle">Not written up</span>}</Detail>
           <Detail label="Note">{call.note}</Detail>
         </DefinitionList>
-      </section>
+      </Card>
 
-      <section>
-        <GroupHeading>Recording</GroupHeading>
+      <Card as="section">
+        <SectionHeading>Recording</SectionHeading>
         {call.hasRecording && mayPlay ? (
           <audio controls preload="none" className="mt-2 w-full max-w-md" src={`/organizations/${organizationId}/calls/${call.id}/recording`} />
         ) : call.hasRecording ? (
@@ -134,10 +134,10 @@ export default async function CallDetailPage({
         ) : (
           <Hint className="mt-2">No recording for this call.</Hint>
         )}
-      </section>
+      </Card>
 
-      <section>
-        <GroupHeading>Who was on it</GroupHeading>
+      <Card as="section">
+        <SectionHeading>Who was on it</SectionHeading>
         {call.legs.length === 0 ? (
           <Hint className="mt-2">Nobody is recorded on this call — it was written down by hand.</Hint>
         ) : (
@@ -151,10 +151,10 @@ export default async function CallDetailPage({
             ))}
           </ul>
         )}
-      </section>
+      </Card>
 
-      <section>
-        <GroupHeading>Timeline</GroupHeading>
+      <Card as="section">
+        <SectionHeading>Timeline</SectionHeading>
         <ol className="mt-2 flex flex-col gap-1 text-sm">
           {timeline.map((entry, index) => (
             <li key={`${entry.at}-${index}`} className="flex gap-3">
@@ -163,8 +163,9 @@ export default async function CallDetailPage({
             </li>
           ))}
         </ol>
-      </section>
+      </Card>
     </AppPage>
   );
 }
 import { RelatedSupport } from '@/features/support/related';
+import { Card } from '@/components/surfaces/card';

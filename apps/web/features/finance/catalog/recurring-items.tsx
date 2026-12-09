@@ -33,6 +33,7 @@ import type { RecurringItemRow } from '@/lib/application/finance/recurring-items
 import { priceText, type ItemPrice, type ItemSaleStatus, type ItemSwitch, type RecurringItem } from '@/lib/domain/pricing/recurring-items';
 import type { ItemProviderPrice, MeteredAllowance, UsagePrice } from '@/lib/domain/pricing/item-provider-prices';
 import { formatMicros } from '@/lib/domain/pricing/money-input';
+import { Card } from '@/components/surfaces/card';
 
 const INITIAL: RecurringItemState = { error: null };
 
@@ -56,7 +57,7 @@ function kindLabel(item: RecurringItem): string | null {
 export function RecurringItemsSection({ organizationId, items, mayManage, sellsPlans = false }: { organizationId: string; items: RecurringItemRow[]; mayManage: boolean; sellsPlans?: boolean }) {
   const href = (item: RecurringItem) => `/organizations/${organizationId}/finance/catalog/${item.id}`;
   return (
-    <section aria-labelledby="recurring-items-heading" className="@container">
+    <Card as="section" aria-labelledby="recurring-items-heading" className="@container">
       <SectionHeader
         id="recurring-items-heading"
         title={<>Recurring items <span className="text-sm font-normal text-muted">({items.length})</span></>}
@@ -80,7 +81,7 @@ export function RecurringItemsSection({ organizationId, items, mayManage, sellsP
           ]}
         />
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -203,7 +204,7 @@ export function PriceHistory({
   const currentIds = new Set(current.map((price) => price.id));
   const checkout = item.plan !== null;
   return (
-    <section aria-labelledby="prices-heading" className="@container">
+    <Card as="section" aria-labelledby="prices-heading" className="@container">
       <SectionHeader id="prices-heading" title="Prices" action={mayManage ? <RecordPriceDrawer organizationId={organizationId} itemId={item.id} defaultCurrency={defaultCurrency} /> : undefined} />
       <div className="mt-3">
         <DataTable
@@ -224,7 +225,7 @@ export function PriceHistory({
           ]}
         />
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -299,7 +300,7 @@ export function AddonsSection({ organizationId, itemId, addons, options, mayMana
   organizationId: string; itemId: string; addons: RecurringItem[]; options: RecurringItem[]; mayManage: boolean;
 }) {
   return (
-    <section aria-labelledby="addons-heading">
+    <Card as="section" aria-labelledby="addons-heading">
       <SectionHeader id="addons-heading" title="Add-ons" action={mayManage && options.length > 0 ? <AddAddonForm organizationId={organizationId} itemId={itemId} options={options} /> : undefined} />
       {addons.length === 0 ? <p className="mt-3 text-sm text-muted">No add-ons are offered with this item.</p> : (
         <ul className="mt-3 flex flex-col divide-y divide-border">
@@ -311,7 +312,7 @@ export function AddonsSection({ organizationId, itemId, addons, options, mayMana
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -356,7 +357,7 @@ export function SwitchesSection({ switches }: { switches: ItemSwitch[] }) {
     .map((kind) => ({ kind, rows: switches.filter((row) => row.kind === kind) }))
     .filter((group) => group.rows.length > 0);
   return (
-    <section aria-labelledby="switches-heading">
+    <Card as="section" aria-labelledby="switches-heading">
       <SectionHeader id="switches-heading" title="Includes" />
       {groups.length === 0 ? <p className="mt-3 text-sm text-muted">This plan switches nothing on yet.</p> : (
         <dl className="mt-3 grid gap-4 @min-[40rem]:grid-cols-2">
@@ -372,7 +373,7 @@ export function SwitchesSection({ switches }: { switches: ItemSwitch[] }) {
           ))}
         </dl>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -381,7 +382,7 @@ export function UsagePricesSection({ organizationId, itemId, allowances, usagePr
 }) {
   if (allowances.length === 0) return null;
   return (
-    <section aria-labelledby="usage-prices-heading">
+    <Card as="section" aria-labelledby="usage-prices-heading">
       <SectionHeader id="usage-prices-heading" title="Usage beyond the allowance" />
       <ul className="mt-3 flex flex-col divide-y divide-border">
         {allowances.map((allowance) => {
@@ -397,7 +398,7 @@ export function UsagePricesSection({ organizationId, itemId, allowances, usagePr
           );
         })}
       </ul>
-    </section>
+    </Card>
   );
 }
 

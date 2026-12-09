@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia } from '@/components/ui/empty';
 import { AppPage } from '../layout/app-page';
+import { Card } from '../surfaces/card';
 import { PageLocation, type PageLocationCrumb } from '../navigation/page-location';
 
 /**
@@ -34,7 +35,7 @@ export function StatePage({
   return (
     <AppPage width="form">
       {location ? <PageLocation crumbs={location.crumbs} current={location.current} /> : null}
-      <Empty className="border-none px-0 py-16">
+      <Card><Empty className="border-none px-0 py-12">
         <EmptyHeader>
           {media ? <EmptyMedia>{media}</EmptyMedia> : null}
           <h1 className="font-heading text-base font-medium">{title}</h1>
@@ -47,7 +48,7 @@ export function StatePage({
           </div>
           {notes ? <div className="flex flex-col gap-1 text-center">{notes}</div> : null}
         </EmptyContent>
-      </Empty>
+      </Empty></Card>
     </AppPage>
   );
 }

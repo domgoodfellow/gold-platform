@@ -5,6 +5,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TextInput } from '@/components/controls/inputs';
+import { TableFrame } from '@/components/display/table';
+import { Card } from '@/components/surfaces/card';
+import { SectionHeading } from '@/components/surfaces/section';
 import type { SupportMember, SupportSession } from '@/lib/domain/platform/support';
 import {
   endSupportSessionAction,
@@ -71,13 +74,12 @@ export function SupportSessionBanner({
         </AlertDescription>
       </Alert>
 
-      <div>
-        <h3 className="mb-2 text-sm font-medium text-muted-foreground">
-          People ({members.length})
-        </h3>
+      <Card as="section">
+        <SectionHeading className="mb-2">People ({members.length})</SectionHeading>
         {members.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nobody here yet.</p>
         ) : (
+          <TableFrame>
           <Table>
             <TableHeader>
               <TableRow>
@@ -94,8 +96,9 @@ export function SupportSessionBanner({
               ))}
             </TableBody>
           </Table>
+          </TableFrame>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import type { SourceRepository } from '@/lib/adapters/source-control';
 import { ConnectorAppStrip } from '../catalogue/connector-app-strip';
 import { ConnectorIcon } from '../catalogue/connector-icon';
 import { AssistantAccessForm } from './connection-controls';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * One connection's content: account/scope facts, its child apps and its Resources table — the
@@ -46,14 +47,14 @@ export function ConnectionDetail({
   return (
     <>
       {justConnected ? (
-        <Hint className="block" role="status">
+        <Card><Hint className="block" role="status">
           Connected.
-        </Hint>
+        </Hint></Card>
       ) : null}
       {connection.lastError ? (
-        <Hint className="block" role="alert">
+        <Card><Hint className="block" role="alert">
           This connection needs attention. Reconnect the application or ask an administrator to review its connection.
-        </Hint>
+        </Hint></Card>
       ) : null}
 
       <CardSection title="Overview">

@@ -13,6 +13,7 @@ import { CONNECTOR_STATUS_LABEL, connectorLogoUrl, connectorOperationalState, co
 import { loadConnectorReadinessDetail } from '@/lib/domain/integrations/readiness';
 import { ConnectorIcon } from '@/features/integrations/catalogue/connector-icon';
 import { OperationalBadge } from '@/features/administration/integrations/connector-readiness';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,9 +36,9 @@ export default async function PlatformIntegrationsPage({ params }: PageProps<'/o
         actions={<ButtonLink href={platformHref(goldId, 'developer/connectors/new')} size="small">New connector</ButtonLink>}
       />
       {detail === null ? (
-        <Hint className="block" role="status">
+        <Card><Hint className="block" role="status">
           The API did not answer, so adapter and registration state cannot be shown. Nothing below is guessed.
-        </Hint>
+        </Hint></Card>
       ) : null}
       <DataTable
         rows={connectors}

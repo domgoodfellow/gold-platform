@@ -52,6 +52,6 @@ export function PlatformOverview({ goldId,summary,providers,destinations,operati
           {key:'activity',header:'Last activity',cell:organization=>organization.lastActivityAt?new Date(organization.lastActivityAt).toLocaleString('en-CA',{timeZone:organization.timezone}):'Nothing recorded'},
         ]} />
     </Card> : null}
-    {!summary&&!providers ? <EmptyState>No operational summaries are available for your permissions.</EmptyState> : null}
+    {!summary&&!providers ? <Card><EmptyState>No operational summaries are available for your permissions.</EmptyState></Card> : null}
   </WorkspaceHome>;
 }

@@ -2,7 +2,6 @@ import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
-import { Hint } from '@/components/controls/inputs';
 import { getDb } from '@/lib/db/server';
 import { platformBillingEnvironment } from '@/lib/adapters/platform-billing';
 import { listRecentPlatformBillingEvents } from '@/lib/domain/platform-billing/webhook-events';
@@ -35,8 +34,7 @@ export default async function BillingDeliveriesPage({ params }: PageProps<'/orga
 
   return (
     <AppPage>
-      <PageHeader title="Billing deliveries" crumbs={platformAncestry(goldId, 'billing-deliveries')} />
-      <Hint>{environment ? `Environment: ${environment}` : 'No billing service is set up here.'}</Hint>
+      <PageHeader title="Billing deliveries" crumbs={platformAncestry(goldId, 'billing-deliveries')} meta={environment ? `Environment: ${environment}` : 'No billing service is set up here.'} />
       <DataTable
         rows={events}
         rowKey={(event) => event.id}

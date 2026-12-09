@@ -8,6 +8,7 @@ import { ManageBillingButton, SubscribeButton } from '@/features/settings/platfo
 import { AllowanceMeter } from '@/features/catalogue/allowance-meter';
 import type { UsageEvent } from '@/lib/domain/commercial/usage';
 import type { PurchaseQuote } from '@/lib/domain/platform-billing/quote';
+import { Card } from '@/components/surfaces/card';
 
 const BUYER_INVOICE_STATE = { outstanding: 'Outstanding', paid: 'Paid', void: 'Void' } as const;
 
@@ -136,13 +137,13 @@ export function PlanUsageScreen({
       />
 
       {checkoutReturn === 'canceled' ? (
-        <Hint>Checkout was canceled — nothing was charged.</Hint>
+        <Card><Hint>Checkout was canceled — nothing was charged.</Hint></Card>
       ) : checkoutReturn === 'success' ? (
-        <Hint>
+        <Card><Hint>
           {subscription && ['active', 'trialing'].includes(subscription.status)
             ? 'Subscription confirmed.'
             : 'Checkout returned — waiting for billing confirmation…'}
-        </Hint>
+        </Hint></Card>
       ) : null}
 
       <CardSection title="Plan">

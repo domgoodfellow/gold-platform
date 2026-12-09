@@ -120,7 +120,7 @@ export function DaySchedule({
             </div>
           ) : null}
 
-          <div className="sticky left-0 z-10 flex h-full w-14 shrink-0 flex-col bg-background">
+          <div className="sticky left-0 z-10 flex h-full w-14 shrink-0 flex-col bg-surface">
             <div className="h-9 shrink-0" aria-hidden />
             <div className="relative flex-1" style={{ minHeight: `${laneHeight}px` }}>
               {hourMarks.map((mark, index) => (
@@ -193,7 +193,7 @@ export function DaySchedule({
                     return (
                       <div
                         key={exception.id}
-                        className="absolute inset-x-0.5 overflow-hidden rounded border border-dashed border-border bg-background/80 px-1.5 py-1 text-xs leading-tight text-muted"
+                        className="absolute inset-x-0.5 overflow-hidden rounded border border-dashed border-border bg-surface/80 px-1.5 py-1 text-xs leading-tight text-muted"
                         style={{ top: `${offsetPct(shown.startsAt)}%`, height: `${heightPct(shown.startsAt, shown.endsAt)}%` }}
                       >
                         <span className="sr-only">{`${entry.resource.name} is unavailable: ${exception.reason ?? 'time off'}`}</span>

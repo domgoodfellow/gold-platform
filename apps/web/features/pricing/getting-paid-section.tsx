@@ -59,12 +59,11 @@ export async function GettingPaidSection({ organizationId, outcome }: { organiza
           : <Hint>Card payments are switched on, but taking cards isn’t available yet.</Hint>}
         <Link href={`/organizations/${organizationId}/settings/features`} className={`w-fit text-sm ${link}`}>{organization.capabilities.includes('feature.manage') ? 'Manage payment features' : 'View available payment features'}</Link>
       </div>
+      <p className="mt-4 border-t border-border pt-3 text-xs text-muted">
+        What this business pays GildOps is in {organization.capabilities.includes('billing.manage')
+          ? <Link href={`/organizations/${organizationId}/settings/plan`} className={link}>Plan &amp; usage</Link>
+          : 'Plan & usage'}.
+      </p>
     </Card>
-
-    <p className="text-xs text-muted">
-      What this business pays GildOps is in {organization.capabilities.includes('billing.manage')
-        ? <Link href={`/organizations/${organizationId}/settings/plan`} className={link}>Plan &amp; usage</Link>
-        : 'Plan & usage'}.
-    </p>
   </div>;
 }

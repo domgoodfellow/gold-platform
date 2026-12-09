@@ -119,7 +119,7 @@ export function CustomerDetail(props: {
     <>
       <CustomerHeader organizationId={organizationId} customer={customer} stage={stage} definitions={definitions} stages={editStages} mayEdit={permissions.edit} mayCall={features.voice && permissions.call} openEditOn={classify === 'identity' ? 'identity' : classify === 'lifecycle' ? 'relationship' : undefined} callList={props.callList} removal={props.removal} />
       <RecordSubnavigation label="Contact sections" sections={sectionItems} current={section} subsections={viewItems} currentSubsection={view} />
-      <div className="min-w-0">{renderSection(section, view)}</div>
+      <div className="min-w-0">{section === 'overview' ? renderSection(section, view) : <Card>{renderSection(section, view)}</Card>}</div>
     </>
   );
 
@@ -166,11 +166,11 @@ export function CustomerDetail(props: {
     ];
     return <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-6">
-        {unspecified ? <div role="status" className="flex flex-wrap items-center gap-3 rounded-[var(--visual-radius,0.625rem)] border border-border bg-secondary px-4 py-3 text-sm">
+        {unspecified ? <Card role="status" className="flex flex-row flex-wrap items-center gap-3 bg-secondary px-4 py-3 text-sm">
           <span className="min-w-0 flex-1"><span className="font-medium">Needs classification.</span> Choose Person or Company; only people can be linked to a company.</span>
           {permissions.edit ? <EditContactDialog organizationId={organizationId} customer={customer} definitions={definitions} stages={editStages} label="Classify contact" tone="primary" icon={false} initialSection="identity" /> : null}
-        </div> : null}
-        <section aria-labelledby="contact-details" className="flex flex-col gap-3">
+        </Card> : null}
+        <Card as="section" aria-labelledby="contact-details" className="flex flex-col gap-3">
           <SectionHeader id="contact-details" title="Details" />
           <DefinitionList>
             <Detail label="Type">{TYPE_LABEL[customer.contactType ?? 'unspecified']}</Detail>
@@ -182,22 +182,22 @@ export function CustomerDetail(props: {
             <CustomFieldDetails definitions={definitions} custom={customer.custom} />
           </DefinitionList>
           {!permissions.edit ? <Hint>Your role, {role}, cannot change this contact.</Hint> : null}
-        </section>
+        </Card>
         {props.affiliations}
       </div>
       <div className="flex min-w-0 flex-col gap-6">
-        <section aria-labelledby="contact-recent" className="flex flex-col gap-2">
+        <Card as="section" aria-labelledby="contact-recent" className="flex flex-col gap-2">
           <SectionHeader id="contact-recent" title="Recent activity" action={props.timeline.length > 5 ? <Link href={recordHref(base, 'activity', 'timeline')} className={cx('text-xs font-medium text-accent-text underline underline-offset-4', FOCUS_RING)}>View all activity</Link> : null} />
           {props.timeline.length ? <ActivityList timeline={props.timeline.slice(0, 5)} timezone={timezone} /> : <CompactEmptyState>No activity recorded yet.</CompactEmptyState>}
-        </section>
-        <section aria-labelledby="contact-related" className="flex flex-col gap-2">
-          <SectionHeader id="contact-related" title="Related" />
-          <Card as="ul" className="divide-y divide-border overflow-hidden p-0 py-0 gap-0">
+        </Card>
+        <Card as="section" aria-labelledby="contact-related" className="overflow-hidden p-0 py-0 gap-0">
+          <SectionHeader id="contact-related" title="Related" className="px-4 pt-4 pb-2" />
+          <ul className="divide-y divide-border border-t border-border">
             {related.map(item => <li key={item.label}><Link href={item.href} className={cx('flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-hover', FOCUS_RING)}>
               <span>{item.label}</span>{item.count !== undefined ? <span className="tabular-nums text-muted">{item.count}</span> : <span aria-hidden className="text-muted">›</span>}
             </Link></li>)}
-          </Card>
-        </section>
+          </ul>
+        </Card>
       </div>
     </div>;
   }

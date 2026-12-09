@@ -16,6 +16,7 @@ import {
   RemoveQuotaButton,
   type PlanTarget,
 } from '@/features/finance/catalog/plan-switch-forms';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * What a GildOps plan switches on, edited on the plan's own item in Catalog & Pricing (ADR-057).
@@ -26,7 +27,7 @@ import {
 export function PlanSwitchesEditor({ target, model }: { target: PlanTarget; model: PlanSwitchesModel }) {
   const { plan, products, productGrantSet, moduleGrantSet, featureOverrideByFeature, entitled, quotas, modulesByProduct, featuresByModule } = model;
   return (
-    <section aria-labelledby="plan-switches-heading">
+    <Card as="section" aria-labelledby="plan-switches-heading">
       <SectionHeader
         id="plan-switches-heading"
         title="What it switches on"
@@ -125,14 +126,14 @@ export function PlanSwitchesEditor({ target, model }: { target: PlanTarget; mode
           )}
         </TabsContent>
       </Tabs>
-    </section>
+    </Card>
   );
 }
 
 /** The businesses holding a plan, each opening its subscription. Drawn for members who may read subscriptions. */
 export function PlanSubscribers({ organizationId, model }: { organizationId: string; model: PlanSwitchesModel }) {
   return (
-    <section aria-labelledby="plan-subscribers-heading">
+    <Card as="section" aria-labelledby="plan-subscribers-heading">
       <SectionHeader id="plan-subscribers-heading" title={<>Subscribers <span className="text-sm font-normal text-muted">({model.assignedOrganizations.length})</span></>} />
       <div className="mt-3">
         <DataTable
@@ -154,6 +155,6 @@ export function PlanSubscribers({ organizationId, model }: { organizationId: str
           ]}
         />
       </div>
-    </section>
+    </Card>
   );
 }

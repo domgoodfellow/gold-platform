@@ -43,6 +43,7 @@ import {
 import { AgentIcon, Badge, Field } from "./ui";
 import { OperationalPanel, PanelState } from "@/components/operational/primitives";
 import { SelectField } from '@/components/controls/select-field';
+import { Card } from '@/components/surfaces/card';
 
 const SECTIONS = [
   "overview",
@@ -299,8 +300,9 @@ export function AgentWorkbench({
         </p>
       )}
       <div className={`grid grid-cols-1 items-start gap-4 lg:grid-cols-[150px_minmax(0,1fr)] ${channelOpen ? "" : "xl:grid-cols-[160px_minmax(0,1fr)_260px]"}`}>
-        <nav
-          className="hidden space-y-1 lg:block"
+        <Card
+          as="nav"
+          className="hidden space-y-1 p-2 lg:block"
           aria-label="Agent configuration"
         >
           {SECTIONS.map((s) => (
@@ -312,7 +314,7 @@ export function AgentWorkbench({
               {LABELS[s]}
             </button>
           ))}
-        </nav>
+        </Card>
         <div className="min-w-0 space-y-4">
           <div className="lg:hidden">
             <SelectField aria-label="Configuration section" value={section} onValueChange={(next) => selectSection(next)} options={[...SECTIONS.map((s) => ({ value: s, label: LABELS[s] }))]} />

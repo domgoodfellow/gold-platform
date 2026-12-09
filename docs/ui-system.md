@@ -1677,6 +1677,10 @@ Use cards when they communicate a meaningful independent object or grouping.
 
 Settings form groups are meaningful groupings and use `CardSection` (see A7); the rule below is about adding a card for its own sake.
 
+A headed group that sits directly on an operator page is also a meaningful grouping: a record's facts, a related list, one section of a detail, configuration or Administration page. It goes on the shared `Card` (`as="section"`, with `SectionHeading` inside), so the Appearance preset reaches it as it reaches every other surface. A plain `<section>`, a `Section` separator or a `GroupHeading` label directly on the page leaves the group flat while its neighbours lift. `Section` and `GroupHeading` divide groups only inside one surface: a card, drawer, sheet or dialog.
+
+Nothing else is laid bare on an operator page either. Content reaches the page only on a preset surface: a card, an operational panel, a table frame (an empty table and a plain list sit on one too), a metric tile, a dashboard chart panel or the calendar board. That covers a page whose only content is a notice ("Your role cannot…") or an empty state, a record's tab content, and an editor's panes. What may stay on the page background is the page's own frame: the header and its `meta` (a reporting period or record facts belong there, not in a line below it), breadcrumbs, record and section navigation and tabs, a collection's toolbar (search, filters, view switcher), its count caption and pagination, and a form's action buttons under its cards.
+
 Do not use a card simply because:
 
 - a section needs spacing;

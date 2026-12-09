@@ -1,7 +1,8 @@
 import { messagingSenders } from '@/lib/domain/reception/channel-readiness';
 import { ChannelReadiness } from '@/features/communications/channel-diagnostics';
 import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { PageHeader } from '@/components/headers/page-header';
 import { SettingsPageFrame } from '@/features/settings/settings-page-frame';
 import { ButtonLink } from '@/components/controls/button';
@@ -38,9 +39,9 @@ export default async function CommunicationsPage({
       />
       <ChannelReadiness gate={gate} organizationId={organizationId} diagnostics={channels.diagnostics} maySend={organization.capabilities.includes('message.send')} channel="sms" />
 
-      <Section><SectionHeading>Numbers & assignments</SectionHeading><ButtonLink href={`/organizations/${organizationId}/comms/configuration/numbers`} tone="text">Manage numbers & assignments</ButtonLink></Section>
+      <Card as="section"><SectionHeading>Numbers & assignments</SectionHeading><ButtonLink href={`/organizations/${organizationId}/comms/configuration/numbers`} tone="text">Manage numbers & assignments</ButtonLink></Card>
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Email</SectionHeading>
         <ButtonLink
           href={`/organizations/${organizationId}/${configTarget('email').path}`}
@@ -50,7 +51,7 @@ export default async function CommunicationsPage({
         >
           Open Email settings &rarr;
         </ButtonLink>
-      </Section>
+      </Card>
 
       {site ? (
         <CommunicationProfileForm

@@ -12,6 +12,7 @@ import { IntegrationsNav } from '@/features/integrations/integrations-nav';
 import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/settings-page-frame';
 import { AppLibrary } from '@/features/integrations/catalogue/app-library';
 import { buildAppLibrary, filterAppLibrary } from '@/lib/domain/integrations/app-library';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -73,9 +74,9 @@ export async function ConnectionsPage({
       <SettingsPageHeader title="Connections" />
       <IntegrationsNav organizationId={organizationId} current="connected" />
       {oauthError ? (
-        <Hint className="block" role="alert">
+        <Card><Hint className="block" role="alert">
           {oauthError}
-        </Hint>
+        </Hint></Card>
       ) : null}
 
       <ConnectedApps

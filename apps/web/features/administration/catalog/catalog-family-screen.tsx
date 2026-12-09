@@ -27,13 +27,9 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
       <RecordHeader
         title={product.label}
         crumbs={[...platformAncestry(goldId, 'products'), { label: 'Products', href: platformHref(goldId, 'developer/products') }, { label: product.label }]}
+        summary={<span className="inline-flex flex-wrap gap-1.5"><Badge tone={product.lifecycle === 'stable' ? 'success' : 'neutral'}>{product.lifecycle}</Badge><Badge>{product.saleStatus}</Badge></span>}
         actions={<EditProductSheet product={product} />}
       />
-
-      <div className="flex flex-wrap gap-1.5">
-        <Badge tone={product.lifecycle === 'stable' ? 'success' : 'neutral'}>{product.lifecycle}</Badge>
-        <Badge>{product.saleStatus}</Badge>
-      </div>
 
       <WidgetGrid>
         <Widget title="Feature groups" value={modules.length} />
@@ -51,7 +47,7 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
         </TabsList>
 
         <TabsContent value="overview" className="mt-4">
-          <Card as="section" className="">
+          <Card as="section">
             <SectionHeading>What is built</SectionHeading>
             <p className="mt-1 text-sm text-muted-foreground">
               {byState.available} available, {byState.partial} partial, {byState.planned} planned — out of {totalFeatures}{' '}
@@ -61,6 +57,7 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
         </TabsContent>
 
         <TabsContent value="modules" className="mt-4">
+          <Card className="py-0">
           <Accordion type="multiple" defaultValue={modules.map((m) => m.id)}>
             {modules.map((module) => {
               const features = featuresByModule.get(module.id) ?? [];
@@ -120,9 +117,11 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
               );
             })}
           </Accordion>
+          </Card>
         </TabsContent>
 
         <TabsContent value="plans" className="mt-4">
+          <Card>
           {plansIncludingProduct.length === 0 ? (
             <p className="text-sm text-muted-foreground">No Plan currently includes this Product.</p>
           ) : (
@@ -139,9 +138,11 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
               ))}
             </ul>
           )}
+          </Card>
         </TabsContent>
 
         <TabsContent value="requirements" className="mt-4">
+          <Card as="section">
           <SectionHeading>Services required</SectionHeading>
           {providerCapabilities.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">No feature in this product requires an external service.</p>
@@ -152,6 +153,7 @@ export function CatalogFamilyScreen({ goldId, model, mayOpenPlans }: { goldId: s
               ))}
             </ul>
           )}
+          </Card>
         </TabsContent>
       </Tabs>
     </AppPage>

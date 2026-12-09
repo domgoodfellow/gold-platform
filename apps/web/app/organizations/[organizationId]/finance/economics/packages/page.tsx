@@ -10,6 +10,7 @@ import { listDraftScenarios, simulatePackageEconomics } from '@/lib/domain/comme
 import { listMeters } from '@/lib/domain/commercial/catalogue';
 import { listTenants } from '@/lib/domain/platform/tenants';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +54,7 @@ export default async function PackagesPage({ params, searchParams }: PageProps<'
     </>
   );
   const first = basePlans[0];
-  if (!first) return <AppPage>{header}<EmptyState>No plan is offered yet. Plans are created in Catalog &amp; Pricing.</EmptyState></AppPage>;
+  if (!first) return <AppPage>{header}<Card><EmptyState>No plan is offered yet. Plans are created in Catalog &amp; Pricing.</EmptyState></Card></AppPage>;
 
   const query = await searchParams;
   const requestedType = one(query.source);

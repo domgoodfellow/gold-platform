@@ -21,12 +21,12 @@ export function CalendarTimeGrid({ events, dates, timezone, organizationId, work
   return <CalendarTimeViewport period={dates.join(',')} columns={dates.length} focusColumn={Math.max(0, dates.indexOf(focusDate))}>
     <div className="grid min-w-full" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(${days.length > 1 ? '10rem' : '16rem'}, 1fr))` }}>
       {days.map(day => <section key={day.date} aria-label={day.date} className="min-w-0 border-r border-border last:border-r-0">
-        <h2 className="sticky top-0 z-20 border-b border-border bg-background px-3 py-2 text-sm font-medium">{heading.format(new Date(`${day.date}T12:00:00Z`))}</h2>
+        <h2 className="sticky top-0 z-20 border-b border-border bg-surface px-3 py-2 text-sm font-medium">{heading.format(new Date(`${day.date}T12:00:00Z`))}</h2>
         <div className="relative" style={{ height: day.hours * 96 }}>
           {Array.from({ length: Math.ceil(day.hours * 2) }, (_, index) => {
             const instant = new Date(day.from + index * 30 * 60000).toISOString();
             return <div key={instant} className="absolute inset-x-0 h-12 border-t border-border/60" style={{ top: index * 48 }}>
-              {index % 2 === 0 ? <span className="pointer-events-none absolute left-1 top-0 z-10 bg-background/90 text-[10px] text-muted">{hourMark.format(new Date(instant))}</span> : null}
+              {index % 2 === 0 ? <span className="pointer-events-none absolute left-1 top-0 z-10 bg-surface/90 text-[10px] text-muted">{hourMark.format(new Date(instant))}</span> : null}
               <EventSheet organizationId={organizationId} workspace={workspace} timezone={timezone} startsAt={instant} slot>
                 <span className="sr-only">Add event {day.date} {hour.format(new Date(instant))}</span>
               </EventSheet>

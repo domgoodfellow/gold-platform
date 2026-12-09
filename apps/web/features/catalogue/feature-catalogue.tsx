@@ -114,12 +114,12 @@ export function FeatureCatalogue({ organizationId, features, mayManage }: { orga
       })}
 
       {notIncludedCount ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <Card className="flex flex-row flex-wrap items-center justify-between gap-2">
           <Hint>{notIncludedCount === 1 ? '1 more feature is' : `${notIncludedCount} more features are`} available on other plans.</Hint>
           <ButtonLink href={`/organizations/${organizationId}/settings/plan`} tone="secondary" size="small">View plan &amp; usage</ButtonLink>
-        </div>
+        </Card>
       ) : null}
-      {!mayManage ? <Hint>Your role cannot switch features on or off for this business.</Hint> : null}
+      {!mayManage ? <Card><Hint>Your role cannot switch features on or off for this business.</Hint></Card> : null}
     </div>
   );
 }

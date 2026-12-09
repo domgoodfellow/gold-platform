@@ -5,6 +5,7 @@ import { Button } from '@/components/controls/button';
 import { Hint } from '@/components/controls/inputs';
 import { SectionHeading } from '@/components/surfaces/section';
 import { SIGN_IN_UNREACHABLE } from '@/lib/domain/errors';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * For the unexpected only — a `DomainError` a person can act on is caught and rendered beside
@@ -29,7 +30,7 @@ export default function OrganizationError({
   const signInUnreachable = error.digest === SIGN_IN_UNREACHABLE;
 
   return (
-    <div className="mt-8 max-w-prose">
+    <Card className="mt-8 max-w-prose">
       <SectionHeading>This screen did not load</SectionHeading>
 
       <Hint className="mt-2">
@@ -49,6 +50,6 @@ export default function OrganizationError({
           </Hint>
         ) : null}
       </div>
-    </div>
+    </Card>
   );
 }

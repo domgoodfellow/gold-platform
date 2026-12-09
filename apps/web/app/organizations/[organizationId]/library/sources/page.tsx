@@ -1,7 +1,8 @@
 import { AppPage } from '@/components/layout/app-page';
 import { CollectionHeader } from '@/components/patterns/collection-header';
 import { ButtonLink } from '@/components/controls/button';
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { LibraryNav } from '@/features/library/library-nav';
 import { SourcesTable } from '@/features/integrations/sources/sources-table';
 import { ImportRunsTable } from '@/features/integrations/imports/import-runs-table';
@@ -49,19 +50,19 @@ export default async function LibrarySourcesPage({
         }
       />
 
-      <Section aria-labelledby="sources-heading">
+      <Card as="section" aria-labelledby="sources-heading">
         <SectionHeading id="sources-heading">Sources</SectionHeading>
         <div className="mt-2">
           <SourcesTable organizationId={organizationId} resources={resources} mayImport={mayImport} connectionLabel={connectionLabel} />
         </div>
-      </Section>
+      </Card>
 
-      <Section aria-labelledby="imports-heading">
+      <Card as="section" aria-labelledby="imports-heading">
         <SectionHeading id="imports-heading">Imports</SectionHeading>
         <div className="mt-2">
           <ImportRunsTable organizationId={organizationId} runs={runs} resourceName={resourceName} connectorLabel={connectorLabel} />
         </div>
-      </Section>
+      </Card>
     </AppPage>
   );
 }

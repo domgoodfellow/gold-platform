@@ -11,6 +11,7 @@ import { getDb } from '@/lib/db/server';
 import { listOrganizationConnections } from '@/lib/domain/integrations/connectors';
 import { getTenant } from '@/lib/domain/platform/tenants';
 import { TenantWorkspaceHeader } from '@/features/administration/tenant-workspace';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ export default async function TenantIntegrations({ params }: PageProps<'/organiz
   return (
     <AppPage>
       <TenantWorkspaceHeader permissions={permissions} goldId={goldId} id={organizationId} name={tenant.name} currency={tenant.currency} />
-      <section>
+      <Card as="section">
         <SectionHeading>Connected apps</SectionHeading>
         <div className="mt-3">
           <DataTable
@@ -74,7 +75,7 @@ export default async function TenantIntegrations({ params }: PageProps<'/organiz
             ]}
           />
         </div>
-      </section>
+      </Card>
     </AppPage>
   );
 }

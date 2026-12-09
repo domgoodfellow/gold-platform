@@ -17,6 +17,7 @@ import { listCatalogFeatures, listCatalogModules, listCatalogProducts } from '@/
 import { getOrganizationIdentity } from '@/lib/domain/tenancy/identity';
 import { ProposalReview, StartingPointChooser } from '@/features/setup/proposal-review';
 import { DescribeForm } from '@/features/setup/describe-form';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,7 @@ export default async function ConfigurationProposalPage({ params }: PageProps<'/
     if (!offer) {
       return <AppPage>
         <PageHeader title="Review proposed setup" crumbs={crumbs} />
-        <EmptyState>No proposed setup is waiting.</EmptyState>
+        <Card><EmptyState>No proposed setup is waiting.</EmptyState></Card>
       </AppPage>;
     }
     const [templates, identity, businesses, drafting, mayDraft] = await Promise.all([
@@ -57,19 +58,19 @@ export default async function ConfigurationProposalPage({ params }: PageProps<'/
     if (!drafting || !mayDraft) {
       return <AppPage>
         <PageHeader title="Choose a starting point" crumbs={crumbs} />
-        {chooser}
+        <Card>{chooser}</Card>
       </AppPage>;
     }
     return <AppPage>
       <PageHeader title="Choose a starting point" crumbs={crumbs} />
-      <section aria-labelledby="describe-heading">
+      <Card as="section" aria-labelledby="describe-heading">
         <SectionHeading id="describe-heading">Describe your business</SectionHeading>
         <DescribeForm organizationId={organizationId} refining={false} disabled={false} />
-      </section>
-      <section aria-labelledby="templates-heading">
+      </Card>
+      <Card as="section" aria-labelledby="templates-heading">
         <SectionHeading id="templates-heading">Or start from</SectionHeading>
         {chooser}
-      </section>
+      </Card>
     </AppPage>;
   }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { Card } from '@/components/surfaces/card';
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { simulatePackageAction, saveDraftScenarioAction } from '@/features/finance/economics/actions';
@@ -102,6 +103,7 @@ export function PackageSimulator(props: Props) {
   const result = simulation.result;
   return (
     <div className="space-y-6">
+      <Card className="gap-3">
       <div className="flex flex-wrap items-end gap-3">
         <div className="grid gap-1"><FieldLabel htmlFor="simulation-source-type">Source</FieldLabel><SelectField id="simulation-source-type" value={sourceType} onValueChange={(next) => { const type = next as SimulationSource['type']; const id = sourceOptions(type, props)[0]?.id ?? ''; setSourceType(type); setSourceId(id); run({ sourceType: type, sourceId: id }); }} options={[...Object.entries(sourceLabels).map(([value, label]) => ({ value: value, label: label }))]} /></div>
         <div className="grid min-w-56 gap-1"><FieldLabel htmlFor="simulation-source">Selection</FieldLabel><SelectField id="simulation-source" value={sourceId} onValueChange={(next) => { setSourceId(next); run({ sourceId: next }); }} options={[...(options.length ? [...options.map((option) => ({ value: option.id, label: option.label }))] : [{ value: '', label: 'None available' }])]} /></div>
@@ -109,9 +111,10 @@ export function PackageSimulator(props: Props) {
       </div>
       <div className="flex flex-wrap gap-2" aria-label="Usage scenario">{(Object.keys(profileLabels) as SimulationProfile[]).map((value) => <Button key={value} type="button" tone={profile === value ? 'primary' : 'secondary'} size="small" disabled={pending} onClick={() => { setProfile(value); run({ profile: value }); }}>{profileLabels[value]}</Button>)}</div>
       <ErrorText role="alert">{error}</ErrorText>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Section>
+        <Card as="section">
           <SectionHeading>{result.sourceLabel}</SectionHeading>
           {result.sourceType === 'draft_scenario' ? <p className="mt-2 text-sm font-medium">Draft scenario · planning only · not an agreed price</p> : null}
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
@@ -122,8 +125,8 @@ export function PackageSimulator(props: Props) {
           </dl>
           <div className="mt-5 flex flex-wrap gap-2">{simulation.comparisons.map((item) => <Button key={item.candidateAmountMinor} type="button" tone="secondary" size="small" disabled={pending} onClick={() => run({ candidateAmountMinor: item.candidateAmountMinor })}>{formatMoney(item.candidateAmountMinor, item.currency)}</Button>)}</div>
           <div className="mt-3 flex max-w-xs gap-2"><TextInput aria-label="Custom monthly price" value={customPrice} onChange={(event) => setCustomPrice(event.target.value)} type="number" min="0" step="0.01" placeholder="Custom" /><Button type="button" tone="secondary" disabled={!customPrice || pending} onClick={() => run({ candidateAmountMinor: Math.round(Number(customPrice) * 100) })}>Apply</Button></div>
-        </Section>
-        <Section>
+        </Card>
+        <Card as="section">
           <SectionHeading>Economics</SectionHeading>
           <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <div><dt className="text-muted">Revenue</dt><dd className="font-medium tabular-nums">{formatMoney(result.totalRevenueMinor, result.currency)}</dd></div>
@@ -138,10 +141,10 @@ export function PackageSimulator(props: Props) {
             <div><dt className="text-muted">Max-allowance margin</dt><dd className="tabular-nums">{pct(simulation.maxAllowance.grossMargin)}</dd></div>
           </dl>
           {result.unknownCosts.length ? <div className="mt-5 border-l-2 border-danger/50 pl-3 text-sm"><p className="font-medium">Margin incomplete</p><ul className="mt-1 text-muted">{result.unknownCosts.map((item) => <li key={item}>{item}</li>)}</ul></div> : null}
-        </Section>
+        </Card>
       </div>
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Meter economics</SectionHeading>
         <div className="mt-3"><DataTable rows={result.meters} rowKey={(row) => row.allowanceKey} empty="No metered allowances in this package." columns={[
           { key: 'meter', header: 'Allowance', emphasis: 'primary', cell: (row) => <div><span className="font-medium">{row.label}</span><span className="block text-xs text-muted">{row.provenance}</span></div> },
@@ -150,12 +153,12 @@ export function PackageSimulator(props: Props) {
           { key: 'cost', header: 'Known COGS', numeric: true, cell: (row) => row.unknownComponents.length ? `${formatMoney(row.knownCogsMinor, result.currency)} + unknown` : formatMoney(row.knownCogsMinor, result.currency) },
           { key: 'overage', header: 'Overage', numeric: true, cell: (row) => row.overageQuantity ? `${row.overageQuantity.toLocaleString()} ${row.unit}` : '—' },
         ]} /></div>
-      </Section>
+      </Card>
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Candidate comparison</SectionHeading>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{simulation.comparisons.map((item) => <dl key={item.candidateAmountMinor} className="border-t border-border pt-3 text-sm"><dt className="font-medium">{formatMoney(item.candidateAmountMinor, item.currency)}</dt><dd className="mt-2 flex justify-between"><span className="text-muted">Expected COGS</span><span>{formatMoney(item.totalKnownCogsMinor, item.currency)}</span></dd><dd className="flex justify-between"><span className="text-muted">Margin</span><span>{pct(item.grossMargin)}</span></dd><dd className="flex justify-between"><span className="text-muted">Status</span><span>{item.status.replaceAll('_', ' ')}</span></dd></dl>)}</div>
-      </Section>
+      </Card>
     </div>
   );
 }

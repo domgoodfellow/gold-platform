@@ -9,6 +9,7 @@ import { requireOrganization } from '@/lib/route/organization';
 import { portalEditorState } from '@/lib/domain/portal/definitions';
 import { getBrand, logoUrl } from '@/lib/domain/branding/brand';
 import { publicProfile } from '@/lib/domain/tenancy/profile';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,7 +39,7 @@ export default async function StudioTemplatesPage({ params }: PageProps<'/organi
     <AppPage>
       <CollectionHeader title={areaLabel('studio-templates')} crumbs={workspaceAncestry(organizationId, 'studio-templates')} />
       {!mayManage ? (
-        <Hint>{`Your role, ${organization.role}, cannot create from templates.`}</Hint>
+        <Card><Hint>{`Your role, ${organization.role}, cannot create from templates.`}</Hint></Card>
       ) : (
         <TemplatesBrowser
           organizationId={organizationId}

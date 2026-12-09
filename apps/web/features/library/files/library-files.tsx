@@ -5,7 +5,7 @@ import { CollectionToolbar, type ActiveFilter } from '@/components/patterns/coll
 import { Button, ButtonLink } from '@/components/controls/button';
 import { Hint } from '@/components/controls/inputs';
 import { DataTable } from '@/components/display/table';
-import { EmptyState, Section, SectionHeading } from '@/components/surfaces/section';
+import { EmptyState, SectionHeading } from '@/components/surfaces/section';
 import type { UploadDocumentState } from '@/features/documents/upload-form';
 import { DocumentUploadDialog } from '@/features/documents/upload-dialog';
 import { LibraryNav } from '@/features/library/library-nav';
@@ -26,6 +26,7 @@ import {
 import type { Db } from '@/lib/db/types';
 import { libraryHref } from '@/lib/route/library';
 import { SelectField } from '@/components/controls/select-field';
+import { Card } from '@/components/surfaces/card';
 
 const USAGE_LABELS = {
   any: 'Any record',
@@ -114,7 +115,7 @@ export async function LibraryFilesCollection({
       />
 
       {summary.fileCount === 0 ? (
-        <EmptyState title="No files in Library yet" description={mayUpload ? undefined : 'Adding files needs a role that can add documents.'} />
+        <Card><EmptyState title="No files in Library yet" description={mayUpload ? undefined : 'Adding files needs a role that can add documents.'} /></Card>
       ) : <>
         <CollectionToolbar
           action={base}
@@ -163,7 +164,7 @@ export async function LibraryFilesCollection({
                   closeHref={hrefWith({ file: null })}
                 />
               ) : (
-                <Hint>That file is not available. It may have been removed, or it belongs to someone else.</Hint>
+                <Card><Hint>That file is not available. It may have been removed, or it belongs to someone else.</Hint></Card>
               )}
             </aside>
           ) : null}
@@ -233,7 +234,7 @@ function FileDetail({
   mayImport: boolean;
 }) {
   return (
-    <Section aria-labelledby="file-detail-heading" className="rounded-lg border border-border bg-surface p-4">
+    <Card as="section" aria-labelledby="file-detail-heading">
       <div className="flex items-start justify-between gap-3">
         <SectionHeading id="file-detail-heading" className="break-all">{detail.fileName}</SectionHeading>
         <ButtonLink href={closeHref} tone="text" size="small">Close</ButtonLink>
@@ -272,6 +273,6 @@ function FileDetail({
           ))}
         </ul>
       )}
-    </Section>
+    </Card>
   );
 }

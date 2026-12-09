@@ -5,6 +5,7 @@ import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/setti
 import { listSecretReferences } from '@/lib/domain/secrets/secret-references';
 import { requireOrganization } from '@/lib/route/organization';
 import { IntegrationsNav } from '@/features/integrations/integrations-nav';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,7 @@ export default async function SecretsSettingsPage({ params }: PageProps<'/organi
       {mayManage ? (
         <SecretsList organizationId={organizationId} references={references} />
       ) : (
-        <Hint>Your role, {organization.role}, cannot see or manage this business’s private credentials.</Hint>
+        <Card><Hint>Your role, {organization.role}, cannot see or manage this business’s private credentials.</Hint></Card>
       )}
     </SettingsPageFrame>
   );

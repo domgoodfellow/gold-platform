@@ -86,7 +86,7 @@ export function CalendarWorkspace({ basePath, view, date, today, timezone, filte
         </div>
       </div>
       {notices}
-      <div data-slot="calendar-board" className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border" aria-label={`${view} calendar`}>
+      <div data-slot="calendar-board" className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border bg-surface" aria-label={`${view} calendar`}>
         {children}
       </div>
     </div>

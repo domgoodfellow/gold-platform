@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Section, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { displayAnswer } from '@/features/forms/answer-display';
 import type { BookingIntakeResponse } from '@/lib/domain/booking/intake';
 
@@ -12,7 +13,7 @@ import type { BookingIntakeResponse } from '@/lib/domain/booking/intake';
 export function WorkItemIntake({ organizationId, intake, timezone }: { organizationId: string; intake: BookingIntakeResponse | null; timezone: string }) {
   if (!intake) return null;
   return (
-    <Section className="mt-6">
+    <Card as="section">
       <SectionHeading>Booking questions</SectionHeading>
       <p className="mt-1 text-sm text-muted">
         {intake.formName} · answered {new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(intake.submittedAt))} ·{' '}
@@ -26,6 +27,6 @@ export function WorkItemIntake({ organizationId, intake, timezone }: { organizat
           </div>
         ))}
       </dl>
-    </Section>
+    </Card>
   );
 }

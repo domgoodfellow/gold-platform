@@ -892,7 +892,14 @@ export function SupportWorkspace({
       )}
       {view === "policies" && (
         <>
-          <OperationalPanel body="edge-to-edge" title="Resolution policies">
+          <OperationalPanel body="edge-to-edge" title="Resolution policies" action={
+            <InfoPopover label="How resolution policies apply">
+              Queue-specific policies take precedence over the priority fallback.
+              Targets apply on Case creation and retain their original snapshot
+              after settings change, reassignment, priority changes and
+              reopening.
+            </InfoPopover>
+          }>
             <Table
               headings={[
                 "Policy",
@@ -930,12 +937,6 @@ export function SupportWorkspace({
               ))}
             </Table>
           </OperationalPanel>
-          <p className="text-xs text-muted">
-            Queue-specific policies take precedence over the priority fallback.
-            Targets apply on Case creation and retain their original snapshot
-            after settings change, reassignment, priority changes and
-            reopening.
-          </p>
         </>
       )}
       {view === "reports" && (

@@ -16,6 +16,7 @@ import {
 import { DividedList, GroupHeading } from '@/components/surfaces/section';
 import { Badge } from '@/components/display/data';
 import type { SetupArea, SetupImportance, SetupOverview } from '@/lib/domain/tenancy/lifecycle';
+import { Card } from '@/components/surfaces/card';
 
 function countLabel(count: number, label: string): string {
   return `${count} ${label}${count === 1 ? '' : 's'}`;
@@ -95,7 +96,7 @@ export function OrganizationReadiness({
 
   return (
     <PageDrawer>
-      <section aria-labelledby="organization-readiness-heading" className="rounded-lg border border-border bg-surface p-4">
+      <Card as="section" aria-labelledby="organization-readiness-heading">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
             <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary">
@@ -113,7 +114,7 @@ export function OrganizationReadiness({
             <Button tone="secondary" size="small">View setup <ArrowRight aria-hidden /></Button>
           </PageDrawerTrigger>
         </div>
-      </section>
+      </Card>
 
       <PageDrawerContent>
         <PageDrawerHeader>

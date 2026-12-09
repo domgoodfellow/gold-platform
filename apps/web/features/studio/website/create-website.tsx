@@ -38,10 +38,12 @@ export function CreateWebsite({ organizationId, templates }: { organizationId: s
   const [state, action, pending] = useActionState(createWebsiteAction, INITIAL);
   return (
     <div className="grid gap-4">
-      <p className="text-sm text-muted">
-        You do not need an address yet: build the website, look at it privately, and connect an address when you are ready to publish.
-      </p>
-      <ErrorText>{state.error}</ErrorText>
+      <Card className="gap-2">
+        <p className="text-sm text-muted">
+          You do not need an address yet: build the website, look at it privately, and connect an address when you are ready to publish.
+        </p>
+        <ErrorText>{state.error}</ErrorText>
+      </Card>
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Option
           organizationId={organizationId} templateKey="" name="Blank website"
@@ -57,7 +59,7 @@ export function CreateWebsite({ organizationId, templates }: { organizationId: s
           />
         ))}
       </ul>
-      {templates.length === 0 ? <Hint>No starter websites are available. Create a blank one instead.</Hint> : null}
+      {templates.length === 0 ? <Card><Hint>No starter websites are available. Create a blank one instead.</Hint></Card> : null}
     </div>
   );
 }

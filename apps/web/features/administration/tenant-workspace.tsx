@@ -4,7 +4,6 @@ import { usePathname } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import { ButtonLink } from '@/components/controls/button';
 import { ViewNav } from '@/components/navigation/view-nav';
-import { Hint } from '@/components/controls/inputs';
 import { PageHeader } from '@/components/headers/page-header';
 import { platformOrganizationViewsFor, platformAncestry, platformHref } from '@/lib/navigation/administration';
 import type { PlatformCapability } from '@/lib/domain/platform/permissions';
@@ -45,6 +44,7 @@ export function TenantWorkspaceHeader({
     <>
       <PageHeader
         title={name}
+        meta={`ID ${id}${slug ? ` · ${slug}` : ''} · ${currency || 'No currency set'}`}
         crumbs={[...platformAncestry(goldId, 'organizations'), { label: 'Organizations', ...(permissions.has('platform.organizations') ? { href: platformHref(goldId, 'organizations') } : {}) }]}
         actions={
           canOpenBusiness || actions ? (
@@ -60,9 +60,6 @@ export function TenantWorkspaceHeader({
           ) : null
         }
       />
-      <Hint className="block">
-        ID {id}{slug ? ` · ${slug}` : ''} · {currency || 'No currency set'}
-      </Hint>
       <ViewNav label="Business" variant="line" views={platformOrganizationViewsFor(permissions).map(({key, label, suffix}) => ({
         key, label, href: `${base}${suffix}`, current: pathname === `${base}${suffix}`,
       }))} />

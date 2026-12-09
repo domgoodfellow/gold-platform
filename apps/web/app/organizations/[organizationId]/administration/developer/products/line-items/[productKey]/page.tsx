@@ -36,19 +36,21 @@ export default async function ProductPage({
         ]}
       />
 
-      <DefinitionList>
-        <Detail label="Key">{product.key}</Detail>
-        <Detail label="Kind">{product.kind}</Detail>
-        <Detail label="Linked feature">
-          {product.moduleKey ? (
-            <Link href={platformHref(goldId, 'developer/products/modules')} className="underline underline-offset-4">
-              {product.moduleKey}
-            </Link>
-          ) : (
-            '—'
-          )}
-        </Detail>
-      </DefinitionList>
+      <Card>
+        <DefinitionList>
+          <Detail label="Key">{product.key}</Detail>
+          <Detail label="Kind">{product.kind}</Detail>
+          <Detail label="Linked feature">
+            {product.moduleKey ? (
+              <Link href={platformHref(goldId, 'developer/products/modules')} className="underline underline-offset-4">
+                {product.moduleKey}
+              </Link>
+            ) : (
+              '—'
+            )}
+          </Detail>
+        </DefinitionList>
+      </Card>
 
       <Card as="section">
         <SectionHeading>Presentation and sale state</SectionHeading>

@@ -12,6 +12,7 @@ import {getResourceSync,listResourceRecords,listResources} from '@/lib/domain/in
 import {SourceRecordPreview} from '@/features/integrations/sources/record-preview';
 import {ResourceSyncControl} from '@/features/integrations/sources/resource-sync-control';
 import { Card } from '@/components/surfaces/card';
+import { SectionHeading } from '@/components/surfaces/section';
 
 export default async function SourcePage({params}:{params:Promise<{organizationId:string;resourceId:string}>}) {
   const {organizationId,resourceId}=await params;
@@ -25,18 +26,16 @@ export default async function SourcePage({params}:{params:Promise<{organizationI
   const mayImport = organization.capabilities.includes('integration.manage');
   const supported=['google_calendar','google_drive_folder','google_drive','google_sheet','microsoft_calendar','microsoft_drive_folder','microsoft_drive','microsoft_workbook'].includes(resource.resourceType);
   return <>
-    <CollectionHeader title={resource.displayName} crumbs={[{label:'Sources',href:libraryHref(organizationId,'sources')}]}/>
+    <CollectionHeader title={resource.displayName} crumbs={[{label:'Sources',href:libraryHref(organizationId,'sources')}]} meta={`${resource.resourceType.replaceAll('_',' ')} · ${resource.status.replaceAll('_',' ')} · Connection: ${connectionStatus}`}/>
     <LibraryNav organizationId={organizationId} active="sources" />
-    <p className="mt-4 text-sm text-muted">{resource.resourceType.replaceAll('_',' ')} · {resource.status.replaceAll('_',' ')}</p>
-    <p className="mt-2 text-sm text-muted">Connection: {connectionStatus}</p>
-    <section className="mt-6"><h2 className="font-medium">Sync</h2>
+    <Card as="section"><SectionHeading>Sync</SectionHeading>
       <p className="mt-1 text-sm">{sync?`${sync.enabled?'On':'Off'} · ${({idle:'Up to date',pending:'Waiting to sync',running:'Syncing',error:'Last sync failed'} as Record<string,string>)[sync.state] ?? 'Unknown'}`:'Not enabled'}</p>
       {sync?.last_success_at?<p className="text-sm text-muted">Last completed: {new Date(sync.last_success_at).toISOString()}</p>:null}
       {sync?.last_error?<p role="alert" className="mt-2 text-sm">{sync.last_error}</p>:null}
       {supported&&resource.status==='active'&&organization.capabilities.includes('integration.manage')?<ResourceSyncControl organizationId={organizationId} resourceId={resourceId} type={resource.resourceType} parameters={(sync?.parameters??{}) as Record<string,unknown>} enabled={sync?.enabled??false}/>:null}
-    </section>
-    {mayImport && ['file_upload','google_sheet','microsoft_workbook'].includes(resource.resourceType) ? <section className="mt-6 space-y-3">
-      <h2 className="font-medium">CRM Contacts</h2><ButtonLink tone="secondary" href={libraryNewImportHref(organizationId, resourceId)}>Import into CRM</ButtonLink>
+    </Card>
+    {mayImport && ['file_upload','google_sheet','microsoft_workbook'].includes(resource.resourceType) ? <Card as="section" className="space-y-3">
+      <SectionHeading>CRM Contacts</SectionHeading><ButtonLink tone="secondary" href={libraryNewImportHref(organizationId, resourceId)}>Import into CRM</ButtonLink>
       {removed.count ? <p role="status" className="text-sm">{removed.count} source rows removed. CRM contacts and their history are kept.</p> : null}
       {mappings.filter(mapping => mapping.syncMode === 'sync').map(mapping => {
         const run = runs.find(run => run.mappingId === mapping.id);
@@ -54,10 +53,10 @@ export default async function SourcePage({params}:{params:Promise<{organizationI
           <form action={disableCrmSyncAction}><input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="resourceId" value={resourceId}/><input type="hidden" name="mappingId" value={mapping.id}/><Button type="submit" tone="text">Stop CRM synchronization</Button></form>
         </Card>;
       })}
-    </section> : null}
+    </Card> : null}
     {/* ui-copy-allow: factual bound on the records listed, not a description */}
-    <section className="mt-8"><h2 className="font-medium">Synchronized records</h2><p className="text-sm text-muted">Showing up to 100 records you have permission to read.</p>
+    <Card as="section"><SectionHeading>Synchronized records</SectionHeading><p className="text-sm text-muted">Showing up to 100 records you have permission to read.</p>
       {records.length?<ul className="mt-3 divide-y divide-border">{records.map(record=><li key={record.external_id} className="py-1"><SourceRecordPreview record={record}/></li>)}</ul>:<p className="mt-3 text-sm text-muted">No synchronized records are available.</p>}
-    </section>
+    </Card>
   </>;
 }

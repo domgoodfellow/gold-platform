@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
-import { Section, SectionHeading, DividedList } from '@/components/surfaces/section';
+import { SectionHeading, DividedList } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 import { Badge } from '@/components/display/data';
-import { Hint } from '@/components/controls/inputs';
 import { ButtonLink } from '@/components/controls/button';
 import { ALLOCATION_QUALITY_LABEL, COST_CATEGORY_LABEL } from '@/features/finance/costs/cost-labels';
 import { loadOrganizationEconomics } from '@/lib/application/finance/cost-to-serve';
@@ -53,14 +53,14 @@ export default async function CostToServePage({ params }: PageProps<'/organizati
       <PageHeader
         title={tenant.name}
         crumbs={[{ label: 'Finance', href: finance }, { label: 'Economics', href: `${finance}/economics` }]}
+        meta={<>
+          {new Date(period.start).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · amounts in {revenue.reportingCurrency}
+          {revenue.hasMixedCurrency ? ' · parts in another currency are left out of these totals' : ''}
+        </>}
         actions={subscriptionId ? <ButtonLink href={`${finance}/subscriptions/${subscriptionId}`} tone="secondary" size="small">Subscription</ButtonLink> : undefined}
       />
-      <Hint>
-        {new Date(period.start).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · amounts in {revenue.reportingCurrency}
-        {revenue.hasMixedCurrency ? ' · parts in another currency are left out of these totals' : ''}
-      </Hint>
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Revenue</SectionHeading>
         <DividedList as="div" className="mt-2">
           <Row label="Plan" value={revenue.basePlanMinor} currency={revenue.reportingCurrency} />
@@ -72,9 +72,9 @@ export default async function CostToServePage({ params }: PageProps<'/organizati
           <Row label="Credit adjustments" value={-revenue.creditAdjustmentMinor} currency={revenue.reportingCurrency} />
           <Row label="Owed this month" value={revenue.customerObligationMinor} currency={revenue.reportingCurrency} strong />
         </DividedList>
-      </Section>
+      </Card>
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Known cost to serve</SectionHeading>
         <DividedList as="div" className="mt-2">
           <Row label="Usage" value={cost.directUsageCogsMicros / 1_000_000} currency={cost.reportingCurrency} />
@@ -91,9 +91,9 @@ export default async function CostToServePage({ params }: PageProps<'/organizati
           <Row label="Shared infrastructure, not counted here" value={cost.sharedPlatformCostMicros / 1_000_000} currency={cost.reportingCurrency} />
           <Row label="Unallocated, not counted here" value={cost.unallocatedCostMicros / 1_000_000} currency={cost.reportingCurrency} />
         </DividedList>
-      </Section>
+      </Card>
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Contribution</SectionHeading>
         <DividedList as="div" className="mt-2">
           <Row label="Known contribution" value={revenue.knownContributionMinor} currency={revenue.reportingCurrency} strong />
@@ -102,10 +102,10 @@ export default async function CostToServePage({ params }: PageProps<'/organizati
             <span className="tabular-nums">{pct(revenue.knownMargin)}</span>
           </div>
         </DividedList>
-      </Section>
+      </Card>
 
       {storage ? (
-        <Section>
+        <Card as="section">
           <SectionHeading>Storage</SectionHeading>
           <DividedList as="div" className="mt-2">
             <div className="flex items-baseline justify-between gap-x-3 py-2 text-sm">
@@ -117,10 +117,10 @@ export default async function CostToServePage({ params }: PageProps<'/organizati
               <span className="tabular-nums">{storage.consumed === null ? 'Not measured' : formatGb(storage.consumed)}</span>
             </div>
           </DividedList>
-        </Section>
+        </Card>
       ) : null}
 
-      <Section>
+      <Card as="section">
         <SectionHeading>Recorded costs</SectionHeading>
         {infrastructureCosts.length === 0 ? (
           <p className="mt-2 text-sm text-muted">Nothing recorded for this business this month.</p>
@@ -140,7 +140,7 @@ export default async function CostToServePage({ params }: PageProps<'/organizati
             ))}
           </DividedList>
         )}
-      </Section>
+      </Card>
     </AppPage>
   );
 }

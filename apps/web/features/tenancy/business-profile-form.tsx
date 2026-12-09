@@ -25,11 +25,11 @@ export function BusinessProfileForm({organizationId,profile,destinations,embedde
   // Order matters only among one workspace's pages, so a move swaps with its neighbour in the same workspace.
   function move(key:string,direction:number) {const peers=order.filter(candidate=>workspaceOf.get(candidate)===workspaceOf.get(key));const target=peers.indexOf(key)+direction;if(target<0||target>=peers.length)return;const next=[...order];const from=next.indexOf(key);const to=next.indexOf(peers[target]);[next[from],next[to]]=[next[to],next[from]];setDraft({...draft,navigation:next});}
   const form=<form className="flex flex-col gap-6" onSubmit={event=>{event.preventDefault();setSaved(false);start(async()=>{const result=await saveBusinessProfileAction(organizationId,draft);setError(result.error);if(!result.error){setDraftState({...draft,revision:draft.revision+1});setDirty(false);setSaved(true);router.refresh();}});}}>
-    <Hint>These choices change labels only. Access, addresses and existing record names stay the same.</Hint>
     <Card as="section" aria-labelledby="terminology-nouns-heading">
       <div className="flex flex-col gap-4">
         <SectionHeading id="terminology-nouns-heading">Record names</SectionHeading>
         <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">{Object.entries(BUSINESS_NOUNS).map(([key,defaults])=>{const entity=key as BusinessEntity;const words=draft.nouns[entity]??defaults;return <fieldset key={key} className="flex min-w-0 flex-col gap-2"><legend className="mb-1 text-sm font-medium">{defaults.singular}</legend><div className="grid grid-cols-2 gap-2">{(['singular','plural'] as const).map(form=><label key={form} className="flex min-w-0 flex-col gap-1 text-xs text-muted">{form==='singular'?'One':'Several'}<TextInput required maxLength={80} aria-label={`${defaults.singular} ${form}`} value={words[form]} onChange={event=>setDraft({...draft,nouns:{...draft.nouns,[entity]:{...words,[form]:event.target.value}}})}/></label>)}</div></fieldset>;})}</div>
+        <Hint>These choices change labels only. Access, addresses and existing record names stay the same.</Hint>
       </div>
     </Card>
     <Card as="section" aria-labelledby="terminology-pages-heading">

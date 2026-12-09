@@ -15,6 +15,7 @@ import { listMeters, listProviderCostMeters, listProviderCostRates, listProvider
 import { formatMicrosMoney, formatUsage, listCostComponents, listEconomicsEvents, type CostState } from '@/lib/domain/commercial/economics';
 import { listTenants } from '@/lib/domain/platform/tenants';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -166,12 +167,12 @@ export default async function CostsPage({ params, searchParams }: PageProps<'/or
         {filtered ? <ButtonLink href={`${base}?view=usage`} tone="text" size="small">Clear</ButtonLink> : null}
       </form>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-border py-3 text-sm sm:grid-cols-4">
+      <Card as="dl" className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
         <div><dt className="text-muted">Known cost</dt><dd className="font-medium tabular-nums">{currencies.size === 1 ? formatMicrosMoney(knownCost, [...currencies][0] ?? null) : currencies.size > 1 ? 'Mixed currencies' : '—'}</dd></div>
         <div><dt className="text-muted">Unknown cost</dt><dd className="font-medium tabular-nums">{unknownCount.toLocaleString()}</dd></div>
         <div><dt className="text-muted">Usage events</dt><dd className="font-medium tabular-nums">{events.length.toLocaleString()}</dd></div>
         <div><dt className="text-muted">Costed</dt><dd className="font-medium tabular-nums">{events.length ? `${Math.round(((events.length - unknownCount) / events.length) * 100)}%` : '—'}</dd></div>
-      </dl>
+      </Card>
 
       <div>
         <DataTable

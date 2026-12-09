@@ -21,6 +21,7 @@ import {
   WorkTimeSection,
 } from '@/features/work/work-item-sections';
 import type { WorkSection } from '@/features/work/work-record-sections';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * The Work record: its identity and Edit details, then five sections, each its own address
@@ -57,11 +58,11 @@ export function WorkItemDetailScreen({ organizationId, organization, model, sect
         today={today} cardsAccepted={cardsAccepted} mayInvoice={can('invoice.issue')} mayBePaid={can('payment.record')} /> : null}
       {billingEnabled ? <WorkMarginSection economics={economics} /> : null}
     </>,
-    documents: () => <DocumentsSection organizationId={organizationId} documents={documents} mayAttach={mayAttach}
-      uploadAction={uploadWorkItemDocumentAction} hiddenFields={{ organizationId, workItemId }} className="mt-0 border-t-0 pt-0" />,
+    documents: () => <Card><DocumentsSection organizationId={organizationId} documents={documents} mayAttach={mayAttach}
+      uploadAction={uploadWorkItemDocumentAction} hiddenFields={{ organizationId, workItemId }} className="mt-0 border-t-0 pt-0" /></Card>,
     // Not capability-gated, deliberately, the same as a contact's: the table is append-only and
     // RLS has already restricted every row to this tenant.
-    activity: () => <ActivityList timeline={timeline} timezone={organization.timezone} />,
+    activity: () => <Card><ActivityList timeline={timeline} timezone={organization.timezone} /></Card>,
   } satisfies Record<WorkSection, () => React.ReactNode>;
 
   return (

@@ -7,6 +7,7 @@ import { listMcpServers } from '@/lib/domain/integrations/mcp';
 import { loadConnectorReadiness } from '@/lib/domain/integrations/readiness';
 import { listActiveGrants, listExecutions, listGrantableAgents } from '@/lib/domain/integrations/tool-access';
 import { requireOrganization } from '@/lib/route/organization';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,17 +36,17 @@ export default async function McpServersPage({ params }: PageProps<'/organizatio
       <SettingsPageHeader title="MCP servers" />
       <IntegrationsNav organizationId={organizationId} current="mcp" />
       {!mayManage ? (
-        <EmptyState
+        <Card><EmptyState
          
           title="Only people who manage integrations can see this"
           description="Ask someone with access to integrations if you need a server added or reviewed."
-        />
+        /></Card>
       ) : !operational && servers.length === 0 ? (
-        <EmptyState
+        <Card><EmptyState
          
           title="Custom MCP servers are not available here yet"
           description="Connecting a server of your own isn’t available yet."
-        />
+        /></Card>
       ) : (
         <McpOverview
           organizationId={organizationId}

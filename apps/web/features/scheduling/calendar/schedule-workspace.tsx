@@ -5,6 +5,8 @@ import { WeekSchedule } from './week-schedule';
 import { MonthSchedule } from './month-schedule';
 import { ScheduleResourceFilter } from './schedule-resource-filter';
 import { CalendarWorkspace } from '@/components/calendar/calendar-workspace';
+import { Card } from '@/components/surfaces/card';
+import { EmptyState } from '@/components/surfaces/section';
 import type { ScheduleView } from './schedule-url';
 
 /**
@@ -16,6 +18,19 @@ import type { ScheduleView } from './schedule-url';
  * Resources and zero Work items (`CLAUDE.md`'s empty-state rules) — see `DaySchedule` and
  * `WeekSchedule` for what each draws instead.
  */
+/** Schedule for a business with no scheduled kind of work: why the board is absent, on the page's own surface. */
+export function ScheduleNotInUse({ action }: { action?: ReactNode }) {
+  return (
+    <Card>
+      <EmptyState
+        title="No work here is scheduled"
+        description="Schedule shows work that happens at a time. None of this business's kinds of work is set up that way yet."
+        action={action}
+      />
+    </Card>
+  );
+}
+
 export function ScheduleWorkspace({
   organizationId,
   view,

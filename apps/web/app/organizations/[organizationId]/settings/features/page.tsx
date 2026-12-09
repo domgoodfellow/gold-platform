@@ -11,6 +11,7 @@ import { FeatureCatalogue, type CatalogueFeature } from '@/features/catalogue/fe
 import { configTargetOffered, featureConfigurationTarget } from '@/lib/navigation/workspaces';
 import { activeModuleKeys, availableFeatureKeys } from '@/lib/domain/catalogue/organization-plans';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,9 +62,9 @@ export default async function FeaturesSettingsPage({
   return (
     <SettingsPageFrame>
       <SettingsPageHeader title="Features" />
-      <Hint>
+      <Card><Hint>
         An included feature is on unless switched off here; switching one off keeps everything it has recorded.
-      </Hint>
+      </Hint></Card>
       <FeatureCatalogue organizationId={organizationId} features={items} mayManage={mayManage} />
     </SettingsPageFrame>
   );

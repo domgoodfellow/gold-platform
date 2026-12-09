@@ -10,6 +10,7 @@ import { ErrorText } from '@/components/controls/inputs';
 import { listContactCurrentValues } from '@/lib/domain/contacts/contacts';
 import { listFieldDefinitions } from '@/lib/domain/fields/field-definitions';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,7 +47,7 @@ export default async function ImportRunPage({
       <PageHeader title={prices ? 'Import into the price book' : 'Import into Contacts'} crumbs={[{ label: 'Imports', href: libraryHref(organizationId, 'sources') }]} />
       <LibraryNav organizationId={organizationId} active="sources" />
       <ImportSteps organizationId={organizationId} current={finished ? 4 : 2} resourceId={finished ? null : run.resourceId} into={prices ? 'price_book' : 'contacts'} />
-      {typeof stageError === 'string' ? <ErrorText role="alert" className="mb-4">{stageError}</ErrorText> : null}
+      {typeof stageError === 'string' ? <Card><ErrorText role="alert" className="mb-4">{stageError}</ErrorText></Card> : null}
       <ImportRunDetail
         organizationId={organizationId}
         runId={runId}

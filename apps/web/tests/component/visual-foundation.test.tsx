@@ -87,6 +87,15 @@ describe('preset surfaces', () => {
     const { container } = render(<DataTable columns={[{ key: 'name', header: 'Name', cell: (row: { id: string }) => row.id }]} rows={[{ id: 'Alfa' }]} rowKey={(row) => row.id} empty="None" />);
     expect(container.querySelector('[data-slot="table-frame"] table')).not.toBeNull();
   });
+  it('an empty table keeps its frame instead of a bare line on the page', () => {
+    const { container } = render(<DataTable columns={[{ key: 'name', header: 'Name', cell: (row: { id: string }) => row.id }]} rows={[]} rowKey={(row) => row.id} empty="No records yet." />);
+    expect(container.querySelector('[data-slot="table-frame"]')).toHaveTextContent('No records yet.');
+  });
+  it('dashboard chart panels and the calendar board follow the preset like cards', () => {
+    const css = readFileSync(join(__dirname, '..', '..', 'app', 'globals.css'), 'utf8');
+    expect(css).toMatch(/:scope :where\(\[data-slot=card\], \[data-slot=operational-panel\], \[data-slot=metric-tile\], \[data-slot=table-frame\], \[data-slot=chart-panel\], \[data-slot=calendar-board\]\) \{\s+border-radius: var\(--visual-radius\);/);
+    expect(css).toMatch(/:scope :where\(\[data-slot=metric-tile\], \[data-slot=table-frame\], \[data-slot=chart-panel\], \[data-slot=calendar-board\]\) \{\s+box-shadow: var\(--visual-elevation\);/);
+  });
   it('a dashboard widget is the shared card, so Appearance reaches it', () => {
     render(<Widget title="Organizations" value={3} />);
     expect(screen.getByRole('heading', { name: 'Organizations' }).closest('section')).toHaveAttribute('data-slot', 'card');

@@ -10,6 +10,7 @@ import { listCustomerStages } from '@/lib/domain/customers/stages';
 import { activeModuleKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { notFound } from 'next/navigation';
 import { requireOrganization } from '@/lib/route/organization';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,18 +44,18 @@ export default async function PipelinePage({ params }: PageProps<'/organizations
         }
       />
       {!reception ? (
-        <EmptyState
+        <Card><EmptyState
           title="Relationship pipeline is not available"
           description="Switch Communications/Voice on before this business can name pipeline stages."
-        />
+        /></Card>
       ) : stages.length === 0 ? (
-        <EmptyState
+        <Card><EmptyState
           title="No stages named"
           description={stagesDoor
             ? 'Name the stages this business moves customer relationships through in Relationship stages.'
             : 'Someone who manages CRM settings names these stages.'}
           action={stagesDoor ? <ConfigureLink href={stagesDoor.href} label={stagesDoor.label} /> : undefined}
-        />
+        /></Card>
       ) : (
         <PipelineBoard
           columns={buildPipelineColumns(stages, customers)}

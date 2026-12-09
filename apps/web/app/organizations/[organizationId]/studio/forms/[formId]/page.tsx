@@ -8,6 +8,7 @@ import { formEditorState } from '@/lib/domain/forms/forms';
 import { requestOrigin } from '@/lib/route/origin';
 import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ export default async function StudioFormPage({ params }: PageProps<'/organizatio
     return (
       <AppPage>
         <PageHeader title={areaLabel('studio-forms')} crumbs={workspaceAncestry(organizationId, 'studio-forms')} />
-        <Hint>{`Your role, ${organization.role}, cannot manage forms.`}</Hint>
+        <Card><Hint>{`Your role, ${organization.role}, cannot manage forms.`}</Hint></Card>
       </AppPage>
     );
   }

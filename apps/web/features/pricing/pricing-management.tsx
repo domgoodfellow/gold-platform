@@ -1,4 +1,5 @@
 'use client';
+import type { ReactNode } from 'react';
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
@@ -23,7 +24,7 @@ const ROW = 'grid gap-1 px-3 py-3 @min-[40rem]/prices:grid-cols-[minmax(0,2fr)_m
  * actions; items keep their name order, and there is no delete or archive to offer. An item priced
  * in an earlier trading currency says so rather than being converted.
  */
-export function PricingManagement({ organizationId, items, currency, mayManage, types = [], mayCreate = false }: { organizationId: string; items: PriceBookItem[]; currency: string | null; mayManage: boolean; types?: WorkItemType[]; mayCreate?: boolean }) {
+export function PricingManagement({ organizationId, items, currency, mayManage, types = [], mayCreate = false, note }: { organizationId: string; items: PriceBookItem[]; currency: string | null; mayManage: boolean; types?: WorkItemType[]; mayCreate?: boolean; note?: ReactNode }) {
   const [editing, setEditing] = useState<string | null>(null);
   const triggers = useRef(new Map<string, HTMLButtonElement | null>());
   // Focus goes back to the control that opened the row, once the row has closed and it is drawn again.
@@ -68,6 +69,7 @@ export function PricingManagement({ organizationId, items, currency, mayManage, 
           <p className="max-w-prose text-muted">{mayAdd ? 'Use Add price item for each thing this business charges: a name, a unit such as hour or visit, and a price.' : 'Price items appear here once someone who manages pricing adds them.'} Quoting Work copies these prices; it creates no Work.</p>
         </div>
       )}
+      {note ? <p className="border-t border-border px-4 py-3 text-xs text-muted">{note}</p> : null}
     </Card>
   );
 }

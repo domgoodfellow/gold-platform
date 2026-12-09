@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { TextInput } from '@/components/controls/inputs';
 import { DividedList, EmptyState } from '@/components/surfaces/section';
 import { HELP_ARTICLES, searchHelp } from '@/lib/help/articles';
+import { TableFrame } from '@/components/display/table';
 
 /** The help index with real search over the articles' titles, summaries and text. */
 export function HelpBrowser({ organizationId }: { organizationId: string }) {
@@ -21,21 +22,21 @@ export function HelpBrowser({ organizationId }: { organizationId: string }) {
         onChange={(event) => setQuery(event.target.value)}
       />
       {articles.length === 0 ? (
-        <EmptyState>Nothing in help matches “{query.trim()}”. Try another word, or contact GildOps Support.</EmptyState>
+        <TableFrame className="p-4"><EmptyState>Nothing in help matches “{query.trim()}”. Try another word, or contact GildOps Support.</EmptyState></TableFrame>
       ) : (
-        <DividedList className="border-y border-border">
+        <TableFrame><DividedList>
           {articles.map((article) => (
             <li key={article.slug}>
               <Link
                 href={`/organizations/${organizationId}/help/${article.slug}`}
-                className="flex flex-col gap-0.5 px-1 py-3 hover:bg-hover"
+                className="flex flex-col gap-0.5 px-4 py-3 hover:bg-hover"
               >
                 <span className="font-medium">{article.title}</span>
                 <span className="text-sm text-muted">{article.summary}</span>
               </Link>
             </li>
           ))}
-        </DividedList>
+        </DividedList></TableFrame>
       )}
     </div>
   );

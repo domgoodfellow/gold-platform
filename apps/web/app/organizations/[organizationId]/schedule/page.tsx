@@ -2,11 +2,10 @@ import Link from 'next/link';
 import { ButtonLink } from '@/components/controls/button';
 import { NewWorkAction } from '@/features/work/new-work-action';
 import { AppPage } from '@/components/layout/app-page';
-import { EmptyState } from '@/components/surfaces/section';
 import { ConfigureRegistrar } from '@/components/panels/configure-registrar';
 import { PageHeader } from '@/components/headers/page-header';
 import { ScheduleConfiguration } from '@/features/scheduling/configuration/schedule-configuration';
-import { ScheduleWorkspace } from '@/features/scheduling/calendar/schedule-workspace';
+import { ScheduleNotInUse, ScheduleWorkspace } from '@/features/scheduling/calendar/schedule-workspace';
 import {
   parseScheduleDate,
   parseScheduleResourceIds,
@@ -53,9 +52,7 @@ export default async function SchedulePage({
     return (
       <AppPage>
         <PageHeader title={areaLabel('schedule')} crumbs={workspaceAncestry(organizationId, 'schedule')} />
-        <EmptyState
-          title="No work here is scheduled"
-          description="Schedule shows work that happens at a time. None of this business's kinds of work is set up that way yet."
+        <ScheduleNotInUse
           action={
             mayConfigureWork ? (
               <Link href={`/organizations/${organizationId}/work/configuration`} className="underline underline-offset-4">

@@ -19,6 +19,7 @@ import { PlanSubscribers, PlanSwitchesEditor } from '@/features/finance/catalog/
 import { loadPlanSwitches } from '@/lib/application/finance/plan-switches';
 import { loadPlatformContext } from '@/lib/application/shell/platform-context';
 import { ButtonLink } from '@/components/controls/button';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,7 +86,7 @@ export default async function CatalogItemPage({ params }: PageProps<'/organizati
           </div>
         ) : undefined}
       />
-      {item.description ? <p className="max-w-prose text-sm">{item.description}</p> : null}
+      {item.description ? <Card><p className="max-w-prose text-sm">{item.description}</p></Card> : null}
       <PriceHistory
         organizationId={organizationId}
         item={item}

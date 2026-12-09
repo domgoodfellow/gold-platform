@@ -27,7 +27,7 @@ export default async function AdministrationOrganizationUsage({ params }: PagePr
       <TenantWorkspaceHeader permissions={permissions} goldId={goldId} id={organizationId} slug={tenant.slug} name={tenant.name} currency={tenant.currency} />
       <div>
         {allowances.length === 0 ? (
-          <EmptyState>No allowance is metered for this business.</EmptyState>
+          <Card><EmptyState>No allowance is metered for this business.</EmptyState></Card>
         ) : (
           <Card as="ul" className="flex flex-col divide-y divide-border px-4 py-0 gap-0">
             {allowances.map((state) => (

@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/surfaces/section';
 import { listUsableModules } from '@/lib/domain/tenancy/modules';
 import { managedAutomationsFor } from '@/lib/domain/automation/managed';
 import { ManagedAutomations } from '@/features/automations/managed/managed-automations';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 export default async function AutomationWorkflowsPage({
@@ -76,7 +77,7 @@ export default async function AutomationWorkflowsPage({
         actions={create}
       />
       {rules.length === 0 ? (
-        <EmptyState title="No workflows yet" />
+        <Card><EmptyState title="No workflows yet" /></Card>
       ) : (<>
       <form className="flex flex-wrap items-center gap-2">
         <TextInput

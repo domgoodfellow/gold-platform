@@ -54,9 +54,9 @@ export default async function StudioFormsPage({ params, searchParams }: PageProp
         ) : null}
       />
       {!mayManage ? (
-        <Hint>{`Your role, ${organization.role}, cannot manage forms.`}</Hint>
+        <Card><Hint>{`Your role, ${organization.role}, cannot manage forms.`}</Hint></Card>
       ) : forms.length === 0 ? (
-        <EmptyState
+        <Card><EmptyState
           title="No forms yet"
           description="Create a blank form or start from a template."
           action={
@@ -65,7 +65,7 @@ export default async function StudioFormsPage({ params, searchParams }: PageProp
               <ButtonLink tone="secondary" href={`${base}/templates`}>Browse templates</ButtonLink>
             </div>
           }
-        />
+        /></Card>
       ) : (
         <Card as="section" className="min-w-0 overflow-hidden p-0 py-0 gap-0" aria-label="Forms collection">
           <form className="flex flex-wrap items-center gap-2 border-b border-border p-3">

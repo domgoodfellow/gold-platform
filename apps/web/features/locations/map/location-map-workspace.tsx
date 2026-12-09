@@ -9,6 +9,7 @@ import { LocationCoordinatesDrawer } from '../location-coordinates-drawer';
 import { LocationMap, type MapMarkerLocation } from './location-map';
 import { LocationMapPanel } from './location-map-panel';
 import { filterLocationsByQuery } from './location-search';
+import { Card } from '@/components/surfaces/card';
 
 function RailRow({
   organizationId,
@@ -28,7 +29,7 @@ function RailRow({
   return (
     <div
       className={`flex flex-col gap-1 rounded-md border px-3 py-2 text-sm ${
-        selected ? 'border-accent bg-hover' : 'border-transparent hover:bg-hover'
+        selected ? 'border-accent bg-selected' : 'border-transparent hover:bg-hover'
       }`}
     >
       <button type="button" onClick={onSelect} className="flex flex-col gap-1 text-left">
@@ -96,7 +97,7 @@ export function LocationMapWorkspace({
 
   return (
     <div className="mt-4 flex flex-col gap-4 lg:h-[70vh] lg:flex-row">
-      <div className="flex flex-col gap-3 lg:h-full lg:w-80 lg:shrink-0">
+      <Card className="gap-3 lg:h-full lg:w-80 lg:shrink-0">
         <TextInput
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -127,9 +128,9 @@ export function LocationMapWorkspace({
             ))
           )}
         </div>
-      </div>
+      </Card>
 
-      <div className="h-72 overflow-hidden rounded-md border border-border lg:h-full lg:flex-1">
+      <Card className="h-72 overflow-hidden p-0 py-0 lg:h-full lg:flex-1">
         {!mapStyleUrl ? (
           <EmptyState className="flex h-full items-center justify-center text-center">
             Maps aren’t available yet.
@@ -142,7 +143,7 @@ export function LocationMapWorkspace({
         ) : (
           <LocationMap styleUrl={mapStyleUrl} markers={markers} selectedId={selectedId} onSelect={setSelectedId} />
         )}
-      </div>
+      </Card>
     </div>
   );
 }

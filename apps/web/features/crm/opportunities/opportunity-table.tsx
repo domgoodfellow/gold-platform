@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/surfaces/section';
 import { FollowUpSheet,type FollowUpOptions } from '@/features/crm/follow-ups/follow-up-sheet';
 
 export function OpportunityTable({ organizationId, opportunities, timezone = 'UTC',followUpOptions }: { organizationId: string; opportunities: Opportunity[]; timezone?: string;followUpOptions?:FollowUpOptions }) {
-  if (!opportunities.length) return <EmptyState>No opportunities match this view.</EmptyState>;
+  if (!opportunities.length) return <TableFrame className="p-4"><EmptyState>No opportunities match this view.</EmptyState></TableFrame>;
   return <TableFrame><div className="overflow-x-auto">
     <table className="w-full text-left text-sm"><caption className="sr-only"><BusinessLabel>Opportunities</BusinessLabel></caption>
       <thead className="bg-surface text-muted"><tr>{['Opportunity', 'Customer', 'Stage', 'Value', 'Next action', 'Owner', 'Expected close'].map((label) => <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">{label}</th>)}</tr></thead>

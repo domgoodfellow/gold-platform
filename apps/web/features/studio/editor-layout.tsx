@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { Maximize2, Minimize2, PanelLeft, PanelRight } from 'lucide-react';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import { PageDrawer, PageDrawerContent, PageDrawerHeader, PageDrawerTitle } from '@/components/panels/page-drawer';
+import { Card } from '@/components/surfaces/card';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -139,10 +140,10 @@ function Separator({ side, label, width, max, onResize, onCollapse }: {
 
 function Pane({ label, title, hidden, scroll = true, className, children }: { label: string; title: string; hidden: boolean; scroll?: boolean; className?: string; children: ReactNode }) {
   return (
-    <section aria-label={label} hidden={hidden} className={cx('flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-border', className)}>
+    <Card as="section" aria-label={label} hidden={hidden} className={cx('flex min-h-0 min-w-0 flex-col overflow-hidden p-0 py-0', className)}>
       <h2 className="shrink-0 border-b border-border px-4 py-3 text-sm font-semibold">{title}</h2>
       <div className={cx('min-h-0 flex-1', scroll && 'overflow-y-auto overscroll-contain p-3')}>{children}</div>
-    </section>
+    </Card>
   );
 }
 
@@ -252,7 +253,7 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
         </>
       ) : null}
 
-      <section aria-label={canvasLabel} className={cx('flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-secondary', !compact && 'min-h-0')}>
+      <Card as="section" aria-label={canvasLabel} className={cx('flex min-w-0 flex-col overflow-hidden bg-secondary p-0 py-0', !compact && 'min-h-0')}>
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-2 py-1.5">
           <PanelToggle label={structureOpen ? `Hide ${structureLabel}` : `Show ${structureLabel}`} pressed={structureOpen} onClick={() => toggle('structure')}>
             <PanelLeft aria-hidden className="size-4" />
@@ -269,7 +270,7 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
           </PanelToggle>
         </div>
         <div data-editor-canvas className={cx('min-w-0 overflow-x-hidden p-3 sm:p-5', !compact && 'min-h-0 flex-1 overflow-y-auto overscroll-contain')}>{children}</div>
-      </section>
+      </Card>
 
       {!compact ? (
         <>

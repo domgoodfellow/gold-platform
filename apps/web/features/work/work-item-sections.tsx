@@ -4,7 +4,7 @@ import { Badge, DefinitionList, Detail } from '@/components/display/data';
 import { Disclosure } from '@/components/surfaces/card';
 import { RecordHeader } from '@/components/headers/record-header';
 import { RecordSubnavigation } from '@/components/navigation/record-subnavigation';
-import { DividedList, EmptyState, Section, SectionHeading } from '@/components/surfaces/section';
+import { DividedList, EmptyState, SectionHeading } from '@/components/surfaces/section';
 import { Hint } from '@/components/controls/inputs';
 import { BusinessLabel } from '@/lib/context/business-vocabulary';
 import { CustomFieldDetails } from '@/features/custom-fields/values';
@@ -147,7 +147,7 @@ export function WorkOperationalActions({
     : [];
 
   return (
-    <Section className="border-t-0 pt-0" aria-labelledby="work-actions-heading">
+    <Card as="section" className="" aria-labelledby="work-actions-heading">
       <SectionHeading id="work-actions-heading">Next actions</SectionHeading>
       {mayMove ? <div className="mt-3">
         <p className="mb-2 text-sm text-muted">Now in <span className="font-medium text-foreground">{workItem.status.label}</span>.{moves.length ? '' : ' No stage moves are set up from here.'}</p>
@@ -179,7 +179,7 @@ export function WorkOperationalActions({
           </Disclosure>
         </div>
       ) : null}
-    </Section>
+    </Card>
   );
 }
 
@@ -204,7 +204,7 @@ export function WorkRequirementsSection({
   if (!coverage || coverage.lines.length === 0) return null;
 
   return (
-    <Section className="mt-8" aria-labelledby="work-needs-heading">
+    <Card as="section" className="mt-8" aria-labelledby="work-needs-heading">
       <SectionHeading id="work-needs-heading">Resources needed</SectionHeading>
       <p className="mt-1 text-sm" role="status">
         {coverage.satisfied ? 'Everything this kind of work needs is assigned.' : `Not fully staffed — ${coverage.shortfall}.`}
@@ -234,7 +234,7 @@ export function WorkRequirementsSection({
           <AssignSuggestedForm organizationId={organizationId} workItemId={workItemId} resourceIds={suggestion.resourceIds} />
         </div>
       ) : null}
-    </Section>
+    </Card>
   );
 }
 
@@ -248,10 +248,10 @@ export function WorkChecklistSection({ organizationId, workItemId, checklist, ma
   const nextPosition = checklist.reduce((highest, item) => Math.max(highest, item.position), -1) + 1;
   const done = checklist.filter(item => item.doneAt !== null).length;
   return (
-    <Section className="mt-8" aria-labelledby="work-steps-heading"><SectionHeading id="work-steps-heading">Steps{checklist.length ? <span className="ml-2 text-sm font-normal text-muted tabular-nums">{done} of {checklist.length} done</span> : null}</SectionHeading>
+    <Card as="section" className="mt-8" aria-labelledby="work-steps-heading"><SectionHeading id="work-steps-heading">Steps{checklist.length ? <span className="ml-2 text-sm font-normal text-muted tabular-nums">{done} of {checklist.length} done</span> : null}</SectionHeading>
       {checklist.length === 0 ? <EmptyState weight="subtle" className="mt-1">None yet.</EmptyState> : <ul aria-label="Steps" className="mt-3 flex flex-col gap-3">{checklist.map((item) => <li key={item.id}>{mayTick ? <ChecklistItemControl organizationId={organizationId} workItemId={workItemId} checklistItemId={item.id} label={item.label} done={item.doneAt !== null} /> : <span className={item.doneAt ? 'text-sm line-through text-subtle' : 'text-sm'}><span aria-hidden>{item.doneAt ? '☑' : '☐'}</span> {item.label}</span>}</li>)}</ul>}
       {mayAdd ? <Disclosure summary="Add a step" className="mt-3 max-w-2xl"><AddChecklistItemForm organizationId={organizationId} workItemId={workItemId} position={nextPosition} /></Disclosure> : null}
-    </Section>
+    </Card>
   );
 }
 
@@ -264,7 +264,7 @@ export function WorkTimeSection({ organizationId, workItemId, timeEntries, resou
   mayRecord: boolean;
 }) {
   const names = new Map(resources.map((resource) => [resource.id, resource.label]));
-  return <Section className="mt-8" aria-labelledby="work-time-heading"><SectionHeading id="work-time-heading">Time worked</SectionHeading>{timeEntries.length === 0 ? <EmptyState weight="subtle" className="mt-1">None recorded.</EmptyState> : <DividedList className="mt-2">{timeEntries.map((entry) => <li key={entry.id} className="py-2 text-sm"><div>{formatWindow(entry.worked, timezone)}</div><div className="text-muted">{[entry.resourceId ? names.get(entry.resourceId) : null, entry.note].filter(Boolean).join(' · ')}</div></li>)}</DividedList>}{mayRecord ? <Disclosure summary="Record time" className="mt-3 max-w-3xl"><RecordTimeForm organizationId={organizationId} workItemId={workItemId} resources={resources} /></Disclosure> : null}</Section>;
+  return <Card as="section" className="mt-8" aria-labelledby="work-time-heading"><SectionHeading id="work-time-heading">Time worked</SectionHeading>{timeEntries.length === 0 ? <EmptyState weight="subtle" className="mt-1">None recorded.</EmptyState> : <DividedList className="mt-2">{timeEntries.map((entry) => <li key={entry.id} className="py-2 text-sm"><div>{formatWindow(entry.worked, timezone)}</div><div className="text-muted">{[entry.resourceId ? names.get(entry.resourceId) : null, entry.note].filter(Boolean).join(' · ')}</div></li>)}</DividedList>}{mayRecord ? <Disclosure summary="Record time" className="mt-3 max-w-3xl"><RecordTimeForm organizationId={organizationId} workItemId={workItemId} resources={resources} /></Disclosure> : null}</Card>;
 }
 
 /**
@@ -280,12 +280,12 @@ export function WorkQuoteSection({ organizationId, workItemId, lines, price, pri
   mayPrice: boolean;
   mayManageCatalog: boolean;
 }) {
-  return <Section className="border-t-0 pt-0" aria-labelledby="work-quote-heading">
+  return <Card as="section" className="" aria-labelledby="work-quote-heading">
     <div className="flex flex-wrap items-center justify-between gap-2"><SectionHeading id="work-quote-heading">Quote</SectionHeading>{mayPrice && priceBookCount > 0 ? <QuoteDialog organizationId={organizationId} workItemId={workItemId} label="Add priced line" size="small" mayManageCatalog={mayManageCatalog} /> : null}</div>
     {lines.length === 0 ? <EmptyState weight="subtle" className="mt-1">Nothing priced.</EmptyState> : <DividedList className="mt-2">{lines.map((line) => <li key={line.id} className="flex flex-col gap-1 py-2 text-sm sm:flex-row sm:items-baseline sm:justify-between"><span>{line.description}<span className="text-subtle"> × {line.quantity} {line.unit}</span></span><span className="flex items-baseline gap-3"><span className="tabular-nums text-muted">{formatMoney(line.unitAmountMinor * line.quantity, line.currency)}</span>{mayPrice ? <RemovePricedLineForm organizationId={organizationId} workItemId={workItemId} lineId={line.id} description={line.description} /> : null}</span></li>)}</DividedList>}
     {price ? <p className="mt-2 flex justify-between gap-3 text-sm font-medium"><span>Total</span><span className="tabular-nums">{formatMoney(price.totalMinor, price.currency)}</span></p> : null}
     {mayPrice && priceBookCount === 0 ? <Hint className="mt-3">Nothing is priced in this business yet. {mayManageCatalog ? <Link className="underline underline-offset-4" href={`/organizations/${organizationId}/finance/catalog`}>Set up pricing</Link> : null}</Hint> : null}
-  </Section>;
+  </Card>;
 }
 
 export function WorkCostSection({ organizationId, workItemId, costs, economics, currency, mayRecord }: {
@@ -296,7 +296,7 @@ export function WorkCostSection({ organizationId, workItemId, costs, economics, 
   currency: string | null;
   mayRecord: boolean;
 }) {
-  return <Section className="mt-8" aria-labelledby="work-cost-heading"><SectionHeading id="work-cost-heading">Recorded costs</SectionHeading>{costs.length === 0 ? <EmptyState weight="subtle" className="mt-1">No costs recorded.</EmptyState> : <DividedList className="mt-2">{costs.map((cost) => <li key={cost.id} className="flex justify-between gap-3 py-2 text-sm"><span>{cost.description}</span><span className="shrink-0 tabular-nums text-muted">{formatMoney(cost.amountMinor, cost.currency)}</span></li>)}</DividedList>}{economics.costs.length > 0 ? <p className="mt-2 flex flex-wrap justify-between gap-3 text-sm font-medium"><span>Total</span><span className="tabular-nums">{economics.costs.map((cost) => formatMoney(cost.amountMinor, cost.currency)).join(' + ')}</span></p> : null}{mayRecord ? currency === null ? <Hint className="mt-4">Costs use this business&rsquo;s trading currency, which is not set yet.</Hint> : <Disclosure summary="Record a cost" className="mt-3 max-w-3xl"><RecordCostForm organizationId={organizationId} workItemId={workItemId} currency={currency} /></Disclosure> : null}</Section>;
+  return <Card as="section" className="mt-8" aria-labelledby="work-cost-heading"><SectionHeading id="work-cost-heading">Recorded costs</SectionHeading>{costs.length === 0 ? <EmptyState weight="subtle" className="mt-1">No costs recorded.</EmptyState> : <DividedList className="mt-2">{costs.map((cost) => <li key={cost.id} className="flex justify-between gap-3 py-2 text-sm"><span>{cost.description}</span><span className="shrink-0 tabular-nums text-muted">{formatMoney(cost.amountMinor, cost.currency)}</span></li>)}</DividedList>}{economics.costs.length > 0 ? <p className="mt-2 flex flex-wrap justify-between gap-3 text-sm font-medium"><span>Total</span><span className="tabular-nums">{economics.costs.map((cost) => formatMoney(cost.amountMinor, cost.currency)).join(' + ')}</span></p> : null}{mayRecord ? currency === null ? <Hint className="mt-4">Costs use this business&rsquo;s trading currency, which is not set yet.</Hint> : <Disclosure summary="Record a cost" className="mt-3 max-w-3xl"><RecordCostForm organizationId={organizationId} workItemId={workItemId} currency={currency} /></Disclosure> : null}</Card>;
 }
 
 /**
@@ -318,7 +318,7 @@ export function WorkInvoiceSection({ organizationId, workItemId, invoice, standi
   const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: timezone });
   const action = invoice && standing ? (mayBePaid && !standing.settled ? <PaymentDialog organizationId={organizationId} invoiceId={invoice.id} today={today} size="small" /> : null)
     : mayInvoice && price ? <InvoiceDialog organizationId={organizationId} workItemId={workItemId} today={today} label="Issue invoice" size="small" /> : null;
-  return <Section className="mt-8" aria-labelledby="work-invoice-heading">
+  return <Card as="section" className="mt-8" aria-labelledby="work-invoice-heading">
     <div className="flex flex-wrap items-center justify-between gap-2"><SectionHeading id="work-invoice-heading">Invoice</SectionHeading>{action}</div>
     {invoice && standing ? <>
       <Hint className="mt-1">#{invoice.number} to {invoice.billedTo} · issued {date(invoice.issuedAt)}{invoice.dueAt ? ` · due ${date(invoice.dueAt)}` : null}</Hint>
@@ -328,7 +328,7 @@ export function WorkInvoiceSection({ organizationId, workItemId, invoice, standi
       <p className="mt-2 flex justify-between gap-3 text-sm font-medium"><span>{standing.settled ? 'Settled' : 'Outstanding'}</span><span className="tabular-nums">{standing.outstandingMinor === null ? '—' : formatMoney(standing.outstandingMinor, invoice.currency)}</span></p>
       {mayBePaid && cardsAccepted && !standing.settled ? <RequestCardPaymentForm organizationId={organizationId} workItemId={workItemId} /> : null}
     </> : <Hint weight="subtle" className="mt-1">{price ? 'Not invoiced yet.' : 'There is nothing priced on this job, so there is nothing to invoice.'}</Hint>}
-  </Section>;
+  </Card>;
 }
 
 /**
@@ -338,5 +338,5 @@ export function WorkInvoiceSection({ organizationId, workItemId, invoice, standi
  */
 export function WorkMarginSection({ economics }: { economics: JobEconomics }) {
   const measured = economics.marginMinor !== null && economics.currency !== null && economics.costs.length > 0;
-  return <Section className="mt-8" aria-labelledby="work-margin-heading"><SectionHeading id="work-margin-heading">Margin</SectionHeading>{measured ? <p className="mt-2 flex justify-between gap-3 text-sm font-medium"><span>{economics.marginMinor! < 0 ? 'Loss on this job' : 'Margin on this job'}</span><span className="tabular-nums">{formatMoney(economics.marginMinor!, economics.currency!)}</span></p> : <Hint weight="subtle" className="mt-1">{economics.revenue === null ? 'Nothing is priced on this job yet, so there is nothing to compare its costs against.' : economics.costs.length === 0 ? 'No costs are recorded on this job, so no margin is shown.' : 'This job is priced in one currency and its costs are recorded in another, so there is no single margin. The two totals are above.'}</Hint>}</Section>;
+  return <Card as="section" className="mt-8" aria-labelledby="work-margin-heading"><SectionHeading id="work-margin-heading">Margin</SectionHeading>{measured ? <p className="mt-2 flex justify-between gap-3 text-sm font-medium"><span>{economics.marginMinor! < 0 ? 'Loss on this job' : 'Margin on this job'}</span><span className="tabular-nums">{formatMoney(economics.marginMinor!, economics.currency!)}</span></p> : <Hint weight="subtle" className="mt-1">{economics.revenue === null ? 'Nothing is priced on this job yet, so there is nothing to compare its costs against.' : economics.costs.length === 0 ? 'No costs are recorded on this job, so no margin is shown.' : 'This job is priced in one currency and its costs are recorded in another, so there is no single margin. The two totals are above.'}</Hint>}</Card>;
 }

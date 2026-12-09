@@ -3,11 +3,11 @@ import { redirect } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { DataTable } from '@/components/display/table';
-import { Hint } from '@/components/controls/inputs';
 import { EconomicsViews } from '@/features/finance/economics/economics-views';
 import { loadPortfolioEconomics } from '@/lib/application/finance/cost-to-serve';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,14 +33,13 @@ export default async function EconomicsPage({ params }: PageProps<'/organization
 
   return (
     <AppPage>
-      <PageHeader title="Economics" crumbs={[{ label: 'Finance', href: `/organizations/${organizationId}/finance` }]} />
+      <PageHeader title="Economics" crumbs={[{ label: 'Finance', href: `/organizations/${organizationId}/finance` }]} meta={`${new Date(period.start).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · amounts in ${reportingCurrency}`} />
       <EconomicsViews organizationId={organizationId} current="portfolio" portfolio={portfolioOffered} packages={packagesOffered} />
-      <Hint>{new Date(period.start).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · amounts in {reportingCurrency}</Hint>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-border py-3 text-sm sm:grid-cols-3">
+      <Card as="dl" className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
         <div><dt className="text-muted">Owed this month</dt><dd className="font-medium tabular-nums">{formatMoney(totals.obligation, reportingCurrency)}</dd></div>
         <div><dt className="text-muted">Known cost to serve</dt><dd className="font-medium tabular-nums">{formatMoney(totals.knownCost, reportingCurrency)}</dd></div>
         <div><dt className="text-muted">Known contribution</dt><dd className="font-medium tabular-nums">{formatMoney(totals.contribution, reportingCurrency)}</dd></div>
-      </dl>
+      </Card>
       <DataTable
         rows={portfolio}
         rowKey={(row) => row.organizationId}

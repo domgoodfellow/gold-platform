@@ -6,6 +6,7 @@ import {
 } from '@/lib/domain/automation/templates';
 import { MessageSheet } from './message-sheet';
 import { DeleteMessageDialog } from './delete-message-dialog';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * Reusable automation messages, as a compact collection — replacing the composition that opened
@@ -28,11 +29,11 @@ export function MessagesView({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <Hint className="max-w-2xl">
+      <Card><Hint className="max-w-2xl">
         Every word a customer reads is written here. The platform adds nothing —
         no greeting, no signature, no footer — and puts values where you write{' '}
         {PLACEHOLDERS.map((entry) => entry.token).join(', ')}.
-      </Hint>
+      </Hint></Card>
 
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm text-subtle">
@@ -113,7 +114,7 @@ export function MessagesView({
       />
 
       {!mayManage ? (
-        <Hint>Your role, {role}, cannot change what this business says.</Hint>
+        <Card><Hint>Your role, {role}, cannot change what this business says.</Hint></Card>
       ) : null}
     </div>
   );

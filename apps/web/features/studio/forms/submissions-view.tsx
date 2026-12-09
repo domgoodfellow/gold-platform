@@ -84,7 +84,7 @@ export function SubmissionsView({ organizationId, formId, formName, read, initia
   const revision = selected ? revisions.get(selected.revisionId) : undefined;
 
   if (read.submissions.length === 0) {
-    return <EmptyState title={read.total ? 'No responses on this page' : 'No responses yet'} description={read.total ? 'Return to an earlier page to review responses.' : `Responses to ${formName} appear here once someone submits the published form.`} />;
+    return <Card><EmptyState title={read.total ? 'No responses on this page' : 'No responses yet'} description={read.total ? 'Return to an earlier page to review responses.' : `Responses to ${formName} appear here once someone submits the published form.`} /></Card>;
   }
 
   return (

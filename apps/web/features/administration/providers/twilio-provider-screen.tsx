@@ -99,7 +99,7 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory, openConfig
         <div className="flex flex-col gap-4">
           <SubaccountAccountPicker goldId={goldId} accounts={model.accounts} current={selected?.id ?? null} tab="subaccounts" />
           {!inventory ? (
-            <p className="text-sm text-muted">Verify an active account to read its subaccounts.</p>
+            <Card><p className="text-sm text-muted">Verify an active account to read its subaccounts.</p></Card>
           ) : inventory.error ? (
             <Alert variant="destructive">
               <AlertTitle>{inventory.localBlocker ? 'Choose an available account' : 'The carrier could not be read'}</AlertTitle>
@@ -113,7 +113,7 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory, openConfig
 
       {tab === 'resources' ? <>
         <SubaccountAccountPicker goldId={goldId} accounts={accounts} current={selected?.id??null} tab="resources" />
-        {!selected?<p className="text-sm text-muted">Choose a parent account to inspect its recorded resources.</p>:<Card as="section">
+        {!selected?<Card><p className="text-sm text-muted">Choose a parent account to inspect its recorded resources.</p></Card>:<Card as="section">
           <SectionHeader title="Resources" />
           <DataTable rows={Object.assign(model.resourceInventory?.resources??[],{total:model.resourceInventory?.total??0})} rowKey={resource=>resource.id}
             empty="No resources recorded under this account. Open an organization to provision its calling account or manage numbers."
@@ -142,7 +142,7 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory, openConfig
               subaccountsHref={platformHref(goldId, `providers/twilio?tab=subaccounts&account=${selected.id}`)}
             />
           ) : (
-            <p className="text-sm text-muted">{blocker}</p>
+            <Card><p className="text-sm text-muted">{blocker}</p></Card>
           )}
           <TenantTable goldId={goldId} rows={model.scopedStandings} accountLabel={accountLabel} withProvisioning={!blocker} providerAccountId={selected?.id} />
         </div>

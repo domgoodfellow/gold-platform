@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { formEditorState, formSubmissionPage } from '@/lib/domain/forms/forms';
 import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ export default async function FormSubmissionsPage({ params, searchParams }: Page
     return (
       <AppPage>
         <PageHeader title="Responses" crumbs={workspaceAncestry(organizationId, 'studio-forms')} />
-        <Hint>{`Your role, ${organization.role}, cannot read form responses.`}</Hint>
+        <Card><Hint>{`Your role, ${organization.role}, cannot read form responses.`}</Hint></Card>
       </AppPage>
     );
   }

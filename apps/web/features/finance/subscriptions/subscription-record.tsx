@@ -210,13 +210,13 @@ export function SubscriptionRecord({
         </TabsContent>
 
         {platform ? (
-          <TabsContent value="entitlements" className="mt-4 flex flex-col gap-6">
-            <p className="text-sm">
+          <TabsContent value="entitlements" className="mt-4 flex flex-col gap-4">
+            <SurfaceCard as="p" className="text-sm">
               {links.administration ? <Link className="font-medium underline-offset-4 hover:underline" href={links.administration}>{platform.tenant.name}</Link> : <span className="font-medium">{platform.tenant.name}</span>}
               <span className="text-muted-foreground"> · {describeServiceAccess(platform.access)}</span>
-            </p>
+            </SurfaceCard>
             {platform.features.map(({ product, modules }) => (
-              <div key={product.id}>
+              <SurfaceCard as="section" key={product.id}>
                 <SectionHeading>{product.label}</SectionHeading>
                 <div className="mt-2 flex flex-col gap-4">
                   {modules.map(({ module, features: moduleFeatures }) => (
@@ -239,7 +239,7 @@ export function SubscriptionRecord({
                     </div>
                   ))}
                 </div>
-              </div>
+              </SurfaceCard>
             ))}
           </TabsContent>
         ) : null}
@@ -247,7 +247,7 @@ export function SubscriptionRecord({
         {platform ? (
           <TabsContent value="allowances" className="mt-4">
             {platform.allowances.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No allowances.</p>
+              <SurfaceCard as="p" className="text-sm text-muted-foreground">No allowances.</SurfaceCard>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {platform.allowances.map((allowance) => (
@@ -301,14 +301,15 @@ export function SubscriptionRecord({
                 { key: 'until', header: 'Until', cell: (row) => (row.effectiveTo ? day(row.effectiveTo) : 'Ongoing') },
               ]}
             />
-            {primary?.item ? <Link href={`${financeHref}/catalog/${primary.item.id}`} className="w-fit text-sm font-medium underline-offset-4 hover:underline">{primary.item.name} usage prices</Link> : null}
+            {primary?.item ? <ButtonLink href={`${financeHref}/catalog/${primary.item.id}`} tone="text" size="small" className="w-fit">{primary.item.name} usage prices</ButtonLink> : null}
           </TabsContent>
         ) : null}
 
         {platform ? (
-          <TabsContent value="billing" className="mt-4 flex flex-col gap-6">
+          <TabsContent value="billing" className="mt-4 flex flex-col gap-4">
+            <SurfaceCard className="flex flex-col gap-4">
             {platform.billing.subscription ? (
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-border py-3 text-sm sm:grid-cols-4">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
                 <div><dt className="text-muted-foreground">Status</dt><dd className="font-medium">{platform.billing.subscription.status.replace('_', ' ')}</dd></div>
                 <div>
                   <dt className="text-muted-foreground">Current period ends</dt>
@@ -328,7 +329,8 @@ export function SubscriptionRecord({
             {may.manage && platform.basePlanId && primary?.price?.source === 'agreed' ? (
               <div><PrepareAgreedPriceButton target={target} tenantId={platform.tenant.id} planId={platform.basePlanId} /></div>
             ) : null}
-            <div>
+            </SurfaceCard>
+            <SurfaceCard as="section">
               <SectionHeading>Stripe items</SectionHeading>
               <div className="mt-3">
                 <DataTable
@@ -343,8 +345,8 @@ export function SubscriptionRecord({
                   ]}
                 />
               </div>
-            </div>
-            <div>
+            </SurfaceCard>
+            <SurfaceCard as="section">
               <SectionHeading>Deliveries</SectionHeading>
               <div className="mt-3">
                 <DataTable
@@ -358,12 +360,13 @@ export function SubscriptionRecord({
                   ]}
                 />
               </div>
-            </div>
+            </SurfaceCard>
           </TabsContent>
         ) : null}
 
         {platform && economics ? (
           <TabsContent value="economics" className="mt-4">
+            <SurfaceCard>
             <p className="text-xs text-muted-foreground">
               {new Date(economics.period.start).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · amounts in {economics.revenue.reportingCurrency}
             </p>
@@ -378,6 +381,7 @@ export function SubscriptionRecord({
               <ButtonLink href={`${financeHref}/economics/${platform.tenant.id}`} tone="text" size="small">Cost to serve</ButtonLink>
               <ButtonLink href={`${financeHref}/economics/packages?source=organization_agreement&id=${platform.tenant.id}`} tone="text" size="small">Simulate this agreement</ButtonLink>
             </div>
+            </SurfaceCard>
           </TabsContent>
         ) : null}
 
@@ -397,8 +401,8 @@ export function SubscriptionRecord({
           </TabsContent>
         ) : null}
 
-        <TabsContent value="history" className="mt-4 flex flex-col gap-8">
-          <div>
+        <TabsContent value="history" className="mt-4 flex flex-col gap-4">
+          <SurfaceCard as="section">
             <SectionHeading>Lines</SectionHeading>
             <div className="mt-3">
               <DataTable
@@ -412,8 +416,8 @@ export function SubscriptionRecord({
                 ]}
               />
             </div>
-          </div>
-          <div>
+          </SurfaceCard>
+          <SurfaceCard as="section">
             <SectionHeading>Agreed prices</SectionHeading>
             <div className="mt-3">
               <DataTable
@@ -428,9 +432,9 @@ export function SubscriptionRecord({
                 ]}
               />
             </div>
-          </div>
+          </SurfaceCard>
           {platform ? (
-            <div>
+            <SurfaceCard as="section">
               <SectionHeading>Allowance changes</SectionHeading>
               <div className="mt-3">
                 <DataTable
@@ -444,10 +448,10 @@ export function SubscriptionRecord({
                   ]}
                 />
               </div>
-            </div>
+            </SurfaceCard>
           ) : null}
           {subscription.canceledAt ? (
-            <p className="text-sm text-muted-foreground">Ending recorded {day(subscription.canceledAt)}{subscription.cancelReason ? `: ${subscription.cancelReason}` : ''}.</p>
+            <SurfaceCard as="p" className="text-sm text-muted-foreground">Ending recorded {day(subscription.canceledAt)}{subscription.cancelReason ? `: ${subscription.cancelReason}` : ''}.</SurfaceCard>
           ) : null}
         </TabsContent>
       </Tabs>

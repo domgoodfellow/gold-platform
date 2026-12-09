@@ -23,7 +23,7 @@ import { SEVERAL_CANDIDATES } from '@/lib/domain/providers/twilio-provisioning';
 import { ButtonLink } from '@/components/controls/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/display/data';
-import { GroupHeading } from '@/components/surfaces/section';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,7 +61,7 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
     <AppPage>
       <TenantWorkspaceHeader permissions={permissions} goldId={goldId} id={organizationId} name={tenant.name} currency={tenant.currency} />
 
-      <section>
+      <Card as="section">
         <SectionHeading>Communications infrastructure</SectionHeading>
         <div className="mt-3 flex flex-col gap-4">
           <div className="flex items-center gap-3">
@@ -105,10 +105,10 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
             </div>
           ) : null}
         </div>
-      </section>
+      </Card>
 
       {numbers ? (
-        <section id="numbers" className="flex flex-col gap-3">
+        <Card as="section" id="numbers" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <SectionHeading>Phone numbers</SectionHeading>
             {standing?.bindingStatus === 'active' ? (
@@ -143,12 +143,11 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
               )}
             />
           )}
-        </section>
+        </Card>
       ) : null}
 
-      <section className="flex flex-col gap-3">
-        <GroupHeading>Recorded by GildOps</GroupHeading>
-      <div>
+      <Card as="section" className="flex flex-col gap-3">
+        <SectionHeading>Recorded by GildOps</SectionHeading>
         <DataTable
           rows={bindings}
           rowKey={(row) => row.id}
@@ -161,8 +160,6 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
             { key: 'error', header: 'Last error', cell: (row) => row.lastError ?? '—' },
           ]}
         />
-      </div>
-      <div>
         <DataTable
           rows={resources}
           rowKey={(row) => row.id}
@@ -175,8 +172,7 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
           ]}
           actions={(row) => <ResourceStatusSelect organizationId={organizationId} resourceId={row.id} status={row.status} />}
         />
-      </div>
-      </section>
+      </Card>
     </AppPage>
   );
 }

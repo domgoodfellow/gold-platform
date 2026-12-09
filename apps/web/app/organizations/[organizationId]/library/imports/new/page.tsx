@@ -24,6 +24,7 @@ import {DomainError} from '@/lib/domain/errors';
 import { PriceBookEditor } from '@/features/integrations/imports/price-book-editor';
 import { PRICE_CONCEPTS, businessCurrency, inspectPriceBookRows, type PriceBookInspection, type PriceBookPlan, type PriceMapping } from '@/lib/domain/integrations/translation/price-book';
 import { findSavedPlan } from '@/lib/domain/integrations/mappings';
+import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,7 +81,7 @@ export default async function NewImportPage({
         <PageHeader title={title} crumbs={[{ label: 'Imports', href: libraryHref(organizationId, 'sources') }]} />
         <LibraryNav organizationId={organizationId} active="sources" />
         <ImportSteps organizationId={organizationId} current={0} into={into} />
-        {typeof error === 'string' ? <ErrorText role="alert" className="mb-4">{error}</ErrorText> : null}
+        {typeof error === 'string' ? <Card><ErrorText role="alert" className="mb-4">{error}</ErrorText></Card> : null}
         <ButtonLink tone="text" className="mb-3" href={libraryNewImportHref(organizationId, undefined, into === 'price_book' ? 'contacts' : 'price_book')}>{into === 'price_book' ? 'Import into Contacts instead' : 'Import into the price book instead'}</ButtonLink>
         <ChooseImportSource organizationId={organizationId} into={into} resources={resources} files={csvFiles} connectionStatus={new Map(connections.map(connection => [connection.id, connection.status]))} />
       </>
@@ -89,9 +90,9 @@ export default async function NewImportPage({
 
   let source;
   try{source=await downloadImportFile(db,{organizationId,resourceId});}
-  catch(failure){if(failure instanceof DomainError)return <><PageHeader title={title}/><LibraryNav organizationId={organizationId} active="sources"/><Hint className="mt-6" role="alert">{failure.message}</Hint><ButtonLink tone="secondary" href={librarySourceHref(organizationId,resourceId)}>Open source status</ButtonLink></>;throw failure;}
+  catch(failure){if(failure instanceof DomainError)return <><PageHeader title={title}/><LibraryNav organizationId={organizationId} active="sources"/><Card><Hint className="mt-6" role="alert">{failure.message}</Hint></Card><ButtonLink tone="secondary" href={librarySourceHref(organizationId,resourceId)}>Open source status</ButtonLink></>;throw failure;}
   if (!source) {
-    return <><PageHeader title={title}/><LibraryNav organizationId={organizationId} active="sources"/><Hint className="mt-6">No importable rows are available. Synchronize the worksheet or upload a CSV file.</Hint><ButtonLink tone="secondary" href={librarySourceHref(organizationId,resourceId)}>Open source status</ButtonLink></>;
+    return <><PageHeader title={title}/><LibraryNav organizationId={organizationId} active="sources"/><Card><Hint className="mt-6">No importable rows are available. Synchronize the worksheet or upload a CSV file.</Hint></Card><ButtonLink tone="secondary" href={librarySourceHref(organizationId,resourceId)}>Open source status</ButtonLink></>;
   }
 
   if (into === 'price_book') {
@@ -112,7 +113,7 @@ export default async function NewImportPage({
         inspection = inspectPriceBookRows(source, { currency, saved });
       }
     } catch (problem) {
-      if (problem instanceof DomainError) return <><PageHeader title={title}/><LibraryNav organizationId={organizationId} active="sources"/><Hint className="mt-6" role="alert">{problem.message}</Hint></>;
+      if (problem instanceof DomainError) return <><PageHeader title={title}/><LibraryNav organizationId={organizationId} active="sources"/><Card><Hint className="mt-6" role="alert">{problem.message}</Hint></Card></>;
       throw problem;
     }
     return (

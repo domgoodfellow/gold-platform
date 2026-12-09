@@ -1,6 +1,8 @@
 'use client';
 
 import { ErrorText } from '@/components/controls/inputs';
+import { Card } from '@/components/surfaces/card';
+import { SectionHeading } from '@/components/surfaces/section';
 import type { SetupActionState } from '@/features/setup/actions';
 
 /** Shared across every setup form below: the one shape `useActionState` returns here. */
@@ -15,9 +17,9 @@ export function Error({ state }: { state: SetupActionState }) {
 
 export function Section({ title, children, hidden = false }: { title: string; children: React.ReactNode; hidden?: boolean }) {
   return (
-    <section className="mt-6" hidden={hidden}>
-      <h3 className="text-sm font-medium">{title}</h3>
+    <Card as="section" className="mt-4" hidden={hidden}>
+      <SectionHeading>{title}</SectionHeading>
       <div className="mt-2 space-y-2">{children}</div>
-    </section>
+    </Card>
   );
 }

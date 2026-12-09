@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge, DefinitionList, Detail } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
-import { GroupHeading, SectionHeading } from '@/components/surfaces/section';
+import { SectionHeading } from '@/components/surfaces/section';
 import { ButtonLink } from '@/components/controls/button';
 import { platformHref } from '@/lib/navigation/administration';
 import { telephonyNumberCallbacks, telephonyResourceLabel } from '@/lib/adapters/telephony';
 import type { InventoryRow, SubaccountKind } from '@/lib/domain/providers/reconciliation';
 import type { SubaccountInspection, SubaccountInventoryResult } from '@/lib/domain/providers/telephony-management';
 import { SubaccountLifecycle, SubaccountRowMenu } from './subaccount-controls';
+import { Card } from '@/components/surfaces/card';
 
 const KIND: Record<SubaccountKind, { label: string; tone: 'neutral' | 'success' | 'danger' }> = {
   bound: { label: 'Bound', tone: 'success' },
@@ -50,15 +51,17 @@ export function SubaccountInventoryView({ goldId, inventory }: { goldId: string;
 
   return (
     <div className="flex flex-col gap-6">
-      <DefinitionList>
-        {(['bound', 'orphaned', 'duplicate', 'unbound', 'closed'] as const).map((kind) => (
-          <Detail key={kind} label={KIND[kind].label}>{counts.get(kind) ?? 0}</Detail>
-        ))}
-        <Detail label="Read from the carrier">{when(inventory.checkedAt)}</Detail>
-      </DefinitionList>
+      <Card>
+        <DefinitionList>
+          {(['bound', 'orphaned', 'duplicate', 'unbound', 'closed'] as const).map((kind) => (
+            <Detail key={kind} label={KIND[kind].label}>{counts.get(kind) ?? 0}</Detail>
+          ))}
+          <Detail label="Read from the carrier">{when(inventory.checkedAt)}</Detail>
+        </DefinitionList>
+      </Card>
 
       {inventory.duplicates.length > 0 ? (
-        <section className="flex flex-col gap-3">
+        <Card as="section" className="flex flex-col gap-3">
           <SectionHeading>Duplicates</SectionHeading>
           <DataTable
             rows={inventory.duplicates}
@@ -78,7 +81,7 @@ export function SubaccountInventoryView({ goldId, inventory }: { goldId: string;
               </ButtonLink>
             )}
           />
-        </section>
+        </Card>
       ) : null}
 
       {closedBound.length > 0 ? (
@@ -140,26 +143,28 @@ export function SubaccountDetailView({ goldId, inspection }: { goldId: string; i
 
   return (
     <div className="flex flex-col gap-6">
-      <DefinitionList>
-        <Detail label="Subaccount SID"><span className="font-mono text-xs">{row.sid}</span></Detail>
-        <Detail label="At carrier"><CarrierStatus status={row.carrierStatus} /></Detail>
-        <Detail label="Finding"><SubaccountKindBadge row={row} /></Detail>
-        <Detail label="Organization">
-          {row.organization
-            ? <Link href={platformHref(goldId, `organizations/${row.organization.id}/providers`)} className="underline-offset-4 hover:underline">{row.organization.name}</Link>
-            : '—'}
-        </Detail>
-        <Detail label="Parent account">{account.label}</Detail>
-        <Detail label="Created">{when(row.createdAt)}</Detail>
-        <Detail label="Updated">{when(row.updatedAt)}</Detail>
-        <Detail label="Usage this month">{usage?.amount != null ? `${usage.currency ?? ''} ${usage.amount}`.trim() : 'Not reported'}</Detail>
-        <Detail label="API keys">{detail.apiKeyCount}</Detail>
-        <Detail label="Applications">{detail.applicationCount}</Detail>
-        <Detail label="Read from the carrier">{when(inspection.checkedAt)}</Detail>
-      </DefinitionList>
+      <Card>
+        <DefinitionList>
+          <Detail label="Subaccount SID"><span className="font-mono text-xs">{row.sid}</span></Detail>
+          <Detail label="At carrier"><CarrierStatus status={row.carrierStatus} /></Detail>
+          <Detail label="Finding"><SubaccountKindBadge row={row} /></Detail>
+          <Detail label="Organization">
+            {row.organization
+              ? <Link href={platformHref(goldId, `organizations/${row.organization.id}/providers`)} className="underline-offset-4 hover:underline">{row.organization.name}</Link>
+              : '—'}
+          </Detail>
+          <Detail label="Parent account">{account.label}</Detail>
+          <Detail label="Created">{when(row.createdAt)}</Detail>
+          <Detail label="Updated">{when(row.updatedAt)}</Detail>
+          <Detail label="Usage this month">{usage?.amount != null ? `${usage.currency ?? ''} ${usage.amount}`.trim() : 'Not reported'}</Detail>
+          <Detail label="API keys">{detail.apiKeyCount}</Detail>
+          <Detail label="Applications">{detail.applicationCount}</Detail>
+          <Detail label="Read from the carrier">{when(inspection.checkedAt)}</Detail>
+        </DefinitionList>
+      </Card>
 
-      <section className="flex flex-col gap-3">
-        <GroupHeading>Phone numbers</GroupHeading>
+      <Card as="section" className="flex flex-col gap-3">
+        <SectionHeading>Phone numbers</SectionHeading>
         <DataTable
           rows={detail.numbers}
           rowKey={(number) => number.sid}
@@ -182,11 +187,11 @@ export function SubaccountDetailView({ goldId, inspection }: { goldId: string; i
             { key: 'created', header: 'Bought', cell: (number) => when(number.createdAt) },
           ]}
         />
-      </section>
+      </Card>
 
       {row.kind === 'bound' ? (
-        <section className="flex flex-col gap-3">
-          <GroupHeading>Recorded by GildOps</GroupHeading>
+        <Card as="section" className="flex flex-col gap-3">
+          <SectionHeading>Recorded by GildOps</SectionHeading>
           <DataTable
             rows={resources}
             rowKey={(resource) => resource.id}
@@ -197,7 +202,7 @@ export function SubaccountDetailView({ goldId, inspection }: { goldId: string; i
               { key: 'status', header: 'Status', cell: (resource) => resource.status },
             ]}
           />
-        </section>
+        </Card>
       ) : null}
 
       {/* Always mounted, so a change's confirmation survives the page refreshing to its result. */}

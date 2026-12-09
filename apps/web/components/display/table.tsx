@@ -80,7 +80,8 @@ export function DataTable<T>({
   tableFrom = 'default',
   select,
 }: DataTableProps<T>) {
-  if (rows.length === 0) return <EmptyState>{empty}</EmptyState>;
+  // An empty table keeps its frame, so the page never shows a bare line where the table would be.
+  if (rows.length === 0) return <TableFrame className="p-4"><EmptyState>{empty}</EmptyState></TableFrame>;
 
   const wide = columns.filter((column) => column.visibility !== 'card-only');
 

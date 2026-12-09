@@ -537,15 +537,15 @@ export function SupportHome({
               No Support activity yet.
             </p>
           )}
+          <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-[11px] text-muted">
+            <Check className="size-3.5 text-success" />
+            {data.policies.filter((p) => p.active).length} active resolution
+            policies
+            <Link href={href("service-levels")} className="ml-auto text-accent-text">
+              Manage
+            </Link>
+          </div>
         </OperationalPanel>
-        <div className="flex items-center gap-2 px-1 text-[11px] text-muted">
-          <Check className="size-3.5 text-success" />
-          {data.policies.filter((p) => p.active).length} active resolution
-          policies
-          <Link href={href("service-levels")} className="ml-auto text-accent-text">
-            Manage
-          </Link>
-        </div>
       </aside>
     </div>
   );

@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/surfaces/section';
 import { LibraryNav } from '@/features/library/library-nav';
 import { libraryHref, type LibrarySectionKey } from '@/lib/route/library';
 import { areaLabel } from '@/lib/navigation/workspaces';
+import { Card } from '@/components/surfaces/card';
 
 /**
  * The shared frame every Library section page renders: the crumb back to Library, the section
@@ -29,7 +30,7 @@ export function LibrarySectionPage({
   return (
     <AppPage>
       <CollectionHeader title={label} crumbs={[{ label: areaLabel('library'), href: libraryHref(organizationId, 'files') }]} meta={<LibraryNav organizationId={organizationId} active={active} />} />
-      <EmptyState title={empty} description={description} />
+      <Card><EmptyState title={empty} description={description} /></Card>
     </AppPage>
   );
 }

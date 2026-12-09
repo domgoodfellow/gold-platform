@@ -22,6 +22,7 @@ import { TypeLifecycle } from './type-lifecycle';
 import { ResourceRequirementsEditor } from './resource-requirements';
 import { TypePricing, type TypePricingData } from './type-pricing';
 import { StartingStageForm } from '../starting-stage-form';
+import { Card } from '@/components/surfaces/card';
 import {
   AddTypeChecklistItemForm,
   CreateStatusForm,
@@ -112,11 +113,12 @@ export function WorkConfiguration(props: WorkConfigurationData) {
   ) : null;
 
   if (types.length === 0) {
-    return (
+    const empty = (
       <EmptyState title="No work types yet" action={newType}>
         {mayConfigure ? null : 'Someone who manages Work creates work types.'}
       </EmptyState>
     );
+    return variant === 'rail' ? empty : <Card>{empty}</Card>;
   }
 
   if (variant === 'rail') return <TypeDetail {...props} headingAction={newType} />;
@@ -129,7 +131,7 @@ export function WorkConfiguration(props: WorkConfigurationData) {
   return (
     <div className="@container min-w-0">
     <div className="grid min-w-0 gap-5 @3xl:grid-cols-[13rem_minmax(0,1fr)] @3xl:items-start">
-      <div className={cx('min-w-0', showDetail && 'hidden @3xl:block')}>
+      <Card className={cx('min-w-0', showDetail && 'hidden @3xl:flex')}>
         <div className="mb-1 flex min-h-9 items-center justify-between gap-2">
           <h2 className="text-sm font-medium">Work types</h2>{newType}
         </div>
@@ -137,7 +139,7 @@ export function WorkConfiguration(props: WorkConfigurationData) {
         {across.length ? (
           <NavigationList label="All work" density="compact" className="mt-3 border-t border-border pt-3" current={props.fieldsOpen ? 'fields' : props.bookingOpen ? 'booking' : undefined} items={across} />
         ) : null}
-      </div>
+      </Card>
 
       <div className={cx('min-w-0', !showDetail && 'hidden @3xl:block')}>
         {props.listHref ? (
@@ -146,7 +148,7 @@ export function WorkConfiguration(props: WorkConfigurationData) {
             Work types
           </Link>
         ) : null}
-        {props.fieldsOpen ? <WorkFields {...props} /> : props.bookingOpen ? <WorkBooking {...props} /> : <TypeDetail {...props} />}
+        <Card>{props.fieldsOpen ? <WorkFields {...props} /> : props.bookingOpen ? <WorkBooking {...props} /> : <TypeDetail {...props} />}</Card>
       </div>
     </div>
     </div>
