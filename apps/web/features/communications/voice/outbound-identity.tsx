@@ -41,8 +41,7 @@ export function OutboundIdentity({
           inputMode="tel"
           autoComplete="off"
           aria-label="The number this business dials from"
-          // The same expression the column checks and `placeCall` checks, so the browser refuses
-          // what the database would have refused, with a sentence instead of a constraint name.
+          // Additional storage shape, checked against normalized E.164 by PhoneInput.
           pattern="\+[1-9][0-9]{7,14}"
           className="w-56"
         /></label>
@@ -51,7 +50,7 @@ export function OutboundIdentity({
         </Button>
       </div>
       <Hint className="mt-2">
-        Use a country code, like +14165550142. Assigned number preferences take precedence. Clearing this removes the organization fallback.
+        Domestic numbers use Canada (+1); include + and a country code for others. Assigned number preferences take precedence. Clearing this removes the organization fallback.
       </Hint>
       {state.error ? <ErrorText>{state.error}</ErrorText> : null}
     </form>

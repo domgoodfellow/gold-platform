@@ -1,3 +1,4 @@
+import { requirePhoneNumber, normalizePhoneNumber } from '@/lib/phone';
 import {
   telephonyProvider,
   telephonyProviderKey,
@@ -110,7 +111,9 @@ export async function callContact(db: Db, input: { organizationId: string; callI
 
 /** At most two canonical matches: enough to distinguish a unique contact from ambiguity. */
 export async function dialerContactCandidates(db: Db, input: { organizationId: string; number: string }): Promise<CallContact[]> {
-  const { data, error } = await db.rpc('dialer_contact_candidates', { p_organization_id: input.organizationId, p_number: input.number });
+  const number = normalizePhoneNumber(input.number);
+  if (!number) return [];
+  const { data, error } = await db.rpc('dialer_contact_candidates', { p_organization_id: input.organizationId, p_number: number });
   if (error) throw fromDatabaseError(error, 'calls.contact_lookup_failed');
   return (data ?? []).map(toCallContact);
 }
@@ -472,13 +475,7 @@ export async function placeCall(
 ): Promise<{ callId: string; room: string; fromNumber: string }> {
   await requireActor(db);
 
-  const to = input.toNumber.trim();
-  if (!/^\+[1-9][0-9]{7,14}$/.test(to)) {
-    throw new DomainError(
-      'That is not a number this platform can dial. It needs a country code, like +14165550142.',
-      'calls.number_invalid',
-    );
-  }
+  const to = requirePhoneNumber(input.toNumber);
 
   const provider = await organizationTelephony(db, input.organizationId);
   if (!provider) {
@@ -649,17 +646,8 @@ export async function recordCall(
 ): Promise<string> {
   const actor = await requireActor(db);
 
-  for (const [label, value] of [
-    ['from', input.fromNumber],
-    ['to', input.toNumber],
-  ] as const) {
-    if (!/^\+[1-9][0-9]{7,14}$/.test(value.trim())) {
-      throw new DomainError(
-        `The ${label} number needs a country code, like +14165550142.`,
-        'calls.number_invalid',
-      );
-    }
-  }
+  const fromNumber = requirePhoneNumber(input.fromNumber);
+  const toNumber = requirePhoneNumber(input.toNumber);
 
   const { data, error } = await db
     .from('calls')
@@ -670,8 +658,8 @@ export async function recordCall(
       // Written down after the fact, so the network's part is over. `completed` is what a
       // person means by "I called them" — anything else is something they would have said.
       status: 'completed',
-      from_number: input.fromNumber.trim(),
-      to_number: input.toNumber.trim(),
+      from_number: fromNumber,
+      to_number: toNumber,
       // Let Postgres own "now" when the caller did not provide a historical instant. The
       // wrap-up RPC also uses database time; mixing the app and database clocks can otherwise
       // make an immediately wrapped call appear to end milliseconds before it started.

@@ -171,7 +171,7 @@ describe('compact dialer pop-out', () => {
     expect(screen.queryByLabelText('Number to call')).not.toBeInTheDocument();
     expect(screen.getByText('The dialer is open in a separate window.')).toBeVisible();
     fireEvent.click(popup.getByRole('button', { name: 'Dial 3' }));
-    expect(popup.getByLabelText('Number to call')).toHaveValue('+15145550123');
+    expect(popup.getByLabelText('Number to call')).toHaveValue('(514)555-0123');
     expect(popup.getByLabelText('Call from')).toHaveValue('');
     fireEvent.click(popup.getByRole('button', { name: 'Return to GildOps' }));
     await waitFor(() => expect(screen.getByLabelText('Number to call')).toHaveValue('(514)555-0123'));

@@ -1699,6 +1699,7 @@
       "concerns": ["ui", "responsive"]
     },
     "apps/web/tests/component/phone-input.test.tsx": {"category": "component", "concerns": ["ui", "communications"], "note": "Formatted phone previews preserve original form values, native validation, editing and reset."},
+    "apps/web/tests/unit/phone-normalization.test.ts": {"category": "unit", "concerns": ["communications", "crm", "validation"], "note": "Shared library-backed phone parsing: explicit Canada default, domestic/formatted input to E.164, international country-code preservation, extensions and invalid input refused."},
     "apps/web/tests/unit/phone-display.test.ts": {
       "category": "unit",
       "concerns": ["customers", "locale"]

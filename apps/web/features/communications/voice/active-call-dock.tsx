@@ -1,6 +1,7 @@
 'use client';
 
 import { PhoneInput } from '@/components/controls/phone-input';
+import { normalizePhoneNumber, PHONE_INPUT_ERROR } from '@/lib/phone';
 import { formatPhoneForDisplay } from '@/lib/display/phone';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -107,6 +108,7 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
   const [now, setNow] = useState<number | null>(null);
   const [roster, setRoster] = useState<(Roster & { callId: string }) | null>(null);
   const [number, setNumber] = useState('');
+  const canonicalNumber = normalizePhoneNumber(number);
   const [pending, setPending] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -350,24 +352,25 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
             className={roomy ? 'min-w-44 flex-1 @min-[34rem]/calling:max-w-64' : 'w-44'}
           />
           {panel === 'add' ? (
-            <Button size="small" disabled={!number || pending === 'add'} onClick={() => run('add', () => addParticipantAction(organizationId, { callId, toNumber: number }), () => setNumber(''))}>
+            <Button size="small" disabled={!canonicalNumber || pending === 'add'} onClick={() => run('add', () => addParticipantAction(organizationId, { callId, toNumber: canonicalNumber! }), () => setNumber(''))}>
               Add to call
             </Button>
           ) : (
             <>
-              <Button size="small" disabled={!number || pending === 'warm'} onClick={() => run('warm', () => warmTransferAction(organizationId, { callId, toNumber: number }), () => setNumber(''))}>
+              <Button size="small" disabled={!canonicalNumber || pending === 'warm'} onClick={() => run('warm', () => warmTransferAction(organizationId, { callId, toNumber: canonicalNumber! }), () => setNumber(''))}>
                 Warm transfer
               </Button>
               <Button
                 size="small"
                 tone="secondary"
-                disabled={!number || pending === 'cold'}
-                onClick={() => run('cold', () => coldTransferAction(organizationId, { callId, toNumber: number }), hangUp)}
+                disabled={!canonicalNumber || pending === 'cold'}
+                onClick={() => run('cold', () => coldTransferAction(organizationId, { callId, toNumber: canonicalNumber! }), hangUp)}
               >
                 {pending === 'cold' ? 'Waiting for an answer…' : 'Hand off now'}
               </Button>
             </>
           )}
+          {number && !canonicalNumber ? <ErrorText role="alert">{PHONE_INPUT_ERROR}</ErrorText> : null}
         </div>
       ) : null}
 

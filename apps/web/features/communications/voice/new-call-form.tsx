@@ -1,6 +1,7 @@
 'use client';
 
 import { PhoneInput } from '@/components/controls/phone-input';
+import { normalizePhoneNumber, PHONE_INPUT_ERROR } from '@/lib/phone';
 import { formatPhoneForDisplay } from '@/lib/display/phone';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Delete, Grid3x3, Phone } from 'lucide-react';
@@ -87,6 +88,7 @@ export function NewCallForm({
   const id = useId();
   const inWindow = presentation === 'window';
   const [toNumber, setToNumber] = useState(initialToNumber);
+  const canonicalNumber = normalizePhoneNumber(toNumber);
   const [chosenLine, setPhoneNumberId] = useState(initialPhoneNumberId);
   const [keypad, setKeypad] = useState(inWindow);
   // A choice is an intent, not a grant: one the server no longer offers is not sent.
@@ -104,10 +106,11 @@ export function NewCallForm({
   }, [onDraftChange, toNumber, phoneNumberId]);
 
   const noLine = !defaultNumber && !phoneNumberId;
-  const disabledCall = busy || !!blockedReason || unavailable || !toNumber || noLine;
+  const disabledCall = busy || !!blockedReason || unavailable || !canonicalNumber || noLine;
   const disabledReason = blockedReason
     ?? (unavailable ? 'No outbound line is available.'
       : !toNumber ? (fixed ? null : 'Enter a number to call.')
+      : !canonicalNumber ? PHONE_INPUT_ERROR
       : noLine ? 'Choose an outbound line.'
       : busy && !dialing ? 'Finish the current call before starting another.'
       : null);
@@ -118,12 +121,12 @@ export function NewCallForm({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (disabledCall) return;
-    const matchesCustomer = toNumber === initialToNumber;
-    const matched = resolvedContact?.number === toNumber ? resolvedContact : null;
+    if (disabledCall || !canonicalNumber) return;
+    const matchesCustomer = canonicalNumber === normalizePhoneNumber(initialToNumber);
+    const matched = resolvedContact?.number === canonicalNumber ? resolvedContact : null;
     const contact = matched ? { id: matched.id, name: matched.name } : matchesCustomer && customerId ? { id: customerId, name: customerName ?? toNumber } : null;
     onDial?.(contact);
-    void dial({ toNumber, contactLabel: contact?.name ?? toNumber, customerId: contact?.id, phoneNumberId: phoneNumberId || null }).then((placed) => { if (!placed) onRefused?.(); });
+    void dial({ toNumber: canonicalNumber, contactLabel: contact?.name ?? canonicalNumber, customerId: contact?.id, phoneNumberId: phoneNumberId || null }).then((placed) => { if (!placed) onRefused?.(); });
   };
 
   // One number needs no choosing: Automatic is that number.
@@ -143,7 +146,7 @@ export function NewCallForm({
         <div className="flex flex-col gap-1">
           <FieldLabel htmlFor={`${id}-to`}>Number to call</FieldLabel>
           <div className="flex gap-2">
-            <PhoneInput id={`${id}-to`} value={toNumber} onChange={(event) => setToNumber(event.target.value)} type="tel" inputMode="tel" required disabled={busy} className="h-11 min-w-0 flex-1 text-lg font-medium tabular-nums" placeholder="+14165550142" pattern="\+[1-9][0-9]{7,14}" title="With a country code, like +14165550142" />
+            <PhoneInput id={`${id}-to`} value={toNumber} onChange={(event) => setToNumber(event.target.value)} type="tel" inputMode="tel" required disabled={busy} className="h-11 min-w-0 flex-1 text-lg font-medium tabular-nums" placeholder="(438)503-5265" />
             <Button type="button" tone="secondary" className="h-11 shrink-0" aria-pressed={keypad} aria-expanded={keypad} aria-controls={`${id}-pad`} onClick={() => setKeypad((open) => !open)}>
               <Grid3x3 aria-hidden /> Keypad
             </Button>

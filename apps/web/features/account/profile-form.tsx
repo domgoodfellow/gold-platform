@@ -64,7 +64,7 @@ export function PersonalProfileForm({ profile, email }: { profile: AccountProfil
           </FormField>
           {contacts.map(({ name, label, autoComplete, maxLength }) => (
             <FormField key={name} id={name} label={label}
-              hint={name === 'phone_e164' ? 'Include + and country code, without spaces: +14165550142.' : undefined}>
+              hint={name === 'phone_e164' ? 'Domestic numbers use Canada (+1). Include + and a country code for other countries.' : undefined}>
               {(field) => name === 'phone_e164' ? <PhoneInput {...field} name={name} defaultValue={profile[name] ?? ''} maxLength={maxLength} autoComplete={autoComplete} /> : <TextInput {...field} name={name} defaultValue={profile[name] ?? ''} maxLength={maxLength} autoComplete={autoComplete} />}
             </FormField>
           ))}

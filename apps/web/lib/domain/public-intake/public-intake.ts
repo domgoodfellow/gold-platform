@@ -1,4 +1,5 @@
 import type { Db } from '@/lib/db/types';
+import { requirePhoneNumber } from '@/lib/phone';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { openPublicSession } from '@/lib/domain/identity/anonymous-session';
 import { PUBLIC_INTAKE_LIMITS, type PublicInquiryKind } from './limits';
@@ -49,7 +50,7 @@ export async function submitPublicInquiry(
     name: input.name.trim(),
     businessName: (input.businessName ?? '').trim(),
     email: input.email.trim().toLowerCase(),
-    phone: (input.phone ?? '').trim(),
+    phone: input.phone?.trim() ? requirePhoneNumber(input.phone) : '',
     context: (input.context ?? '').trim(),
     teamSize: (input.teamSize ?? '').trim(),
     businessType: (input.businessType ?? '').trim(),

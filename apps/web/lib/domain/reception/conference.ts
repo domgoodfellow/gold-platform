@@ -1,3 +1,4 @@
+import { requirePhoneNumber } from '@/lib/phone';
 import type { CallStatus, TelephonyProvider } from '@/lib/adapters/telephony';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
@@ -149,8 +150,6 @@ function staffOrCallerError(error: { code?: string; message: string }, action: s
   );
 }
 
-const E164 = /^\+[1-9][0-9]{7,14}$/;
-
 /**
  * Ring another party into a conference that already exists — an additional agent, a supervisor
  * listening in, or a transfer's destination. The room is not created here; it already has a
@@ -162,13 +161,7 @@ export async function addCallParticipant(
   db: Db,
   input: { organizationId: string; callId: string; party: 'agent' | 'supervisor' | 'transfer_target'; toNumber: string },
 ): Promise<{ participantId: string }> {
-  const to = input.toNumber.trim();
-  if (!E164.test(to)) {
-    throw new DomainError(
-      'That is not a number this platform can dial. It needs a country code, like +14165550142.',
-      'conference.number_invalid',
-    );
-  }
+  const to = requirePhoneNumber(input.toNumber);
 
   const provider = await carrier(db, input.organizationId);
 

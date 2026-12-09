@@ -61,6 +61,12 @@ describe('form definition schema', () => {
 });
 
 describe('answers are checked against the definition', () => {
+  it('normalizes telephone answers and refuses ambiguous or invalid ones server-side', () => {
+    const definition = FormDefinitionSchema.parse({ ...BASE, fields: [{ id: 'phone', type: 'phone', label: 'Phone', required: true }] });
+    expect(checkFormAnswers(definition, { phone: '4385035265' })).toEqual({ ok: true, answers: { phone: '+14385035265' } });
+    expect(checkFormAnswers(definition, { phone: '+44 20 7946 0000' })).toEqual({ ok: true, answers: { phone: '+442079460000' } });
+    expect(checkFormAnswers(definition, { phone: '12345' }).ok).toBe(false);
+  });
   const good = { name: ' Ada ', email: 'ada@example.com', vehicle_type: 'car', extras: ['wash'], age: '12', when: '2026-03-04', agree: true };
 
   it('normalises acceptable answers and drops blank optional ones', () => {

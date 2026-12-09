@@ -1,3 +1,4 @@
+import { requirePhoneNumber } from '@/lib/phone';
 import type { Db } from '@/lib/db/types';
 import {
   resolveCustom,
@@ -324,7 +325,7 @@ export async function createContact(
     throw new DomainError('That email address is not valid.', 'customers.email_invalid');
   }
 
-  const phone = input.phone?.trim() || null;
+  const phone = input.phone?.trim() ? requirePhoneNumber(input.phone) : null;
 
   const custom = await resolveCustom(db, {
     organizationId: input.organizationId,
@@ -464,7 +465,7 @@ export async function updateContact(
     throw new DomainError('That email address is not valid.', 'customers.email_invalid');
   }
 
-  const phone = input.phone?.trim() || null;
+  const phone = input.phone?.trim() ? requirePhoneNumber(input.phone) : null;
 
   const custom = await resolveCustom(db, {
     organizationId: input.organizationId,

@@ -74,6 +74,40 @@ const workspace = () => screen.getByRole('region', { name: 'Calling console' });
 const liveCall = (over: Record<string, unknown> = {}) => ({ status: 'in_progress', direction: 'outgoing', muted: false, startedAt: Date.now(), callId: 'call', contactLabel: 'Alice', ...over });
 
 describe('dialer workspace', () => {
+  it('deselects without changing Call tasks, stays clear after refresh, and matches domestic manual input canonically', async () => {
+    const queue = [entry('alice', 'Alice', '+14165550101')];
+    lookup.mockResolvedValue({ state: 'matched', contact: { id: 'matched', name: 'Matched contact', phone: '+14385035265', email: null } });
+    const { rerender } = render(<Dialer {...common} queue={queue} mayMatchContacts />);
+    fireEvent.click(screen.getByRole('button', { name: 'Deselect contact' }));
+    expect(row('Alice')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('region', { name: 'Call task' })).toBeNull();
+    rerender(<Dialer {...common} queue={[...queue]} mayMatchContacts />);
+    expect(row('Alice')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.change(screen.getByLabelText('Number to call'), { target: { value: '4385035265' } });
+    expect(await screen.findByRole('link', { name: 'Matched contact' })).toBeVisible();
+    expect(lookup).toHaveBeenLastCalledWith('tenant', '+14385035265');
+    fireEvent.click(screen.getByRole('button', { name: 'Call' }));
+    await waitFor(() => expect(dial).toHaveBeenLastCalledWith(expect.objectContaining({ toNumber: '+14385035265', customerId: 'matched' })));
+    expect(queue[0].task.title).toBe('Call Alice');
+    expect(removal).not.toHaveBeenCalled();
+    expect(listActions.completeCallTaskAction).not.toHaveBeenCalled();
+  });
+  it('allows deselection without granting manual calling, and preserves live calls', () => {
+    const queue = [entry('alice', 'Alice', '+14165550101')];
+    const { rerender } = render(<Dialer {...common} options={{ ...options, manualDialing: false }} queue={queue} />);
+    fireEvent.click(row('Alice'));
+    expect(row('Alice')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByLabelText('Number to call')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Manual call' })).toBeNull();
+    fireEvent.click(row('Alice'));
+    telephone.value.activeCall = liveCall({ customerId: 'alice' }) as never;
+    rerender(<Dialer {...common} queue={queue} />);
+    expect(screen.getByRole('button', { name: 'Deselect contact' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Manual call' })).toBeDisabled();
+    fireEvent.click(row('Alice'));
+    expect(workspace()).toHaveAttribute('data-state', 'live');
+    expect(row('Alice')).toHaveAttribute('aria-pressed', 'true');
+  });
   it('shows a unique typed-number contact and clears that attribution for an ambiguous replacement', async () => {
     lookup.mockResolvedValueOnce({ state: 'matched', contact: { id: 'matched', name: 'Matched contact', phone: '+14165550122', email: null } }).mockResolvedValueOnce({ state: 'ambiguous' });
     render(<Dialer {...common} queue={[]} queueTotal={0} mayMatchContacts />);

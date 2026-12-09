@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { requirePhoneNumber } from '@/lib/phone';
 import { dialAction, endCallAction } from '@/features/communications/voice/conference-actions';
 import { useTelephoneDevice } from './telephone-device';
 
@@ -27,10 +28,11 @@ export function useDial(organizationId: string) {
     setDialing(true);
     setError(null);
     try {
+      const toNumber = requirePhoneNumber(input.toNumber);
       await device.register();
       const placed = await dialAction(organizationId, {
         customerId: input.customerId,
-        toNumber: input.toNumber,
+        toNumber,
         phoneNumberId: input.phoneNumberId,
       });
       if (!placed.ok) {

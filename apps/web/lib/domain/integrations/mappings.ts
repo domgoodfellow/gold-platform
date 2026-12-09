@@ -1,3 +1,4 @@
+import { normalizePhoneNumber, PHONE_INPUT_ERROR } from '@/lib/phone';
 import { CONTACT_LIFECYCLES, LEAD_TEMPERATURES } from '@/lib/domain/customers/classification';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
@@ -336,8 +337,8 @@ function applyTransform(
     case 'trim_lowercase':
       return { value: trimmed.toLowerCase(), warning: null };
     case 'e164': {
-      const cleaned = trimmed.replace(/(?!^\+)[^\d]/g, '');
-      return { value: /^1\d{10}$/.test(cleaned) ? `+${cleaned}` : cleaned, warning: null };
+      const normalized = normalizePhoneNumber(trimmed);
+      return { value: normalized ?? trimmed, warning: normalized ? null : PHONE_INPUT_ERROR };
     }
     case 'url': {
       const looksLikeUrl = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(trimmed);

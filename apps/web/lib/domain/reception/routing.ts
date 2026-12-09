@@ -1,3 +1,4 @@
+import { requirePhoneNumber } from '@/lib/phone';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
@@ -160,10 +161,10 @@ export async function createRoute(db: Db, input: { organizationId: string } & Ro
       ring_strategy: input.ringStrategy,
       ring_timeout_seconds: input.ringTimeoutSeconds,
       destination_type: input.destinationType,
-      destination_external_number: input.destinationExternalNumber ?? null,
+      destination_external_number: input.destinationExternalNumber ? requirePhoneNumber(input.destinationExternalNumber) : null,
       destination_route_id: input.destinationRouteId ?? null,
       fallback_type: input.fallbackType,
-      fallback_external_number: input.fallbackExternalNumber ?? null,
+      fallback_external_number: input.fallbackExternalNumber ? requirePhoneNumber(input.fallbackExternalNumber) : null,
       fallback_route_id: input.fallbackRouteId ?? null,
       fallback_message: input.fallbackMessage ?? null,
       callback_affinity_enabled: input.callbackAffinityEnabled ?? false,
@@ -203,10 +204,10 @@ export async function updateRoute(
   if (input.ringStrategy !== undefined) patch.ring_strategy = input.ringStrategy;
   if (input.ringTimeoutSeconds !== undefined) patch.ring_timeout_seconds = input.ringTimeoutSeconds;
   if (input.destinationType !== undefined) patch.destination_type = input.destinationType;
-  if (input.destinationExternalNumber !== undefined) patch.destination_external_number = input.destinationExternalNumber;
+  if (input.destinationExternalNumber !== undefined) patch.destination_external_number = input.destinationExternalNumber ? requirePhoneNumber(input.destinationExternalNumber) : null;
   if (input.destinationRouteId !== undefined) patch.destination_route_id = input.destinationRouteId;
   if (input.fallbackType !== undefined) patch.fallback_type = input.fallbackType;
-  if (input.fallbackExternalNumber !== undefined) patch.fallback_external_number = input.fallbackExternalNumber;
+  if (input.fallbackExternalNumber !== undefined) patch.fallback_external_number = input.fallbackExternalNumber ? requirePhoneNumber(input.fallbackExternalNumber) : null;
   if (input.fallbackMessage !== undefined) patch.fallback_message = input.fallbackMessage;
   if (input.fallbackRouteId !== undefined) patch.fallback_route_id = input.fallbackRouteId;
   if (input.callbackAffinityEnabled !== undefined) patch.callback_affinity_enabled = input.callbackAffinityEnabled;

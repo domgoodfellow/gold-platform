@@ -1,3 +1,4 @@
+import { requirePhoneNumber } from '@/lib/phone';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
@@ -81,7 +82,7 @@ export async function setPublicProfile(
     p_tagline: input.tagline,
     p_intro: input.intro,
     p_contact_email: input.contactEmail,
-    p_contact_phone: input.contactPhone,
+    p_contact_phone: input.contactPhone.trim() ? requirePhoneNumber(input.contactPhone) : '',
     p_address: input.address,
   });
 

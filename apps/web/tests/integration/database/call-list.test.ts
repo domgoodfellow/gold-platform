@@ -7,6 +7,7 @@ import { createContact, getContact } from '@/lib/domain/contacts/contacts';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import { addMember } from '@/lib/domain/tenancy/members';
 import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
+import { dialerContactCandidates } from '@/lib/domain/reception/calls';
 import { changeTaskStatus, createTask, listTasks, updateTask } from '@/lib/domain/tasks/tasks';
 import {
   addToCallList, callListAvailable, callListRemovalAvailable, findCallListCandidates, planCallListAdd, removeFromCallList, reviewCallListAdd,
@@ -36,6 +37,25 @@ describe('Dialer call list under real PostgreSQL RLS', () => {
   const openCalls = async (customerId: string) => (await listTasks(owner.db, { organizationId, customerId, status: 'open', kind: 'call' }));
   const ids = (...customerIds: string[]) => ({ customerIds });
   const member = (capabilities: Capability[]) => ({ id: organizationId, capabilities });
+
+  it('matches canonical and legacy domestic contact numbers without broadening tenant authority', async () => {
+    expect((await dialerContactCandidates(owner.db, { organizationId, number: '4165550100' })).map(contact => contact.id)).toContain(alice);
+    await expect(dialerContactCandidates(outsider.db, { organizationId, number: '4165550100' })).rejects.toThrow();
+    await asPostgres(async pg => {
+      await pg.query('begin');
+      try {
+        await pg.query('update public.contacts set phone=$1 where organization_id=$2 and id=$3', ['(416)555-0100', organizationId, alice]);
+        const matches = await pg.query('select * from app.contact_matches($1,$2,$3)', [organizationId, 'phone', '+14165550100']);
+        expect(matches.rows.map(row => Object.values(row)[0])).toContain(alice);
+        await pg.query('update public.contacts set phone=$1 where organization_id=$2 and id=$3', ['+14165550100', organizationId, bob]);
+        const shared = await pg.query('select * from app.contact_matches($1,$2,$3)', [organizationId, 'phone', '+14165550100']);
+        expect(shared.rows.map(row => Object.values(row)[0]).sort()).toEqual([alice, bob].sort());
+        expect((await pg.query('select * from app.contact_matches($1,$2,$3)', [otherOrg, 'phone', '+14165550100'])).rows).toEqual([]);
+        expect((await pg.query('select app.normalize_phone($1) as number', ['+44 20 7946 0000'])).rows[0].number).toBe('+442079460000');
+        expect((await pg.query('select app.normalize_phone($1) as number', ['4385035265 ext 12'])).rows[0].number).toBeNull();
+      } finally { await pg.query('rollback'); }
+    });
+  });
 
   beforeAll(async () => {
     [owner, outsider, limited, tasker, remover, colleague] = await Promise.all([account(), account(), account(), account(), account(), account()]);

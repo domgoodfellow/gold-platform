@@ -157,9 +157,17 @@ Each level has a different responsibility.
 read as `(416)555-0176`, including stored `+1`, eleven-digit and ten-digit forms. International,
 partial and extension-bearing values keep their existing spelling; do not guess another country's
 grouping. Apply formatting to visible text only: stored values, `tel:` links, identifiers and
-calling/messaging payloads retain their original values. `PhoneInput` shows formatted text at rest,
-reveals the original value while editing and submits that original value. Country-code entry
-requirements continue to apply where required by the existing form.
+calling/messaging payloads retain canonical values. `PhoneInput` keeps the editing text and caret
+while focused, leaves the field value and selection unchanged on focus, and shows formatted text
+at rest. New input is parsed and validated by
+`apps/web/lib/phone.ts` using maintained telephone numbering metadata, then submitted as E.164.
+Canada is the explicit default dialing country when no country code is given; currency and locale
+never choose it. Explicit international country codes are preserved. Invalid, incomplete and
+extension-bearing values block submission with actionable feedback. Requiredness and any additional
+field pattern apply to the normalized value, not the displayed text. Server commands repeat
+normalization and validation before persistence, matching, API requests or dialing. Display formatting
+does not rewrite existing records; the existing database matcher supports legacy Canadian domestic
+contact values without migrating those records.
 
 ### Design tokens
 

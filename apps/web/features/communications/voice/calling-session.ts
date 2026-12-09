@@ -21,7 +21,7 @@ export type CallingMode = 'preview' | 'auto' | 'manual';
  * are not offered again by auto-advance. Nothing here is a task's state: skipping or calling
  * changes no task, and clearing the session loses nothing recorded.
  */
-export type CallingSession = { mode: CallingMode; view: CallListView; search: string; skipped: string[]; called: string[] };
+export type CallingSession = { mode: CallingMode; view: CallListView; search: string; skipped: string[]; called: string[]; selectionCleared?: boolean };
 
 const DEFAULT: CallingSession = { mode: 'preview', view: 'all', search: '', skipped: [], called: [] };
 const MODES: readonly CallingMode[] = ['preview', 'auto', 'manual'];
@@ -47,6 +47,7 @@ function parse(raw: string | null): CallingSession {
       search: typeof stored.search === 'string' ? stored.search.slice(0, 120) : '',
       skipped: ids(stored.skipped),
       called: ids(stored.called),
+      selectionCleared: stored.selectionCleared === true,
     };
   } catch { return DEFAULT; }
 }

@@ -1,3 +1,4 @@
+import { requirePhoneNumber } from '@/lib/phone';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 
@@ -15,8 +16,6 @@ import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
  * answers *what does this business ring from*, which is a fact about the business, and so it is a
  * row under RLS like everything else a business decides.
  */
-
-const E164 = /^\+[1-9][0-9]{7,14}$/;
 
 /**
  * Null when a business has not said. That is the ordinary state and not a fault: signing up does
@@ -50,16 +49,7 @@ export async function setCallingNumber(
   db: Db,
   input: { organizationId: string; number: string },
 ): Promise<void> {
-  const number = input.number.trim();
-
-  // Validated here for the sentence, enforced by the check constraint for the guarantee — the
-  // database's own message for a failed regex is not one to put in front of somebody.
-  if (number !== '' && !E164.test(number)) {
-    throw new DomainError(
-      'That is not a number this platform can dial from. It needs a country code, like +14165550142.',
-      'telephony.number_invalid',
-    );
-  }
+  const number = input.number.trim() ? requirePhoneNumber(input.number) : '';
 
   const { error } = await db.rpc('set_calling_number', {
     p_organization_id: input.organizationId,

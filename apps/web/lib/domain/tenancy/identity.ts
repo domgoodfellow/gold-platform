@@ -1,3 +1,4 @@
+import { requirePhoneNumber } from '@/lib/phone';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
@@ -110,7 +111,7 @@ export function validateIdentity(input: OrganizationIdentityInput): Organization
   if (input.addressLine1.trim() && !(country && input.city.trim())) {
     throw new DomainError('A street address needs a country and a city.', 'identity.address_incomplete');
   }
-  return { ...input, countryCode: country, websiteUrl: normaliseWebsite(input.websiteUrl) };
+  return { ...input, countryCode: country, websiteUrl: normaliseWebsite(input.websiteUrl), contactPhone: input.contactPhone.trim() ? requirePhoneNumber(input.contactPhone) : '' };
 }
 
 /** `organization.manage`, enforced by the database policy; this is the message, not the guard. */

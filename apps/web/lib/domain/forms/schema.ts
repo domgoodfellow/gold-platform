@@ -1,3 +1,4 @@
+import { normalizePhoneNumber, PHONE_INPUT_ERROR } from '@/lib/phone';
 import { z } from 'zod';
 
 /**
@@ -146,8 +147,9 @@ export function checkFormAnswers(definition: FormDefinition, raw: Record<string,
       }
       case 'phone': {
         const text = String(value).trim();
-        if (text.length < 3 || text.length > 50) errors[field.id] = 'That phone number is not valid.';
-        else answers[field.id] = text;
+        const number = normalizePhoneNumber(text);
+        if (!number) errors[field.id] = PHONE_INPUT_ERROR;
+        else answers[field.id] = number;
         break;
       }
       case 'date': {

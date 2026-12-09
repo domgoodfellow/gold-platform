@@ -1,3 +1,4 @@
+import { requirePhoneNumber } from '@/lib/phone';
 import type { Db } from '@/lib/db/types';
 import { DomainError } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
@@ -43,7 +44,8 @@ export async function updatePersonalProfile(db: Db, input: Omit<AccountProfile, 
     locale: input.locale,
     timezone: input.timezone,
     ...Object.fromEntries(Object.entries(PROFILE_CONTACT_LIMITS).filter(([key]) => key in input).map(([key, limit]) => {
-      const value = input[key as keyof ProfileContact]?.trim() || null;
+      const raw = input[key as keyof ProfileContact]?.trim() || null;
+      const value = raw && key === 'phone_e164' ? requirePhoneNumber(raw) : raw;
       if (value && value.length > limit) throw new DomainError(`Use at most ${limit} characters for ${key.replaceAll('_', ' ')}.`, 'identity.contact_invalid');
       return [key, value];
     })) as Partial<ProfileContact>,
@@ -54,10 +56,6 @@ export async function updatePersonalProfile(db: Db, input: Omit<AccountProfile, 
   if ('country_code' in profile) profile.country_code = profile.country_code?.toUpperCase() || null;
   if (profile.country_code && !COUNTRY_CODES.has(profile.country_code)) {
     throw new DomainError('Enter an ISO two-letter country code, such as CA or GB.', 'identity.country_invalid');
-  }
-  // No international parser is installed. Require explicit E.164, never infer a country.
-  if (profile.phone_e164 && !/^\+[1-9][0-9]{1,14}$/.test(profile.phone_e164)) {
-    throw new DomainError('Enter a phone number with + and country code, without spaces, such as +14165550142.', 'identity.phone_invalid');
   }
   if ([profile.given_name, profile.family_name, profile.preferred_name].some((name) => name.length > 100)) {
     throw new DomainError('Use at most 100 characters for each name.', 'identity.name_invalid');

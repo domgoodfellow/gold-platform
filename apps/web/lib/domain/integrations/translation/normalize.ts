@@ -8,6 +8,9 @@
  * is kept as reference documentation under `docs/reference/import-workbench/`.
  */
 
+import { normalizePhoneNumber } from '@/lib/phone';
+import { formatPhoneForDisplay } from '@/lib/display/phone';
+
 export function plain(value: unknown): string {
   if (value === null || value === undefined) return '';
   const text = String(value).trim();
@@ -21,21 +24,12 @@ export function keyNorm(value: string): string {
 
 /** E.164, or empty when the digits cannot be a number this platform dials. */
 export function normalizePhone(value: unknown): string {
-  const text = plain(value);
-  const digits = text.replace(/\D/g, '');
-  if (digits.length === 10) return `+1${digits}`;
-  if (digits.length === 11 && digits.startsWith('1')) return `+${digits}`;
-  if (text.startsWith('+') && digits.length >= 8 && digits.length <= 15) return `+${digits}`;
-  return '';
+  return normalizePhoneNumber(plain(value)) ?? '';
 }
 
 /** Presentation only: North American numbers in the familiar local form; anything else unchanged. */
 export function phoneDisplay(e164: string): string {
-  if (/^\+1\d{10}$/.test(e164)) {
-    const digits = e164.slice(2);
-    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-  }
-  return e164;
+  return formatPhoneForDisplay(e164);
 }
 
 export function normalizeEmail(value: unknown): { value: string; valid: boolean } {

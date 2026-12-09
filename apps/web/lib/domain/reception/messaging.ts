@@ -1,3 +1,4 @@
+import { requirePhoneNumber } from '@/lib/phone';
 import { messagingCallbackBase, messagingProvider } from '@/lib/adapters/messaging';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
@@ -275,10 +276,7 @@ export async function sendSms(
 ): Promise<Message> {
   const actor = await requireActor(db);
 
-  const to = input.toNumber.trim();
-  if (!/^\+[1-9][0-9]{7,14}$/.test(to)) {
-    throw new DomainError('That is not a number this platform can message. It needs a country code, like +14165550142.', 'messaging.number_invalid');
-  }
+  const to = requirePhoneNumber(input.toNumber);
   if (input.body.trim() === '') {
     throw new DomainError('A message needs something to say.', 'messaging.body_empty');
   }

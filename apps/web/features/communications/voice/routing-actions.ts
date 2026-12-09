@@ -1,5 +1,6 @@
 'use server';
 
+import { requirePhoneNumber } from '@/lib/phone';
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db/server';
 import { DomainError } from '@/lib/domain/errors';
@@ -95,7 +96,7 @@ export async function previewInboundRouteAction(
   return attempt(organizationId, async () => {
     const db = await getDb();
     const token = await requireAccessToken(db);
-    return previewInboundRoute({ token, organizationId, ...input });
+    return previewInboundRoute({ token, organizationId, ...input, fromNumber: input.fromNumber ? requirePhoneNumber(input.fromNumber) : null });
   });
 }
 

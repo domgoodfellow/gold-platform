@@ -58,7 +58,7 @@ describe('normalization', () => {
     expect(normalizePhone('(905) 466-4554')).toBe('+19054664554');
     expect(normalizePhone('+33 1 23 45 67 89')).toBe('+33123456789');
     expect(normalizePhone('12345')).toBe('');
-    expect(phoneDisplay('+19054664554')).toBe('(905) 466-4554');
+    expect(phoneDisplay('+19054664554')).toBe('(905)466-4554');
     expect(phoneDisplay('+33123456789')).toBe('+33123456789');
     expect(normalizeWebsite('ackerman.example')).toMatchObject({ value: 'https://ackerman.example', issue: null });
     expect(normalizeWebsite('www.yellowpages.ca/bus/1').issue).toBe('website_is_directory');
@@ -124,7 +124,7 @@ describe('translation', () => {
     expect(record.person).toMatchObject({ name: 'Chris Ackerman', email: 'chris@ackerman.example', phone: '', eligibility: 'ready' });
     expect(record.affiliation).toEqual({ role: 'Owner', state: 'proposed', issues: [] });
     expect(record.address).toMatchObject({ street: '5242 Cherryhill Cres', city: 'Burlington', province: 'ON', postalCode: 'L7L 4C4', kind: 'street_unverified' });
-    expect(record.channels).toEqual([{ type: 'phone', e164: '+19054664554', display: '(905) 466-4554', owner: 'business', ownershipVerified: false }]);
+    expect(record.channels).toEqual([{ type: 'phone', e164: '+19054664554', display: '(905)466-4554', owner: 'business', ownershipVerified: false }]);
     expect(record.evidence).toContainEqual({ concept: 'City, province and postal code together', sourceColumn: 'meta.cityOrLocation', originalValue: 'Burlington, ON L7L4C4', translatedValue: 'Burlington, ON, L7L 4C4', interpretation: 'split_location' });
     expect(record.issues).toEqual([]);
     expect(run.staging.businesses).toHaveLength(1);
@@ -167,7 +167,7 @@ describe('translation', () => {
     const morgan = person(run, 'Morgan Example');
     expect(morgan.normalized).toMatchObject({ phone: '+15145550125', email: 'morgan@example.test', location: { address: null, city: 'Québec', province: 'QC' } });
     expect(morgan.normalized).not.toHaveProperty('company_source_key');
-    expect(morgan.normalized.translation.phone).toEqual({ e164: '+15145550125', display: '(514) 555-0125', owner: 'person' });
+    expect(morgan.normalized.translation.phone).toEqual({ e164: '+15145550125', display: '(514)555-0125', owner: 'person' });
     expect(run.result.records[1].affiliation).toBeNull();
   });
 

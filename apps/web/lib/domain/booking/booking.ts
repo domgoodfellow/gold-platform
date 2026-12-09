@@ -1,3 +1,4 @@
+import { requirePhoneNumber } from '@/lib/phone';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import {
@@ -282,7 +283,7 @@ export async function bookSlot(
       p_starts_at: interval.startsAt,
       p_name: name,
       p_email: input.email,
-      p_phone: input.phone,
+      p_phone: input.phone.trim() ? requirePhoneNumber(input.phone) : '',
       p_intake_revision_id: input.intake?.revisionId,
       p_intake_answers: input.intake ? (input.intake.answers as never) : undefined,
     });
