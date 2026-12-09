@@ -168,6 +168,9 @@ export async function assignPhoneNumber(
     p_default: input.isDefault ?? false,
   });
   if (error) {
+    if (error.code === '23514' && error.details === 'membership_not_eligible') {
+      throw new DomainError('Numbers go to active members whose role can place calls.', 'numbers.member_not_eligible');
+    }
     throw new DomainError(
       error.code === '42501' ? 'Your role cannot assign numbers.' : error.message,
       'numbers.assign_failed',

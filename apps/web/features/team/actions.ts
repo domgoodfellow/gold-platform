@@ -7,7 +7,7 @@ import { platformEmailSender } from '@/lib/adapters/email';
 import { requireAccessToken } from '@/lib/api/client';
 import { getDb } from '@/lib/db/server';
 import { DomainError } from '@/lib/domain/errors';
-import { addMember } from '@/lib/domain/tenancy/members';
+import { addMember, changeMembershipStatus, MEMBERSHIP_STATUSES, type MembershipStatus } from '@/lib/domain/tenancy/members';
 import { inviteMember, listPendingInvitations, reissueInvitation, revokeInvitation } from '@/lib/domain/tenancy/invitations';
 import { assignRole, createRole, deleteRole, updateRoleCapabilities } from '@/lib/domain/tenancy/roles';
 import { requestOrigin } from '@/lib/route/origin';
@@ -298,4 +298,40 @@ export async function revokeInvitationAction(
 
   revalidatePath(`/organizations/${organizationId}/settings/access`);
   return { error: null };
+}
+
+export type MemberStatusState = { error: string | null; status: MembershipStatus | null; savedAt: number | null };
+
+/**
+ * Suspend, restore or remove one member. Who may, whether it would leave nobody able to manage
+ * roles and what happens to the member's numbers are all decided by the database command.
+ */
+export async function changeMemberStatusAction(
+  _previous: MemberStatusState,
+  formData: FormData,
+): Promise<MemberStatusState> {
+  const db = await getDb();
+  const organizationId = String(formData.get('organizationId') ?? '');
+  await requireOrganization(organizationId);
+  const status = String(formData.get('status') ?? '');
+  if (!(MEMBERSHIP_STATUSES as readonly string[]).includes(status)) {
+    return { error: 'That is not a member status.', status: null, savedAt: null };
+  }
+
+  let stored: MembershipStatus;
+  try {
+    stored = await changeMembershipStatus(db, {
+      membershipId: String(formData.get('membershipId') ?? ''),
+      status: status as MembershipStatus,
+    });
+  } catch (error) {
+    if (error instanceof DomainError) {
+      return { error: error.message, status: null, savedAt: null };
+    }
+    throw error;
+  }
+
+  // Access lists, role counts and every picker that offers members change with this.
+  revalidatePath(`/organizations/${organizationId}`, 'layout');
+  return { error: null, status: stored, savedAt: Date.now() };
 }

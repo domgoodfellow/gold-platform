@@ -72,7 +72,8 @@ const MEMBERSHIP_SELECT =
   'role:roles!memberships_role_same_org(name, capabilities), organization:organizations!inner(id, name, created_at, timezone, currency, buffer_minutes, slug, operational_state)';
 
 type MembershipRow = {
-  role: { name: string; capabilities: string[] } | { name: string; capabilities: string[] }[];
+  // Null only for a removed membership, which holds no role; the queries here ask for active ones.
+  role: { name: string; capabilities: string[] } | { name: string; capabilities: string[] }[] | null;
   organization:
     | {
         id: string;
@@ -100,7 +101,8 @@ type MembershipRow = {
       }[];
 };
 
-function one<T>(value: T | T[]): T | undefined {
+function one<T>(value: T | T[] | null): T | undefined {
+  if (value === null) return undefined;
   return Array.isArray(value) ? value[0] : value;
 }
 
@@ -134,7 +136,10 @@ export async function listMyOrganizations(db: Db): Promise<Organization[]> {
   const { data, error } = await db
     .from('memberships')
     .select(MEMBERSHIP_SELECT)
-    .eq('user_id', actor.id);
+    .eq('user_id', actor.id)
+    // Platform staff can read every membership row, their own suspended ones included; only an
+    // active membership puts an organization in someone's hands.
+    .eq('status', 'active');
 
   if (error) {
     // Platform staff hold `select` on `memberships` and none on `roles`, so the embed
@@ -161,6 +166,7 @@ export async function getOrganization(db: Db, id: string): Promise<Organization 
     .select(MEMBERSHIP_SELECT)
     .eq('organization_id', id)
     .eq('user_id', actor.id)
+    .eq('status', 'active')
     .limit(1);
 
   if (error) {

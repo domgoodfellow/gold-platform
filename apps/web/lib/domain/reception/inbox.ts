@@ -113,6 +113,7 @@ export async function currentMembershipId(db: Db, input: { organizationId: strin
     .select('id')
     .eq('organization_id', input.organizationId)
     .eq('user_id', actor.id)
+    .eq('status', 'active')
     .maybeSingle();
   if (error) throw fromDatabaseError(error, 'inbox.membership_failed');
   return data?.id ?? null;
@@ -391,11 +392,11 @@ export async function searchCustomersToLink(db: Db, input: { organizationId: str
 /** The people a conversation may be given to: members of this business whose role can handle conversations. A convenience; the database decides again. */
 export async function listAssignableMembers(db: Db, input: { organizationId: string }): Promise<{ membershipId: string; name: string }[]> {
   const [members, roles] = await Promise.all([
-    db.from('memberships').select('id, display_name, role_id').eq('organization_id', input.organizationId).order('display_name'),
+    db.from('memberships').select('id, display_name, role_id').eq('organization_id', input.organizationId).eq('status', 'active').order('display_name'),
     db.from('roles').select('id, capabilities').eq('organization_id', input.organizationId),
   ]);
   if (members.error) throw fromDatabaseError(members.error, 'inbox.members_failed');
   if (roles.error) throw fromDatabaseError(roles.error, 'inbox.members_failed');
   const able = new Set((roles.data ?? []).filter((role) => (role.capabilities ?? []).includes('message.send')).map((role) => role.id));
-  return (members.data ?? []).filter((member) => able.has(member.role_id)).map((member) => ({ membershipId: member.id, name: member.display_name }));
+  return (members.data ?? []).filter((member) => member.role_id !== null && able.has(member.role_id)).map((member) => ({ membershipId: member.id, name: member.display_name }));
 }

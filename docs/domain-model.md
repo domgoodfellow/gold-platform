@@ -252,6 +252,8 @@ It may include organization-specific information such as:
 - assigned Role;
 - membership lifecycle.
 
+A Membership is **active**, **suspended** or **removed**. Only an active Membership authorizes anything. A suspended one keeps its Role so that restoring returns exactly what the person had. A removed one holds no Role; the record and its identifier stay so that calls, cases, tasks, opportunities and other history keep naming the person. A Person has at most one Membership of an Organization: re-admitting someone who was removed reactivates that same Membership.
+
 A Membership does not replace the Person.
 
 Deleting or changing a Membership must not rewrite the Person's global identity.

@@ -105,6 +105,7 @@ export async function listMembersForSupport(
     .from('memberships')
     .select('id, display_name, created_at')
     .eq('organization_id', input.organizationId)
+    .eq('status', 'active')
     .order('created_at', { ascending: true });
 
   if (error) {

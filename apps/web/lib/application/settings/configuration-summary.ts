@@ -8,7 +8,7 @@ import type { SettingsScopeKey } from '@/lib/route/settings';
 /** Compact directory facts use exact RLS-scoped counts, without loading connection credentials or provider health. */
 export async function configurationSummary(db: Db, organization: Organization): Promise<Record<SettingsScopeKey, string>> {
   const [members, connections, attention, assignment] = await Promise.all([
-    db.from('memberships').select('id', { count: 'exact', head: true }).eq('organization_id', organization.id),
+    db.from('memberships').select('id', { count: 'exact', head: true }).eq('organization_id', organization.id).eq('status', 'active'),
     db.from('integration_connections').select('id', { count: 'exact', head: true }).eq('organization_id', organization.id).eq('status', 'active'),
     db.from('integration_connections').select('id', { count: 'exact', head: true }).eq('organization_id', organization.id).eq('status', 'needs_attention'),
     currentPlanAssignment(db, { organizationId: organization.id }),

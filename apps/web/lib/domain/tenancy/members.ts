@@ -12,23 +12,51 @@ export type Member = {
   createdAt: string;
 };
 
+export const MEMBERSHIP_STATUSES = ['active', 'suspended', 'removed'] as const;
+export type MembershipStatus = (typeof MEMBERSHIP_STATUSES)[number];
+
+/**
+ * A membership in any state, for Access and for putting names on history. A removed membership
+ * holds no role, so `role` is null for it; a suspended one keeps the role it will be restored to.
+ */
+export type Membership = Omit<Member, 'role'> & {
+  role: Member['role'] | null;
+  status: MembershipStatus;
+  statusChangedAt: string | null;
+};
+
+/** What still names a member: counts the person removing them can act on first. */
+export type MemberDependencies = {
+  phoneNumbers: number;
+  callRoutes: number;
+  conversations: number;
+  supportCases: number;
+  tasks: number;
+  opportunities: number;
+  campaigns: number;
+  resources: number;
+};
+
 const DISPLAY_NAME_MAX = 120;
 
 // One string literal — supabase-js parses the select at the type level. Hinted with the
 // constraint name because the reference to roles is composite.
 const MEMBER_SELECT =
-  'id, user_id, display_name, created_at, role:roles!memberships_role_same_org (id, name, capabilities)';
+  'id, user_id, display_name, created_at, status, status_changed_at, role:roles!memberships_role_same_org (id, name, capabilities)';
 
 function one<T>(value: T | T[] | null): T | undefined {
   if (value === null) return undefined;
   return Array.isArray(value) ? value[0] : value;
 }
 
-/** Members and roles visible under organization RLS, with only their resolved public names. */
-export async function listMembers(
+/**
+ * Every membership of the organization in any state, with resolved public names. Access lists
+ * them all; history reads them to name people who have since left.
+ */
+export async function listMemberships(
   db: Db,
   input: { organizationId: string },
-): Promise<Member[]> {
+): Promise<Membership[]> {
   const { data, error } = await db
     .from('memberships')
     .select(MEMBER_SELECT)
@@ -40,26 +68,32 @@ export async function listMembers(
   }
 
   const names = await memberDisplayNames(db, input.organizationId);
-  return (data ?? []).flatMap((row) => {
+  return (data ?? []).map((row) => {
     const role = one(row.role);
-    // A membership without a role cannot exist — role_id is NOT NULL behind a composite
-    // foreign key — so this is unreachable rather than defensive.
-    if (!role) return [];
-
-    return [
-      {
-        id: row.id,
-        userId: row.user_id,
-        displayName: names.get(row.id) ?? row.display_name ?? 'Member',
-        role: {
-          id: role.id,
-          name: role.name,
-          capabilities: role.capabilities.filter(isCapability),
-        },
-        createdAt: row.created_at,
-      },
-    ];
+    return {
+      id: row.id,
+      userId: row.user_id,
+      displayName: names.get(row.id) ?? row.display_name ?? 'Member',
+      role: role ? { id: role.id, name: role.name, capabilities: role.capabilities.filter(isCapability) } : null,
+      status: (MEMBERSHIP_STATUSES as readonly string[]).includes(row.status) ? (row.status as MembershipStatus) : 'removed',
+      statusChangedAt: row.status_changed_at,
+      createdAt: row.created_at,
+    };
   });
+}
+
+/**
+ * The organization's active members: the people work can be given to and who can act here. Every
+ * picker, owner list and assignment target reads this. Suspended and removed members are left
+ * out; their names on existing records come from those records.
+ */
+export async function listMembers(
+  db: Db,
+  input: { organizationId: string },
+): Promise<Member[]> {
+  return (await listMemberships(db, input)).flatMap((membership) =>
+    membership.status === 'active' && membership.role ? [{ ...membership, role: membership.role }] : [],
+  );
 }
 
 /**
@@ -118,6 +152,9 @@ export async function addMember(
         'members.no_account',
       );
     }
+    if (error.code === '23505' && error.details === 'suspended') {
+      throw new DomainError('They are suspended here. Restore them instead.', 'members.suspended');
+    }
     if (error.code === '23505') {
       throw new DomainError('They are already a member here.', 'members.already_member');
     }
@@ -143,4 +180,66 @@ export async function memberDisplayNames(db: Db, organizationId: string): Promis
   const { data, error } = await db.rpc('member_display_names', { p_organization_id: organizationId });
   if (error) throw new DomainError('Unable to load member names.', 'members.names_failed');
   return new Map((data ?? []).map((row) => [row.membership_id, row.display_name]));
+}
+
+const STATUS_COMMANDS = {
+  suspended: 'suspend_membership',
+  active: 'restore_membership',
+  removed: 'remove_membership',
+} as const;
+
+/**
+ * Suspend, restore or remove a member. Whether the caller may, whether it would leave nobody able
+ * to manage roles, and what happens to the member's phone numbers are all decided inside the
+ * database command; this turns its refusals into sentences.
+ */
+export async function changeMembershipStatus(
+  db: Db,
+  input: { membershipId: string; status: MembershipStatus },
+): Promise<MembershipStatus> {
+  await requireActor(db);
+
+  const { data, error } = await db.rpc(STATUS_COMMANDS[input.status], { p_membership_id: input.membershipId });
+
+  if (error) {
+    if (error.code === '23514') {
+      throw new DomainError('That would leave nobody able to manage roles here.', 'roles.last_manager');
+    }
+    if (error.code === '42501' && error.details === 'self') {
+      throw new DomainError('Someone else has to change your own access.', 'members.self');
+    }
+    if (error.code === '42501' && error.details === 'grant_beyond_own') {
+      throw new DomainError('Their role has permissions you do not have.', 'roles.grant_beyond_own');
+    }
+    if (error.code === '42501') {
+      throw new DomainError('You cannot manage people here.', 'members.forbidden');
+    }
+    if (error.code === '55000') {
+      throw new DomainError('A removed member is added again, not restored.', 'members.removed');
+    }
+    throw fromDatabaseError(error, 'members.status_failed');
+  }
+
+  return data as MembershipStatus;
+}
+
+/** Counts of open work and configuration that still name this member. Role managers only. */
+export async function memberDependencies(db: Db, input: { membershipId: string }): Promise<MemberDependencies> {
+  const { data, error } = await db.rpc('membership_dependencies', { p_membership_id: input.membershipId });
+  if (error) {
+    if (error.code === '42501') throw new DomainError('You cannot manage people here.', 'members.forbidden');
+    throw fromDatabaseError(error, 'members.dependencies_failed');
+  }
+  const counts = (data && typeof data === 'object' && !Array.isArray(data) ? data : {}) as Record<string, unknown>;
+  const n = (key: string) => (typeof counts[key] === 'number' ? (counts[key] as number) : 0);
+  return {
+    phoneNumbers: n('phone_numbers'),
+    callRoutes: n('call_routes'),
+    conversations: n('conversations'),
+    supportCases: n('support_cases'),
+    tasks: n('tasks'),
+    opportunities: n('opportunities'),
+    campaigns: n('campaigns'),
+    resources: n('resources'),
+  };
 }

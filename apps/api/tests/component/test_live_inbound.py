@@ -62,7 +62,7 @@ def test_usage_is_one_atomic_database_command(monkeypatch):
 
 def test_voice_failure_executes_business_human_fallback(monkeypatch):
     route={'id':'route','organization_id':'org','number_id':None,'enabled':True,'when_mode':'always','ring_strategy':'everyone','ring_timeout_seconds':20,'destination_type':'ai_receptionist','fallback_type':'members','callback_affinity_enabled':False}
-    context={'call_id':'call','organization_id':'org','number_id':'number','open_now':True,'communication_routes':[route],'communication_route_targets':[{'route_id':'route','organization_id':'org','slot':'fallback','member_id':'member','position':0}],'memberships':[{'id':'member','organization_id':'org','role':{'capabilities':['call.place']}}]}
+    context={'call_id':'call','organization_id':'org','number_id':'number','open_now':True,'communication_routes':[route],'communication_route_targets':[{'route_id':'route','organization_id':'org','slot':'fallback','member_id':'member','position':0}],'memberships':[{'id':'member','organization_id':'org','status':'active','role':{'capabilities':['call.place']}}]}
     monkeypatch.setattr(inbound,'call_command',lambda *a,**k:context)
     monkeypatch.setattr(inbound,'machine_token',lambda *a,**k:'machine')
     monkeypatch.setattr(voice_agent,'connect_voice_agent',lambda *a,**k:None)
@@ -70,6 +70,19 @@ def test_voice_failure_executes_business_human_fallback(monkeypatch):
     response=inbound.inbound_response(settings,{'CallSid':'carrier','To':'+14165550000','From':'+14165550111','AccountSid':'account'},'https://app.test/voice/inbound')
     assert fromstring(response).find('Dial/Client/Identity').text=='member'
     assert 'stage=final' in response
+
+
+def test_a_suspended_member_in_the_call_snapshot_is_not_rung(monkeypatch):
+    route={'id':'route','organization_id':'org','number_id':None,'enabled':True,'when_mode':'always','ring_strategy':'everyone','ring_timeout_seconds':20,'destination_type':'members','fallback_type':'none','callback_affinity_enabled':False}
+    targets=[{'route_id':'route','organization_id':'org','slot':'primary','member_id':member,'position':n} for n,member in enumerate(['away','here'])]
+    members=[{'id':'away','organization_id':'org','status':'suspended','role':{'capabilities':['call.place']}},
+             {'id':'here','organization_id':'org','status':'active','role':{'capabilities':['call.place']}}]
+    context={'call_id':'call','organization_id':'org','number_id':'number','open_now':True,'communication_routes':[route],'communication_route_targets':targets,'memberships':members}
+    monkeypatch.setattr(inbound,'call_command',lambda *a,**k:context)
+    monkeypatch.setattr(inbound,'machine_token',lambda *a,**k:'machine')
+    settings=SimpleNamespace(supabase_url='db',supabase_publishable_key='key',supabase_jwt_secret='signing')
+    response=inbound.inbound_response(settings,{'CallSid':'carrier','To':'+14165550000','From':'+14165550111','AccountSid':'account'},'https://app.test/voice/inbound')
+    assert [x.text for x in fromstring(response).findall('Dial/Client/Identity')]==['here']
 
 
 def test_voice_account_health_does_not_start_a_session(monkeypatch):

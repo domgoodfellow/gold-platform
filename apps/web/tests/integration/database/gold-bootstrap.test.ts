@@ -203,3 +203,57 @@ describe('bootstrap_gold_internal_workspace', () => {
     expect(await operatingOrganizationId(pg)).toBe(operating);
   });
 });
+
+describe('bootstrap and the membership lifecycle', () => {
+  async function staffMembership() {
+    const { rows } = await pg.query<{ id: string; role_id: string | null; status: string }>(
+      'select id, role_id::text, status from public.memberships where organization_id = $1 and user_id = $2',
+      [operating, staff.userId],
+    );
+    return rows[0];
+  }
+
+  it('leaves an active member on a role that already holds every requested permission', async () => {
+    const before = await staffMembership();
+    const roles = await counts(operating);
+
+    const { data, error } = await staff.db.rpc('bootstrap_gold_internal_workspace', {
+      p_organization_id: operating,
+      p_role: FOUNDING_ROLE,
+      p_capabilities: ['customer.read'],
+    });
+
+    expect(error).toBeNull();
+    expect(data).toBe(before.id);
+    expect(await staffMembership()).toEqual(before);
+    expect(await counts(operating)).toEqual(roles);
+  });
+
+  it('refuses a suspended or removed membership rather than reactivating it, and creates no role', async () => {
+    // A second manager, so the first can be suspended at all.
+    const colleague = await signedInUser('bootstrap-colleague');
+    const before = await staffMembership();
+    await pg.query(
+      `insert into public.memberships (organization_id, user_id, role_id, display_name, created_by) values ($1, $2, $3, 'Colleague', $2)`,
+      [operating, colleague.userId, before.role_id],
+    );
+    const roles = await counts(operating);
+
+    try {
+      await pg.query(`update public.memberships set status = 'suspended' where id = $1`, [before.id]);
+      await expect(bootstrapOperatingOrganization(staff.db, { organizationId: operating })).rejects.toMatchObject({
+        code: 'operating_organization.membership_inactive',
+      });
+      expect(await staffMembership()).toMatchObject({ status: 'suspended', role_id: before.role_id });
+
+      await pg.query(`update public.memberships set status = 'removed', role_id = null where id = $1`, [before.id]);
+      await expect(bootstrapOperatingOrganization(staff.db, { organizationId: operating })).rejects.toMatchObject({
+        code: 'operating_organization.membership_inactive',
+      });
+      expect(await staffMembership()).toMatchObject({ status: 'removed', role_id: null });
+      expect(await counts(operating)).toEqual(roles);
+    } finally {
+      await pg.query(`update public.memberships set status = 'active', role_id = $2 where id = $1`, [before.id, before.role_id]);
+    }
+  });
+});

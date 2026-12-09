@@ -422,6 +422,7 @@ export async function getResourceForCurrentMember(
     .select('id')
     .eq('organization_id', input.organizationId)
     .eq('user_id', actor.id)
+    .eq('status', 'active')
     .maybeSingle();
 
   if (membershipError) {

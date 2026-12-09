@@ -42,7 +42,7 @@ test('seller publication, independent customer identities, withdrawal and module
     const tenant = await provisionOrganization(operator,{ownerEmail:tenantEmail,name:'Acme Tenant fixture',currency:'CAD',displayName:'Tenant operator'});
     await provisionOrganization(operator,{ownerEmail:tenantEmail,name:'Unrelated Tenant fixture',currency:'CAD',displayName:'Other operator'});
     const tenantMembership=await tenantOperator.from('memberships').select('role_id').eq('organization_id',tenant).eq('user_id',tenantAccount.data.user.id).single();if(tenantMembership.error)throw tenantMembership.error;
-    await addMember(tenantOperator,{organizationId:tenant,email,displayName:'Independently authorized delivery operator',roleId:tenantMembership.data.role_id});
+    await addMember(tenantOperator,{organizationId:tenant,email,displayName:'Independently authorized delivery operator',roleId:tenantMembership.data.role_id!});
     const customer = await createCustomer(operator,{organizationId:org,name:'Acme Plumbing'});
     const other = await createCustomer(operator,{organizationId:org,name:'Second Business'});
     const tenantCustomer = await createCustomer(tenantOperator,{organizationId:tenant,name:'Acme own customer'});

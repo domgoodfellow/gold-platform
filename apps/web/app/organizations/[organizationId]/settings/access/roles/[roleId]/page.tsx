@@ -3,7 +3,7 @@ import { RoleEditor } from '@/features/team/role-editor';
 import { SettingsPageFrame } from '@/features/settings/settings-page-frame';
 import { PageHeader } from '@/components/headers/page-header';
 import { teamViewHref } from '@/features/team/team-views';
-import { listMembers } from '@/lib/domain/tenancy/members';
+import { listMemberships } from '@/lib/domain/tenancy/members';
 import { listRoles } from '@/lib/domain/tenancy/roles';
 import { requireOrganization } from '@/lib/route/organization';
 
@@ -22,7 +22,8 @@ export default async function RolePage({
 
   const [roles, members] = await Promise.all([
     listRoles(db, { organizationId }),
-    listMembers(db, { organizationId }),
+    // Suspended members still hold the role (and keep it from being deleted); removed ones hold none.
+    listMemberships(db, { organizationId }),
   ]);
   const role = roles.find((candidate) => candidate.id === roleId);
   if (!role) notFound();
@@ -35,7 +36,7 @@ export default async function RolePage({
         organizationId={organizationId}
         role={role}
         grantable={organization.capabilities}
-        members={members.filter((member) => member.role.id === role.id).map((member) => member.displayName)}
+        members={members.filter((member) => member.role?.id === role.id).map((member) => (member.status === 'suspended' ? `${member.displayName} (suspended)` : member.displayName))}
       />
     </SettingsPageFrame>
   );

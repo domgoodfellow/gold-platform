@@ -3,7 +3,8 @@ import { Plus } from 'lucide-react';
 import { ButtonLink } from '@/components/controls/button';
 import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/settings-page-frame';
 import { listInvitationDeliveryStatus, listPendingInvitations } from '@/lib/domain/tenancy/invitations';
-import { listMembers } from '@/lib/domain/tenancy/members';
+import { requireActor } from '@/lib/domain/tenancy/actor';
+import { listMemberships, memberDependencies, type MemberDependencies } from '@/lib/domain/tenancy/members';
 import { listRoles } from '@/lib/domain/tenancy/roles';
 import { requireOrganization } from '@/lib/route/organization';
 import { AddMemberDialogProvider, AddMemberTrigger } from '@/features/team/add-member-dialog';
@@ -35,12 +36,24 @@ export async function AccessPage({
   const { db, organization } = context;
   const mayManage = organization.capabilities.includes('role.manage');
 
-  const [roles, members, invitations, deliveryStatus] = await Promise.all([
+  const [roles, members, invitations, deliveryStatus, actor] = await Promise.all([
     listRoles(db, { organizationId }),
-    listMembers(db, { organizationId }),
+    listMemberships(db, { organizationId }),
     listPendingInvitations(db, { organizationId }),
     listInvitationDeliveryStatus(db, { organizationId }),
+    requireActor(db),
   ]);
+
+  // What still names each current member, for the suspend and remove confirmations.
+  const dependencies = new Map<string, MemberDependencies>(
+    view === 'members' && mayManage
+      ? await Promise.all(
+          members
+            .filter((member) => member.status !== 'removed' && member.userId !== actor.id)
+            .map(async (member) => [member.id, await memberDependencies(db, { membershipId: member.id })] as const),
+        )
+      : [],
+  );
 
   // A manager can only put people on a role whose permissions they hold; the database refuses the rest.
   const held = new Set<string>(organization.capabilities);
@@ -68,6 +81,8 @@ export async function AccessPage({
             roles={roles}
             assignableRoleIds={new Set(assignable.map((role) => role.id))}
             mayManage={mayManage}
+            currentUserId={actor.id}
+            dependencies={dependencies}
           />
         </div>
       ) : null}
@@ -96,7 +111,7 @@ export async function AccessPage({
             deleted={roleDeleted}
             organizationId={organizationId}
             roles={roles}
-            memberCounts={new Map(roles.map((role) => [role.id, members.filter((member) => member.role.id === role.id).length]))}
+            memberCounts={new Map(roles.map((role) => [role.id, members.filter((member) => member.role?.id === role.id).length]))}
             mayManage={mayManage}
           />
         </div>

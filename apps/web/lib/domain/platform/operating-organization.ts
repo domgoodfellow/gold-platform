@@ -44,10 +44,22 @@ export async function bootstrapOperatingOrganization(
   });
 
   if (error) {
+    if (error.code === '42501' && error.details === 'membership_inactive') {
+      throw new DomainError(
+        'Your membership of this organization is suspended or removed. A role manager restores or re-adds it in Access.',
+        'operating_organization.membership_inactive',
+      );
+    }
     if (error.code === '42501') {
       throw new DomainError(
         'Only platform staff may initialize the GildOps operating organization.',
         'operating_organization.bootstrap_forbidden',
+      );
+    }
+    if (error.code === '23505' && error.details === 'role_conflict') {
+      throw new DomainError(
+        'A GildOps Admin role already exists with different permissions.',
+        'operating_organization.bootstrap_role_conflict',
       );
     }
     if (error.code === '23505') {

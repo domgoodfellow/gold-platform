@@ -1,6 +1,6 @@
 import type { Db } from '@/lib/db/types';
 import { fromDatabaseError } from '@/lib/domain/errors';
-import { listMembers } from './members';
+import { listMemberships } from './members';
 import { listRoles } from './roles';
 
 /**
@@ -23,6 +23,10 @@ const ACTIONS = [
   'role.deleted',
   'membership.created',
   'membership.role_assigned',
+  'membership.suspended',
+  'membership.restored',
+  'membership.removed',
+  'membership.readmitted',
   'organization.member_invited',
   'organization.member_invitation_accepted',
   'organization.member_invitation_revoked',
@@ -53,7 +57,8 @@ export async function listAccessChanges(db: Db, input: { organizationId: string;
       .order('occurred_at', { ascending: false })
       .order('id', { ascending: false })
       .range(offset, offset + (input.limit ?? 200) - 1),
-    listMembers(db, { organizationId: input.organizationId }),
+    // Every membership, so a person who has since been removed is still named in what they did.
+    listMemberships(db, { organizationId: input.organizationId }),
     listRoles(db, { organizationId: input.organizationId }),
   ]);
   if (events.error) throw fromDatabaseError(events.error, 'access_history.list_failed');
@@ -74,6 +79,10 @@ export async function listAccessChanges(db: Db, input: { organizationId: string;
         case 'role.deleted': return `Deleted the role ${text(payload, 'name') ?? ''}`.trim();
         case 'membership.created': return `Added ${person} as ${role(text(payload, 'role_id'))}`;
         case 'membership.role_assigned': return `Changed ${person} to ${role(text(payload, 'role_id'))}`;
+        case 'membership.suspended': return `Suspended ${person}`;
+        case 'membership.restored': return `Restored ${person} as ${text(payload, 'role_name') ?? role(text(payload, 'role_id'))}`;
+        case 'membership.removed': return `Removed ${person}`;
+        case 'membership.readmitted': return `Added ${person} back as ${role(text(payload, 'role_id'))}`;
         case 'organization.member_invited': return `Invited ${email} as ${role(text(payload, 'role_id'))}`;
         case 'organization.member_invitation_accepted': return `${email} accepted an invitation and joined`;
         case 'organization.member_invitation_revoked': return `Revoked the invitation to ${email}`;

@@ -121,7 +121,7 @@ export default async function PhoneNumberDetailPage({
           </ul>
         )}
         {mayManage && number.voiceOutboundEnabled ? (
-          <AssignNumberForm organizationId={organizationId} phoneNumberId={number.id} members={members.map((member) => ({ id: member.id, displayName: member.displayName }))} />
+          <AssignNumberForm organizationId={organizationId} phoneNumberId={number.id} members={members.filter((member) => member.role.capabilities.includes('call.place')).map((member) => ({ id: member.id, displayName: member.displayName }))} />
         ) : null}
         {mayManage && number.voiceOutboundEnabled && !number.outboundShared ? (
           <div className="mt-3"><ShareNumberForm organizationId={organizationId} phoneNumberId={number.id} shared={false} /></div>

@@ -112,8 +112,10 @@ def _eligible_member_ids(settings, token, organization_id: str, member_ids: list
     if not member_ids:
         return []
     id_list = ",".join(member_ids)
+    # A co-member can read suspended and removed memberships (their names label history), so
+    # "active" is asked for here rather than assumed.
     rows = _get(settings, token, "memberships", {
-        "organization_id": f"eq.{organization_id}", "id": f"in.({id_list})",
+        "organization_id": f"eq.{organization_id}", "id": f"in.({id_list})", "status": "eq.active",
         "select": "id,role:roles!memberships_role_same_org(capabilities)",
     })
     eligible = {

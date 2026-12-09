@@ -6831,7 +6831,10 @@ export type Database = {
           display_name: string
           id: string
           organization_id: string
-          role_id: string
+          role_id: string | null
+          status: string
+          status_changed_at: string | null
+          status_changed_by: string | null
           user_id: string
         }
         Insert: {
@@ -6840,7 +6843,10 @@ export type Database = {
           display_name?: string
           id?: string
           organization_id: string
-          role_id: string
+          role_id?: string | null
+          status?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
           user_id: string
         }
         Update: {
@@ -6849,7 +6855,10 @@ export type Database = {
           display_name?: string
           id?: string
           organization_id?: string
-          role_id?: string
+          role_id?: string | null
+          status?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
           user_id?: string
         }
         Relationships: [
@@ -17580,6 +17589,17 @@ export type Database = {
         }
         Returns: string
       }
+      latest_published_exchange_rate: {
+        Args: { p_base: string; p_quote: string }
+        Returns: {
+          base_currency: string
+          imported_at: string
+          observed_on: string
+          quote_currency: string
+          rate: number
+          source: string
+        }[]
+      }
       launch_organization: { Args: { p_id: string }; Returns: undefined }
       library_file_page: {
         Args: {
@@ -17687,6 +17707,10 @@ export type Database = {
           display_name: string
           membership_id: string
         }[]
+      }
+      membership_dependencies: {
+        Args: { p_membership_id: string }
+        Returns: Json
       }
       module_commercial_state: {
         Args: { p_organization_id: string }
@@ -18997,6 +19021,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_published_exchange_rate: {
+        Args: { p_base: string; p_observed_on: string; p_rate: number }
+        Returns: undefined
+      }
       record_retained_logo: {
         Args: {
           p_actor: string
@@ -19146,6 +19174,7 @@ export type Database = {
         Args: { p_organization_id: string; p_task_id: string }
         Returns: undefined
       }
+      remove_membership: { Args: { p_membership_id: string }; Returns: string }
       remove_operating_hours: { Args: { p_id: string }; Returns: undefined }
       remove_plan_quota: {
         Args: { p_allowance_key: string; p_plan_id: string }
@@ -19257,6 +19286,7 @@ export type Database = {
         Args: { p_contact_id: string; p_organization_id: string }
         Returns: undefined
       }
+      restore_membership: { Args: { p_membership_id: string }; Returns: string }
       retry_configuration_proposal: {
         Args: { p_proposal_id: string }
         Returns: string
@@ -19940,6 +19970,7 @@ export type Database = {
         Args: { p_case_id: string; p_organization_id: string }
         Returns: Json
       }
+      suspend_membership: { Args: { p_membership_id: string }; Returns: string }
       swap_integration_credential: {
         Args: {
           p_connection_id: string
