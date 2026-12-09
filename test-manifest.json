@@ -105,6 +105,13 @@
       "requires": "sandbox-credentials",
       "gate": false,
       "description": "A real vendor sandbox, called with credentials. Never in the default run; each test skips itself without its credentials. None exist yet."
+    },
+    "python-provider-contract": {
+      "runner": "pytest",
+      "dir": "apps/api/tests/provider_contract",
+      "requires": "sandbox-credentials",
+      "gate": false,
+      "description": "Python: this repository's own provider adapter against the real provider, read-only, with credentials and an explicit opt-in. Never in the default run; each test skips itself without both."
     }
   },
   "tiers": {
@@ -133,16 +140,21 @@
       "playwright-visual"
     ],
     "provider": [
-      "provider-contract"
+      "provider-contract",
+      "python-provider-contract"
     ]
   },
   "files": {
+    "apps/web/tests/component/number-acquisition.test.tsx": {"category": "component", "concerns": ["administration", "providers", "ui"], "note": "Number acquisition page states: numbers with place, code, capabilities and estimate beside Twilio's price, overlay notice, address-bound numbers not sold, no price when nothing is available, wider places and 'without the digits' as explicit searches, carrier failure vs partial vs unoffered type vs unreadable price, stale and missing estimates, and a criteria form that starts from exactly what was asked with problems beside their fields."},
     "apps/web/tests/component/organization-administration.test.tsx": {"category": "component", "concerns": ["administration", "authorization", "navigation"], "note": "Organization record tabs use independent platform permissions; provider staff receive no organization-management links or fabricated tenant-operation entry."},
     "apps/web/tests/unit/twilio-workbench.test.ts": {"category": "unit", "concerns": ["providers", "communications", "security"], "note": "Parent selection never falls back from an explicit unavailable account; actual default and selection stay distinct; multiple parents without a default require an explicit choice."},
     "apps/api/tests/component/test_provider_checks.py": {"category": "python-component", "concerns": ["providers", "administration", "security", "ai"], "note": "Shared human and agent checks, bounded sanitized evidence, replay, failures, published grants and observational reconciliation. Comparison lifecycle and orphan cases moved here with their canonical implementation."},
     "apps/web/tests/integration/database/provider-operational-checks.test.ts": {"category": "database-integration", "concerns": ["providers", "security", "authorization", "ai"], "note": "Real PostgreSQL current operating authority, negative cross-scope and anonymous cases, machine-only evidence, replay, provenance, collisions, revocation and operational tool grant configuration. All fixtures roll back."},
     "apps/web/tests/integration/database/provider-machine-delegation.test.ts": {"category": "database-integration", "concerns": ["providers", "security", "authorization", "automations"], "note": "Real PostgreSQL platform machine delegation (ADR-061): who may delegate, observational operations only, no table or runtime grant to people or the scheduler, single claim, delegator demotion and membership loss refused at claim, execution and recording, pause/resume/revoke provenance, account-scoped reconciliation states and Reliability listing. All fixtures roll back."},
     "apps/api/tests/component/test_provider_schedules.py": {"category": "python-component", "concerns": ["providers", "administration", "security", "automations"], "note": "Scheduled and Run now checks share one application operation with simulated carrier answers; refused delegations never reach the carrier; only observational checks run; unavailable is kept apart from problems found; the clock reports counts only."},
+    "apps/web/tests/unit/canadian-numbering.test.ts": {"category": "unit", "concerns": ["providers", "communications"], "note": "Canadian numbering reference data: every province and territory has regions and codes in service, every region has a code of its own, overlays of one place stay together (514/438/263), province-wide overlays are never local to one region, shared NS/PE and territory codes, and announced codes offered only from their in-service date."},
+    "apps/web/tests/unit/number-search-plan.test.ts": {"category": "unit", "concerns": ["providers", "communications", "administration"], "note": "Number acquisition search plan: preferred code then the same region's overlays only, shared overlays only with a city, place and requirements on every search, every province and region plannable, toll-free and other countries without place, criteria refused before searching, address round-trip, alternatives grouped and never merged."},
+    "apps/web/tests/unit/exchange-rate-estimates.test.ts": {"category": "unit", "concerns": ["administration", "finance"], "note": "Estimates at a published Bank of Canada rate: exact decimal conversion both ways with one half-away-from-zero rounding to the target minor unit (including JPY), never across an unpublished pair, original kept beside the estimate, stale after five days, unavailable rather than invented, same currency needs no rate."},
     "apps/web/tests/unit/provider-labels.test.ts": {"category": "unit", "concerns": ["providers", "administration", "ui"], "note": "Administration shows provider states in words, keeps findings, unfinished checks and refusals apart, and summarizes carrier drift apart from provisioning."},
     "apps/web/tests/unit/administration-dashboard.test.ts": {"category": "unit", "concerns": ["administration", "authorization", "navigation"], "note": "Limited operators see only their own Dashboard destinations with no health query; health authority admits the bounded summary and failed reads remain failures."},
     "apps/web/tests/integration/database/provider-credential-reveal.test.ts": {"category": "database-integration", "concerns": ["security", "providers", "authorization"], "note": "Real PostgreSQL disclosure, audit payload exclusion, operating membership refusal, live permission revocation, disabled-account inspection and no anonymous or human machine-reader grant. Transaction fixtures roll back."},
@@ -643,7 +655,9 @@
         "security"
       ]
     },
-    "apps/api/tests/component/test_twilio_management.py": {"category": "python-component", "concerns": ["providers", "security", "communications"], "note": "Subaccount and number operations against a faked Twilio over httpx: ownership before change, parent protection, observed state returned, closure final, search filters, pricing, purchase callbacks, confirmed release. No secret in any result."},
+    "apps/api/tests/provider_contract/test_twilio_inventory_live.py": {"category": "python-provider-contract", "concerns": ["providers", "communications"], "note": "Live, read-only Twilio acceptance through GildOps' own adapter: Canadian number types, unfiltered/voice/voice+SMS inventory, province and area-code filters answering only what was asked (514/438/263 and others), city spelling, toll-free versus an unoffered type, Canadian pricing shape, and the Bank of Canada USD rate. Every method but GET fails the test; skips without GILDOPS_LIVE_TWILIO_READ_ONLY=1 and the parent credentials."},
+    "apps/api/tests/component/test_exchange_rates.py": {"category": "python-component", "concerns": ["administration", "finance", "security"], "note": "Published exchange rates against a faked Bank of Canada over httpx: only operating-organization members ask, only CAD pairs have a rate, a rate is answered only once recorded with its date and source, asked again only when due, an unreachable Bank leaves the recorded rate with the failure beside it, and the Bank adapter skips empty observations."},
+    "apps/api/tests/component/test_twilio_management.py": {"category": "python-component", "concerns": ["providers", "security", "communications"], "note": "Subaccount and number operations against a faked Twilio over httpx: ownership before change, parent protection, observed state returned, closure final, number types read from the country resource, geographic search parameters (US/Canada only), required capabilities rechecked, address requirements kept, empty versus unoffered, pricing, purchase callbacks, confirmed release. No secret in any result."},
     "apps/api/tests/component/test_provider_operations.py": {
       "category": "python-component",
       "concerns": [
@@ -2513,10 +2527,11 @@
       ],
       "note": "Also contains a source scan."
     },
+    "apps/web/tests/integration/database/published-exchange-rates.test.ts": {"category": "database-integration", "concerns": ["security", "finance", "administration"], "note": "Bank of Canada rates in platform_fx_rates: only exchange_rate_importer records or reads them (people and anonymous refused, no table grant), each observation a dated period the next one closes in any arrival order, repeats change nothing, only the pair asked is answered, and CAD/CAD, nonsense rates and future days are refused. One rolled-back transaction."},
     "apps/web/tests/integration/database/telephony-management.test.ts": {
       "category": "database-integration",
       "concerns": ["providers", "security", "tenant-isolation", "communications"],
-      "note": "Real database, in-memory carrier through the telephony adapter. Subaccount inventory, duplicate resolution (review drift, partial closure and retry, another organization's subaccount, two operators at once), lifecycle following the carrier, parent protection, closed-record release, audit permissions, and number search, purchase (price drift, lost and refused answers), reconciliation and release. Designates and restores its own operating organization."
+      "note": "Real database, in-memory carrier through the telephony adapter. Subaccount inventory, duplicate resolution (review drift, partial closure and retry, another organization's subaccount, two operators at once), lifecycle following the carrier, parent protection, closed-record release, audit permissions, number acquisition by place (exhausted preferred code searched under the same region's overlays only, broader places offered and never merged, shared overlays only with a city, capabilities kept, address-bound numbers not sold, unoffered type, carrier failure versus empty, partial results, invalid criteria before any search, unreadable price), purchase (price drift, lost and refused answers), reconciliation and release. Designates and restores its own operating organization."
     },
     "apps/web/tests/integration/database/provider-accounts.test.ts": {
       "category": "database-integration",

@@ -32,6 +32,11 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-09
+
+- Staff find a telephone number for a business by place, on a page of its own beneath the organization's Providers view instead of a dialog. In Canada they choose a province or territory, a numbering region, a city and a preferred area code; when the preferred code has nothing, the same region's other area codes are searched automatically (514, then 438 and 263, for Metro Montréal) and nothing broader is mixed in. Wider places that do have numbers are offered as separate searches. Number types are the ones Twilio lists for the country, voice is always required, numbers needing a registered address are not sold, and an empty answer, a carrier failure and a partial result are told apart. The search is the page's address, so it survives empty results, errors and retries.
+- Twilio's monthly price is shown beside numbers only, estimated in GildOps' operating currency at the Bank of Canada's daily rate with Twilio's own amount beside it; the purchase still confirms and re-checks Twilio's amount. Bank of Canada rates are recorded in `platform_fx_rates` by `apps/api` alone (`20261208200000_bank_of_canada_exchange_rates.sql`, new `/exchange-rates` route), where Finance's existing cost reporting can also use them.
+
 ## 2026-12-08
 
 - The web app's folders were reorganized; nothing a person sees changed. The `packages/` directory is gone: the UI primitives live in `apps/web/components/ui`, the Appearance preset registry in `apps/web/lib/design-system.ts`, and the form and website schemas beside their domains (`lib/domain/forms/schema.ts`, `lib/domain/public-site/schema.ts`); the unused `@gold/types` and `@gold/config` were removed. `app/` now holds only route files: every Server Action, form and route-local component moved into the feature that owns it, and nothing in `features/` imports from `app/`. The Administration workspace's screens and use cases are named for it (`features/administration`, `lib/application/administration`), and the navigation registries and shell projection share `lib/navigation/`.

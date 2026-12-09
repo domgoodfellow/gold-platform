@@ -38,6 +38,19 @@ class Carrier:
         self.posts: list[tuple[str, dict]] = []
         self.deletes: list[str] = []
         self.search = None
+        self.available = [
+            {
+                "phone_number": "+14165550100",
+                "friendly_name": "(416) 555-0100",
+                "locality": "Toronto",
+                "region": "ON",
+                "rate_center": "TORONTO",
+                "lata": "888",
+                "iso_country": "CA",
+                "address_requirements": "none",
+                "capabilities": {"voice": True, "SMS": True},
+            }
+        ]
 
     def get(self, url, params=None, **kwargs):
         if url.endswith(f"/Accounts/{SUB}.json"):
@@ -52,12 +65,13 @@ class Carrier:
             return _Response(200, {"applications": []})
         if "/Usage/Records/ThisMonth.json" in url:
             return _Response(200, {"usage_records": [{"price": "1.25", "price_unit": "usd", "start_date": "2026-11-01"}]})
+        if url.endswith("/AvailablePhoneNumbers/CA.json"):
+            return _Response(200, {"country_code": "CA", "subresource_uris": {"local": "...", "toll_free": "...", "national": "..."}})
+        if url.endswith("/AvailablePhoneNumbers/ZZ.json") or url.endswith("/AvailablePhoneNumbers/CA/Mobile.json"):
+            return _Response(404, {"code": 20404, "message": "The requested resource was not found"})
         if "/AvailablePhoneNumbers/" in url:
             self.search = (url, params)
-            return _Response(
-                200,
-                {"available_phone_numbers": [{"phone_number": "+14165550100", "friendly_name": "(416) 555-0100", "capabilities": {"voice": True, "SMS": True}}]},
-            )
+            return _Response(200, {"available_phone_numbers": self.available})
         if url.startswith(management.PRICING):
             return _Response(
                 200,
@@ -176,11 +190,66 @@ def test_searching_sends_the_filters_and_reads_capabilities(carrier) -> None:
     url, params = fake.search
     assert url.endswith(f"/Accounts/{PARENT}/AvailablePhoneNumbers/CA/Local.json")
     assert params["AreaCode"] == "416" and params["VoiceEnabled"] == "true" and params["SmsEnabled"] == "true"
-    assert found[0]["capabilities"] == {"voice": True, "sms": True, "mms": False}
+    assert found["offered"] is True
+    row = found["numbers"][0]
+    assert row["capabilities"] == {"voice": True, "sms": True, "mms": False}
+    assert (row["locality"], row["region"], row["rate_center"], row["address_requirements"]) == ("Toronto", "ON", "TORONTO", "none")
     with pytest.raises(UpstreamRefused):
         management.search_numbers(CREDENTIAL, country="Canada", number_type="local")
     with pytest.raises(UpstreamRefused):
         management.search_numbers(CREDENTIAL, country="CA", number_type="premium")
+
+
+def test_geographic_criteria_reach_twilio_by_its_own_names(carrier) -> None:
+    fake = carrier()
+    management.search_numbers(
+        CREDENTIAL, country="CA", number_type="local", area_code="438", region="QC", locality="Montréal",
+        postal_code="h2x", near_number="+15145550100", distance=20, contains="55", page_size=500,
+    )
+    _, params = fake.search
+    assert params == {
+        "PageSize": "50", "AreaCode": "438", "InRegion": "QC", "InLocality": "Montréal", "InPostalCode": "H2X",
+        "NearNumber": "+15145550100", "Distance": "20", "Contains": "55", "VoiceEnabled": "true",
+    }
+    for bad in ({"area_code": "51"}, {"region": "Quebec"}, {"locality": "1 Main St; drop"}, {"near_number": "5145550100"}):
+        with pytest.raises(UpstreamRefused):
+            management.search_numbers(CREDENTIAL, country="CA", number_type="local", **bad)
+
+
+def test_geographic_criteria_are_refused_outside_canada_and_the_united_states(carrier) -> None:
+    carrier()
+    with pytest.raises(UpstreamRefused, match="only in Canada and the United States"):
+        management.search_numbers(CREDENTIAL, country="GB", number_type="local", region="LN")
+    management.search_numbers(CREDENTIAL, country="GB", number_type="local", contains="20")
+
+
+def test_a_number_lacking_a_required_capability_is_never_passed_on(carrier) -> None:
+    fake = carrier()
+    fake.available = [
+        {"phone_number": "+15145550101", "capabilities": {"voice": True, "SMS": False}},
+        {"phone_number": "+15145550102", "capabilities": {"voice": False, "SMS": True}},
+        {"phone_number": "+15145550103", "capabilities": {"voice": True, "SMS": True}, "address_requirements": "strange"},
+        {"phone_number": "not-a-number", "capabilities": {"voice": True, "SMS": True}},
+    ]
+    found = management.search_numbers(CREDENTIAL, country="CA", number_type="local", voice=True, sms=True)
+    assert [row["phone_number"] for row in found["numbers"]] == ["+15145550103"]
+    # Wording Twilio has not documented is read as a requirement, never as none.
+    assert found["numbers"][0]["address_requirements"] == "any"
+
+
+def test_an_empty_answer_is_a_successful_search_and_an_unoffered_type_is_said_so(carrier) -> None:
+    fake = carrier()
+    fake.available = []
+    assert management.search_numbers(CREDENTIAL, country="CA", number_type="local", area_code="514") == {"offered": True, "numbers": []}
+    assert management.search_numbers(CREDENTIAL, country="CA", number_type="mobile") == {"offered": False, "numbers": []}
+
+
+def test_number_types_are_read_from_what_twilio_lists_for_the_country(carrier) -> None:
+    carrier()
+    assert management.number_types(CREDENTIAL, country="CA") == {
+        "country": "CA", "offered": True, "types": ["local", "toll_free"], "other_types": ["national"],
+    }
+    assert management.number_types(CREDENTIAL, country="ZZ") == {"country": "ZZ", "offered": False, "types": [], "other_types": []}
 
 
 def test_prices_are_mapped_to_gildops_number_types(carrier) -> None:
@@ -238,7 +307,7 @@ def test_a_release_the_carrier_did_not_carry_out_is_refused(carrier, monkeypatch
 
 def test_every_operation_is_registered_for_dispatch() -> None:
     for name in (
-        "inspect_subaccount", "update_subaccount", "search_numbers", "number_prices",
+        "inspect_subaccount", "update_subaccount", "number_types", "search_numbers", "number_prices",
         "purchase_number", "configure_number", "release_number", "verify", "find_subaccounts",
     ):
         assert name in management.OPERATIONS

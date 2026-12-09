@@ -41,6 +41,7 @@ import api.invitation_email_webhook as invitation_email_webhook
 import api.organization_domains as organization_domains
 import api.organization_email_domains as organization_email_domains
 import api.provider_operations as provider_operations
+import api.exchange_rates as exchange_rates
 import api.platform_billing_customer as platform_billing_customer
 import api.public_chat as public_chat
 import api.routing_preview_inbound as routing_preview_inbound
@@ -641,6 +642,7 @@ PEOPLE = [
     (routing_preview_outbound, "load_domain_settings", "resolve_outbound_identity"),
     (integration_operations, "load_integration_settings", "operate"),
     (provider_operations, "load_provider_operations_settings", "operate"),
+    (exchange_rates, "load_exchange_rate_settings", "current_rate"),
     (voice_operations, "load_provider_operations_settings", "operate"),
     (voice_operations, "load_provider_operations_settings", "open_recording"),
     (platform_billing_customer, "load_platform_billing_provisioning_settings", "ensure_billing_customer"),

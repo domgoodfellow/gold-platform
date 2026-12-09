@@ -6,8 +6,8 @@ import { setProviderResourceStatus } from '@/lib/domain/providers/bindings';
 import { provisionTelephonySubaccount } from '@/lib/domain/providers/twilio-provisioning';
 import { endSupportSession, startSupportSession } from '@/lib/domain/platform/support';
 import { saveBusinessAsTemplate } from '@/lib/domain/configuration/proposals';
-import type { NumberCommandState, NumberSearchState, ProvisionTwilioState, SetResourceStatusState, SupportSessionState, SaveTemplateState } from './action-states';
-import { configureNumberCallbacks, purchaseNumber, registerNumber, releaseNumber, searchNumbers } from '@/lib/domain/providers/telephony-management';
+import type { NumberCommandState, ProvisionTwilioState, SetResourceStatusState, SupportSessionState, SaveTemplateState } from './action-states';
+import { configureNumberCallbacks, purchaseNumber, registerNumber, releaseNumber } from '@/lib/domain/providers/telephony-management';
 
 
 /**
@@ -73,24 +73,6 @@ async function numberCommand(run: () => Promise<string>): Promise<NumberCommandS
 const NUMBER_TYPES = ['local', 'mobile', 'toll_free'] as const;
 type NumberType = (typeof NUMBER_TYPES)[number];
 const numberType = (value: FormDataEntryValue | null): NumberType => (NUMBER_TYPES.includes(String(value) as NumberType) ? (String(value) as NumberType) : 'local');
-
-export async function searchNumbersAction(_: NumberSearchState, f: FormData): Promise<NumberSearchState> {
-  const query = { country: String(f.get('country') ?? '').trim().toUpperCase(), numberType: numberType(f.get('numberType')) };
-  try {
-    await requirePlatformCapability('platform.providers');
-    const found = await searchNumbers(await getDb(), {
-      organizationId: String(f.get('organizationId') ?? ''),
-      ...query,
-      areaCode: String(f.get('areaCode') ?? '').trim() || undefined,
-      contains: String(f.get('contains') ?? '').trim() || undefined,
-      voice: f.get('voice') === 'on',
-      sms: f.get('sms') === 'on',
-    });
-    return { error: null, query, numbers: found.numbers, quote: found.quote };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : 'The carrier could not be searched.', query, numbers: [], quote: null };
-  }
-}
 
 export async function purchaseNumberAction(_: NumberCommandState, f: FormData): Promise<NumberCommandState> {
   return numberCommand(async () => {

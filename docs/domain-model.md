@@ -1178,6 +1178,8 @@ Provider cost is platform-private.
 
 Missing conversion data is unknown, not zero.
 
+`platform_fx_rates` is the only store. Its one writer is the Bank of Canada import: `apps/api` reads the Bank's daily rate of a currency against the Canadian dollar and records it as published (source `Bank of Canada FX{currency}CAD`, effective from the start of its observation date in Toronto), through a function granted only to the `exchange_rate_importer` machine role. Inverse rates are derived when converting; no cross rate is stored or chained. An estimate is converted in exact decimal arithmetic, rounded once, half away from zero, to the target currency's minor unit, and always shown beside the original amount (`lib/domain/currency/exchange-rates.ts`).
+
 ---
 
 ## Automations

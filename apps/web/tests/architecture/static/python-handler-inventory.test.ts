@@ -53,6 +53,7 @@ const INVENTORY: { file: string; route: string; trust: keyof typeof TRUST; runti
   { file: 'routing_preview_outbound', route: '/routing/preview-outbound', trust: 'bearer-token' },
   { file: 'integration_operations', route: '/integrations/operate', trust: 'bearer-token' },
   { file: 'provider_operations', route: '/providers/operate', trust: 'bearer-token' },
+  { file: 'exchange_rates', route: '/exchange-rates', trust: 'bearer-token' },
   { file: 'voice_operations', route: '/voice/operate', trust: 'bearer-token' },
   { file: 'platform_billing_customer', route: '/platform-billing/customer', trust: 'bearer-token' },
   { file: 'organization_domains', route: '/organizations/domains', trust: 'bearer-token' },

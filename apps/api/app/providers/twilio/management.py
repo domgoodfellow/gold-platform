@@ -18,7 +18,7 @@ import re
 
 import httpx
 
-from app.providers.providers import UpstreamRefused, UpstreamUnavailable
+from app.providers.providers import MalformedAnswer, UpstreamRefused, UpstreamUnavailable
 from app.providers.twilio import accounts
 from app.providers.twilio.accounts import _auth, _delete, _get, _post, account_row
 
@@ -118,6 +118,74 @@ def update_subaccount(credential: dict, *, subaccount_sid: str, friendly_name: s
     return account_row(_get(credential, f"/Accounts/{subaccount_sid}.json"))
 
 
+# Search criteria Twilio applies only to the United States and Canada.
+_NANP = {"US", "CA"}
+_REGION = re.compile(r"^[A-Z]{2}$")
+_LOCALITY = re.compile(r"^[^\W\d_][\w .'\-’]{0,63}$")
+_POSTAL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ]{1,9}$")
+_ADDRESS_REQUIREMENTS = {"none", "any", "local", "foreign"}
+
+
+def _get_unless_absent(credential: dict, path: str, params: dict | None = None) -> dict | None:
+    """A read that answers `None` when Twilio has no such resource (404), rather than refusing."""
+    try:
+        response = accounts.httpx.get(f"{accounts.API}{path}", auth=_auth(credential), params=params, timeout=15.0)
+    except accounts.httpx.HTTPError as failure:
+        raise UpstreamUnavailable(f"Twilio could not be reached: {type(failure).__name__}") from failure
+    if response.status_code == 404:
+        return None
+    return accounts._parse(response)
+
+
+def _country(country: object) -> str:
+    if not isinstance(country, str) or not _COUNTRY.match(country):
+        raise UpstreamRefused("A country is its two-letter code.")
+    return country
+
+
+def number_types(credential: dict, *, country: str) -> dict:
+    """Which of GildOps' number types Twilio offers in one country, as Twilio lists them now.
+
+    `offered` is false when Twilio sells no numbers in that country at all. `other_types` names the
+    kinds Twilio lists that GildOps does not buy, so nobody mistakes their absence for Twilio's.
+    """
+    country = _country(country)
+    parent = credential["external_account_id"]
+    body = _get_unless_absent(credential, f"/Accounts/{parent}/AvailablePhoneNumbers/{country}.json")
+    if body is None:
+        return {"country": country, "offered": False, "types": [], "other_types": []}
+    listed = set((body.get("subresource_uris") or {}).keys())
+    return {
+        "country": country,
+        "offered": True,
+        "types": [key for key in _TYPES if key in listed],
+        "other_types": sorted(listed - set(_TYPES)),
+    }
+
+
+def _available_row(row: dict) -> dict:
+    capabilities = row.get("capabilities") or {}
+    requirement = str(row.get("address_requirements") or "none").lower()
+    return {
+        "phone_number": row.get("phone_number"),
+        "friendly_name": row.get("friendly_name"),
+        "locality": row.get("locality"),
+        "region": row.get("region"),
+        "rate_center": row.get("rate_center"),
+        "lata": row.get("lata"),
+        "postal_code": row.get("postal_code"),
+        "iso_country": row.get("iso_country"),
+        # Unknown wording is kept as a requirement, never read as "none".
+        "address_requirements": requirement if requirement in _ADDRESS_REQUIREMENTS else "any",
+        "beta": bool(row.get("beta")),
+        "capabilities": {
+            "voice": bool(capabilities.get("voice", capabilities.get("Voice"))),
+            "sms": bool(capabilities.get("SMS", capabilities.get("sms"))),
+            "mms": bool(capabilities.get("MMS", capabilities.get("mms"))),
+        },
+    }
+
+
 def search_numbers(
     credential: dict,
     *,
@@ -125,47 +193,80 @@ def search_numbers(
     number_type: str,
     area_code: str | None = None,
     contains: str | None = None,
+    region: str | None = None,
+    locality: str | None = None,
+    postal_code: str | None = None,
+    near_number: str | None = None,
+    distance: int | None = None,
     voice: bool = True,
     sms: bool = False,
-) -> list[dict]:
-    """Numbers Twilio offers to buy, as `{phone_number, friendly_name, locality, region, capabilities}`."""
-    if not isinstance(country, str) or not _COUNTRY.match(country):
-        raise UpstreamRefused("A country is its two-letter code.")
+    page_size: int = 30,
+) -> dict:
+    """Numbers Twilio offers to buy now, matching every criterion given.
+
+    `{"offered": bool, "numbers": [...]}`. `offered` is false when Twilio sells no numbers of that
+    type in that country, which is a different answer from none matching. A required capability is
+    sent to Twilio and checked again on every number it returns: nothing lacking one is passed on.
+    """
+    country = _country(country)
     if number_type not in _TYPES:
         raise UpstreamRefused(f"Unsupported number type: {number_type}")
-    params: dict[str, str] = {"PageSize": "30"}
+    params: dict[str, str] = {"PageSize": str(max(1, min(int(page_size), 50)))}
+    geographic = any(value for value in (area_code, region, postal_code, near_number))
+    if geographic and country not in _NANP:
+        raise UpstreamRefused("Area code, province, postal code and nearby searches apply only in Canada and the United States.")
     if area_code:
-        if not re.fullmatch(r"[0-9]{2,4}", str(area_code)):
-            raise UpstreamRefused("An area code is 2 to 4 digits.")
+        if not re.fullmatch(r"[0-9]{3}", str(area_code)):
+            raise UpstreamRefused("An area code is 3 digits.")
         params["AreaCode"] = str(area_code)
     if contains:
         if not re.fullmatch(r"[0-9*]{2,10}", str(contains)):
             raise UpstreamRefused("A number pattern is 2 to 10 digits.")
         params["Contains"] = str(contains)
+    if region:
+        if not _REGION.match(str(region)):
+            raise UpstreamRefused("A province or state is its two-letter code.")
+        params["InRegion"] = str(region)
+    if locality:
+        name = str(locality).strip()
+        if not _LOCALITY.match(name):
+            raise UpstreamRefused("A city is a name of up to 64 characters.")
+        params["InLocality"] = name
+    if postal_code:
+        if not _POSTAL.match(str(postal_code).strip()):
+            raise UpstreamRefused("That is not a postal code.")
+        params["InPostalCode"] = str(postal_code).strip().upper()
+    if near_number:
+        if not _E164.match(str(near_number)):
+            raise UpstreamRefused("A nearby number is written in international form, such as +14165550142.")
+        params["NearNumber"] = str(near_number)
+        if distance is not None:
+            if not 1 <= int(distance) <= 500:
+                raise UpstreamRefused("A distance is 1 to 500 miles.")
+            params["Distance"] = str(int(distance))
     if voice:
         params["VoiceEnabled"] = "true"
     if sms:
         params["SmsEnabled"] = "true"
     parent = credential["external_account_id"]
     segment = _TYPES[number_type][0]
-    body = _get(credential, f"/Accounts/{parent}/AvailablePhoneNumbers/{country}/{segment}.json", params)
+    body = _get_unless_absent(credential, f"/Accounts/{parent}/AvailablePhoneNumbers/{country}/{segment}.json", params)
+    if body is None:
+        return {"offered": False, "numbers": []}
+    rows = body.get("available_phone_numbers")
+    if not isinstance(rows, list):
+        raise MalformedAnswer("Twilio's answer held no list of available numbers.")
     found = []
-    for row in body.get("available_phone_numbers", []):
-        capabilities = row.get("capabilities") or {}
-        found.append(
-            {
-                "phone_number": row.get("phone_number"),
-                "friendly_name": row.get("friendly_name"),
-                "locality": row.get("locality"),
-                "region": row.get("region"),
-                "capabilities": {
-                    "voice": bool(capabilities.get("voice")),
-                    "sms": bool(capabilities.get("SMS", capabilities.get("sms"))),
-                    "mms": bool(capabilities.get("MMS", capabilities.get("mms"))),
-                },
-            }
-        )
-    return found
+    for raw in rows:
+        if not isinstance(raw, dict):
+            continue
+        row = _available_row(raw)
+        if not isinstance(row["phone_number"], str) or not _E164.match(row["phone_number"]):
+            continue
+        if (voice and not row["capabilities"]["voice"]) or (sms and not row["capabilities"]["sms"]):
+            continue
+        found.append(row)
+    return {"offered": True, "numbers": found}
 
 
 def number_prices(credential: dict, *, country: str) -> dict:
@@ -241,17 +342,22 @@ OPERATIONS = {
         friendly_name=args.get("friendly_name"),
         status=args.get("status"),
     ),
-    "search_numbers": lambda credential, args: {
-        "numbers": search_numbers(
-            credential,
-            country=args["country"],
-            number_type=args["number_type"],
-            area_code=args.get("area_code"),
-            contains=args.get("contains"),
-            voice=bool(args.get("voice", True)),
-            sms=bool(args.get("sms", False)),
-        )
-    },
+    "number_types": lambda credential, args: number_types(credential, country=args["country"]),
+    "search_numbers": lambda credential, args: search_numbers(
+        credential,
+        country=args["country"],
+        number_type=args["number_type"],
+        area_code=args.get("area_code"),
+        contains=args.get("contains"),
+        region=args.get("region"),
+        locality=args.get("locality"),
+        postal_code=args.get("postal_code"),
+        near_number=args.get("near_number"),
+        distance=args.get("distance"),
+        voice=bool(args.get("voice", True)),
+        sms=bool(args.get("sms", False)),
+        page_size=int(args.get("page_size") or 30),
+    ),
     "number_prices": lambda credential, args: number_prices(credential, country=args["country"]),
     "purchase_number": lambda credential, args: purchase_number(
         credential,

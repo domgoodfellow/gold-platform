@@ -80,9 +80,14 @@ export function platformOrganizationViewsFor(permissions: ReadonlySet<PlatformCa
   return PLATFORM_ORGANIZATION_VIEWS.filter((view) => permissions.has(view.requires));
 }
 
+/** The organization view a path belongs to; a page nested beneath a view (`/providers/numbers`) is that view's. */
 export function platformOrganizationView(path: string) {
   const match = /^organizations\/[^/]+(\/.*)?$/.exec(path);
-  return match ? PLATFORM_ORGANIZATION_VIEWS.find((view) => view.suffix === (match[1] ?? '')) : undefined;
+  if (!match) return undefined;
+  const rest = match[1] ?? '';
+  return PLATFORM_ORGANIZATION_VIEWS.filter((view) => view.suffix === rest || (view.suffix !== '' && rest.startsWith(`${view.suffix}/`))).sort(
+    (a, b) => b.suffix.length - a.suffix.length,
+  )[0];
 }
 
 /** The route segment Administration is served under, beneath GildOps' organization. */

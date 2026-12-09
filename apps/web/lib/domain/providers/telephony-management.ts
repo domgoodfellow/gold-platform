@@ -7,8 +7,10 @@ import {
   telephonyNumberCallbacks,
   telephonyProviderKey,
   telephonySubaccountName,
+  type AddressRequirement,
   type AvailableNumber,
   type NumberType,
+  type OfferedNumberTypes,
   type RemoteNumber,
   type RemoteSubaccountDetail,
   type TelephonyAccountOperations,
@@ -22,6 +24,18 @@ import {
   type ProviderResource,
 } from './bindings';
 import { classifySubaccounts, type InventoryRow, type RecordedSubaccount, type SubaccountInventory } from './reconciliation';
+import type { IsoDay } from '@/lib/domain/communications/canadian-numbering';
+import {
+  alternativesFrom,
+  areaCodeOf,
+  criteriaProblems,
+  planSearch,
+  type AcquisitionCriteria,
+  type Alternative,
+  type CriteriaProblem,
+  type SearchedCode,
+  type SearchStep,
+} from './number-search';
 
 /**
  * Managing GOLD's carrier infrastructure from Platform: the subaccounts beneath a parent account,
@@ -442,30 +456,144 @@ function callbacksMatch(number: RemoteNumber, expected: { voiceUrl: string; stat
   return number.voiceUrl === expected.voiceUrl && number.statusCallback === expected.statusCallback;
 }
 
-export type NumberQuote = { currency: string | null; monthly: string | null };
+/** The carrier's monthly price for a number type in a country: stated, not stated, or not readable. */
+export type NumberPrice =
+  | { status: 'stated'; monthly: string; currency: string }
+  | { status: 'unstated' }
+  | { status: 'unreadable'; error: string };
 
-/** Numbers the carrier offers, with what one costs each month in that country and type. */
-export async function searchNumbers(
-  db: Db,
-  input: { organizationId: string; country: string; numberType: NumberType; areaCode?: string; contains?: string; voice: boolean; sms: boolean },
-): Promise<{ numbers: AvailableNumber[]; quote: NumberQuote }> {
-  const { operations } = await callingAccount(db, input.organizationId, { requireActive: true });
-  const country = input.country.trim().toUpperCase();
-  const [numbers, quote] = await Promise.all([
-    operations.inventory.searchNumbers({ ...input, country }),
-    quoteFor(operations, country, input.numberType),
-  ]);
-  return { numbers, quote };
-}
-
-async function quoteFor(operations: Operations, country: string, numberType: NumberType): Promise<NumberQuote> {
+async function priceFor(operations: Operations, country: string, numberType: NumberType): Promise<NumberPrice> {
   try {
     const prices = await operations.inventory.numberPrices({ country });
     const price = prices.prices.find((row) => row.numberType === numberType);
-    return { currency: prices.currency, monthly: price?.currentPrice ?? price?.basePrice ?? null };
-  } catch {
-    return { currency: null, monthly: null };
+    const monthly = price?.currentPrice ?? price?.basePrice ?? null;
+    return monthly && prices.currency ? { status: 'stated', monthly, currency: prices.currency } : { status: 'unstated' };
+  } catch (cause) {
+    return { status: 'unreadable', error: cause instanceof Error ? cause.message : String(cause) };
   }
+}
+
+/** The number types the carrier offers in a country now, for the organization's calling account. */
+export async function offeredNumberTypes(db: Db, input: { organizationId: string; country: string }): Promise<OfferedNumberTypes> {
+  const { operations } = await callingAccount(db, input.organizationId, { requireActive: true });
+  return operations.inventory.numberTypes({ country: input.country.trim().toUpperCase() });
+}
+
+/** A number offered for purchase, with what stands in the way of buying it from here. */
+export type AcquisitionNumber = AvailableNumber & {
+  areaCode: string | null;
+  /** Null when it can be bought here; otherwise why not, in words. */
+  blocker: string | null;
+};
+
+export type AcquisitionSearch =
+  | { status: 'invalid'; problems: CriteriaProblem[] }
+  | { status: 'country_not_offered' }
+  | { status: 'type_not_offered'; offeredTypes: NumberType[] }
+  | { status: 'unavailable'; error: string }
+  | {
+      status: 'searched';
+      numbers: AcquisitionNumber[];
+      /** Every area code searched, in order, with how many it found or why it could not be searched. */
+      searched: SearchedCode[];
+      /** True when the preferred area code had nothing and the region's other codes were searched. */
+      equivalentsSearched: boolean;
+      alternatives: Alternative[];
+      price: NumberPrice;
+      checkedAt: string;
+    };
+
+/** At most this many numbers are shown from one search. */
+export const ACQUISITION_RESULT_LIMIT = 50;
+
+const ADDRESS_BLOCKERS: Record<Exclude<AddressRequirement, 'none'>, string> = {
+  any: 'Needs a registered address',
+  local: 'Needs an address in its country',
+  foreign: 'Needs an address outside its country',
+};
+
+async function runSteps(operations: Operations, steps: SearchStep[]) {
+  const settled = await Promise.allSettled(steps.map((item) => operations.inventory.searchNumbers(item.query)));
+  return settled.map((outcome, index) => ({ step: steps[index], outcome }));
+}
+
+/**
+ * Search the carrier's inventory for criteria, in the order the plan gives (`number-search.ts`).
+ * An empty answer is a successful search; a carrier that refused or did not answer is reported as
+ * such, per area code, and a search that partly failed keeps what the rest found. Nothing is bought.
+ */
+export async function searchAvailableNumbers(
+  db: Db,
+  input: { organizationId: string; criteria: AcquisitionCriteria; today: IsoDay },
+): Promise<AcquisitionSearch> {
+  const { criteria, today } = input;
+  const problems = criteriaProblems(criteria, today);
+  if (problems.length) return { status: 'invalid', problems };
+  const { operations } = await callingAccount(db, input.organizationId, { requireActive: true });
+
+  let offered: OfferedNumberTypes;
+  try {
+    offered = await operations.inventory.numberTypes({ country: criteria.country });
+  } catch (cause) {
+    return { status: 'unavailable', error: cause instanceof Error ? cause.message : String(cause) };
+  }
+  if (!offered.offered) return { status: 'country_not_offered' };
+  if (!offered.types.includes(criteria.numberType)) return { status: 'type_not_offered', offeredTypes: offered.types };
+
+  const plan = planSearch(criteria, today);
+  const [first, price] = await Promise.all([runSteps(operations, plan.first), priceFor(operations, criteria.country, criteria.numberType)]);
+  let ran = first;
+  const succeeded = (rows: typeof first) => rows.filter((row) => row.outcome.status === 'fulfilled');
+  const found = (rows: typeof first) =>
+    rows.flatMap((row) => (row.outcome.status === 'fulfilled' ? row.outcome.value.numbers : []));
+
+  if (!succeeded(first).length) {
+    const failure = first.find((row) => row.outcome.status === 'rejected')?.outcome as PromiseRejectedResult | undefined;
+    return { status: 'unavailable', error: failure?.reason instanceof Error ? failure.reason.message : String(failure?.reason ?? 'The carrier did not answer.') };
+  }
+  if (first.some((row) => row.outcome.status === 'fulfilled' && !row.outcome.value.offered)) {
+    return { status: 'type_not_offered', offeredTypes: offered.types.filter((type) => type !== criteria.numberType) };
+  }
+
+  // The preferred code answered with nothing: the same place under its other codes.
+  const exhausted = found(first).length === 0 && first.every((row) => row.outcome.status === 'fulfilled');
+  let equivalentsSearched = false;
+  if (exhausted && plan.equivalents.length) {
+    ran = [...first, ...(await runSteps(operations, plan.equivalents))];
+    equivalentsSearched = true;
+  }
+
+  const seen = new Set<string>();
+  const numbers: AcquisitionNumber[] = [];
+  for (const number of found(ran)) {
+    if (seen.has(number.e164) || numbers.length >= ACQUISITION_RESULT_LIMIT) continue;
+    seen.add(number.e164);
+    numbers.push({
+      ...number,
+      areaCode: areaCodeOf(number.e164),
+      blocker:
+        number.addressRequirements !== 'none'
+          ? ADDRESS_BLOCKERS[number.addressRequirements]
+          : price.status === 'stated' ? null : 'No price stated',
+    });
+  }
+
+  const searched: SearchedCode[] = ran.map((row) => ({
+    areaCode: row.step.areaCode,
+    found: row.outcome.status === 'fulfilled' ? row.outcome.value.numbers.length : null,
+    error: row.outcome.status === 'rejected' ? (row.outcome.reason instanceof Error ? row.outcome.reason.message : String(row.outcome.reason)) : null,
+  }));
+
+  // Nothing here, and every search answered: what a broader search has, offered and never merged.
+  let alternatives: Alternative[] = [];
+  if (!numbers.length && plan.broader && ran.every((row) => row.outcome.status === 'fulfilled')) {
+    const [broader] = await runSteps(operations, [plan.broader]);
+    if (broader.outcome.status === 'fulfilled') {
+      alternatives = alternativesFrom(criteria, broader.outcome.value.numbers, searched.map((row) => row.areaCode).filter((code): code is string => Boolean(code)));
+    }
+  }
+
+  return { status: 'searched', numbers, searched, equivalentsSearched, alternatives, price, checkedAt: new Date().toISOString() };
 }
 
 type PhoneNumberRow = { id: string; e164: string; provider_resource_id: string; lifecycle: string };
@@ -514,8 +642,8 @@ export async function purchaseNumber(
   if ((await phoneNumbers(db, input.organizationId)).some((row) => row.e164 === input.e164)) {
     throw new DomainError(`${input.e164} is already one of this organization’s numbers.`, 'providers.number_exists');
   }
-  const quote = await quoteFor(operations, input.country.trim().toUpperCase(), input.numberType);
-  if (!quote.monthly || !quote.currency) {
+  const quote = await priceFor(operations, input.country.trim().toUpperCase(), input.numberType);
+  if (quote.status !== 'stated') {
     throw new DomainError('The carrier did not state this number’s price, so nothing was bought.', 'providers.price_unknown');
   }
   if (quote.monthly !== input.confirmedMonthly || quote.currency !== input.confirmedCurrency) {

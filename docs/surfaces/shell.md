@@ -112,7 +112,8 @@ Administration applies the interaction choices in `docs/ui-system.md` as follows
 | --- | --- |
 | Cross-account inventory, reconciliation, organization records or a subaccount operation with several consequences | Full page/workbench |
 | Provider-account settings or catalogue settings while the source record remains useful | Shared Configure drawer / `PageDrawer`; full settings uses the same form |
-| Provision organization, find/buy a number, rename a subaccount | Focused shared dialog; purchase includes its price/consequence confirmation |
+| Find and buy a number | Full page beneath the organization's Providers view (`…/providers/numbers`): criteria in the address, results below, each purchase through the shared confirmation dialog with its price and consequence |
+| Provision organization, rename a subaccount | Focused shared dialog |
 | Disable an account, suspend/close a subaccount, permanently release a number | Shared confirmation dialog with target and consequence; `ConfirmSubmit` waits for the real action |
 | Bounded reversible row values | Inline controls, with server validation and a toast after success |
 | Several available commands | Shared menu leading to the appropriate action surface |

@@ -17,7 +17,7 @@ import { TenantHealthBadge } from '@/features/administration/providers/health-ba
 import { driftLabel } from '@/features/administration/providers/labels';
 import { TenantWorkspaceHeader } from '@/features/administration/tenant-workspace';
 import { ProvisionTwilioForm, ResourceStatusSelect } from '@/features/administration/organizations/forms';
-import { BuyNumberDialog, NumberRowActions } from '@/features/administration/organizations/numbers';
+import { NumberRowActions } from '@/features/administration/organizations/numbers';
 import { loadNumberInventory, type NumberFinding, type NumberInventoryRow } from '@/lib/domain/providers/telephony-management';
 import { SEVERAL_CANDIDATES } from '@/lib/domain/providers/twilio-provisioning';
 import { ButtonLink } from '@/components/controls/button';
@@ -111,7 +111,11 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
         <section id="numbers" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <SectionHeading>Phone numbers</SectionHeading>
-            {standing?.bindingStatus === 'active' ? <BuyNumberDialog organizationId={organizationId} /> : null}
+            {standing?.bindingStatus === 'active' ? (
+              <ButtonLink size="small" tone="primary" href={platformHref(goldId, `organizations/${organizationId}/providers/numbers`)}>
+                Buy number
+              </ButtonLink>
+            ) : null}
           </div>
           {numbers.error ? (
             <Alert variant="destructive">

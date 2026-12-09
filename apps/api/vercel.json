@@ -73,6 +73,10 @@
       "destination": "/api/provider_operations"
     },
     {
+      "source": "/exchange-rates",
+      "destination": "/api/exchange_rates"
+    },
+    {
       "source": "/organizations/domains",
       "destination": "/api/organization_domains"
     },

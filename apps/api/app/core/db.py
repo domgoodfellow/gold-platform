@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING
 import httpx
 
 from app.core.config import (
+    ExchangeRateSettings,
     IntegrationSettings,
     InvitationEmailWebhookSettings,
     PlatformBillingProvisioningSettings,
@@ -1531,3 +1532,47 @@ def resolve_secret_reference(settings: IntegrationSettings, *, organization_id: 
         raise RuntimeError(f"resolve_secret_reference failed: {response.status_code}")
     value = response.json() if response.content else None
     return value if isinstance(value, str) else None
+
+
+EXCHANGE_RATE_ROLE = "exchange_rate_importer"
+
+# The exchange-rate importer's own `auth.users` row, fixed in
+# 20261208200000_bank_of_canada_exchange_rates.sql. No email, no password.
+EXCHANGE_RATE_ACTOR = "00000000-0000-4000-8000-0000000000d1"
+
+
+def _exchange_rate_call(settings: ExchangeRateSettings, function: str, body: dict, timeout: float):
+    token = machine_token(settings.supabase_jwt_secret, role=EXCHANGE_RATE_ROLE, sub=EXCHANGE_RATE_ACTOR)
+    response = httpx.post(
+        f"{settings.supabase_url}/rest/v1/rpc/{function}",
+        headers={
+            "apikey": settings.supabase_publishable_key,
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        },
+        json=body,
+        timeout=timeout,
+    )
+    if response.status_code >= 400:
+        raise RuntimeError(f"{function} failed: {response.status_code}")
+    return response
+
+
+def read_published_exchange_rate(settings: ExchangeRateSettings, *, currency: str, timeout: float = 10.0) -> dict | None:
+    """The latest Bank of Canada rate recorded for `currency` against CAD, or `None`."""
+    rows = _exchange_rate_call(
+        settings, "latest_published_exchange_rate", {"p_base": currency, "p_quote": "CAD"}, timeout
+    ).json()
+    return rows[0] if rows else None
+
+
+def record_published_exchange_rate(
+    settings: ExchangeRateSettings, *, currency: str, rate: str, observed_on: str, timeout: float = 10.0
+) -> None:
+    """Record one rate this runtime has just read from the Bank of Canada. Repeating it changes nothing."""
+    _exchange_rate_call(
+        settings,
+        "record_published_exchange_rate",
+        {"p_base": currency, "p_rate": rate, "p_observed_on": observed_on},
+        timeout,
+    )

@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RemoteNumber, RemoteSubaccount, TelephonyAccountOperations } from '@/lib/adapters/telephony';
+import type { AvailableNumber, AvailableNumberQuery, RemoteNumber, RemoteSubaccount, TelephonyAccountOperations } from '@/lib/adapters/telephony';
+import { criteriaFromParams } from '@/lib/domain/providers/number-search';
 import { setDefaultProviderAccount } from '@/lib/domain/providers/accounts';
 import { configureTelephonyAccount } from '@/lib/domain/providers/telephony-accounts';
 import { provisionTelephonySubaccount } from '@/lib/domain/providers/twilio-provisioning';
@@ -15,7 +16,7 @@ import {
   registerNumber,
   releaseClosedSubaccountRecord,
   releaseNumber,
-  searchNumbers,
+  searchAvailableNumbers,
 } from '@/lib/domain/providers/telephony-management';
 import { resolveDuplicateSubaccounts } from '@/lib/application/administration/telephony-duplicates';
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
@@ -28,6 +29,7 @@ import { setAsideOperatingOrganization } from '@/tests/support/operating-organiz
  * the carrier is the only thing replaced, and it behaves as the adapter contract says.
  */
 
+const TODAY = '2026-12-08';
 const sid = (prefix: string) => `${prefix}${randomUUID().replace(/-/g, '')}`;
 const PARENT = sid('AC');
 const HOOKS = { voiceUrl: 'https://api.test/voice/inbound', statusCallback: 'https://api.test/voice/status' };
@@ -40,7 +42,17 @@ const carrier = {
   price: '1.15',
   updates: [] as { sid: string; status?: string; friendlyName?: string }[],
   purchases: 0,
+  /** What the carrier holds for sale, by area code. */
+  available: {} as Record<string, AvailableNumber[]>,
+  /** Area codes whose search fails as an unreachable carrier would. */
+  failCodes: new Set<string>(),
+  pricesUnreadable: false,
+  queries: [] as AvailableNumberQuery[],
 };
+
+function forSale(e164: string, locality: string, region: string, sms = true, addressRequirements: AvailableNumber['addressRequirements'] = 'none'): AvailableNumber {
+  return { e164, friendlyName: null, locality, region, rateCenter: locality.toUpperCase(), postalCode: null, addressRequirements, capabilities: { voice: true, sms, mms: false } };
+}
 
 function addSubaccount(friendlyName: string, status = 'active', numbers: RemoteNumber[] = []): Sub {
   const row: Sub = { sid: sid('AC'), friendlyName, status, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), numbers };
@@ -96,8 +108,22 @@ vi.mock('@/lib/adapters/telephony', async (original) => {
         row.updatedAt = new Date().toISOString();
         return plain(row);
       },
-      searchNumbers: async () => [{ e164: '+14165550100', friendlyName: '(416) 555-0100', locality: 'Toronto', region: 'ON', capabilities: { voice: true, sms: true, mms: false } }],
-      numberPrices: async () => ({ currency: 'USD', prices: [{ numberType: 'local', basePrice: carrier.price, currentPrice: carrier.price }] }),
+      numberTypes: async ({ country }) => ({ country, offered: country === 'CA', types: country === 'CA' ? ['local', 'toll_free'] : [], otherTypes: [] }),
+      async searchNumbers(query) {
+        carrier.queries.push(query);
+        if (query.numberType !== 'local') return { offered: query.numberType === 'toll_free', numbers: [] };
+        if (query.areaCode && carrier.failCodes.has(query.areaCode)) throw new Error('Twilio could not be reached: ConnectTimeout');
+        const numbers = Object.entries(carrier.available)
+          .filter(([code]) => !query.areaCode || code === query.areaCode)
+          .flatMap(([, rows]) => rows)
+          .filter((row) => (!query.region || row.region === query.region) && (!query.locality || row.locality === query.locality))
+          .filter((row) => (!query.voice || row.capabilities.voice) && (!query.sms || row.capabilities.sms));
+        return { offered: true, numbers };
+      },
+      numberPrices: async () => {
+        if (carrier.pricesUnreadable) throw new Error('Twilio refused the request (500)');
+        return { currency: 'USD', prices: [{ numberType: 'local', basePrice: carrier.price, currentPrice: carrier.price }] };
+      },
       async purchaseNumber({ subaccountSid, e164, voiceUrl, statusCallback }) {
         carrier.purchases += 1;
         const row = open(subaccountSid);
@@ -210,6 +236,10 @@ beforeEach(() => {
   carrier.failClose.clear();
   carrier.purchase = 'ok';
   carrier.price = '1.15';
+  carrier.available = { '416': [forSale('+14165550100', 'Toronto', 'ON')] };
+  carrier.failCodes.clear();
+  carrier.pricesUnreadable = false;
+  carrier.queries = [];
 });
 
 describe('the subaccount inventory', () => {
@@ -417,8 +447,8 @@ describe('numbers in a calling account', () => {
     (await pg.query(`select lifecycle from public.phone_numbers where organization_id = $1 and e164 = $2`, [org.organizationId, e164])).rows[0] as { lifecycle: string } | undefined;
 
   it('searches with the monthly price, and refuses a purchase whose price moved', async () => {
-    const found = await searchNumbers(staff, { organizationId: org.organizationId, country: 'ca', numberType: 'local', voice: true, sms: false });
-    expect(found.quote).toEqual({ currency: 'USD', monthly: '1.15' });
+    const found = await searchAvailableNumbers(staff, { organizationId: org.organizationId, criteria: criteriaFromParams({ country: 'ca', type: 'local' }), today: TODAY });
+    expect(found).toMatchObject({ status: 'searched', price: { status: 'stated', currency: 'USD', monthly: '1.15' } });
 
     carrier.price = '1.50';
     const before = carrier.purchases;
@@ -486,6 +516,114 @@ describe('numbers in a calling account', () => {
   });
 
   it('is refused to anyone without platform provider authority', async () => {
-    await expect(searchNumbers(org.db, { organizationId: org.organizationId, country: 'CA', numberType: 'local', voice: true, sms: false })).rejects.toThrow();
+    await expect(searchAvailableNumbers(org.db, { organizationId: org.organizationId, criteria: criteriaFromParams({ type: 'local' }), today: TODAY })).rejects.toThrow();
+  });
+});
+
+describe('finding a number by place', () => {
+  let org: { db: SupabaseClient; organizationId: string };
+  const search = (params: Record<string, string>) =>
+    searchAvailableNumbers(staff, { organizationId: org.organizationId, criteria: criteriaFromParams({ country: 'CA', type: 'local', ...params }), today: TODAY });
+  const codesAsked = () => carrier.queries.map((query) => query.areaCode ?? null);
+
+  beforeAll(async () => {
+    org = await newTenant('acquisition');
+    await provisionTelephonySubaccount(staff, { organizationId: org.organizationId });
+  });
+
+  it('searches the same place under its other area codes when the preferred one is exhausted, and nowhere else', async () => {
+    carrier.available = {
+      '514': [],
+      '438': [forSale('+14385550101', 'Montreal', 'QC')],
+      '263': [forSale('+12635550102', 'Montreal', 'QC')],
+      '450': [forSale('+14505550103', 'Laval', 'QC')],
+    };
+    const found = await search({ province: 'QC', region: 'qc-montreal', code: '514' });
+    expect(found.status).toBe('searched');
+    if (found.status !== 'searched') return;
+    expect(found.equivalentsSearched).toBe(true);
+    expect(found.numbers.map((row) => row.e164).sort()).toEqual(['+12635550102', '+14385550101']);
+    expect(codesAsked()).toEqual(['514', '438', '263']);
+    expect(carrier.queries.every((query) => query.voice === true && query.region === 'QC')).toBe(true);
+    expect(found.numbers.every((row) => row.blocker === null)).toBe(true);
+  });
+
+  it('keeps the preferred code alone when it has numbers', async () => {
+    carrier.available = { '514': [forSale('+15145550104', 'Montreal', 'QC')], '438': [forSale('+14385550105', 'Montreal', 'QC')] };
+    const found = await search({ province: 'QC', region: 'qc-montreal', code: '514' });
+    expect(found).toMatchObject({ status: 'searched', equivalentsSearched: false });
+    expect(codesAsked()).toEqual(['514']);
+  });
+
+  it('never widens the place on its own: a broader place is offered, not mixed into the results', async () => {
+    carrier.available = { '514': [], '438': [], '263': [], '450': [forSale('+14505550106', 'Laval', 'QC'), forSale('+14505550107', 'Laval', 'QC')] };
+    const found = await search({ province: 'QC', region: 'qc-montreal', code: '514' });
+    expect(found.status).toBe('searched');
+    if (found.status !== 'searched') return;
+    expect(found.numbers).toEqual([]);
+    expect(found.alternatives).toMatchObject([{ areaCode: '450', found: 2, places: ['Laval'], criteria: { region: 'qc-suburban', areaCode: '450' } }]);
+  });
+
+  it('searches a code shared across regions only when a city pins it to one place', async () => {
+    carrier.available = { '403': [], '587': [forSale('+15875550108', 'Calgary', 'AB'), forSale('+15875550109', 'Edmonton', 'AB')] };
+    const unpinned = await search({ province: 'AB', region: 'ab-south' });
+    // 403 alone is Southern Alberta; 587 serves all of Alberta, so it is offered, never searched as local.
+    expect(codesAsked()).toEqual(['403', null]);
+    expect(unpinned.status === 'searched' && unpinned.numbers).toEqual([]);
+    expect(unpinned.status === 'searched' && unpinned.alternatives.map((row) => [row.areaCode, row.places])).toEqual([['587', ['Calgary', 'Edmonton']]]);
+    carrier.queries = [];
+    const pinned = await search({ province: 'AB', region: 'ab-south', city: 'Calgary' });
+    expect(codesAsked()).toEqual(['403', '587', '825', '368']);
+    expect(pinned.status === 'searched' && pinned.numbers.map((row) => row.locality)).toEqual(['Calgary']);
+  });
+
+  it('never passes on a number lacking a required capability', async () => {
+    carrier.available = { '416': [forSale('+14165550110', 'Toronto', 'ON', false), forSale('+14165550111', 'Toronto', 'ON', true)] };
+    const found = await search({ province: 'ON', region: 'on-toronto', code: '416', sms: '1' });
+    expect(found.status === 'searched' && found.numbers.map((row) => row.e164)).toEqual(['+14165550111']);
+    expect(carrier.queries.every((query) => query.sms === true)).toBe(true);
+  });
+
+  it('offers no purchase for a number that needs a registered address', async () => {
+    carrier.available = { '416': [forSale('+14165550112', 'Toronto', 'ON', true, 'local')] };
+    const found = await search({ province: 'ON', code: '416' });
+    expect(found.status === 'searched' && found.numbers[0].blocker).toBe('Needs an address in its country');
+  });
+
+  it('tells a type the carrier does not offer apart from an empty search', async () => {
+    expect(await search({ type: 'mobile' })).toEqual({ status: 'type_not_offered', offeredTypes: ['local', 'toll_free'] });
+    carrier.available = {};
+    expect(await search({ province: 'NU' })).toMatchObject({ status: 'searched', numbers: [] });
+    expect(carrier.queries.at(-1)).toMatchObject({ region: 'NU', voice: true });
+  });
+
+  it('tells a carrier that did not answer apart from one with nothing, and keeps what part of a search found', async () => {
+    carrier.failCodes = new Set(['416']);
+    const refused = await search({ province: 'ON', region: 'on-toronto', code: '416' });
+    expect(refused).toMatchObject({ status: 'unavailable', error: 'Twilio could not be reached: ConnectTimeout' });
+    expect(codesAsked()).toEqual(['416']);
+
+    carrier.failCodes = new Set(['647']);
+    carrier.available = { '416': [], '437': [forSale('+14375550113', 'Toronto', 'ON')] };
+    const partial = await search({ province: 'ON', region: 'on-toronto' });
+    expect(partial.status).toBe('searched');
+    if (partial.status !== 'searched') return;
+    expect(partial.numbers.map((row) => row.e164)).toEqual(['+14375550113']);
+    expect(partial.searched.find((row) => row.areaCode === '647')).toEqual({ areaCode: '647', found: null, error: 'Twilio could not be reached: ConnectTimeout' });
+  });
+
+  it('refuses criteria that name a code outside the chosen place, before asking the carrier anything', async () => {
+    expect(await search({ province: 'QC', region: 'qc-montreal', code: '416' })).toEqual({
+      status: 'invalid',
+      problems: [{ field: 'areaCode', message: '416 does not serve Metro Montréal.' }],
+    });
+    expect(carrier.queries).toEqual([]);
+  });
+
+  it('shows numbers but sells none when the price cannot be read', async () => {
+    carrier.pricesUnreadable = true;
+    const found = await search({ province: 'ON', code: '416' });
+    expect(found).toMatchObject({ status: 'searched', price: { status: 'unreadable' } });
+    expect(found.status === 'searched' && found.numbers[0].blocker).toBe('No price stated');
   });
 });

@@ -787,10 +787,13 @@ voice webhook
 automation runner
 integration operator
 provider operator
+exchange-rate importer
 invoice document writer
 ```
 
 Do not let one machine role inherit unrelated grants merely because both run in `apps/api`.
+
+The exchange-rate importer (`exchange_rate_importer`, actor `…00d1`) is the only identity that records a published exchange rate. `apps/api` acts as it only after the caller's own session shows membership of the operating Organization, and only with a rate it has just fetched from the Bank of Canada itself, so no caller can supply a rate. It holds two executes and no table grant: read the latest recorded Bank of Canada rate for a pair, and record one.
 
 The invoice document writer is the only identity that stores or records an issued invoice's PDF or a retained logo. It acts in `apps/api` after the person's own session shows they may issue that business's invoices. It draws the bytes itself, chooses the storage name and computes the checksum. A member never supplies any of them.
 

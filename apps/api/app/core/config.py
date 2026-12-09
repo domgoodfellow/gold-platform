@@ -159,6 +159,33 @@ def load_provider_operations_settings() -> ProviderOperationsSettings | None:
 
 
 @dataclass(frozen=True)
+class ExchangeRateSettings:
+    """What recording a published exchange rate needs.
+
+    Its own group because it signs a token for its own machine role, `exchange_rate_importer`,
+    which holds two executes and no table grant: read the latest Bank of Canada rate recorded
+    for a pair, and record one this runtime has just fetched from the Bank.
+    """
+
+    supabase_url: str
+    supabase_publishable_key: str
+    supabase_jwt_secret: str
+
+
+def load_exchange_rate_settings() -> ExchangeRateSettings | None:
+    values = {
+        "supabase_url": os.environ.get("SUPABASE_URL"),
+        "supabase_publishable_key": _publishable_key(),
+        "supabase_jwt_secret": os.environ.get("SUPABASE_JWT_SECRET"),
+    }
+
+    if not all(values.values()):
+        return None
+
+    return ExchangeRateSettings(**values)  # type: ignore[arg-type]
+
+
+@dataclass(frozen=True)
 class IntegrationSettings:
     """What acting on a tenant's own OAuth connection needs.
 

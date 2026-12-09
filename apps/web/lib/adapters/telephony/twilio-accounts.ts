@@ -1,5 +1,6 @@
 import { callDomainCommand } from '@/lib/api/client';
 import type {
+  AddressRequirement,
   NumberType,
   ProviderAccountVerification,
   RemoteNumber,
@@ -91,24 +92,48 @@ export function twilioAccountOperations(input: {
           }),
         );
       },
+      async numberTypes(args) {
+        const found = await operate<{ country: string; offered: boolean; types: NumberType[]; other_types: string[] }>('number_types', { country: args.country });
+        return { country: found.country, offered: found.offered, types: found.types, otherTypes: found.other_types };
+      },
       async searchNumbers(args) {
         const found = await operate<{
-          numbers: { phone_number: string; friendly_name: string | null; locality: string | null; region: string | null; capabilities: { voice: boolean; sms: boolean; mms: boolean } }[];
+          offered: boolean;
+          numbers: {
+            phone_number: string;
+            friendly_name: string | null;
+            locality: string | null;
+            region: string | null;
+            rate_center: string | null;
+            postal_code: string | null;
+            address_requirements: AddressRequirement;
+            capabilities: { voice: boolean; sms: boolean; mms: boolean };
+          }[];
         }>('search_numbers', {
           country: args.country,
           number_type: args.numberType,
           area_code: args.areaCode || undefined,
           contains: args.contains || undefined,
+          region: args.region || undefined,
+          locality: args.locality || undefined,
+          postal_code: args.postalCode || undefined,
+          near_number: args.nearNumber || undefined,
           voice: args.voice,
           sms: args.sms,
         });
-        return found.numbers.map((row) => ({
-          e164: row.phone_number,
-          friendlyName: row.friendly_name,
-          locality: row.locality,
-          region: row.region,
-          capabilities: row.capabilities,
-        }));
+        return {
+          offered: found.offered,
+          numbers: found.numbers.map((row) => ({
+            e164: row.phone_number,
+            friendlyName: row.friendly_name,
+            locality: row.locality,
+            region: row.region,
+            rateCenter: row.rate_center,
+            postalCode: row.postal_code,
+            addressRequirements: row.address_requirements,
+            capabilities: row.capabilities,
+          })),
+        };
       },
       async numberPrices(args) {
         const found = await operate<{ currency: string | null; prices: { number_type: NumberType; base_price: string | null; current_price: string | null }[] }>(

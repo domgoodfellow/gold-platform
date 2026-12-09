@@ -153,6 +153,7 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   ...PLATFORM_ORGANIZATION_VIEWS.filter((view) => view.suffix).map((view): LocationNode => ({
     id: `view:platform-tenant-${view.suffix.slice(1)}`, scope: 'platform', kind: 'view', pattern: `organizations/[targetOrganizationId]${view.suffix}`, parent: 'record:platform-tenant', label: view.label, platformPermission: view.requires,
   })),
+  { id: 'view:platform-tenant-buy-number', scope: 'platform', kind: 'view', pattern: 'organizations/[targetOrganizationId]/providers/numbers', parent: 'view:platform-tenant-providers', label: 'Buy a number', platformPermission: 'platform.providers' },
   // ui-copy-allow: Modules is the Developer registry's technical name for a capability group (ADR-062).
   { id: 'view:platform-modules', scope: 'platform', kind: 'view', pattern: 'developer/products/modules', parent: 'platform:products', label: 'Modules', open: 'U-9' },
   { id: 'view:platform-line-items', scope: 'platform', kind: 'view', pattern: 'developer/products/line-items', parent: 'platform:products', label: 'Legacy line items', open: 'U-9' },

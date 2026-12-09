@@ -183,14 +183,44 @@ export type RemoteSubaccountDetail = {
 
 export type NumberType = 'local' | 'mobile' | 'toll_free';
 
-/** A number the carrier offers to buy. */
+/**
+ * Whether buying a number needs an address registered with the carrier first: `none`, or an
+ * address anywhere (`any`), in the number's country (`local`) or outside it (`foreign`).
+ */
+export type AddressRequirement = 'none' | 'any' | 'local' | 'foreign';
+
+/** A number the carrier offers to buy, with where the carrier says it is. */
 export type AvailableNumber = {
   e164: string;
   friendlyName: string | null;
   locality: string | null;
   region: string | null;
+  rateCenter: string | null;
+  postalCode: string | null;
+  addressRequirements: AddressRequirement;
   capabilities: { voice: boolean; sms: boolean; mms: boolean };
 };
+
+/** What one inventory search asks the carrier for. Geographic criteria apply in Canada and the US. */
+export type AvailableNumberQuery = {
+  country: string;
+  numberType: NumberType;
+  areaCode?: string;
+  contains?: string;
+  /** Province, territory or state, as its two-letter code. */
+  region?: string;
+  locality?: string;
+  postalCode?: string;
+  nearNumber?: string;
+  voice: boolean;
+  sms: boolean;
+};
+
+/** `offered` is false when the carrier sells no numbers of that type there: not the same as none matching. */
+export type AvailableNumberSearch = { offered: boolean; numbers: AvailableNumber[] };
+
+/** The number types the carrier lists for one country now; `offered` is false when it sells none there. */
+export type OfferedNumberTypes = { country: string; offered: boolean; types: NumberType[]; otherTypes: string[] };
 
 /** The carrier's monthly price per number type in one country, as decimal strings. */
 export type NumberPrices = {
@@ -209,14 +239,8 @@ export type TelephonyInventory = {
     friendlyName?: string;
     status?: 'active' | 'suspended' | 'closed';
   }): Promise<RemoteSubaccount>;
-  searchNumbers(input: {
-    country: string;
-    numberType: NumberType;
-    areaCode?: string;
-    contains?: string;
-    voice: boolean;
-    sms: boolean;
-  }): Promise<AvailableNumber[]>;
+  numberTypes(input: { country: string }): Promise<OfferedNumberTypes>;
+  searchNumbers(input: AvailableNumberQuery): Promise<AvailableNumberSearch>;
   numberPrices(input: { country: string }): Promise<NumberPrices>;
   purchaseNumber(input: { subaccountSid: string; e164: string; voiceUrl: string; statusCallback: string }): Promise<RemoteNumber>;
   configureNumber(input: { subaccountSid: string; numberSid: string; voiceUrl: string; statusCallback: string }): Promise<RemoteNumber>;
