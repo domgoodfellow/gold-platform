@@ -1,9 +1,9 @@
 import { AppPage } from '@/components/layout/app-page';
 import { CollectionHeader } from '@/components/patterns/collection-header';
 import { ApplyNavigationLayout } from '@/features/studio/interface/navigation-experiment';
-import { NavigationExperimentView } from './navigation-experiment-view';
+import { NavigationExperimentView } from '@/features/studio/interface/navigation-experiment-view';
 import { INTERFACE_DESIGN_CAPABILITY } from '@/lib/interface-design';
-import { areaHref, workspaceLabel } from '@/lib/navigation';
+import { areaHref, workspaceLabel } from '@/lib/navigation/workspaces';
 import { readNavigationLayout } from '@/lib/route/navigation-layout';
 import { requirePlatformArea } from '@/lib/route/platform';
 

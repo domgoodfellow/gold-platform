@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type FocusEvent } from 'react';
-import { Combobox, ComboboxInput, type ComboboxOption } from '@gold/ui/components/combobox';
-import { returnFocusAfterPointer } from '@gold/ui/components/focus-return';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@gold/ui/components/select';
+import { Combobox, ComboboxInput, type ComboboxOption } from '@/components/ui/combobox';
+import { returnFocusAfterPointer } from '@/components/ui/focus-return';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cx } from '../class-names';
 import type { ControlSize } from './inputs';
 

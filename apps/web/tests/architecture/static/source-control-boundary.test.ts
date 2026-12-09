@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONFIG_TARGETS } from '@/lib/navigation';
+import { CONFIG_TARGETS } from '@/lib/navigation/workspaces';
 
 /**
  * Two boundaries that keep a credential and a vendor where they belong.
@@ -80,7 +80,7 @@ describe('no credential reader is reachable from a browser or a person’s own s
   });
 
   it('gives a stored private value no way out: the actions return a message, a saved flag and the non-secret draft', () => {
-    const actions = read('app/organizations/[organizationId]/settings/secrets/actions.ts');
+    const actions = read('features/secrets/actions.ts');
     expect(actions).toMatch(/export type SecretFormState = \{\s*error: string \| null;\s*saved\?: boolean;\s*draft\?: \{ key: string; label: string; purpose: string \};\s*\};/);
     expect(actions).not.toMatch(/redirect\(|NextResponse|cookies\(|console\./);
     const domain = read('lib/domain/secrets/secret-references.ts');

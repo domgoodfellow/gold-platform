@@ -1,4 +1,4 @@
-import { PAGE_SLUG_PATTERN, RESERVED_PAGE_SLUGS, type WebsitePage } from '@gold/schemas';
+import { PAGE_SLUG_PATTERN, RESERVED_PAGE_SLUGS, type WebsitePage } from '@/lib/domain/public-site/schema';
 
 /**
  * Where a page lives on a business's own hostname. A path is one segment below the root and is

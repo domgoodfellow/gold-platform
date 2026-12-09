@@ -2,8 +2,8 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@gold/ui/components/tabs';
-import { tabListStyles, tabListVariants } from '@gold/ui/components/tab-styles';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { tabListStyles, tabListVariants } from '@/components/ui/tab-styles';
 import { ViewNav } from '@/components/navigation/view-nav';
 import { NavigationList } from '@/components/navigation/navigation-list';
 import { ViewModeSwitcher } from '@/components/controls/view-mode-switcher';

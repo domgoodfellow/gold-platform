@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import CallsPage from '@/app/organizations/[organizationId]/calls/page';
 import { DialerPopoutProvider } from '@/features/communications/voice/dialer-popout';
 import { OrganizationShell } from '@/features/shell/organization-shell';
-import { TestTelephone, type TestTelephoneState } from './test-telephone';
+import { TestTelephone, type TestTelephoneState } from '@/features/dev/test-telephone';
 
 const STATES: TestTelephoneState[] = ['connected', 'ringing', 'incoming', 'ended'];
 
@@ -12,7 +12,7 @@ const STATES: TestTelephoneState[] = ['connected', 'ringing', 'incoming', 'ended
  * device. `state` chooses the point in the call's life (`connected` by default, or `ringing`,
  * `incoming`, `ended`); `customer` is the contact the call is attributed to. Authorization is
  * unchanged — every read runs as the viewer — and nothing here can dial.
- * Used by `e2e/dialer-console.spec.ts` for live-call rendered evidence.
+ * Used by `tests/browser/dialer-console.spec.ts` for live-call rendered evidence.
  */
 export default async function DialerFixturePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (process.env.NODE_ENV !== 'development') notFound();

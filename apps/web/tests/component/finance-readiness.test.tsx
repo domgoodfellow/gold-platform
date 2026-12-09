@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { GettingStarted } from '@/features/finance/home/finance-home';
 
 vi.mock('@/features/finance/transactions/quote-dialog', () => ({ QuoteDialog: ({ label }: { label: string }) => <button>{label}</button> }));
-vi.mock('@/app/organizations/[organizationId]/finance/dashboard-actions', () => ({ saveFinanceDashboardLayout: vi.fn(), resetFinanceDashboardLayout: vi.fn() }));
+vi.mock('@/features/finance/home/dashboard-actions', () => ({ saveFinanceDashboardLayout: vi.fn(), resetFinanceDashboardLayout: vi.fn() }));
 afterEach(cleanup);
 
 it('offers catalog setup only before pricing is configured', () => {

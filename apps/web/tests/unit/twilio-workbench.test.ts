@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectTwilioAccount } from '@/lib/application/platform/twilio-provider';
+import { selectTwilioAccount } from '@/lib/application/administration/twilio-provider';
 import type { ProviderAccount } from '@/lib/domain/providers/accounts';
 
 function account(id: string, changes: Partial<ProviderAccount> = {}): ProviderAccount {

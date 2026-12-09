@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { DefinitionList, Detail } from '@/components/display/data';
 import { DividedList, EmptyState, Section, SectionHeading } from '@/components/surfaces/section';
 import { Hint } from '@/components/controls/inputs';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@gold/ui/components/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CustomFieldValues } from '@/features/custom-fields/values';
 import { DocumentsSection } from '@/features/documents/section';
 import type { UploadDocumentState } from '@/features/documents/upload-form';
@@ -14,7 +14,7 @@ import type { Location } from '@/lib/domain/locations/locations';
 import type { StoredDocument } from '@/lib/domain/documents/documents';
 import { LinkCustomerLocationForm } from './link-customer-location-form';
 import { LocationCoordinatesForm } from './location-coordinates-form';
-import type { CoordinatesActionState, LocationActionState } from '@/app/organizations/[organizationId]/locations/actions';
+import type { CoordinatesActionState, LocationActionState } from '@/features/locations/actions';
 
 /**
  * One location's record: what the route loaded, composed into Overview, Work, Assets, Documents

@@ -58,8 +58,8 @@ examples/
 
 # Playwright — generated per run, and the storage state carries real (local-only) session
 # cookies for the demo accounts, so it belongs with everything else .env* keeps out of git.
-apps/web/e2e/.auth/
-apps/web/e2e/.demo-context.json
+apps/web/tests/browser/.auth/
+apps/web/tests/browser/.demo-context.json
 apps/web/playwright-report/
 apps/web/test-results/
 apps/web/blob-report/

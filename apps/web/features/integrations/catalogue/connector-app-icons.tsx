@@ -1,6 +1,6 @@
 import { Puzzle } from 'lucide-react';
 import { BrandMark } from '@/components/display/brand-mark';
-import { GENERATED_APP_MARKS, GENERATED_MARKS } from '@/features/platform/brand/marks.generated';
+import { GENERATED_APP_MARKS, GENERATED_MARKS } from '@/features/administration/brand/marks.generated';
 
 /**
  * One child app's identity, inside a suite connector (Google Workspace, Microsoft 365).

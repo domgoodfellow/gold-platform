@@ -8,7 +8,7 @@ import { listRoles } from '@/lib/domain/tenancy/roles';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 import { listWorkItemTypes } from '@/lib/domain/work-items/types';
 import { organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
-import { MODULES, type ModuleKey } from '@/lib/navigation';
+import { MODULES, type ModuleKey } from '@/lib/navigation/workspaces';
 import { configureBusiness, readBusinessSetup, readBusinessSetupWithIndustry, type BusinessShape } from './configure';
 import { readBusinessShape } from './shape';
 

@@ -1,5 +1,5 @@
 import { Button, ButtonLink } from '@/components/controls/button';
-import { resumeImportStagingAction } from '@/app/organizations/[organizationId]/library/imports/[runId]/actions';
+import { resumeImportStagingAction } from '@/features/integrations/imports/run-actions';
 import { Hint } from '@/components/controls/inputs';
 import { Card, Disclosure } from '@/components/surfaces/card';
 import { DataTable } from '@/components/display/table';

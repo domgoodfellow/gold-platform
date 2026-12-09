@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
-import { Empty, EmptyContent, EmptyDescription, EmptyMedia, EmptyTitle } from '@gold/ui/components/empty';
+import { Empty, EmptyContent, EmptyDescription, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import {
   Attachment,
   AttachmentAction,
@@ -11,10 +11,10 @@ import {
   AttachmentGroup,
   AttachmentMedia,
   AttachmentTitle,
-} from '@gold/ui/components/attachment';
-import { Bubble, BubbleContent } from '@gold/ui/components/bubble';
-import { Marker, MarkerContent, MarkerIcon } from '@gold/ui/components/marker';
-import { Message, MessageContent } from '@gold/ui/components/message';
+} from '@/components/ui/attachment';
+import { Bubble, BubbleContent } from '@/components/ui/bubble';
+import { Marker, MarkerContent, MarkerIcon } from '@/components/ui/marker';
+import { Message, MessageContent } from '@/components/ui/message';
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -22,8 +22,8 @@ import {
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
-} from '@gold/ui/components/message-scroller';
-import { Popover, PopoverContent, PopoverTrigger } from '@gold/ui/components/popover';
+} from '@/components/ui/message-scroller';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ArrowUp, Check, Copy, FileText, History, LoaderCircle, Paperclip, Plus, RotateCcw, Search, Sparkles, TriangleAlert, X, Bot } from 'lucide-react';
 import { cx } from '@/components/class-names';
 import { Button, ButtonLink } from '@/components/controls/button';

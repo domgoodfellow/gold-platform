@@ -3,11 +3,11 @@
 import { useActionState } from 'react';
 import { Button } from '@/components/controls/button';
 import { ErrorText, TextInput } from '@/components/controls/inputs';
-import { Checkbox } from '@gold/ui/components/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   createOutcomeAction,
   type FormState,
-} from '@/app/organizations/[organizationId]/calls/actions';
+} from '@/features/communications/voice/actions';
 
 const INITIAL: FormState = { error: null };
 

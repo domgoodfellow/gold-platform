@@ -15,7 +15,7 @@ import {
   PageDrawerTitle,
   PageDrawerTrigger,
 } from '@/components/panels/page-drawer';
-import { createFormAction } from '@/app/organizations/[organizationId]/studio/forms/actions';
+import { createFormAction } from '@/features/studio/forms/actions';
 
 /**
  * Name a blank form, or the form a template is about to become. The business owns the result from

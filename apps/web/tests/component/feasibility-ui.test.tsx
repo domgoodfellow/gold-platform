@@ -12,12 +12,12 @@ import { runAxe } from '@/tests/support/axe';
  * suggestion, and the reasons — from the domain's structured codes, never from stored prose.
  */
 
-vi.mock('@/app/organizations/[organizationId]/work/actions', () => {
+vi.mock('@/features/work/actions', () => {
   const action = vi.fn(async () => ({ error: null }));
   return { changeStatusAction: action, scheduleWorkItemAction: action, setWorkItemResourcesAction: action };
 });
-vi.mock('@/app/organizations/[organizationId]/work/feasibility-actions', () => ({ checkFeasibilityAction: vi.fn(async () => ({ error: null })) }));
-vi.mock('@/app/organizations/[organizationId]/work/[workItemId]/actions', () => ({
+vi.mock('@/features/work/feasibility-actions', () => ({ checkFeasibilityAction: vi.fn(async () => ({ error: null })) }));
+vi.mock('@/features/work/work-item-actions', () => ({
   uploadWorkItemDocumentAction: vi.fn(),
   addChecklistItemAction: vi.fn(),
   toggleChecklistItemAction: vi.fn(),

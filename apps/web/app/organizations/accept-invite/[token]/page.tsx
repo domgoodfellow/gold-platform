@@ -4,8 +4,8 @@ import { Hint } from '@/components/controls/inputs';
 import { getDb } from '@/lib/db/server';
 import { resolveSessionIdentity } from '@/lib/domain/identity/session';
 import { previewInvitation, type InvitationPreview } from '@/lib/domain/tenancy/invitations';
-import { AcceptInvitationForm } from './accept-form';
-import { continueToLoginAction, continueToSignUpAction, switchAccountAction } from './actions';
+import { AcceptInvitationForm } from '@/features/team/accept-invite-form';
+import { continueToLoginAction, continueToSignUpAction, switchAccountAction } from '@/features/team/accept-invite-actions';
 import type { Metadata } from 'next';
 import { AccountAppearance } from '@/features/appearance/account-appearance';
 

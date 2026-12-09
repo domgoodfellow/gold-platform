@@ -6,7 +6,7 @@ import { ErrorText, Hint } from '@/components/controls/inputs';
 import { Button, ButtonLink } from '@/components/controls/button';
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import type { MappingField, MappingTarget } from '@/lib/domain/integrations/mappings';
-import { createMappingAndStageAction } from '@/app/organizations/[organizationId]/library/imports/new/actions';
+import { createMappingAndStageAction } from '@/features/integrations/imports/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 function targetValue(target: MappingTarget): string {

@@ -1,4 +1,4 @@
-import { FormPublicationSchema, type FormPublication } from '@gold/schemas';
+import { FormPublicationSchema, type FormPublication } from '@/lib/domain/forms/schema';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { checkAgainst, submissionFailure, type SubmitFormResult } from '@/lib/domain/forms/public-forms';

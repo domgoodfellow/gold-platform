@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AREAS } from '@/lib/navigation';
+import { AREAS } from '@/lib/navigation/workspaces';
 
 /**
  * One declared fact — a work type is scheduled or it is not — and every consumer asks the same
@@ -35,8 +35,8 @@ describe('whether work is scheduled has one reader', () => {
 
   it('navigation, Field Home and setup never ask whether booking is on to decide it', () => {
     for (const file of [
-      'lib/navigation.ts',
-      'lib/shell.ts',
+      'lib/navigation/workspaces.ts',
+      'lib/navigation/shell.ts',
       'lib/application/shell/organization-shell.ts',
       'app/organizations/[organizationId]/field/page.tsx',
       'lib/domain/tenancy/lifecycle.ts',

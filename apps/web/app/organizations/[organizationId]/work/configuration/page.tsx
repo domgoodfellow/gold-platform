@@ -1,6 +1,6 @@
 import { PageHeader } from '@/components/headers/page-header';
 import { NewWorkAction } from '@/features/work/new-work-action';
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { setupStepKey } from '@/lib/route/setup-context';
 
 import { AppPage } from '@/components/layout/app-page';
@@ -17,7 +17,7 @@ import { listBookingIntakeForms } from '@/lib/domain/booking/intake';
 import { getTypeBooking, listWorkItemTypes } from '@/lib/domain/work-items/types';
 import { listBookableTypes } from '@/lib/domain/booking/booking';
 import { requireConfigurationTarget } from '@/lib/route/workspace-configuration';
-import { areaAvailable } from '@/lib/navigation';
+import { areaAvailable } from '@/lib/navigation/workspaces';
 import { loadTypeEconomics } from '@/lib/application/finance/expected-economics';
 
 export const dynamic = 'force-dynamic';

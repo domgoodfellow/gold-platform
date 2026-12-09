@@ -1,10 +1,10 @@
 'use client';
 
 import { useActionState } from 'react';
-import type { SiteTemplate } from '@gold/schemas';
+import type { SiteTemplate } from '@/lib/domain/public-site/schema';
 import { Button } from '@/components/controls/button';
 import { ErrorText, Hint } from '@/components/controls/inputs';
-import { createWebsiteAction, type WebsiteActionState } from '@/app/organizations/[organizationId]/studio/website/actions';
+import { createWebsiteAction, type WebsiteActionState } from '@/features/studio/website/actions';
 import { Card } from '@/components/surfaces/card';
 
 const INITIAL: WebsiteActionState = { error: null };

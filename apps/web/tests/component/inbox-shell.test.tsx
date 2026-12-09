@@ -7,7 +7,7 @@ import { chooseOption } from '../support/select-field';
 
 const state = vi.hoisted(() => ({ query: '', path: '/organizations/tenant/comms/inbox', push: vi.fn(), list: vi.fn(), counts: vi.fn() }));
 vi.mock('next/navigation', () => ({ usePathname: () => state.path, useSearchParams: () => new URLSearchParams(state.query), useRouter: () => ({ push: state.push }) }));
-vi.mock('@/app/organizations/[organizationId]/comms/inbox/actions', () => ({ listInboxAction: state.list, inboxCountsAction: state.counts }));
+vi.mock('@/features/communications/inbox/actions', () => ({ listInboxAction: state.list, inboxCountsAction: state.counts }));
 const item = (id: string, title: string): InboxItem => ({ id, title, channel: 'email', externalAddress: `${id}@example.test`, subject: 'Service request', preview: `Message for ${title}`, lastActivityAt: '2026-11-10T15:00:00Z', unread: true, status: 'open', assignee: null, customer: null });
 const page = (items: InboxItem[], nextCursor: string | null = null) => ({ ok: true as const, data: { items, nextCursor } });
 const app = () => <InboxShell organizationId="tenant"><p>Select a conversation</p></InboxShell>;

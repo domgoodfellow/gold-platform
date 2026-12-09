@@ -1,4 +1,4 @@
-import type { FormProjection } from '@gold/schemas';
+import type { FormProjection } from '@/lib/domain/forms/schema';
 import { BrandStyle } from '@/features/branding/brand-style';
 import { PublicHeader } from '@/features/public-profile/public-header';
 import { KeyedPublicForm } from './keyed-public-form';

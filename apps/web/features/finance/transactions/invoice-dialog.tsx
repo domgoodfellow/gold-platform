@@ -10,7 +10,7 @@ import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dia
 import { ChoiceRow, ConfirmationPanel, LineItems, MoneyTotals, RecordPicker, RecordSummary, TransactionResult } from '@/components/patterns/transaction-review';
 import { priceWorkItem, type PricedLine } from '@/lib/domain/pricing/prices';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
-import { financeDirectInvoiceReview, type FinanceActionState } from '@/app/organizations/[organizationId]/finance/actions';
+import { financeDirectInvoiceReview, type FinanceActionState } from '@/features/finance/actions';
 import { CancelButton, TransactionDialog, TransactionError, type TransactionTriggerProps } from './transaction-dialog';
 import { choiceStatus, useFinanceRecord, useFinanceSubmit } from './use-finance-record';
 import { lineItem } from './quote-dialog';

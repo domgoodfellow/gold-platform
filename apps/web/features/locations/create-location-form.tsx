@@ -1,7 +1,7 @@
 'use client';
 
 import { TextArea, TextInput } from '@/components/controls/inputs';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@gold/ui/components/field';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { useActionState, useEffect, useId } from 'react';
 import { toast } from 'sonner';
 import { CustomFieldInputs } from '@/features/custom-fields/inputs';
@@ -9,7 +9,7 @@ import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import {
   createLocationAction,
   type LocationActionState,
-} from '@/app/organizations/[organizationId]/locations/actions';
+} from '@/features/locations/actions';
 
 const INITIAL: LocationActionState = { error: null, created: false };
 

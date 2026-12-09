@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/db/types';
-import { HomeStudioSummarySchema } from '@gold/schemas';
+import { HomeStudioSummarySchema } from '@/lib/application/home/studio-summary-schema';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import type { Counted } from '@/lib/domain/counted';
 import { listContacts } from '@/lib/domain/contacts/contacts';

@@ -5,14 +5,14 @@ import { CreditCard } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { FieldLabel, TextInput } from '@/components/controls/inputs';
 import { FormField } from '@/components/controls/form';
-import { Checkbox } from '@gold/ui/components/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useGuardedDialogDirty } from '@/components/panels/guarded-dialog';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
 import { ChoiceRow, ConfirmationPanel, LineItems, MoneyTotals, RecordPicker, RecordSummary, TransactionResult } from '@/components/patterns/transaction-review';
 import { invoiceStanding } from '@/lib/domain/billing/invoices';
 import { parseMoneyInput } from '@/lib/domain/pricing/money-input';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
-import { financePaymentReview, type FinanceActionState } from '@/app/organizations/[organizationId]/finance/actions';
+import { financePaymentReview, type FinanceActionState } from '@/features/finance/actions';
 import { CancelButton, TransactionDialog, TransactionError, type TransactionTriggerProps } from './transaction-dialog';
 import { choiceStatus, useFinanceRecord, useFinanceSubmit } from './use-finance-record';
 

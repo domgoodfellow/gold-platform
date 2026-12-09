@@ -3,7 +3,7 @@ import { ProfileForm } from '@/features/public-profile/profile-form';
 import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/settings-page-frame';
 import { publicProfile } from '@/lib/domain/tenancy/profile';
 import { requireOrganization } from '@/lib/route/organization';
-import { updateProfileAction } from '../actions';
+import { updateProfileAction } from '@/features/settings/organization-actions';
 
 export const dynamic = 'force-dynamic';
 

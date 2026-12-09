@@ -16,6 +16,7 @@ import { resolveTeamView } from '@/features/team/team-views';
  */
 
 const ROUTES = fileURLToPath(new URL('../../../app/organizations/[organizationId]/settings/access', import.meta.url));
+const TEAM = fileURLToPath(new URL('../../../features/team', import.meta.url));
 const FEATURES = fileURLToPath(new URL('../../../features/team', import.meta.url));
 
 describe('Team views are URL-backed', () => {
@@ -31,7 +32,7 @@ describe('Team views are URL-backed', () => {
 });
 
 describe('Members is a collection, not an inline creation form', () => {
-  const page = readFileSync(`${ROUTES}/access-page.tsx`, 'utf8');
+  const page = readFileSync(`${TEAM}/access-page.tsx`, 'utf8');
   const membersTable = readFileSync(`${FEATURES}/members-table.tsx`, 'utf8');
 
   it('renders the members collection and keeps role assignment reachable inline', () => {
@@ -67,7 +68,7 @@ describe('one Add member dialog exposes both existing operations', () => {
   });
 
   it('reuses the existing invite and add-member server actions rather than a new write API', () => {
-    const actions = readFileSync(`${ROUTES}/actions.ts`, 'utf8');
+    const actions = readFileSync(`${TEAM}/actions.ts`, 'utf8');
     expect(actions).toContain('inviteMember(db');
     expect(actions).toContain('addMember(db');
   });
@@ -80,7 +81,7 @@ describe('one Add member dialog exposes both existing operations', () => {
 
   it('is one dialog, reused rather than duplicated, and reachable from both Members and Invitations', () => {
     expect(sheet.match(/function AddMemberDialogProvider/g)?.length).toBe(1);
-    const page = readFileSync(`${ROUTES}/access-page.tsx`, 'utf8');
+    const page = readFileSync(`${TEAM}/access-page.tsx`, 'utf8');
     // One trigger, in the page header, serving both views that add a person; Roles has its own.
     expect(page.match(/<AddMemberTrigger/g)?.length).toBe(1);
     expect(page).toMatch(/view === 'roles' \? <ButtonLink[^>]*\/new`\}>/);

@@ -1,4 +1,4 @@
-import { selectLibraryFileAction } from '@/app/organizations/[organizationId]/library/imports/new/actions';
+import { selectLibraryFileAction } from '@/features/integrations/imports/actions';
 import { AppPage } from '@/components/layout/app-page';
 import { CollectionHeader } from '@/components/patterns/collection-header';
 import { CollectionToolbar, type ActiveFilter } from '@/components/patterns/collection-toolbar';

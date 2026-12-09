@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { Badge as ShadcnBadge } from '@gold/ui/components/badge';
+import { Badge as ShadcnBadge } from '@/components/ui/badge';
 import { cx } from '../class-names';
 
 /**

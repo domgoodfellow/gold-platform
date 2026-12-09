@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AREAS, areasIn, type Area } from '@/lib/navigation';
+import { AREAS, areasIn, type Area } from '@/lib/navigation/workspaces';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 
 /**

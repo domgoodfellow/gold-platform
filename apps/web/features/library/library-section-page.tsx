@@ -3,7 +3,7 @@ import { CollectionHeader } from '@/components/patterns/collection-header';
 import { EmptyState } from '@/components/surfaces/section';
 import { LibraryNav } from '@/features/library/library-nav';
 import { libraryHref, type LibrarySectionKey } from '@/lib/route/library';
-import { areaLabel } from '@/lib/navigation';
+import { areaLabel } from '@/lib/navigation/workspaces';
 
 /**
  * The shared frame every Library section page renders: the crumb back to Library, the section

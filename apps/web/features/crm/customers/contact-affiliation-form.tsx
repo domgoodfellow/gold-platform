@@ -3,7 +3,7 @@ import {useActionState,useId} from 'react';
 import {Button} from '@/components/controls/button';
 import {FormField,FormError} from '@/components/controls/form';
 import { TextInput } from '@/components/controls/inputs';
-import {saveAffiliationAction} from '@/app/organizations/[organizationId]/crm/contacts/[contactId]/actions';
+import {saveAffiliationAction} from '@/features/crm/customers/contact-record-actions';
 import { SelectField } from '@/components/controls/select-field';
 export function AffiliationForm({organizationId,personId,companyId,options=[],title='',active=true,primary=false}:{organizationId:string;personId?:string;companyId?:string;options?:{id:string;name:string}[];title?:string;active?:boolean;primary?:boolean}) {
  const id=useId();const [state,action,pending]=useActionState(saveAffiliationAction,{error:null});

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { businessLabel, type BusinessProfile } from '@/lib/domain/tenancy/business-profile';
-import { workspaceNavigation } from '@/lib/shell';
+import { workspaceNavigation } from '@/lib/navigation/shell';
 import { businessDestinations, projectBusinessNavigation } from '@/lib/application/shell/business-navigation';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
-import { AREAS } from '@/lib/navigation';
+import { AREAS } from '@/lib/navigation/workspaces';
 const profile:BusinessProfile={revision:1,nouns:{customer:{singular:'Patient',plural:'Patients'}},navigation:['customers','calls','calendar'],labels:{calls:'Phone desk',work:'Appointments',sales:'Relationship overview',finance:'Money overview'}};
 describe('business vocabulary and navigation',()=>{
   it('resolves authored headings and actions while preserving other text',()=>{

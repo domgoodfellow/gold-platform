@@ -6,7 +6,7 @@ import type { AvailableMember } from './member-options';
 import {
   setResourceMembershipAction,
   type SetResourceMembershipState,
-} from '@/app/organizations/[organizationId]/resources/actions';
+} from '@/features/resources/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: SetResourceMembershipState = { error: null };

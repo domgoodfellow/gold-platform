@@ -11,7 +11,7 @@ import { SelectableCard } from '@/components/controls/selectable-card';
 import { useUnsavedChanges } from '@/components/controls/use-unsaved-changes';
 import { cx } from '@/components/class-names';
 import { Card } from '@/components/surfaces/card';
-import { createRuleAction } from '@/app/organizations/[organizationId]/automations/actions';
+import { createRuleAction } from '@/features/automations/actions';
 import { describeTrigger } from '@/lib/domain/automation/describe';
 import { COMPARISONS, METRICS, TRIGGER_EVENTS, TRIGGER_KINDS, type TriggerKind } from '@/lib/domain/automation/rules';
 import { projectRule } from '@/lib/domain/automation/workflow-graph';

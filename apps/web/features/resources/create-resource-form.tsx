@@ -1,7 +1,7 @@
 'use client';
 
 import { TextInput } from '@/components/controls/inputs';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@gold/ui/components/field';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { useActionState, useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { CustomFieldInputs } from '@/features/custom-fields/inputs';
@@ -17,7 +17,7 @@ import {
 import {
   createResourceAction,
   type CreateResourceState,
-} from '@/app/organizations/[organizationId]/resources/actions';
+} from '@/features/resources/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: CreateResourceState = { error: null, created: false };

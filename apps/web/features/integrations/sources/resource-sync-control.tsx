@@ -2,7 +2,7 @@
 import {useActionState} from 'react';
 import {Button} from '@/components/controls/button';
 import {ErrorText,TextInput} from '@/components/controls/inputs';
-import {syncLibraryResource} from '@/app/organizations/[organizationId]/settings/connections/library-actions';
+import {syncLibraryResource} from '@/features/integrations/connections/library-actions';
 
 export function ResourceSyncControl({organizationId,resourceId,type,parameters,enabled}:{
   organizationId:string;resourceId:string;type:string;parameters:Record<string,unknown>;enabled:boolean;

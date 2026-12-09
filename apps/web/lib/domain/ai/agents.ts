@@ -165,3 +165,13 @@ export async function readAgentResources(
     agentStates: agentStates.data ?? [],
   };
 }
+
+/** The organization's configured operator agent, if any; the database function decides access. */
+export function resolveOperatorAgent(db: Db, organizationId: string) {
+  return db.rpc("resolve_operator_agent", { p_organization_id: organizationId });
+}
+
+/** A published site's assistant deployment: public display data only. */
+export function readPublicAssistantDeployment(db: Db, siteId: string) {
+  return db.rpc("public_assistant_deployment", { p_site_id: siteId });
+}

@@ -4,7 +4,7 @@ import { listContactPhonesMatching, listContactSummaries, listContacts } from '@
 import { createCallTasks, openCallCustomerIds, removeFromCallList as cancelCallTask } from '@/lib/domain/tasks/tasks';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import type { Organization } from '@/lib/domain/tenancy/organizations';
-import { areaAvailable } from '@/lib/navigation';
+import { areaAvailable } from '@/lib/navigation/workspaces';
 import { directoryFilter, type ContactDirectoryQuery } from '@/lib/application/crm/contact-directory';
 
 /** How many contacts the Dialer's picker shows for one search. */

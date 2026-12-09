@@ -3,18 +3,28 @@
 import { revalidatePath } from "next/cache";
 import { requireOrganization } from "@/lib/route/organization";
 import type { Database } from "@/lib/db/types";
+import {
+  deleteAgentRecord,
+  deleteDeploymentRecord,
+  publishAgentDraft,
+  recordAgentEvaluation,
+  saveAgentDraft,
+  saveDeploymentRecord,
+  setAgentKnowledge,
+  setEvaluationVerdict,
+} from "@/lib/domain/ai/commands";
 
 type Json =
   Database["public"]["Tables"]["ai_assistants"]["Row"]["configuration"];
 export async function deleteAgent(organizationId: string, id: string) {
   const { db } = await requireOrganization(organizationId);
-  const { error } = await db.rpc("delete_ai_assistant", { p_organization_id: organizationId, p_id: id });
+  const { error } = await deleteAgentRecord(db, organizationId, id);
   revalidatePath(`/organizations/${organizationId}/ai`, "layout");
   return { error: error?.message };
 }
 export async function deleteDeployment(organizationId: string, id: string) {
   const { db } = await requireOrganization(organizationId);
-  const { error } = await db.rpc("delete_ai_deployment", { p_organization_id: organizationId, p_id: id });
+  const { error } = await deleteDeploymentRecord(db, organizationId, id);
   revalidatePath(`/organizations/${organizationId}/ai`, "layout");
   return { error: error?.message };
 }
@@ -29,14 +39,7 @@ export async function saveAgent(
   },
 ) {
   const { db } = await requireOrganization(organizationId);
-  const result = await db.rpc("save_ai_assistant", {
-    p_organization_id: organizationId,
-    p_id: input.id!,
-    p_name: input.name,
-    p_instructions: input.instructions,
-    p_configuration: input.configuration,
-    p_expected_draft: input.draft!,
-  });
+  const result = await saveAgentDraft(db, organizationId, input);
   if (result.error) return { error: result.error.message };
   revalidatePath(`/organizations/${organizationId}/ai`, "layout");
   return { id: result.data };
@@ -48,12 +51,7 @@ export async function publishAgent(
   status: "active" | "disabled",
 ) {
   const { db } = await requireOrganization(organizationId);
-  const result = await db.rpc("publish_ai_assistant", {
-    p_organization_id: organizationId,
-    p_id: id,
-    p_status: status,
-    p_expected_draft: draft,
-  });
+  const result = await publishAgentDraft(db, organizationId, id, draft, status);
   if (result.error) return { error: result.error.message };
   revalidatePath(`/organizations/${organizationId}/ai`, "layout");
   return { id: result.data };
@@ -65,12 +63,7 @@ export async function setKnowledge(
   enabled: boolean,
 ) {
   const { db } = await requireOrganization(organizationId);
-  const { error } = await db.rpc("set_ai_knowledge", {
-    p_organization_id: organizationId,
-    p_assistant_id: agentId,
-    p_site_id: siteId,
-    p_enabled: enabled,
-  });
+  const { error } = await setAgentKnowledge(db, organizationId, agentId, siteId, enabled);
   revalidatePath(`/organizations/${organizationId}/ai`, "layout");
   return { error: error?.message };
 }
@@ -90,19 +83,7 @@ export async function saveDeployment(
   },
 ) {
   const { db } = await requireOrganization(organizationId);
-  const result = await db.rpc("save_ai_deployment", {
-    p_organization_id: organizationId,
-    p_id: input.id!,
-    p_assistant_id: input.agentId,
-    p_version_id: input.versionId,
-    p_surface: input.surface,
-    p_site_id: input.siteId!,
-    p_enabled: input.enabled,
-    p_display_name: input.name,
-    p_greeting: input.greeting,
-    p_handoff: input.handoff,
-    p_configuration: input.configuration,
-  });
+  const result = await saveDeploymentRecord(db, organizationId, input);
   if (result.error) return { error: result.error.message };
   revalidatePath(`/organizations/${organizationId}/ai`, "layout");
   return { id: result.data };
@@ -157,24 +138,20 @@ export async function testAgent(
       detail?: string;
     };
     if (!response.ok) return { error: body.error ?? "Preview failed." };
-    const { data, error } = await db
-      .from("ai_assistant_evaluations")
-      .insert({
-        organization_id: organizationId,
-        assistant_id: agentId,
-        version_id: versionId,
-        scenario: question,
-        criterion,
-        answer: (body.answer ?? "").slice(0, 4000),
-        outcome: ["answered", "unanswered", "failed"].includes(
-          body.outcome ?? "",
-        )
-          ? body.outcome!
-          : "failed",
-        detail: body.detail ?? null,
-      })
-      .select("*")
-      .single();
+    const { data, error } = await recordAgentEvaluation(db, {
+      organization_id: organizationId,
+      assistant_id: agentId,
+      version_id: versionId,
+      scenario: question,
+      criterion,
+      answer: (body.answer ?? "").slice(0, 4000),
+      outcome: ["answered", "unanswered", "failed"].includes(
+        body.outcome ?? "",
+      )
+        ? body.outcome!
+        : "failed",
+      detail: body.detail ?? null,
+    });
     if (error) return { error: error.message };
     return { evaluation: data };
   } catch {
@@ -187,10 +164,6 @@ export async function evaluateResult(
   verdict: "passed" | "failed",
 ) {
   const { db } = await requireOrganization(organizationId);
-  const { error } = await db
-    .from("ai_assistant_evaluations")
-    .update({ verdict })
-    .eq("organization_id", organizationId)
-    .eq("id", id);
+  const { error } = await setEvaluationVerdict(db, organizationId, id, verdict);
   return { error: error?.message };
 }

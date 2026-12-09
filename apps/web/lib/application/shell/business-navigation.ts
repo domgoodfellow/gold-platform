@@ -1,5 +1,5 @@
-import { visibleAreas, areaAvailable, areaHref, AREAS, WORKSPACES } from '@/lib/navigation';
-import { projectShell, type NavItem, type ShellInput, type ShellSection } from '@/lib/shell';
+import { visibleAreas, areaAvailable, areaHref, AREAS, WORKSPACES } from '@/lib/navigation/workspaces';
+import { projectShell, type NavItem, type ShellInput, type ShellSection } from '@/lib/navigation/shell';
 import { businessLabel, type BusinessProfile } from '@/lib/domain/tenancy/business-profile';
 
 const HOME_LABELS:Record<string,string>={sales:'Relationship overview',comms:'Communication overview',marketing:'Marketing overview',finance:'Money overview',field:'Work overview',ai:'Agents',automations:'Automation overview',studio:'Publishing overview'};

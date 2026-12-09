@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NewWorkflow } from '@/features/automations/create/new-workflow';
 
 const create = vi.hoisted(() => vi.fn());
-vi.mock('@/app/organizations/[organizationId]/automations/actions', () => ({ createRuleAction: create }));
+vi.mock('@/features/automations/actions', () => ({ createRuleAction: create }));
 
 // The phone's step is in the address. Next's router follows pushState and Back; this stand-in does
 // the same, so the steps are exercised as a browser would move between them.

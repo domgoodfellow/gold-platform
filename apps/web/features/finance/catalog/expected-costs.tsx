@@ -12,8 +12,8 @@ import {
   removeItemExpectedCostAction,
   setStageExpectedCostAction,
   type ExpectedCostState,
-} from '@/app/organizations/[organizationId]/finance/catalog/expected-cost-actions';
-import { setDeliveryTypeAction } from '@/app/organizations/[organizationId]/finance/catalog/price-actions';
+} from '@/features/finance/catalog/expected-cost-actions';
+import { setDeliveryTypeAction } from '@/features/finance/catalog/price-actions';
 import type { ExpectedCostLine } from '@/lib/domain/pricing/expected-costs';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
 

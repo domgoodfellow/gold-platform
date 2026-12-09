@@ -19,7 +19,7 @@ import {
 } from '@/lib/domain/automation/rules';
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import type { StatusChoice } from './rule-detail-types';
-import { addConditionAction } from '@/app/organizations/[organizationId]/automations/actions';
+import { addConditionAction } from '@/features/automations/actions';
 import {
   ActionError,
   INITIAL_AUTOMATION_ACTION_STATE as INITIAL,

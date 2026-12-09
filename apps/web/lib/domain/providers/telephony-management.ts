@@ -308,7 +308,7 @@ export type ReviewedClosures = {
  * The first half of keeping one subaccount and closing its duplicates: every subaccount to close is
  * checked now (the parent's, named for this organization, recorded by no organization, holding
  * exactly what the operator reviewed), and nothing changes. Recording the kept one is provisioning's
- * job (`lib/application/platform/telephony-duplicates.ts`), under provisioning's own claim, so two
+ * job (`lib/application/administration/telephony-duplicates.ts`), under provisioning's own claim, so two
  * operators cannot keep two different ones.
  */
 export async function reviewDuplicateClosures(db: Db, input: DuplicateResolutionInput): Promise<ReviewedClosures> {

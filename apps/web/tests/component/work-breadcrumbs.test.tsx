@@ -5,7 +5,7 @@ import path from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceCrumbsProvider, WorkspaceCrumbSlot, PageCrumbs } from '@/components/navigation/workspace-crumbs';
-import { AREAS, areaHref, areaLabel } from '@/lib/navigation';
+import { AREAS, areaHref, areaLabel } from '@/lib/navigation/workspaces';
 import { projectBusinessNavigation } from '@/lib/application/shell/business-navigation';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
 import type { BusinessProfile } from '@/lib/domain/tenancy/business-profile';

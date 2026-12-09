@@ -15,7 +15,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@gold/ui/components/popover";
+} from "@/components/ui/popover";
 import { AppPage } from "@/components/layout/app-page";
 import { Button, ButtonLink } from "@/components/controls/button";
 import { DateRangeFilter } from "@/components/operational/date-range-filter";

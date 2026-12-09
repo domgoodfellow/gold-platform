@@ -13,7 +13,7 @@ import { listPhoneNumbers } from '@/lib/domain/reception/numbers';
 import { listCallOutcomes } from '@/lib/domain/reception/outcomes';
 import { listMembers } from '@/lib/domain/tenancy/members';
 import { todayInZone, zonedDayRange } from '@/lib/domain/scheduling/window';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 
 import { callingSetupDoor, loadCallingOptions } from '@/lib/application/communications/calling-options';

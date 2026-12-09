@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/db/types';
-import { configTarget, configTargetOffered, type ConfigGate } from '@/lib/navigation';
+import { configTarget, configTargetOffered, type ConfigGate } from '@/lib/navigation/workspaces';
 import { settingsScopeHref } from '@/lib/route/settings';
 import { listConnections } from '@/lib/domain/integrations/connections';
 import { connectorAvailability, connectorLogoUrl, listConnectors, type Connector } from '@/lib/domain/integrations/connectors';

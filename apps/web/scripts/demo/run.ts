@@ -413,7 +413,7 @@ const APP_ORIGIN = 'http://localhost:3000';
  * subscribe to. Both steps are safe to repeat.
  *
  * The staff row goes in over a direct connection because nothing in the application may write
- * one. The operating organization goes through the same two acts `e2e/global-setup.ts` uses: a
+ * one. The operating organization goes through the same two acts `tests/browser/global-setup.ts` uses: a
  * staff-provisioned business, then `bootstrap_gold_internal_workspace`. When one is already
  * designated and staff are already a member, nothing is written; designated without that
  * membership, the bootstrap is asked again for that same business, which repairs it.
@@ -512,7 +512,7 @@ async function existingBusiness(pg: Client, business: DemoBusiness): Promise<str
 /**
  * A portal link for one customer of the first business, so the customer's side can be opened.
  *
- * The portal module is switched on and paid for the same way `e2e/global-setup.ts` does it (no
+ * The portal module is switched on and paid for the same way `tests/browser/global-setup.ts` does it (no
  * demo shape asks for it). The last customer is used, so specs that work on the first one are not
  * handed an extra link. An unrevoked link from an earlier run is reused.
  */

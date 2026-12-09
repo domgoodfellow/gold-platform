@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { PROVIDERS_LABEL, PROVIDER_LABEL, platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { PROVIDERS_LABEL, PROVIDER_LABEL, platformAncestry, platformHref } from '@/lib/navigation/administration';
 import Link from 'next/link';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
@@ -15,7 +15,7 @@ import { listProviderServices } from '@/lib/domain/providers/services';
 import { CREDENTIAL_LABEL, providerStages } from '@/lib/domain/providers/stages';
 import { listAiRuntimeAssignments } from '@/lib/domain/ai/runtime';
 import { GENERIC_ACCOUNT_PROVIDER_KEYS, platformEmailReadiness } from '@/lib/route/provider-environment';
-import { ProviderIcon } from '@/features/platform/providers/provider-icon';
+import { ProviderIcon } from '@/features/administration/providers/provider-icon';
 
 export const dynamic = 'force-dynamic';
 

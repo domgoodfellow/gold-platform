@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import type { SidebarPreferences } from '@gold/ui/components/sidebar-preferences';
+import type { SidebarPreferences } from '@/components/ui/sidebar-preferences';
 
 const ShellLayoutContext = createContext<SidebarPreferences>({ open: true, viewport: 'desktop' });
 

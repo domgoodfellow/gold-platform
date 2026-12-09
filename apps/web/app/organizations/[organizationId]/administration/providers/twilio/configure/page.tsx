@@ -1,12 +1,12 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/navigation/administration';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { getDb } from '@/lib/db/server';
 import { telephonyProviderKey } from '@/lib/adapters/telephony';
 import { getProviderAccount } from '@/lib/domain/providers/accounts';
-import { TwilioConfiguration } from '@/features/platform/providers/twilio-configuration';
+import { TwilioConfiguration } from '@/features/administration/providers/twilio-configuration';
 import { notFound } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';

@@ -1,12 +1,12 @@
 import { messagingSenders } from '@/lib/domain/reception/channel-readiness';
 import { ChannelReadiness } from '@/features/communications/channel-diagnostics';
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { Section, SectionHeading } from '@/components/surfaces/section';
 import { PageHeader } from '@/components/headers/page-header';
 import { SettingsPageFrame } from '@/features/settings/settings-page-frame';
 import { ButtonLink } from '@/components/controls/button';
 import { requireConfigurationTarget } from '@/lib/route/workspace-configuration';
-import { configTarget } from '@/lib/navigation';
+import { configTarget } from '@/lib/navigation/workspaces';
 import { CommunicationProfileForm } from '@/features/communications/communication-profile-form';
 import { siteEditorState } from '@/lib/domain/public-site/public-site';
 import type { Db } from '@/lib/db/types';

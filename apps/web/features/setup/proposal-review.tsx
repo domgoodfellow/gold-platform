@@ -20,7 +20,7 @@ import {
   type FieldKind,
 } from '@/lib/domain/fields/field-definitions';
 import { TRIGGER_EVENTS } from '@/lib/domain/automation/rules';
-import { MODULES } from '@/lib/navigation';
+import { MODULES } from '@/lib/navigation/workspaces';
 import type { ResolvedFeatureState } from '@/lib/domain/catalogue/organization-plans';
 import type { CatalogFeature } from '@/lib/domain/catalogue/catalogue';
 import { FONT_KEYS, FONT_LABELS } from '@/lib/domain/branding/palette';
@@ -35,7 +35,7 @@ import {
   reviseAction,
   startAction,
   type SetupActionState,
-} from '@/app/organizations/[organizationId]/setup/actions';
+} from '@/features/setup/actions';
 import { Error, Section } from './setup-controls';
 import { SelectField } from '@/components/controls/select-field';
 import { SelectableCard } from '@/components/controls/selectable-card';

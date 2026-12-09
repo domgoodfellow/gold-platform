@@ -6,7 +6,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@gold/ui/components/popover";
+} from "@/components/ui/popover";
 import { Button } from "@/components/controls/button";
 import { TextInput } from "@/components/controls/inputs";
 

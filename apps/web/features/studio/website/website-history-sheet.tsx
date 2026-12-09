@@ -14,7 +14,7 @@ import {
   PageDrawerTrigger,
 } from '@/components/panels/page-drawer';
 import type { RevisionHistoryEntry } from '@/lib/domain/public-site/public-site';
-import { createDraftAction, type WebsiteActionState } from '@/app/organizations/[organizationId]/studio/website/actions';
+import { createDraftAction, type WebsiteActionState } from '@/features/studio/website/actions';
 
 /** In the business's own time zone, so the server and the browser write the same words. */
 const formatWhen = (value: string, timeZone: string) =>

@@ -42,7 +42,7 @@ describe('one canonical Inbox', () => {
       expect(text, path).not.toMatch(/\.from\('(conversations|messages)'\)/);
       expect(text, path).not.toMatch(/listConversations\(/);
     }
-    expect(code('app/organizations/[organizationId]/comms/inbox/actions.ts')).toMatch(/listConversationFeed\(/);
+    expect(code('features/communications/inbox/actions.ts')).toMatch(/listConversationFeed\(/);
   });
 
   it('filters in the database and pages by keyset, never by downloading everything', () => {

@@ -6,7 +6,7 @@ import {
   automationPeriod,
 } from '@/lib/application/automations/dashboard';
 import { getAutomationSummary } from '@/lib/domain/automation/monitoring';
-import { workspaceAncestry } from '@/lib/navigation';
+import { workspaceAncestry } from '@/lib/navigation/workspaces';
 import { RulesTable } from '@/features/automations/rules/rules-table';
 import { Plus } from 'lucide-react';
 import { automationPaths } from '@/features/automations/paths';

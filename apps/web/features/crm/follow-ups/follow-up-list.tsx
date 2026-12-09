@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button } from '@/components/controls/button';
 import { FormError } from '@/components/controls/form';
-import { changeFollowUpStatusAction } from '@/app/organizations/[organizationId]/crm/tasks/actions';
+import { changeFollowUpStatusAction } from '@/features/crm/follow-ups/actions';
 import type { CrmTask } from '@/lib/domain/tasks/tasks';
 import { FollowUpSheet, type FollowUpOptions } from './follow-up-sheet';
 export function FollowUpStatusAction({ organizationId,item,status }: {organizationId:string;item:CrmTask;status:'completed'|'cancelled'}) {

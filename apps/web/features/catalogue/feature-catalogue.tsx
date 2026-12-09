@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { ButtonLink } from '@/components/controls/button';
 import { Hint, TextInput } from '@/components/controls/inputs';
-import { Alert } from '@gold/ui/components/alert';
+import { Alert } from '@/components/ui/alert';
 import { Toolbar } from '@/components/display/data';
 import { Card } from '@/components/surfaces/card';
 import { EmptyState } from '@/components/surfaces/section';

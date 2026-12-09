@@ -2,7 +2,7 @@
 
 import { Info } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '@gold/ui/components/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from './button';
 import { cx } from '../class-names';
 

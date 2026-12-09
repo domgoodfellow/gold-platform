@@ -185,7 +185,7 @@ Routes do not invent new token values for local convenience.
 
 #### Semantic visual foundation (Slice A)
 
-`packages/ui/src/design-system.ts` owns the closed Minimal, Layered and Expressive preset
+`apps/web/lib/design-system.ts` owns the closed Minimal, Layered and Expressive preset
 registry, typed selections, safe token resolution and shared surface variants. All presets
 resolve to the same roles in `apps/web/app/globals.css`: existing page/surface/text/brand/status
 colors plus raised/recessed/accent surfaces, strong border, focus, pressed feedback, radius,
@@ -218,14 +218,14 @@ Canonical variant ownership:
 
 | Concern | Owner and supported API |
 | --- | --- |
-| Card | `@gold/ui/components/card`: default, quiet, outlined, elevated, accent; web `surfaces/card` forwards the variant and renders as any element (`as`), taking that element's own attributes; `Widget` is built on it |
+| Card | `@/components/ui/card`: default, quiet, outlined, elevated, accent; web `surfaces/card` forwards the variant and renders as any element (`as`), taking that element's own attributes; `Widget` is built on it |
 | Table frame | `components/display/table` `TableFrame`: the surface under every table; `DataTable` includes it; gives way inside another surface |
 | Operational panel | `components/operational/primitives`: same surface variant map, existing density and composition retained |
-| Button | `@gold/ui/components/button`: existing variants plus soft and loading; web `controls/button` maps soft/ghost tones and forwards loading |
+| Button | `@/components/ui/button`: existing variants plus soft and loading; web `controls/button` maps soft/ghost tones and forwards loading |
 | Selectable card | `components/controls/selectable-card`: native button over shared Button; aria-pressed, selected fill/border, keyboard focus outline, caller-owned selection policy; no nested actions |
 | Tabs / segmented content | shared Radix Tabs; `TabsList` segmented (default) or line; URL navigation uses `ViewNav` |
 | Menu / popover | shared Radix content: menu default/comfortable density, popover default/compact; scoped tokens preserve keyboard behavior |
-| Select / Combobox | `@gold/ui/components/select` (Radix Select) and `@gold/ui/components/combobox` share one trigger, popup and item style; web `controls/select-field` owns form membership (see Selection controls) |
+| Select / Combobox | `@/components/ui/select` (Radix Select) and `@/components/ui/combobox` share one trigger, popup and item style; web `controls/select-field` owns form membership (see Selection controls) |
 | Toolbar | existing `components/display/data` Toolbar: default, quiet, outlined; layout container, not an ARIA toolbar with unimplemented arrow-key behavior |
 | Input / field group | shared Input default/filled (forwarded by TextInput), shared FieldGroup default/inset; web FormField owns label/hint/error association |
 | Feedback | shared Alert adds success/warning alongside default/destructive; operational StatePill remains the status vocabulary |
@@ -385,7 +385,7 @@ Configuration ownership: Branding owns the logo, palette and typography. Public 
 
 Not yet supported: separate logo variants for dark backgrounds, advanced colour overrides, and optimistic-concurrency checks on simultaneous brand edits (the last save wins).
 
-No workspace spells a palette colour. A test (`e2e/workspace-convergence.spec.ts`) fails if a hub paints one of Tailwind's default palette values, and `residual-polish` / `interaction-states` enforce the same in source.
+No workspace spells a palette colour. A test (`tests/browser/workspace-hub-consistency.spec.ts`) fails if a hub paints one of Tailwind's default palette values, and `residual-polish` / `interaction-states` enforce the same in source.
 
 ---
 
@@ -426,7 +426,7 @@ clip items or introduce a horizontal tab scrollbar. Library destinations are rea
 
 ### Configure and readiness
 
-Every configurable concern is one registered **configuration target** (`CONFIG_TARGETS` in `lib/navigation.ts`): a key, a path, the entitlement it needs and the configuration permission it needs. Settings, Setup, workspace Configure controls and Home all resolve destinations from it; none holds a path of its own. A target with `directory: false` is a workspace-owned door: still one registered destination, reached from its workspace and not listed in the Settings directory.
+Every configurable concern is one registered **configuration target** (`CONFIG_TARGETS` in `lib/navigation/workspaces.ts`): a key, a path, the entitlement it needs and the configuration permission it needs. Settings, Setup, workspace Configure controls and Home all resolve destinations from it; none holds a path of its own. A target with `directory: false` is a workspace-owned door: still one registered destination, reached from its workspace and not listed in the Settings directory.
 
 A workspace Home has at most one Configure entry, and it is one of two things:
 
@@ -441,7 +441,7 @@ Readiness states are separate facts and are worded once (`ReadinessState`, `Read
 
 ### Primitives
 
-Generic primitives live in `packages/ui`.
+Generic primitives live in `apps/web/components/ui`.
 
 Examples include:
 
@@ -480,7 +480,7 @@ There are three kinds of choice. Each has one owner.
 
 | Choice | Use | Owner |
 | --- | --- | --- |
-| One value from a list (a form field or a filter) | Styled Select; a searchable Combobox when the list is long | `SelectField` (`components/controls/select-field.tsx`) over `@gold/ui/components/select` and `@gold/ui/components/combobox` |
+| One value from a list (a form field or a filter) | Styled Select; a searchable Combobox when the list is long | `SelectField` (`components/controls/select-field.tsx`) over `@/components/ui/select` and `@/components/ui/combobox` |
 | Free text with suggestions (an industry, a tag) | A text field that suggests values but keeps any text typed | `SuggestionField` (same file) over `ComboboxInput` |
 | An action or a destination (Configure, row actions) | A menu | `DropdownMenu`, as in `ConfigureMenu` |
 

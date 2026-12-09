@@ -32,11 +32,11 @@ vi.mock('@/components/panels/page-drawer', () => ({
   PageDrawerTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
 }));
 vi.mock('@/features/custom-fields/configuration/entity-fields-configuration', () => ({ EntityFieldsConfiguration: () => <div>fields</div> }));
-vi.mock('@/app/organizations/[organizationId]/finance/catalog/expected-cost-actions', () => {
+vi.mock('@/features/finance/catalog/expected-cost-actions', () => {
   const action = vi.fn(async () => ({ error: null }));
   return { addItemExpectedCostAction: action, removeItemExpectedCostAction: action, setStageExpectedCostAction: action };
 });
-vi.mock('@/app/organizations/[organizationId]/finance/catalog/price-actions', () => ({ setDeliveryTypeAction: vi.fn(async () => ({ error: null })) }));
+vi.mock('@/features/finance/catalog/price-actions', () => ({ setDeliveryTypeAction: vi.fn(async () => ({ error: null })) }));
 
 afterEach(cleanup);
 beforeEach(() => {

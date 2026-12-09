@@ -1,6 +1,6 @@
-import { AuthHeading, AuthSecondaryAction } from '../auth-parts';
-import { CredentialsForm } from '../credentials-form';
-import { forgotPasswordAction } from './actions';
+import { AuthHeading, AuthSecondaryAction } from '@/features/sign-in/auth-parts';
+import { CredentialsForm } from '@/features/sign-in/credentials-form';
+import { forgotPasswordAction } from '@/features/sign-in/forgot-password-actions';
 
 export const metadata = { title: 'Forgotten password · GildOps' };
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { FormError } from '@/components/controls/form';
-import type { AutomationActionState } from '@/app/organizations/[organizationId]/automations/actions';
+import type { AutomationActionState } from '@/features/automations/actions';
 
 export const INITIAL_AUTOMATION_ACTION_STATE: AutomationActionState = { error: null };
 

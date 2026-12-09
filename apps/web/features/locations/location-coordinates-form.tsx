@@ -7,7 +7,7 @@ import type { Location } from '@/lib/domain/locations/locations';
 import {
   locationCoordinatesAction,
   type CoordinatesActionState,
-} from '@/app/organizations/[organizationId]/locations/actions';
+} from '@/features/locations/actions';
 
 const NO_COORDINATES: CoordinatesActionState = { error: null, suggested: null, notFound: false };
 

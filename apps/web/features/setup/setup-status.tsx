@@ -2,12 +2,12 @@
 
 import { useRef, useState, useTransition } from 'react';
 import { CircleCheck, ListChecks } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@gold/ui/components/popover';
-import { Progress } from '@gold/ui/components/progress';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Progress } from '@/components/ui/progress';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { DividedList } from '@/components/surfaces/section';
 import type { SetupStatus } from '@/lib/application/setup/status';
-import { setupStatusAction } from '@/app/organizations/[organizationId]/setup/status-actions';
+import { setupStatusAction } from '@/features/setup/status-actions';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 

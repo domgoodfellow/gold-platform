@@ -3,7 +3,7 @@
 import { ErrorText, Hint } from '@/components/controls/inputs';
 import { Button } from '@/components/controls/button';
 import { useActionState } from 'react';
-import { disconnectPaymentAccountAction } from '@/app/organizations/[organizationId]/settings/actions';
+import { disconnectPaymentAccountAction } from '@/features/settings/organization-actions';
 
 /**
  * Where this business is paid.

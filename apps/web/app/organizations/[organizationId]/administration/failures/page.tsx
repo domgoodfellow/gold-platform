@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { platformAncestry, platformHref } from '@/lib/navigation/administration';
 import Link from 'next/link';
 import { AppPage } from '@/components/layout/app-page';
 import { SectionHeading } from '@/components/surfaces/section';
@@ -9,8 +9,8 @@ import { DataTable } from '@/components/display/table';
 import { getDb } from '@/lib/db/server';
 import { listProviderSyncFailures } from '@/lib/domain/commercial/usage';
 import { listFailures, listTenants } from '@/lib/domain/platform/tenants';
-import { PLATFORM_PROCESSES } from '@/features/platform/operations/platform-processes';
-import { failureKindLabel } from '@/features/platform/providers/labels';
+import { PLATFORM_PROCESSES } from '@/features/administration/operations/platform-processes';
+import { failureKindLabel } from '@/features/administration/providers/labels';
 
 export default async function FailuresPage({ params }: PageProps<'/organizations/[organizationId]/administration/failures'>) {
   const { organizationId: goldId } = await platformParams(params);

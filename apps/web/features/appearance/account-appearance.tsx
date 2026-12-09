@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { VisualScope } from '@gold/ui/components/visual-scope';
-import { Toaster } from '@gold/ui/components/sonner';
+import { VisualScope } from '@/components/ui/visual-scope';
+import { Toaster } from '@/components/ui/sonner';
 import { getAppearance } from '@/lib/domain/identity/appearance';
 import { getDb } from '@/lib/db/server';
 import type { Brand } from '@/lib/domain/branding/brand';

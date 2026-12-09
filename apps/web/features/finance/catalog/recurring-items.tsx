@@ -28,7 +28,7 @@ import {
   setItemAddonAction,
   updateRecurringItemAction,
   type RecurringItemState,
-} from '@/app/organizations/[organizationId]/finance/catalog/recurring-actions';
+} from '@/features/finance/catalog/recurring-actions';
 import type { RecurringItemRow } from '@/lib/application/finance/recurring-items';
 import { priceText, type ItemPrice, type ItemSaleStatus, type ItemSwitch, type RecurringItem } from '@/lib/domain/pricing/recurring-items';
 import type { ItemProviderPrice, MeteredAllowance, UsagePrice } from '@/lib/domain/pricing/item-provider-prices';

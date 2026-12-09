@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BrandEditor } from '@/features/branding/brand-editor';
 import { DEFAULT_BRAND } from '@/lib/domain/branding/brand';
 
-vi.mock('@/app/organizations/[organizationId]/settings/actions', () => ({
+vi.mock('@/features/settings/organization-actions', () => ({
   updateBrandAction: vi.fn(async () => ({ error: null, saved: true })),
   uploadLogoAction: vi.fn(async () => ({ error: null })),
   removeLogoAction: vi.fn(async () => ({ error: null })),

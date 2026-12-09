@@ -3,7 +3,7 @@ import { loadHeaderConnections } from '@/lib/application/shell/connection-menu';
 import { connectionAccountGroups } from '@/lib/application/shell/connection-menu-model';
 import type { Connector } from '@/lib/domain/integrations/connectors';
 import type { IntegrationConnection } from '@/lib/domain/integrations/connections';
-import type { ConfigGate } from '@/lib/navigation';
+import type { ConfigGate } from '@/lib/navigation/workspaces';
 import type { Db } from '@/lib/db/types';
 
 const reads = vi.hoisted(() => ({ accounts: vi.fn(), catalogue: vi.fn(), readiness: vi.fn() }));

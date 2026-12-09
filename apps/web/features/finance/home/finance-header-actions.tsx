@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { CreditCard, FileText, LayoutGrid, MoreHorizontal, Plus } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@gold/ui/components/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/controls/button';
 import { CustomizeDashboardButton, useDashboardEditing } from '@/components/dashboard/dashboard-layout';
 import { InvoiceDialog } from '../transactions/invoice-dialog';

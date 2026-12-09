@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { platformOverview } from '@/lib/application/platform/platform-overview';
+import { platformOverview } from '@/lib/application/administration/platform-overview';
 import { foundBusiness } from '@/tests/support/founding';
 import { PLATFORM_CAPABILITIES, platformPermissions } from '@/lib/domain/platform/permissions';
-import { platformDestinationsFor } from '@/lib/platform-navigation';
+import { platformDestinationsFor } from '@/lib/navigation/administration';
 
 // Real PostgREST calls and PostgreSQL policies enforce the same live staff capabilities.
 

@@ -16,16 +16,16 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 
 const SETUP_PAGE = read('../../../app/organizations/[organizationId]/setup/page.tsx');
-const SETUP_ACTIONS = read('../../../app/organizations/[organizationId]/setup/actions.ts');
+const SETUP_ACTIONS = read('../../../features/setup/actions.ts');
 const COCKPIT = read('../../../features/setup/setup-cockpit.tsx');
 const GUIDED = read('../../../features/setup/guided-setup.tsx');
 const REVIEW = read('../../../app/organizations/[organizationId]/setup/proposal/page.tsx');
-const SHELL = read('../../../app/organizations/[organizationId]/org-shell.tsx');
+const SHELL = read('../../../features/shell/org-shell.tsx');
 const LAYOUT = read('../../../features/shell/organization-shell.tsx');
 const PLATFORM_LAYOUT = read('../../../app/organizations/[organizationId]/administration/layout.tsx');
 const HOME_FEATURE = read('../../../features/home/home-dashboard.tsx');
-const CREATE_ACTION = read('../../../app/organizations/actions.ts');
-const NAVIGATION = read('../../../lib/navigation.ts');
+const CREATE_ACTION = read('../../../features/tenancy/create-business-actions.ts');
+const NAVIGATION = read('../../../lib/navigation/workspaces.ts');
 
 describe('entry — one decision, made in one place', () => {
   it('organizationHomeHref keeps Home canonical while readiness is contextual', () => {
@@ -65,7 +65,7 @@ describe('the cockpit — a map of existing configuration, not a second model', 
 
   it('shows progress as a count of areas, with the semantic count leading', () => {
     expect(COCKPIT).toContain('setup areas ready');
-    expect(COCKPIT).toContain("from '@gold/ui/components/progress'");
+    expect(COCKPIT).toContain("from '@/components/ui/progress'");
     expect(COCKPIT.indexOf('{overview.ready} of {overview.total}')).toBeLessThan(COCKPIT.indexOf('<Progress'));
   });
 

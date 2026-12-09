@@ -12,7 +12,7 @@ import { chooseOption, fieldValue } from '../support/select-field';
  */
 
 const finance = vi.hoisted(() => ({ financeChoices: vi.fn(), financeReview: vi.fn(), financePaymentReview: vi.fn(), financeDirectInvoiceReview: vi.fn(), financeMutation: vi.fn(), previewInvoiceDocument: vi.fn(), createInvoiceDocument: vi.fn(), invoiceEmailDraft: vi.fn(), sendInvoiceEmail: vi.fn(), retryInvoiceEmailSend: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/finance/actions', () => finance);
+vi.mock('@/features/finance/actions', () => finance);
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/organizations/org/finance', useSearchParams: () => new URLSearchParams() }));
 

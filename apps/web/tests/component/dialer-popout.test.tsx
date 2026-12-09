@@ -18,21 +18,21 @@ import '../support/select-field';
  * registered again or hung up by opening, closing or navigating, and both windows use one wording.
  */
 
-vi.mock('@/app/organizations/[organizationId]/calls/conference-actions', () => ({
+vi.mock('@/features/communications/voice/conference-actions', () => ({
   mintBrowserTokenAction: vi.fn(),
   dialAction: vi.fn(),
   endCallAction: vi.fn(),
   listCallParticipantsAction: vi.fn().mockResolvedValue({ ok: true, data: { participants: [], ownMembershipId: null } }),
 }));
-vi.mock('@/app/organizations/[organizationId]/calls/actions', () => ({ matchDialerContact: vi.fn().mockResolvedValue({ state: 'none' }), endedCallRecord: vi.fn().mockResolvedValue(null), callContactContext: vi.fn().mockResolvedValue(null) }));
-vi.mock('@/app/organizations/[organizationId]/calls/call-list-actions', () => ({ removeFromCallListAction: vi.fn(), loadCallListAction: vi.fn(), nextCallListEntryAction: vi.fn(), callListEntryAction: vi.fn(), completeCallTaskAction: vi.fn() }));
+vi.mock('@/features/communications/voice/actions', () => ({ matchDialerContact: vi.fn().mockResolvedValue({ state: 'none' }), endedCallRecord: vi.fn().mockResolvedValue(null), callContactContext: vi.fn().mockResolvedValue(null) }));
+vi.mock('@/features/communications/voice/call-list-actions', () => ({ removeFromCallListAction: vi.fn(), loadCallListAction: vi.fn(), nextCallListEntryAction: vi.fn(), callListEntryAction: vi.fn(), completeCallTaskAction: vi.fn() }));
 vi.mock('@/features/communications/voice/add-to-call-list', () => ({ AddToCallList: () => null }));
 vi.mock('@/features/communications/voice/wrap-up-sheet', () => ({ WrapUpCallSheet: () => null }));
 vi.mock('next/navigation', async (original) => ({ ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ refresh: vi.fn() }) }));
 
 const number: OutboundLine = { id: 'number-1', e164: '+14385550194', label: 'Main line', source: 'member_default', group: 'assigned' };
 const loadOptions = vi.hoisted(() => vi.fn());
-vi.mock('@/app/organizations/[organizationId]/calls/dialer-actions', () => ({ loadDialerAction: loadOptions }));
+vi.mock('@/features/communications/voice/dialer-actions', () => ({ loadDialerAction: loadOptions }));
 const device: TelephoneDeviceContextValue = {
   status: 'ready', error: null, activeCall: null, incoming: null,
   register: vi.fn(), unregister: vi.fn(), connectToRoom: vi.fn(),

@@ -9,7 +9,7 @@ import { FormField, FormError } from '@/components/controls/form';
 import { useFormDirty } from '@/components/controls/use-form-dirty';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
 import { GuardedDialog, useGuardedDialogClose, useGuardedDialogDirty } from '@/components/panels/guarded-dialog';
-import { moveOpportunityAction, saveOpportunityStageAction } from '@/app/organizations/[organizationId]/crm/opportunities/actions';
+import { moveOpportunityAction, saveOpportunityStageAction } from '@/features/crm/opportunities/actions';
 import type { OpportunityStage } from '@/lib/domain/opportunities/opportunities';
 import { SelectField } from '@/components/controls/select-field';
 

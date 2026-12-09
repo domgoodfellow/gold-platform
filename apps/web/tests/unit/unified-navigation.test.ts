@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, areaHref } from '@/lib/navigation';
-import { activeItemKey, projectShell, reachableItems, withAdministration, withInterfaceDesign, type NavItem, type ShellInput, type ShellSection } from '@/lib/shell';
-import { OPERATIONS_WORKSPACES, unifiedNavigation } from '@/lib/unified-navigation';
+import { AREAS, areaHref } from '@/lib/navigation/workspaces';
+import { activeItemKey, projectShell, reachableItems, withAdministration, withInterfaceDesign, type NavItem, type ShellInput, type ShellSection } from '@/lib/navigation/shell';
+import { OPERATIONS_WORKSPACES, unifiedNavigation } from '@/lib/navigation/unified-layout';
 import { INTERFACE_DESIGN_CAPABILITY, interfaceDesignHref, navigationLayoutFor } from '@/lib/interface-design';
 import { PLATFORM_CAPABILITIES, type PlatformCapability } from '@/lib/domain/platform/permissions';
 import { ALL_CAPABILITIES, type Capability } from '@/lib/domain/tenancy/capabilities';

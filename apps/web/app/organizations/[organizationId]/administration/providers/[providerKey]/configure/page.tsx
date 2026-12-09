@@ -3,11 +3,11 @@ import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { getDb } from '@/lib/db/server';
 import { platformParams, requirePlatformArea } from '@/lib/route/platform';
-import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/navigation/administration';
 import { GENERIC_ACCOUNT_PROVIDER_KEYS } from '@/lib/route/provider-environment';
-import { loadProviderAccounts } from '@/lib/application/platform/provider-accounts';
-import { ProviderConfiguration } from '@/features/platform/providers/accounts/provider-configuration';
-import { ProviderAccountsTable } from '@/features/platform/providers/accounts/provider-accounts-table';
+import { loadProviderAccounts } from '@/lib/application/administration/provider-accounts';
+import { ProviderConfiguration } from '@/features/administration/providers/accounts/provider-configuration';
+import { ProviderAccountsTable } from '@/features/administration/providers/accounts/provider-accounts-table';
 
 export const dynamic = 'force-dynamic';
 

@@ -10,7 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@gold/ui/components/dropdown-menu';
+} from '@/components/ui/dropdown-menu';
 import {
   Sheet,
   SheetClose,
@@ -19,7 +19,7 @@ import {
   SheetFooter,
   SheetTitle,
   SheetTrigger,
-} from '@gold/ui/components/sheet';
+} from '@/components/ui/sheet';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { FOCUS_RING, cx } from '@/components/class-names';
 import { OFFERING_GROUPS, offeringHref, offeringsIn } from '@/lib/marketing/content';

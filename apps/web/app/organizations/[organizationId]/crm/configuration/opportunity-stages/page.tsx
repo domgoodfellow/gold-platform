@@ -1,4 +1,4 @@
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { PageHeader } from '@/components/headers/page-header';
 import { ConfigurationEditor } from '@/components/patterns/configuration-editor';
 import { SettingsPageFrame } from '@/features/settings/settings-page-frame';

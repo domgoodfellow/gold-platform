@@ -4,7 +4,7 @@ import { CompactEmptyState, OperationalPanel } from '@/components/operational/pr
 import { loadOrganizationCalendar, type OrganizationCalendarEvent } from '@/lib/application/calendar/organization-calendar';
 import type { Db } from '@/lib/db/types';
 import { todayInZone, shiftDate, zonedDayRange } from '@/lib/domain/scheduling/window';
-import { areaHref } from '@/lib/navigation';
+import { areaHref } from '@/lib/navigation/workspaces';
 
 /** A bounded CRM projection of the existing calendar, never a scheduling authority. */
 export async function CrmCalendarAgenda({ db, organizationId, timezone }: { db: Db; organizationId: string; timezone: string }) {

@@ -1,10 +1,10 @@
-import { AuthHeading, AuthSecondaryAction } from '../auth-parts';
+import { AuthHeading, AuthSecondaryAction } from '@/features/sign-in/auth-parts';
 import { redirect } from 'next/navigation';
-import { CredentialsForm } from '../credentials-form';
+import { CredentialsForm } from '@/features/sign-in/credentials-form';
 import { getDb } from '@/lib/db/server';
 import { requirePasswordRecovery } from '@/lib/domain/identity/credentials';
 import { DomainError } from '@/lib/domain/errors';
-import { resetPasswordAction } from './actions';
+import { resetPasswordAction } from '@/features/sign-in/reset-password-actions';
 
 export const metadata = { title: 'Set a new password · GildOps' };
 

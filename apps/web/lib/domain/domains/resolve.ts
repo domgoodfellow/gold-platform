@@ -1,4 +1,4 @@
-import { PublicWebsiteSnapshotSchema, type PublicWebsiteSnapshot } from '@gold/schemas';
+import { PublicWebsiteSnapshotSchema, type PublicWebsiteSnapshot } from '@/lib/domain/public-site/schema';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import type { PublicProfile } from '@/lib/domain/tenancy/profile';
@@ -58,4 +58,9 @@ export async function publishedHostnameSite(db: Db, host: string): Promise<Hoste
     site = parsed.data;
   }
   return { surface: raw.surface, profile: raw.profile, site };
+}
+
+/** Every binding for a hostname exactly as given, unnormalized; the caller decides what an error means. */
+export function hostnameBindings(db: Db, hostname: string) {
+  return db.rpc('hostname_binding', { p_hostname: hostname });
 }

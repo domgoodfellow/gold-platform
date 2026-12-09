@@ -12,7 +12,7 @@ describe('GildOps operating context composition', () => {
   // Phase C (Slice 12) moved this read, with the rest of the shell's coordinating reads, out of
   // the layout component into one application-layer function the layout calls once.
   const shellModel = read('lib/application/shell/organization-shell.ts');
-  const renderers = readFileSync(`${ORG}/org-shell.tsx`, 'utf8');
+  const renderers = readFileSync(`${WEB}/features/shell/org-shell.tsx`, 'utf8');
 
   it('reads the operating identity from platform configuration, never a Plan or a business name', () => {
     expect(helper).toContain("db.rpc('caller_operating_organization_id')");
@@ -48,14 +48,14 @@ describe('GildOps operating context composition', () => {
     expect(read('app/organizations/[organizationId]/layout.tsx')).toContain('<OrganizationShell');
     const platformLayout = read('app/organizations/[organizationId]/administration/layout.tsx');
     expect(platformLayout).not.toMatch(/OrganizationShell|PlatformSidebar|PlatformNavBar|WorkspaceShell/);
-    expect(() => read('features/platform/platform-navigation.tsx')).toThrow();
+    expect(() => read('features/administration/platform-navigation.tsx')).toThrow();
     expect(() => read('app/(platform)/platform/layout.tsx')).toThrow();
   });
 
   it('draws Platform only from the projection: no renderer branches on who somebody is', () => {
     expect(renderers).not.toMatch(/PLATFORM_NAV|PlatformPhoneNavMenu|GoldPlatformNav|isGoldInternal|platformStaff|isPlatformStaff|isOwner|isAdmin/);
     expect(shell).not.toMatch(/isOwner|isAdmin|role ===|role !==/);
-    const projection = read('lib/shell.ts').replace(/\/\*[\s\S]*?\*\//g, '');
+    const projection = read('lib/navigation/shell.ts').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(projection).not.toMatch(/\.role\b|isOwner|isAdmin|isGold\b|isPlatformStaff|\bOwner\b|Admin['"]/);
   });
 });

@@ -7,7 +7,7 @@ import { getDb } from '@/lib/db/server';
 import { platformBillingEnvironment } from '@/lib/adapters/platform-billing';
 import { listRecentPlatformBillingEvents } from '@/lib/domain/platform-billing/webhook-events';
 import { listTenantsByIds } from '@/lib/domain/platform/tenants';
-import { platformAncestry } from '@/lib/platform-navigation';
+import { platformAncestry } from '@/lib/navigation/administration';
 import { platformParams, requirePlatformArea } from '@/lib/route/platform';
 
 export const dynamic = 'force-dynamic';

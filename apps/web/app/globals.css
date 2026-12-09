@@ -7,12 +7,10 @@
   @container style(--appearance-scheme: dark) { @slot; }
 }
 
-/* Tailwind v4's automatic content detection walks this file's own directory tree and does not
-   follow the pnpm symlink to a workspace package's real source, so a class that appears only
-   inside `@gold/ui` (the shared sidebar, sheet, dropdown-menu, alert, sonner — every consumer
-   listed in `packages/ui`'s README) is never scanned and never generated. Registered explicitly
-   rather than left to be found. */
-@source "../../../packages/ui/src";
+/* Registered explicitly rather than left to automatic detection: a class that appears only inside
+   the shared primitives (sidebar, sheet, dropdown-menu, alert, sonner) must always be generated,
+   because nothing else on the page would cause it to be. */
+@source "../components/ui";
 @source "../features/automations";
 @source "../features/studio";
 @source "../features/marketing";
@@ -414,7 +412,7 @@ h1, h2, h3, h4 {
 }
 
 /* Slice A: opt-in visual grammar. Existing routes retain their established defaults.
-   Preset values come only from @gold/ui/design-system's closed registry. Every scope restarts
+   Preset values come only from @/lib/design-system's closed registry. Every scope restarts
    from these defaults, so a nested scope such as the Appearance preview never inherits the
    saved preset of the shell around it; its own inline preset values still win. */
 :root, [data-public-design], [data-visual-scope] {

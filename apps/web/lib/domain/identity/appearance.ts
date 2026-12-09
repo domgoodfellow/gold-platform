@@ -1,4 +1,4 @@
-import { BACKGROUND_TREATMENTS, type PersonalAppearancePreferences } from '@gold/ui/design-system';
+import { BACKGROUND_TREATMENTS, type PersonalAppearancePreferences } from '@/lib/design-system';
 import type { Db } from '@/lib/db/types';
 import { DomainError } from '@/lib/domain/errors';
 

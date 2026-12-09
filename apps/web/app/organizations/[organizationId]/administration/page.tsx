@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
-import { PlatformOverview } from '@/features/platform/platform-overview';
-import { administrationDashboard } from '@/lib/application/platform/platform-overview';
+import { PlatformOverview } from '@/features/administration/platform-overview';
+import { administrationDashboard } from '@/lib/application/administration/platform-overview';
 import { requirePlatformScope } from '@/lib/route/platform';
 
 export const dynamic = 'force-dynamic';

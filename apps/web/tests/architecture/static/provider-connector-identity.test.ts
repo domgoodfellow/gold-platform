@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { BrandMark } from '@/components/display/brand-mark';
 import { ConnectorIcon, isBuiltInConnector } from '@/features/integrations/catalogue/connector-icon';
 import { ConnectorAppIcon } from '@/features/integrations/catalogue/connector-app-icons';
-import { GENERATED_APP_MARKS, GENERATED_MARKS } from '@/features/platform/brand/marks.generated';
-import { ProviderIcon } from '@/features/platform/providers/provider-icon';
+import { GENERATED_APP_MARKS, GENERATED_MARKS } from '@/features/administration/brand/marks.generated';
+import { ProviderIcon } from '@/features/administration/providers/provider-icon';
 
 /**
  * Brand identity (sections 24-26, 39, 55-56) and the four-noun boundary (section 1, 54) as source
@@ -73,9 +73,9 @@ describe('ConnectorIcon: a built-in mark is authoritative, an upload only ever m
   it('never hotlinks a vendor logo — no literal external host in the source', () => {
     for (const file of [
       'features/integrations/catalogue/connector-icon.tsx',
-      'features/platform/providers/provider-icon.tsx',
+      'features/administration/providers/provider-icon.tsx',
       'features/integrations/catalogue/connector-app-icons.tsx',
-      'features/platform/brand/marks.generated.ts',
+      'features/administration/brand/marks.generated.ts',
     ]) {
       expect(read(file), file).not.toMatch(/https?:\/\//);
     }
@@ -140,7 +140,7 @@ describe('ProviderIcon is distinct from ConnectorIcon (section 1, 56)', () => {
     for (const file of [
       'app/organizations/[organizationId]/administration/providers/page.tsx',
       'app/organizations/[organizationId]/administration/providers/[providerKey]/page.tsx',
-      'features/platform/providers/provider-detail.tsx',
+      'features/administration/providers/provider-detail.tsx',
     ]) {
       expect(read(file), file).not.toContain('ConnectorCard');
     }
@@ -153,7 +153,7 @@ describe('ProviderIcon is distinct from ConnectorIcon (section 1, 56)', () => {
       expect(source).not.toContain('ProviderIcon');
       expect(source).not.toContain('listProviderServices');
     }
-    const page = read('app/organizations/[organizationId]/settings/connections/connections-page.tsx');
+    const page = read('features/integrations/connections/connections-page.tsx');
     expect(page).not.toContain('listProviderServices');
     for (const providerOnly of ['Google Routes', 'OpenAI Responses', 'Gemini Interactions']) {
       expect(page, providerOnly).not.toContain(providerOnly);
@@ -184,7 +184,7 @@ describe('the four external nouns stay apart in the UI layer (section 54, restat
   });
 
   it('ProviderIcon never imports the connector domain module', () => {
-    const source = read('features/platform/providers/provider-icon.tsx');
+    const source = read('features/administration/providers/provider-icon.tsx');
     expect(source).not.toContain('lib/domain/integrations/connectors');
   });
 });
@@ -211,7 +211,7 @@ describe('the MapLibre / Google Maps Provider Service boundary is untouched by t
     expect(migration.toLowerCase()).toContain('display/attribution restrictions');
 
     for (const uiFile of [
-      'features/platform/providers/provider-detail.tsx',
+      'features/administration/providers/provider-detail.tsx',
       'features/integrations/catalogue/app-library.tsx',
     ]) {
       expect(read(uiFile), uiFile).not.toMatch(/attribution|display restriction/i);
@@ -222,7 +222,7 @@ describe('the MapLibre / Google Maps Provider Service boundary is untouched by t
 describe('ChatGPT/GPT distribution direction stays out of the component layer too (section 16, 59)', () => {
   it('no component renders a Create GPT / GPT Store control', () => {
     for (const file of [
-      'features/platform/providers/provider-detail.tsx',
+      'features/administration/providers/provider-detail.tsx',
       'app/organizations/[organizationId]/administration/providers/[providerKey]/page.tsx',
     ]) {
       const source = read(file);

@@ -2,13 +2,13 @@
 
 import { useId, useState, useSyncExternalStore } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@gold/ui/components/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@gold/ui/components/tooltip";
+} from "@/components/ui/tooltip";
 import { Button } from "@/components/controls/button";
 import { cx } from "@/components/class-names";
 

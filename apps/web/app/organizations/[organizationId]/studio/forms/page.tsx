@@ -7,7 +7,7 @@ import { EmptyState } from '@/components/surfaces/section';
 import { Badge } from '@/components/display/data';
 import { NewFormDrawer } from '@/features/studio/forms/new-form-drawer';
 import { listForms, placementLabels, stableFormPath, type FormListEntry } from '@/lib/domain/forms/forms';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
 import { SelectField } from '@/components/controls/select-field';
 import { Card } from '@/components/surfaces/card';

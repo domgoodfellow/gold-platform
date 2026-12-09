@@ -1,7 +1,7 @@
 'use client';
 
 import { TextInput } from '@/components/controls/inputs';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@gold/ui/components/field';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { useActionState, useEffect, useId } from 'react';
 import { toast } from 'sonner';
 import { CustomFieldInputs } from '@/features/custom-fields/inputs';
@@ -10,7 +10,7 @@ import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import {
   createAssetAction,
   type CreateAssetState,
-} from '@/app/organizations/[organizationId]/assets/actions';
+} from '@/features/assets/actions';
 
 const INITIAL: CreateAssetState = { error: null, created: false };
 

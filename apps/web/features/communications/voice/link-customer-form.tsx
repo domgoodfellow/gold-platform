@@ -3,7 +3,7 @@
 import { useActionState } from 'react';
 import { Button } from '@/components/controls/button';
 import { ErrorText } from '@/components/controls/inputs';
-import { linkCallCustomerAction, type FormState } from '@/app/organizations/[organizationId]/calls/actions';
+import { linkCallCustomerAction, type FormState } from '@/features/communications/voice/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: FormState = { error: null };

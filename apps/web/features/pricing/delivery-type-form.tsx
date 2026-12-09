@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { SelectField } from '@/components/controls/select-field';
 import { FormError } from '@/components/controls/form';
-import { setDeliveryTypeAction } from '@/app/organizations/[organizationId]/finance/catalog/price-actions';
+import { setDeliveryTypeAction } from '@/features/finance/catalog/price-actions';
 import type { WorkItemType } from '@/lib/domain/work-items/types';
 import type { PriceBookItem } from '@/lib/domain/pricing/price-book';
 import { useUnsavedChanges } from '@/components/controls/use-unsaved-changes';

@@ -16,7 +16,7 @@ import {
 } from '@/lib/domain/platform-billing/service-access';
 import { MODULES_WITH_READINESS_CHECK } from './modules';
 import { activeModuleKeys, availableFeatureKeys, readinessModuleKey, organizationResolvedFeatureStates, type ResolvedFeatureState } from '@/lib/domain/catalogue/organization-plans';
-import { areaHref, areaLabel, configTarget, MODULES, moduleConfiguration } from '@/lib/navigation';
+import { areaHref, areaLabel, configTarget, MODULES, moduleConfiguration } from '@/lib/navigation/workspaces';
 
 /**
  * SETUP or LIVE. Nothing else, on purpose (see the migration this ships with) — suspension,

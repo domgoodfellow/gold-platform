@@ -8,7 +8,7 @@ import { EditFieldSheet } from '@/features/custom-fields/configuration/edit-fiel
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 
 const actions = vi.hoisted(() => ({ createFieldAction: vi.fn(), updateFieldAction: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/settings/custom-fields/actions', () => actions);
+vi.mock('@/features/custom-fields/configuration/actions', () => actions);
 
 const definition: FieldDefinition = {
   id: 'f1', organizationId: 'org', entityType: 'customer', key: 'site_access', label: 'Site access notes',

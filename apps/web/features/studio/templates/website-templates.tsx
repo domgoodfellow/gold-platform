@@ -1,10 +1,7 @@
 'use client';
 
 import { useActionState, useMemo, type ReactNode } from 'react';
-import {
-  WebsiteSectionSchema,
-  type NavigationItem, type PageTemplate, type SectionPattern, type SiteTemplate, type WebsitePage, type WebsiteSection,
-} from '@gold/schemas';
+import { WebsiteSectionSchema, type NavigationItem, type PageTemplate, type SectionPattern, type SiteTemplate, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { PreviewSurface, type PreviewPage } from '@/components/display/preview-surface';
 import { ErrorText, Hint } from '@/components/controls/inputs';
@@ -12,7 +9,7 @@ import { DividedList, GroupHeading } from '@/components/surfaces/section';
 import { ExperienceView, type ExperienceSite } from '@/features/public-site/experience-view';
 import { newId } from '@/lib/domain/public-site/composition';
 import { sectionLabel } from '@/lib/domain/public-site/section-registry';
-import { createWebsiteAction, type WebsiteActionState } from '@/app/organizations/[organizationId]/studio/website/actions';
+import { createWebsiteAction, type WebsiteActionState } from '@/features/studio/website/actions';
 
 const INITIAL: WebsiteActionState = { error: null };
 

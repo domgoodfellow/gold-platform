@@ -5,7 +5,7 @@ import {
   addExceptionAction,
   deleteExceptionAction,
   type ResourceAvailabilityState,
-} from '@/app/organizations/[organizationId]/resources/availability-actions';
+} from '@/features/resources/availability-actions';
 import { Button } from '@/components/controls/button';
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { ErrorText, FieldLabel, Hint, TextInput } from '@/components/controls/inputs';

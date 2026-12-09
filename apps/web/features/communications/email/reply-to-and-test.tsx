@@ -8,7 +8,7 @@ import {
   sendTestEmailAction,
   setEmailReplyToAction,
   type EmailDomainState,
-} from '@/app/organizations/[organizationId]/settings/email/actions';
+} from '@/features/communications/email/actions';
 import type { EmailSender, EmailTestSend } from '@/lib/domain/email/sender';
 import { SelectField } from '@/components/controls/select-field';
 

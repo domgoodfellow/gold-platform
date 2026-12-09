@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { DefinitionList, Detail } from '@/components/display/data';
 import { DividedList, EmptyState, Section, SectionHeading } from '@/components/surfaces/section';
 import { Hint } from '@/components/controls/inputs';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@gold/ui/components/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CustomFieldValues } from '@/features/custom-fields/values';
 import { DocumentsSection } from '@/features/documents/section';
 import type { UploadDocumentState } from '@/features/documents/upload-form';

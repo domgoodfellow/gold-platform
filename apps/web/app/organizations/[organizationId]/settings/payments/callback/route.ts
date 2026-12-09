@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { paymentProvider } from '@/lib/adapters/payments';
 import { connectPaymentAccount } from '@/lib/domain/billing/payment-accounts';
 import { requireOrganization } from '@/lib/route/organization';
-import { callbackUrl, STATE_COOKIE } from '../state';
+import { callbackUrl, STATE_COOKIE } from '@/lib/route/payment-connect';
 
 /**
  * The operator coming back from their processor.

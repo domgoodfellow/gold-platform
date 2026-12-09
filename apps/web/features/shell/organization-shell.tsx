@@ -1,8 +1,8 @@
 import { getPersonalProfile, profileName } from '@/lib/domain/identity/profile';
-import { WORKSPACES, workspaceConfigureItems, configTarget } from '@/lib/navigation';
+import { WORKSPACES, workspaceConfigureItems, configTarget } from '@/lib/navigation/workspaces';
 import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
-import { OrganizationFrame } from '@/app/organizations/[organizationId]/org-shell';
+import { OrganizationFrame } from '@/features/shell/org-shell';
 import { logoUrl } from '@/lib/domain/branding/brand';
 import { developmentSupabaseTarget, getDb } from '@/lib/db/server';
 import { signOut } from '@/lib/domain/identity/credentials';
@@ -11,7 +11,7 @@ import { loadOrganizationShellModel } from '@/lib/application/shell/organization
 import { OrganizationActivity } from '@/features/timeline/organization-activity';
 import { TenantAgentRail } from '@/features/agent/tenant-agent-rail';
 import { offeredSections } from '@/features/settings/settings-map';
-import { projectSettingsNav, settingsSearchItems } from '@/lib/settings-nav';
+import { projectSettingsNav, settingsSearchItems } from '@/lib/navigation/settings';
 import { AccountAppearance } from '@/features/appearance/account-appearance';
 import { BusinessVocabulary } from '@/lib/context/business-vocabulary';
 import { serializeLocationAccess } from '@/lib/route/page-location';

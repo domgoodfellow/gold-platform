@@ -1,7 +1,7 @@
 'use client';
 
 import type { MouseEvent, ReactNode } from 'react';
-import type { WebsitePage, WebsiteSection } from '@gold/schemas';
+import type { WebsitePage, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { PreviewFrame } from '@/components/display/preview-frame';
 import { PREVIEW_VIEWPORTS, type PreviewViewport } from '@/components/display/preview-surface';
 import { cx, FOCUS_RING } from '@/components/class-names';

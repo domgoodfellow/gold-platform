@@ -1,8 +1,8 @@
 'use client';
 
-import type { FormDefinition } from '@gold/schemas';
+import type { FormDefinition } from '@/lib/domain/forms/schema';
 import { useRef } from 'react';
-import { submitFormByKeyAction } from '@/app/(customer-pages)/forms/actions';
+import { submitFormByKeyAction } from '@/features/forms/public-form-actions';
 import { PublicForm } from './public-form';
 
 /**

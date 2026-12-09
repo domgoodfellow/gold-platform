@@ -1,4 +1,4 @@
-import { FORM_FIELD_TYPE_LABEL, FORM_MAX_FIELDS, newFieldId, newOptionValue, type FormDefinition, type FormField, type FormFieldType } from '@gold/schemas';
+import { FORM_FIELD_TYPE_LABEL, FORM_MAX_FIELDS, newFieldId, newOptionValue, type FormDefinition, type FormField, type FormFieldType } from '@/lib/domain/forms/schema';
 
 /**
  * The builder's edits to a definition as plain functions: each returns a new definition and never

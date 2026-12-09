@@ -2,7 +2,7 @@
 
 import type { ComponentType } from 'react';
 import { LayoutGrid, List, Table2 } from 'lucide-react';
-import { tabListStyles, tabTriggerStyles } from '@gold/ui/components/tab-styles';
+import { tabListStyles, tabTriggerStyles } from '@/components/ui/tab-styles';
 import { cn } from 'cn';
 
 /**

@@ -2,7 +2,7 @@
 
 import { AccountMenu } from '@/components/navigation/account-menu';
 import { ContextSwitcher, GOLD_MARK, type SwitchableOrganization } from '@/components/navigation/context-switcher';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from '@gold/ui/components/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from '@/components/ui/sidebar';
 
 /**
  * The sidebar of the fallback frame: the context switcher and the account menu, and nothing in

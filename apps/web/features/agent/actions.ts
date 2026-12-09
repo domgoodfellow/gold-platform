@@ -19,6 +19,7 @@ import {
 import { resolveAgentViewing } from './agent-context';
 import { requireOrganization } from '@/lib/route/organization';
 import { canAnswerQuestions } from '@/lib/domain/assistant/questions';
+import { resolveOperatorAgent } from '@/lib/domain/ai/agents';
 import { requirePlatformCapability } from '@/lib/route/platform';
 
 /**
@@ -60,7 +61,7 @@ export async function loadAgentBootstrapAction(organizationId: string): Promise<
     let identityError: string | undefined;
     if (organization.capabilities.includes('assistant.ask')) {
       try {
-        const result = await db.rpc('resolve_operator_agent', { p_organization_id: organizationId });
+        const result = await resolveOperatorAgent(db, organizationId);
         if (result.error) throw result.error;
         const configured = result.data as { name?: string } | null;
         identity = configured?.name || identity;

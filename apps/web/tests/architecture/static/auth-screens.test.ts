@@ -8,7 +8,7 @@ const read = (relative: string) => readFileSync(join(WEB, relative), 'utf8');
 
 describe('the credential screens share one composition', () => {
   const layout = read('app/(sign-in)/layout.tsx');
-  const form = read('app/(sign-in)/credentials-form.tsx');
+  const form = read('features/sign-in/credentials-form.tsx');
 
   it('holds every screen in one bounded, bordered surface', () => {
     expect(layout).toMatch(/w-full max-w-sm/);
@@ -35,7 +35,7 @@ describe('the credential screens share one composition', () => {
     expect(login.indexOf('<AuthDivider')).toBeGreaterThan(login.indexOf('<CredentialsForm'));
     expect(login.indexOf('<GoogleAuthButton')).toBeGreaterThan(login.indexOf('<AuthDivider'));
     expect(login).toMatch(/href="\/sign-up"/);
-    expect(read('app/(sign-in)/google-auth-button.tsx')).toMatch(/Continue with Google/);
+    expect(read('features/sign-in/google-auth-button.tsx')).toMatch(/Continue with Google/);
     expect(read('app/(sign-in)/sign-up/page.tsx')).toMatch(/<GoogleAuthButton/);
     expect(read('app/(sign-in)/sign-up/page.tsx')).toMatch(/href="\/login"/);
   });
@@ -78,6 +78,6 @@ describe('demo sign-in exists only for next dev against a local Supabase', () =>
 
   it('marks a development server reading hosted data in the organization header', () => {
     expect(read('features/shell/organization-shell.tsx')).toMatch(/hostedData=\{developmentSupabaseTarget\(\) === 'hosted'\}/);
-    expect(read('app/organizations/[organizationId]/org-shell.tsx')).toMatch(/hostedData \? <Badge[^>]*>HOSTED DATA<\/Badge>/);
+    expect(read('features/shell/org-shell.tsx')).toMatch(/hostedData \? <Badge[^>]*>HOSTED DATA<\/Badge>/);
   });
 });

@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { MoreHorizontal, Phone } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@gold/ui/components/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button, ButtonLink } from '@/components/controls/button';
-import { claimAction, markReadAction } from '@/app/organizations/[organizationId]/comms/inbox/actions';
+import { claimAction, markReadAction } from '@/features/communications/inbox/actions';
 import type { InboxItem } from '@/lib/domain/reception/inbox';
 
 export function NewCallButton({ organizationId, toNumber = '', compact = false }: { organizationId: string; toNumber?: string; compact?: boolean }) {

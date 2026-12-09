@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentProps } from 'react';
-import { Tabs } from '@gold/ui/components/tabs';
+import { Tabs } from '@/components/ui/tabs';
 
 /**
  * The shared `Tabs`, with the chosen tab kept in the address (`?{param}=`), so a section survives

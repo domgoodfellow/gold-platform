@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CommercialProposal } from '@/lib/domain/customers/commercial-proposals';
 import type { PriceBookItem } from '@/lib/domain/pricing/price-book';
 
-vi.mock('@/app/organizations/[organizationId]/crm/contacts/[contactId]/actions', () => ({
+vi.mock('@/features/crm/customers/contact-record-actions', () => ({
   buildCommercialProposalAction: vi.fn(async () => ({ error: null, created: true })),
   sendCommercialProposalAction: vi.fn(async () => ({ error: null })),
   sendProposalInviteAction: vi.fn(async () => ({ error: null, url: null })),
@@ -13,7 +13,7 @@ vi.mock('@/app/organizations/[organizationId]/crm/contacts/[contactId]/actions',
 }));
 
 const finance = vi.hoisted(() => ({ financeChoices: vi.fn(), financeReview: vi.fn(), financePaymentReview: vi.fn(), financeDirectInvoiceReview: vi.fn(), financeMutation: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/finance/actions', () => finance);
+vi.mock('@/features/finance/actions', () => finance);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => '/organizations/org/crm/contacts/customer' }));
 
 import { CommercialProposalSection } from '@/features/crm/customers/commercial-proposal-section';

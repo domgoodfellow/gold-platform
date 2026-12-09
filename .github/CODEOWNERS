@@ -26,8 +26,8 @@
 /.github/                                                     @domgoodfellow
 /scripts/contract-guard.mjs                                   @domgoodfellow
 /test-manifest.json                                           @domgoodfellow
-/apps/web/playwright.visual.config.ts                         @domgoodfellow
-/apps/web/e2e/visual/                                         @domgoodfellow
+/apps/web/tests/browser/configs/visual.config.ts             @domgoodfellow
+/apps/web/tests/browser/visual/                               @domgoodfellow
 
 # Regression tests for navigation, page identity, composition and layer boundaries
 /apps/web/tests/architecture/static/navigation.test.ts        @domgoodfellow
@@ -44,5 +44,5 @@
 /apps/web/tests/unit/shell-projection.test.ts                 @domgoodfellow
 /apps/web/tests/unit/business-profile.test.ts                 @domgoodfellow
 /apps/web/tests/unit/contract-guard.test.ts                   @domgoodfellow
-/apps/web/e2e/adaptive-shell.spec.ts                          @domgoodfellow
-/apps/web/e2e/business-foundations.spec.ts                    @domgoodfellow
+/apps/web/tests/browser/adaptive-shell.spec.ts                @domgoodfellow
+/apps/web/tests/browser/business-foundations.spec.ts          @domgoodfellow

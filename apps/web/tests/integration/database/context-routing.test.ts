@@ -232,7 +232,7 @@ describe('the routing decision stays where it can be tested', () => {
  * The routing defect this suite exists to prevent from coming back: a business-entry link built
  * by hand (`/organizations/${id}`, or `/organizations/${id}/today` with the first Area's segment
  * spelled out again) rather than through `organizationHomeHref`, the one place that fact lives
- * (`lib/navigation.ts`). A hand-built link agrees with the real first Area today and silently
+ * (`lib/navigation/workspaces.ts`). A hand-built link agrees with the real first Area today and silently
  * stops agreeing the day `AREAS[0]` changes — which is exactly the shape of bug that sent a
  * member into a route with no page behind it.
  */

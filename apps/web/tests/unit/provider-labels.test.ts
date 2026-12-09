@@ -14,7 +14,7 @@ import {
   resourceStatusLabel,
   triggerLabel,
   VERIFICATION_LABEL,
-} from '@/features/platform/providers/labels';
+} from '@/features/administration/providers/labels';
 
 const CODE = /^[a-z]+(_[a-z]+)+$|^[a-z]+\.[a-z_.]+$/;
 

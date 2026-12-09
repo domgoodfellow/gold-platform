@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { RecordHeader } from '@/components/headers/record-header';
 import { DividedList, EmptyState } from '@/components/surfaces/section';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@gold/ui/components/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CustomFieldValues } from '@/features/custom-fields/values';
 import { availableMembers } from '@/features/resources/member-options';
 import { ResourceCapabilitiesControl } from '@/features/resources/resource-capabilities-control';

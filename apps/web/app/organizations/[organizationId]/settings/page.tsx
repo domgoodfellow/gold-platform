@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { requireOrganization } from '@/lib/route/organization';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
-import { defaultSettingsHref, projectSettingsNav } from '@/lib/settings-nav';
+import { defaultSettingsHref, projectSettingsNav } from '@/lib/navigation/settings';
 
 export const dynamic = 'force-dynamic';
 

@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 const WEB = fileURLToPath(new URL('../../..', import.meta.url));
 const read = (path: string) => readFileSync(`${WEB}/${path}`, 'utf8');
 
-const ACTIONS = read('app/(customer-pages)/portal/actions.ts');
+const ACTIONS = read('features/portal-access/actions.ts');
 const PAGE = read('features/portal-access/portal-page.tsx');
 const ROUTE = read('app/(customer-pages)/portal/[token]/route.ts');
 

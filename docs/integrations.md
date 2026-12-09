@@ -1537,7 +1537,7 @@ Rules for every change:
   - **A bound subaccount closed outside GildOps** has its record released explicitly; nothing changes at Twilio.
 - A local resource status changed by hand never changes anything at Twilio.
 
-**Resolving duplicates** (`lib/application/platform/telephony-duplicates.ts`) runs in three steps:
+**Resolving duplicates** (`lib/application/administration/telephony-duplicates.ts`) runs in three steps:
 
 1. Every approved duplicate is checked now: owned by the parent, named for this organization, recorded by no organization, holding exactly what was reviewed.
 2. The chosen subaccount is recorded and finished through provisioning (`retainSubaccountSid`, under provisioning's claim).

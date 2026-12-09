@@ -31,7 +31,7 @@ const actions = vi.hoisted(() => ({
   removeParticipantAction: vi.fn(),
   warmTransferAction: vi.fn(),
 }));
-vi.mock('@/app/organizations/[organizationId]/calls/conference-actions', () => actions);
+vi.mock('@/features/communications/voice/conference-actions', () => actions);
 
 const ORG = 'org-1';
 const CALL = 'call-1';

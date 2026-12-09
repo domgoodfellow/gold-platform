@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { PublicLink, SectionKind, SectionOf, WebsiteSection } from '@gold/schemas';
+import type { PublicLink, SectionKind, SectionOf, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inputs';
 import { SECTION_REGISTRY, sectionLabel } from '@/lib/domain/public-site/section-registry';

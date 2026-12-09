@@ -49,7 +49,7 @@ vi.mock('@/lib/application/crm/follow-ups', () => ({ followUpsAvailable: async (
 vi.mock('@/lib/domain/customers/client-tenants', () => ({ getClientTenantRelationships: async () => [], listExistingTenantOptions: async () => [] }));
 vi.mock('@/lib/domain/customers/service-engagements', () => ({ listServiceEngagements: async () => ({ items: [], total: 0 }) }));
 
-vi.mock('@/app/organizations/[organizationId]/crm/contacts/[contactId]/actions', () => ({ createPortalInviteAction: vi.fn(), revokePortalInviteAction: vi.fn(), uploadCustomerDocumentAction: vi.fn() }));
+vi.mock('@/features/crm/customers/contact-record-actions', () => ({ createPortalInviteAction: vi.fn(), revokePortalInviteAction: vi.fn(), uploadCustomerDocumentAction: vi.fn() }));
 vi.mock('@/features/crm/customers/contact-affiliations', () => ({ ContactAffiliations: () => null }));
 vi.mock('@/features/crm/customers/customer-header', () => ({ CustomerHeader: () => <h1>Customer</h1> }));
 vi.mock('@/features/crm/customers/discovery-snapshot-section', () => ({ DiscoverySnapshotSection: () => null }));

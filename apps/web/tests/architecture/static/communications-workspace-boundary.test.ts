@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { AREAS } from '@/lib/navigation';
+import { AREAS } from '@/lib/navigation/workspaces';
 
 /**
  * Communications owns channels and conversation history (Calls, the Inbox, Numbers); Platform

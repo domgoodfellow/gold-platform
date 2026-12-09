@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
@@ -14,8 +14,8 @@ import { describe, expect, it } from 'vitest';
  */
 
 const WEB = fileURLToPath(new URL('../../..', import.meta.url));
-const UI = fileURLToPath(new URL('../../../../../packages/ui/src', import.meta.url));
-const ROOTS = [`${WEB}/app`, `${WEB}/components`, `${WEB}/features`, `${WEB}/lib`, UI];
+const UI = fileURLToPath(new URL('../../../components/ui', import.meta.url));
+const ROOTS = [`${WEB}/app`, `${WEB}/components`, `${WEB}/features`, `${WEB}/lib`];
 
 function sourcesUnder(dir: string): string[] {
   const out: string[] = [];
@@ -60,8 +60,8 @@ function findings(file: string): Finding[] {
 }
 
 describe('selection controls', () => {
-  it('authors no native selection popup anywhere in the application or the shared UI package', () => {
-    const offenders = ROOTS.flatMap(sourcesUnder).flatMap(findings).map(({ file, line, what }) => `${file.slice(file.indexOf('/apps/') >= 0 ? file.indexOf('/apps/') : file.indexOf('/packages/'))}:${line} ${what}`);
+  it('authors no native selection popup anywhere in the application or the shared primitives', () => {
+    const offenders = ROOTS.flatMap(sourcesUnder).flatMap(findings).map(({ file, line, what }) => `${file.slice(file.indexOf('/apps/'))}:${line} ${what}`);
     expect(offenders).toEqual([]);
   });
 
@@ -76,17 +76,16 @@ describe('selection controls', () => {
     expect(jsx).toBe(1);
   });
 
-  it('exports the styled Select and the searchable Combobox from the shared UI package, and no native select', () => {
-    const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('../../../../../packages/ui/package.json', import.meta.url)), 'utf8')) as { exports: Record<string, string> };
-    expect(pkg.exports['./components/select']).toBe('./src/components/select.tsx');
-    expect(pkg.exports['./components/combobox']).toBe('./src/components/combobox.tsx');
-    expect(Object.keys(pkg.exports).some(key => key.includes('native-select'))).toBe(false);
-    expect(readFileSync(`${UI}/components/select.tsx`, 'utf8')).toMatch(/useVisualPortalContainer/);
-    expect(readFileSync(`${UI}/components/combobox.tsx`, 'utf8')).toMatch(/useVisualPortalContainer/);
+  it('keeps the styled Select and the searchable Combobox in the shared primitives, and no native select', () => {
+    expect(existsSync(`${UI}/select.tsx`)).toBe(true);
+    expect(existsSync(`${UI}/combobox.tsx`)).toBe(true);
+    expect(readdirSync(UI).some(name => name.includes('native-select'))).toBe(false);
+    expect(readFileSync(`${UI}/select.tsx`, 'utf8')).toMatch(/useVisualPortalContainer/);
+    expect(readFileSync(`${UI}/combobox.tsx`, 'utf8')).toMatch(/useVisualPortalContainer/);
   });
 
   it('keeps one focus indicator: no ring, offset gap or suppressed outline in the shared primitives and controls', () => {
-    const files = [...sourcesUnder(`${UI}/components`), ...sourcesUnder(`${WEB}/components`), ...sourcesUnder(`${WEB}/features`), ...sourcesUnder(`${WEB}/app`)];
+    const files = [...sourcesUnder(`${WEB}/components`), ...sourcesUnder(`${WEB}/features`), ...sourcesUnder(`${WEB}/app`)];
     const offenders = files.filter(file => /focus-visible:ring-(?!0\b)|focus:ring-|focus-visible:ring-offset|has-focus-visible:ring|has-\[:focus-visible\]:ring/.test(readFileSync(file, 'utf8')));
     expect(offenders).toEqual([]);
     const names = readFileSync(`${WEB}/components/class-names.ts`, 'utf8');

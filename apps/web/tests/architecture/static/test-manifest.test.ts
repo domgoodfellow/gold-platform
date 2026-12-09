@@ -37,14 +37,14 @@ const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 /** Every file that is a test by its runner's own rule. Support files (setup, helpers) are not. */
 const onDisk = [
   ...walk(join(ROOT, 'apps/web/tests')).filter((f) => /\.test\.tsx?$/.test(f)),
-  ...walk(join(ROOT, 'apps/web/e2e')).filter((f) => /\.spec\.ts$/.test(f)),
+  ...walk(join(ROOT, 'apps/web/tests/browser')).filter((f) => /\.spec\.ts$/.test(f)),
   ...walk(join(ROOT, 'apps/api/library')).filter((f) => /\.test\.mjs$/.test(f)),
   ...walk(join(ROOT, 'apps/api/tests')).filter((f) => /[/\\]test_[^/\\]+\.py$/.test(f)),
 ]
   .map(rel)
   .sort();
 
-const runnerOf = (path: string) => (path.endsWith('.mjs') ? 'node' : path.endsWith('.py') ? 'pytest' : path.includes('/e2e/') ? 'playwright' : 'vitest');
+const runnerOf = (path: string) => (path.endsWith('.mjs') ? 'node' : path.endsWith('.py') ? 'pytest' : path.includes('/tests/browser/') ? 'playwright' : 'vitest');
 
 describe('every test file is classified exactly once', () => {
   it('has an entry for each test file on disk', () => {
@@ -76,9 +76,9 @@ describe('every test file is classified exactly once', () => {
     }
   });
 
-  it('keeps smoke specs, and only smoke specs, under e2e/smoke', () => {
+  it('keeps smoke specs, and only smoke specs, under tests/browser/smoke', () => {
     for (const [path, entry] of Object.entries(manifest.files)) {
-      expect(entry.category === 'playwright-smoke', path).toBe(path.startsWith('apps/web/e2e/smoke/'));
+      expect(entry.category === 'playwright-smoke', path).toBe(path.startsWith('apps/web/tests/browser/smoke/'));
     }
   });
 });

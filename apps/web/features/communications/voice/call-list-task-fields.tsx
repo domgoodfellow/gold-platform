@@ -3,7 +3,7 @@ import { useEffect, useId, useState, type Dispatch, type SetStateAction } from '
 import { FormError, FormField } from '@/components/controls/form';
 import { TextArea, TextInput } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';
-import { callListTaskOptions } from '@/app/organizations/[organizationId]/calls/call-list-actions';
+import { callListTaskOptions } from '@/features/communications/voice/call-list-actions';
 import type { CallListTaskDraft } from '@/lib/application/communications/call-list';
 
 export type CallListTaskOptions = Awaited<ReturnType<typeof callListTaskOptions>>;

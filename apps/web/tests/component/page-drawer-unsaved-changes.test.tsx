@@ -15,7 +15,7 @@ import {
   usePageDrawerUnsavedChanges,
 } from '@/components/panels/page-drawer';
 import { useFormDirty } from '@/components/controls/use-form-dirty';
-import { Popover, PopoverContent, PopoverTrigger } from '@gold/ui/components/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 /** An editing form that opts in to the unsaved-change contract, the way a real drawer form does. */
 function GuardedForm({ onSaved }: { onSaved?: () => void }) {

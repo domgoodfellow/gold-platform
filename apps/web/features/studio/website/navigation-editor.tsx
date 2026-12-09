@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { NavigationItem, WebsiteContent } from '@gold/schemas';
+import type { NavigationItem, WebsiteContent } from '@/lib/domain/public-site/schema';
 import { Button } from '@/components/controls/button';
 import { FieldLabel, Hint, TextInput } from '@/components/controls/inputs';
 import {

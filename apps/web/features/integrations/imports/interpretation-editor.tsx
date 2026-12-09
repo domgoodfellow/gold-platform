@@ -9,7 +9,7 @@ import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import { CONCEPTS, CONCEPT_LABELS, type SourceInspection } from '@/lib/domain/integrations/translation';
 import { describeQuality } from '@/lib/domain/integrations/translation/inspect';
 import { libraryNewImportHref } from '@/lib/route/library';
-import { createTranslationAndStageAction } from '@/app/organizations/[organizationId]/library/imports/new/actions';
+import { createTranslationAndStageAction } from '@/features/integrations/imports/actions';
 
 /**
  * Step 2 of a translated import: what was found in the source, which readings of it are proposed

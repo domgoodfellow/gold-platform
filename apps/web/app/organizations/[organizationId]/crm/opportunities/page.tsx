@@ -9,7 +9,7 @@ import { listOpportunities, listOpportunityStages, type OpportunityKind } from '
 import { listMembers } from '@/lib/domain/tenancy/members';
 import { getContact } from '@/lib/domain/contacts/contacts';
 import { requireOrganization } from '@/lib/route/organization';
-import { areaHref } from '@/lib/navigation';
+import { areaHref } from '@/lib/navigation/workspaces';
 import { followUpsAvailable } from '@/lib/application/crm/follow-ups';
 import { SelectField } from '@/components/controls/select-field';
 

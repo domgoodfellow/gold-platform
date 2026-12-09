@@ -9,7 +9,7 @@ import { ContactSelection, ContactSelectionBar, SelectAllContacts, SelectContact
 const actions = vi.hoisted(() => ({ preview: vi.fn(), add: vi.fn() }));
 const refresh = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/calls/call-list-actions', () => ({ previewAddToCallList: actions.preview, addToCallListAction: actions.add, callListTaskOptions: vi.fn(async () => ({ timezone: 'America/Toronto', dueAt: '2026-11-10T10:00', members: [{ id: 'owner', name: 'Alice Owner' }] })) }));
+vi.mock('@/features/communications/voice/call-list-actions', () => ({ previewAddToCallList: actions.preview, addToCallListAction: actions.add, callListTaskOptions: vi.fn(async () => ({ timezone: 'America/Toronto', dueAt: '2026-11-10T10:00', members: [{ id: 'owner', name: 'Alice Owner' }] })) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('sonner', () => ({ toast }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });

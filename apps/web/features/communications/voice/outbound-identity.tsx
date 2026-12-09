@@ -7,7 +7,7 @@ import { ErrorText, Hint } from '@/components/controls/inputs';
 import {
   setCallingNumberAction,
   type FormState,
-} from '@/app/organizations/[organizationId]/calls/actions';
+} from '@/features/communications/voice/actions';
 
 const INITIAL: FormState = { error: null };
 

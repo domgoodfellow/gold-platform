@@ -2,7 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SECTION_KINDS, WebsiteContentSchema, type SiteTemplate, type WebsiteContent, type WebsiteSection } from '@gold/schemas';
+import { SECTION_KINDS, WebsiteContentSchema, type SiteTemplate, type WebsiteContent, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { PagePanel, WorkspaceRailProvider } from '@/components/panels/workspace-right-rail';
 import { CreateWebsite } from '@/features/studio/website/create-website';
 import { SectionEditor } from '@/features/studio/website/section-editors';
@@ -20,7 +20,7 @@ const actions = vi.hoisted(() => {
     submitRevisionAction: action(idle), publishRevisionAction: action(idle), discardDraftAction: action(idle),
   };
 });
-vi.mock('@/app/organizations/[organizationId]/studio/website/actions', () => actions);
+vi.mock('@/features/studio/website/actions', () => actions);
 
 const FORM = { id: '11111111-1111-4111-8111-111111111111', name: 'Quote', published: true };
 const FRAME = {
@@ -125,7 +125,7 @@ describe('composing a page', () => {
     await user.click(within(structure()).getByRole('button', { name: /^New page/ }));
     await user.click(within(structure()).getByRole('button', { name: /^Home/ }));
     // The canvas draws the page in an isolated frame, which jsdom does not load; what it draws is
-    // proven in the browser (e2e/studio-stabilization.spec.ts). The edit is still the section's content.
+    // proven in the browser (tests/browser/studio-website-revisions.spec.ts). The edit is still the section's content.
     await user.click(within(structure()).getByRole('button', { name: 'Text' }));
     expect((screen.getByLabelText('Heading') as HTMLInputElement).value).toBe('Kept');
   });

@@ -1,8 +1,8 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import type { FormDefinition } from '@gold/schemas';
-import { checkFormAnswers } from '@gold/schemas';
+import type { FormDefinition } from '@/lib/domain/forms/schema';
+import { checkFormAnswers } from '@/lib/domain/forms/schema';
 import { FormError } from '@/components/controls/form';
 import { Button } from '@/components/controls/button';
 import { Hint } from '@/components/controls/inputs';

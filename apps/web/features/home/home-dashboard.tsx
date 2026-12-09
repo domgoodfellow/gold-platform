@@ -10,7 +10,7 @@ import { PageHeader } from '@/components/headers/page-header';
 import { MetricTile, OperationalPanel, CompactEmptyState, StatePill } from '@/components/operational/primitives';
 import { AppPage } from '@/components/layout/app-page';
 import { Button } from '@/components/controls/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@gold/ui/components/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Chart } from '@/components/charts/charts';
 import { DashboardLayoutGrid, type DashboardWidgetContent } from '@/components/dashboard/dashboard-layout';
 import { defaultLayout, type WidgetDefinition } from '@/lib/dashboard-layout';

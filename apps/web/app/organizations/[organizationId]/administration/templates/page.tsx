@@ -1,4 +1,4 @@
-import { platformAncestry } from '@/lib/platform-navigation';
+import { platformAncestry } from '@/lib/navigation/administration';
 import { platformParams, requirePlatformArea } from '@/lib/route/platform';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
@@ -6,7 +6,7 @@ import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
 import { getDb } from '@/lib/db/server';
 import { listManagedIndustryTemplates } from '@/lib/domain/configuration/proposals';
-import { RenameTemplateSheet, TemplatePublishToggle } from '@/features/platform/templates/template-controls';
+import { RenameTemplateSheet, TemplatePublishToggle } from '@/features/administration/templates/template-controls';
 
 export const dynamic = 'force-dynamic';
 

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireOrganization } from "@/lib/route/organization";
 import { loadConfigurationContext } from "@/lib/route/workspace-configuration";
-import { configTarget, configTargetOffered } from "@/lib/navigation";
+import { configTarget, configTargetOffered } from "@/lib/navigation/workspaces";
 import { readSupport, readSupportConfiguration } from "@/lib/domain/support/support";
 import {
   SupportWorkspace,

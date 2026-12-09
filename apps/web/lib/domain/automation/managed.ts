@@ -1,4 +1,4 @@
-import type { ModuleKey } from '@/lib/navigation';
+import type { ModuleKey } from '@/lib/navigation/workspaces';
 
 /**
  * Automated work GildOps performs that a business did not write as a rule.
@@ -12,7 +12,7 @@ import type { ModuleKey } from '@/lib/navigation';
  * Each entry does work for one business, inside that business's data. A member can see what it is
  * and where it is controlled; none can be edited as a workflow. The machinery behind them —
  * schedulers and outside services calling back — is listed only to GildOps platform staff
- * (`features/platform/operations/platform-processes.ts`, shown on Platform → Failures).
+ * (`features/administration/operations/platform-processes.ts`, shown on Platform → Failures).
  *
  * Wording is read on screen and follows the words rule (`docs/ui-system.md` → Words we use).
  */

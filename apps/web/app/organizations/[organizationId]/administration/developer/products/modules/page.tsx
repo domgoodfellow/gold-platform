@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { platformAncestry, platformHref } from '@/lib/navigation/administration';
 import Link from 'next/link';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
@@ -8,8 +8,8 @@ import { DataTable } from '@/components/display/table';
 import { Badge } from '@/components/display/data';
 import { getDb } from '@/lib/db/server';
 import { listProducts, productKeyToUrlSegment } from '@/lib/domain/commercial/catalogue';
-import { MODULES, moduleConfiguration, type Module } from '@/lib/navigation';
-import { RegistryViews } from '@/features/platform/catalog/registry-views';
+import { MODULES, moduleConfiguration, type Module } from '@/lib/navigation/workspaces';
+import { RegistryViews } from '@/features/administration/catalog/registry-views';
 
 function surface(module: Module) {
   return module.outside ?? moduleConfiguration('organization', module).label;

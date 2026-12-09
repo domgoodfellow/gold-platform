@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { AppPage } from '@/components/layout/app-page';
 import { CollectionHeader } from '@/components/patterns/collection-header';
 import { InboxShell } from '@/features/communications/inbox/inbox-shell';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 
 export const dynamic = 'force-dynamic';

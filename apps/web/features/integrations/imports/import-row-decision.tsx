@@ -10,7 +10,7 @@ import {
   decideImportRowAction,
   skipUndecidedImportRowsAction,
   type ApplyState,
-} from '@/app/organizations/[organizationId]/library/imports/[runId]/actions';
+} from '@/features/integrations/imports/run-actions';
 
 export type DecisionChoice = { value: string; label: string };
 

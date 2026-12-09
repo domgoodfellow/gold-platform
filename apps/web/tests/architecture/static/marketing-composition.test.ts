@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { WebsiteSectionSchema, type SectionOf, type WebsiteSection } from '@gold/schemas';
+import { WebsiteSectionSchema, type SectionOf, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { MarketingHomepage } from '@/features/marketing-site/homepage';
 import { homepageBlocks } from '@/features/marketing-site/homepage-model';
 import { AVAILABILITY, OFFERINGS, offeringHref } from '@/lib/marketing/content';

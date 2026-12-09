@@ -1,4 +1,4 @@
-import { FormDefinitionSchema, formIsPublishable, type FormDefinition, type FormSource } from '@gold/schemas';
+import { FormDefinitionSchema, formIsPublishable, type FormDefinition, type FormSource } from '@/lib/domain/forms/schema';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 

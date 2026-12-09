@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { ArrowRight, CheckCircle2, ListChecks } from 'lucide-react';
-import { Progress } from '@gold/ui/components/progress';
+import { Progress } from '@/components/ui/progress';
 import { Button, ButtonLink } from '@/components/controls/button';
 import {
   PageDrawer,

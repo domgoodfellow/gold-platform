@@ -10,7 +10,7 @@ import { listWorkItemTypes } from '@/lib/domain/work-items/types';
 import { listToolChoices } from '@/lib/domain/integrations/tool-access';
 import { WorkflowWorkbench } from '@/features/automations/workbench/workflow-workbench';
 import { PageLocation } from '@/components/navigation/page-location';
-import { areaHref, areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaHref, areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 
 export const dynamic = 'force-dynamic';
 

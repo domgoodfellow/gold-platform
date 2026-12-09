@@ -109,7 +109,7 @@ describe('Browse filters', () => {
 
 describe('the tenant Integrations screen owns no connector list', () => {
   it('reads the catalogue rather than a constant', () => {
-    const page = read('app/organizations/[organizationId]/settings/connections/connections-page.tsx');
+    const page = read('features/integrations/connections/connections-page.tsx');
     expect(page).toContain('listConnectors');
     expect(page).not.toMatch(/\bCATALOG\b/);
     for (const name of ['Google Workspace', 'HubSpot', 'Shopify', 'Notion']) {
@@ -135,7 +135,7 @@ describe('the tenant Integrations screen owns no connector list', () => {
   });
 
   it('asks the API what is connectable and keeps no registry of keys in the web runtime', () => {
-    const page = read('app/organizations/[organizationId]/settings/connections/connections-page.tsx');
+    const page = read('features/integrations/connections/connections-page.tsx');
     expect(page).toContain('loadConnectorReadiness');
     expect(() => read('lib/adapters/integrations/index.ts')).toThrow();
   });
@@ -147,7 +147,7 @@ describe('the tenant Integrations screen owns no connector list', () => {
     expect(catalogue).toContain('flex-wrap'); // chips wrap
     // Shared view navigation wraps rather than introducing a horizontal scrollbar.
     expect(nav).toContain('ViewNav');
-    const styles = read('../../packages/ui/src/components/tab-styles.ts');
+    const styles = read('components/ui/tab-styles.ts');
     expect(styles).toContain('flex-wrap');
     expect(styles).not.toContain('overflow-x-auto');
   });

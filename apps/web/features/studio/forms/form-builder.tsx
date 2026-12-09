@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { checkFormAnswers, FormDefinitionSchema, formIsPublishable, type FormDefinition, type FormField } from '@gold/schemas';
+import { checkFormAnswers, FormDefinitionSchema, formIsPublishable, type FormDefinition, type FormField } from '@/lib/domain/forms/schema';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { ErrorText, Hint } from '@/components/controls/inputs';
@@ -19,7 +19,7 @@ import {
   saveFormDraftAction,
   setFormArchivedAction,
   type FormActionResult,
-} from '@/app/organizations/[organizationId]/studio/forms/actions';
+} from '@/features/studio/forms/actions';
 import { RevisionHistorySheet } from '../website/revision-history-sheet';
 import { addField, duplicateField, moveField, removeField, updateField } from './form-editing';
 import { FieldInspector, FormSettingsInspector } from './form-inspector';

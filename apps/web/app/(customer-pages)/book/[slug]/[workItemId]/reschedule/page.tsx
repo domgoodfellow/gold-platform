@@ -14,7 +14,7 @@ import {
 } from '@/lib/domain/booking/policy';
 import { publicProfile } from '@/lib/domain/tenancy/profile';
 import { formatWindow, parseWindow, todayInZone } from '@/lib/domain/scheduling/window';
-import { RescheduleSlots } from '../change-controls';
+import { RescheduleSlots } from '@/features/booking/change-controls';
 
 export const dynamic = 'force-dynamic';
 

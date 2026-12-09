@@ -6,8 +6,8 @@ import { Button } from '@/components/controls/button';
 import { ErrorText, FieldLabel, TextInput } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';
 import { PageDrawer, PageDrawerContent, PageDrawerHeader, PageDrawerTitle, PageDrawerTrigger } from '@/components/panels/page-drawer';
-import { recordCostComponentAction } from '@/app/organizations/[organizationId]/finance/costs/actions';
-import { COST_COMPONENT_INITIAL } from '@/app/organizations/[organizationId]/finance/costs/action-states';
+import { recordCostComponentAction } from '@/features/finance/costs/actions';
+import { COST_COMPONENT_INITIAL } from '@/features/finance/costs/action-states';
 import { ALLOCATION_QUALITY_LABEL, COST_CATEGORY_LABEL } from './cost-labels';
 
 type Option = { value: string; label: string };

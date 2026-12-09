@@ -1,13 +1,13 @@
 'use client';
 import { BusinessLabel } from '@/lib/context/business-vocabulary';
 
-import { Field, FieldLabel } from '@gold/ui/components/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Button } from '@/components/controls/button';
 import { useActionState, useId } from 'react';
 import {
   linkCustomerAction,
   type LocationActionState,
-} from '@/app/organizations/[organizationId]/locations/actions';
+} from '@/features/locations/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: LocationActionState = { error: null, created: false };

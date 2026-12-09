@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { platformAncestry, platformHref } from '@/lib/navigation/administration';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { AppPage } from '@/components/layout/app-page';
@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/headers/page-header';
 import { TextInput } from '@/components/controls/inputs';
 import { DataTable } from '@/components/display/table';
 import { Badge } from '@/components/display/data';
-import { ProvisionOrganizationDialog } from '@/features/platform/organizations/provision-organization-dialog';
+import { ProvisionOrganizationDialog } from '@/features/administration/organizations/provision-organization-dialog';
 import { getDb } from '@/lib/db/server';
 import { listTenants } from '@/lib/domain/platform/tenants';
 import { listIndustryTemplates } from '@/lib/domain/configuration/proposals';

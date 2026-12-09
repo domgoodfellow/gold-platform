@@ -6,7 +6,7 @@ import { ErrorText, Hint, TextInput } from '@/components/controls/inputs';
 import {
   requestSendingDomainAction,
   type EmailDomainState,
-} from '@/app/organizations/[organizationId]/settings/email/actions';
+} from '@/features/communications/email/actions';
 
 const INITIAL: EmailDomainState = { error: null, notice: null, done: false };
 

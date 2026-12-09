@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Toaster } from '@gold/ui/components/sonner';
+import { Toaster } from '@/components/ui/sonner';
 
 /**
  * The shared toast surface (Work Order 4, Part F), by rendered behaviour: every toast has a close

@@ -179,12 +179,6 @@ apps/
   web/
   api/
 
-packages/
-  config/
-  schemas/
-  types/
-  ui/
-
 supabase/
   migrations/
   snippets/
@@ -218,6 +212,27 @@ The web application must not become one giant client application merely because 
 
 Server/client boundaries should follow the interaction requirement.
 
+Its folders:
+
+```text
+apps/web/
+  app/          routes only: the files Next.js gives a meaning to by name
+  features/     product screens and the Server Actions they submit to
+  components/   shared application UI; components/ui holds the generic primitives
+  lib/
+    application/  use-case composition
+    domain/       business language and operations
+    adapters/     provider capability adapters
+    db/           database clients and generated types
+    api/          the one client for apps/api's HTTP commands
+    navigation/   workspace, Settings and Administration registries and the shell projection
+    route/        route context and request helpers
+  tests/
+    unit/ component/ integration/ contract/ architecture/ support/
+    browser/      real-browser tests (Playwright); variant run configs in browser/configs/
+  scripts/      demo data and brand icon generation
+```
+
 ---
 
 ### `apps/api`
@@ -242,9 +257,15 @@ Where both runtimes implement behavior around the same concept, they must share 
 
 ---
 
-### `packages/ui`
+### No shared packages
 
-`packages/ui` owns source-controlled generic UI primitives.
+The repository has no `packages/` directory. `apps/api` is Python plus a connector runtime that imports nothing from `apps/web`, so shared TypeScript would have exactly one consumer. Add a package only when a second TypeScript consumer exists.
+
+---
+
+### `apps/web/components/ui`
+
+`apps/web/components/ui` owns source-controlled generic UI primitives, adapted from shadcn/Radix.
 
 Examples include:
 
@@ -262,33 +283,17 @@ Examples include:
 - Drawer;
 - form primitives.
 
-`packages/ui` should remain product-agnostic.
+`components/ui` should remain product-agnostic. It imports only its own siblings, `@/lib/design-system` (the closed Appearance preset registry) and outside libraries; `tests/architecture/static/feature-ownership-boundary.test.ts` enforces this.
 
 A generic primitive does not decide GildOps information architecture.
 
 ---
 
-### `packages/types`
+### Validation schemas
 
-Shared TypeScript types that genuinely cross package boundaries.
+Zod schemas live beside the domain that owns the data they describe: forms in `lib/domain/forms/schema.ts`, websites in `lib/domain/public-site/schema.ts`. A schema that only checks one Server Action's input stays in that action's file.
 
-Do not move domain ownership into `packages/types` merely to make imports shorter.
-
----
-
-### `packages/schemas`
-
-Shared schemas/contracts for data that genuinely crosses package/runtime boundaries.
-
-Schemas should describe contracts.
-
-They should not become a second domain implementation.
-
----
-
-### `packages/config`
-
-Shared build/runtime configuration that belongs to the monorepo rather than one application.
+Schemas give better error messages. The database and the domain layer remain the authority, so a schema never becomes a second domain implementation.
 
 ---
 
@@ -338,7 +343,7 @@ UI composition has its own parallel hierarchy:
 ```text
 design tokens / primitive styling
         ↓
-packages/ui primitives
+apps/web/components/ui primitives
         ↓
 apps/web/components
         ↓
@@ -380,6 +385,8 @@ over a route file that contains:
 - permission replicas;
 - giant UI implementations;
 - duplicated query logic.
+
+`apps/web/app` holds only the files Next.js gives a meaning to by name (`page`, `layout`, `loading`, `error`, `not-found`, `route` and the metadata files) plus `globals.css`. Forms, Server Actions and route-local components live in the feature that owns the interaction, and nothing under `features/` imports from `app/`. Moving or renaming an address therefore never breaks a screen.
 
 ---
 
@@ -479,7 +486,10 @@ A feature may contain:
 - tables;
 - drawers/sheets;
 - client interaction state;
-- feature-local composition.
+- feature-local composition;
+- the Server Actions its forms submit to (`actions.ts`, or `<subject>-actions.ts` beside the screen that uses them), with their state types.
+
+A Server Action is an entry point like a route: it resolves the caller's context, calls application or domain operations with the database handle, and revalidates. It does not query tables itself.
 
 A feature should not recreate:
 
@@ -497,7 +507,7 @@ Organize features by meaningful product/domain concepts, not by arbitrary visual
 
 Charts and workspace Dashboards are shared, not per workspace. `lib/chart-model.ts` is the pure chart data contract (shapes, valid presentations, scales, ticks) used by application code that prepares chart data and by `components/charts`, which only renders supplied, already-authorized values. `lib/dashboard-layout.ts` is the one ordering, sizing, validation and packing algorithm for personal Dashboard layouts, used by the browser editor (`components/dashboard`) and by `lib/domain/preferences/dashboard-layouts.ts`, which persists them. A workspace registers its widgets and their read requirements in its application layer (`lib/application/finance/dashboard-widgets.ts`); its chart data comes from its existing read model (`lib/application/finance/dashboard-charts.ts`), never a second aggregation.
 
-Shared application components sit between generic `packages/ui` primitives and feature UI.
+Shared application components sit between the generic `components/ui` primitives and feature UI.
 
 Current categories include:
 
@@ -571,7 +581,7 @@ It confers no authority.
 
 ### Administration runtime
 
-Administration is served at `/organizations/{goldId}/administration/**`, inside the organization layout and its `OrganizationShell`, as an entered context with its own registry (`lib/platform-navigation.ts`); there is no second shell (ADR-057). Its layout runs `requirePlatformScope(organizationId)`, which proves Membership using the billing-recovery guard, that the organization is GildOps' configured operating organization (`lib/domain/platform/operating-organization.ts`) and live platform permissions; each area and page guards its own permission again. The common Dashboard uses the scope guard and reads health summaries only with `platform.health`; summary metadata never grants record links into a different area. The retired `/platform` addresses do not exist and are not redirected. Administration pages do not enter the tenant workspace registry, and they import nothing that prices, sells or costs (`tests/architecture/static/finance-boundary.test.ts`).
+Administration is served at `/organizations/{goldId}/administration/**`, inside the organization layout and its `OrganizationShell`, as an entered context with its own registry (`lib/navigation/administration.ts`); there is no second shell (ADR-057). Its layout runs `requirePlatformScope(organizationId)`, which proves Membership using the billing-recovery guard, that the organization is GildOps' configured operating organization (`lib/domain/platform/operating-organization.ts`) and live platform permissions; each area and page guards its own permission again. The common Dashboard uses the scope guard and reads health summaries only with `platform.health`; summary metadata never grants record links into a different area. The retired `/platform` addresses do not exist and are not redirected. Administration pages do not enter the tenant workspace registry, and they import nothing that prices, sells or costs (`tests/architecture/static/finance-boundary.test.ts`).
 
 ---
 
@@ -598,7 +608,7 @@ These routes use narrow public/external access and must not inherit organization
 
 Navigation represents operator intent.
 
-The information architecture is owned by `docs/product.md` → *Workspace navigation* (ADR-046); presentation by `docs/ui-system.md`. This section owns the modules. `lib/navigation.ts` registers destinations (`WORKSPACES`, `AREAS`, `CONFIG_TARGETS`, `WORKSPACE_CONFIGURE`). `projectShell` (`lib/shell.ts`) is the one projection of that registry, filtered by entitlement, permission and work shape; the sidebar, the phone menu and the page-location control read it; page headers never reproduce its destinations (ADR-048), and contextual Calendar links use its shared registered `calendar` entry with workspace filters (ADR-052); the organization header has none (ADR-050). `projectBusinessNavigation` (`lib/application/shell`) decorates that projection with business-profile labels and order and never restructures it; configuration cannot grant access. `unifiedNavigation` (`lib/unified-navigation.ts`, ADR-056) arranges the decorated projection into the unified layout (operating groups, the Studio creation context, Administration); it filters nothing and adds no address. `lib/interface-design.ts` owns the layout names, the preview cookie and the platform permission that unlocks it; `lib/route/navigation-layout.ts` reads the cookie on the server, and the shell passes the resolved layout to `OrgNav`. `withInterfaceDesign` adds Studio's staff-only Interface design entry beside `withAdministration`. No feature or page keeps its own destination list. `resolveLocation` (`lib/route/page-location.ts`) is the one page-location resolver (ADR-047): explicit route patterns that reference these registries by key, plus only the location metadata they lack (record and sub-view labels, plain-text grouping levels). It separates whether a route exists, whether the viewer may open it, whether the sidebar shows it and where it sits in the hierarchy; it reads no domain data, and pages pass server-loaded record labels into it. During migration, `WorkspaceCrumbSlot` renders the resolver's answer itself on the routes `RESOLVED_LOCATION_ROUTES` names, using the shell's serialized gate from `LocationNavigation.access`, and `PageCrumbs` stands down there; every other route keeps its page-published trail. Organization Home, Library, domain collections and optional dashboards remain canonical destinations. Settings keeps its independent canonical navigation. The Account/session menu retains Settings, Help, Contact Support and Sign out; the switcher lists businesses only. GildOps' authorized sidebar offers entry to the separate Platform scope. Same-business navigation retains the telephone runtime; cross-scope entry opens a new tab during a call.
+The information architecture is owned by `docs/product.md` → *Workspace navigation* (ADR-046); presentation by `docs/ui-system.md`. This section owns the modules. `lib/navigation/workspaces.ts` registers destinations (`WORKSPACES`, `AREAS`, `CONFIG_TARGETS`, `WORKSPACE_CONFIGURE`). `projectShell` (`lib/navigation/shell.ts`) is the one projection of that registry, filtered by entitlement, permission and work shape; the sidebar, the phone menu and the page-location control read it; page headers never reproduce its destinations (ADR-048), and contextual Calendar links use its shared registered `calendar` entry with workspace filters (ADR-052); the organization header has none (ADR-050). `projectBusinessNavigation` (`lib/application/shell`) decorates that projection with business-profile labels and order and never restructures it; configuration cannot grant access. `unifiedNavigation` (`lib/navigation/unified-layout.ts`, ADR-056) arranges the decorated projection into the unified layout (operating groups, the Studio creation context, Administration); it filters nothing and adds no address. `lib/interface-design.ts` owns the layout names, the preview cookie and the platform permission that unlocks it; `lib/route/navigation-layout.ts` reads the cookie on the server, and the shell passes the resolved layout to `OrgNav`. `withInterfaceDesign` adds Studio's staff-only Interface design entry beside `withAdministration`. No feature or page keeps its own destination list. `resolveLocation` (`lib/route/page-location.ts`) is the one page-location resolver (ADR-047): explicit route patterns that reference these registries by key, plus only the location metadata they lack (record and sub-view labels, plain-text grouping levels). It separates whether a route exists, whether the viewer may open it, whether the sidebar shows it and where it sits in the hierarchy; it reads no domain data, and pages pass server-loaded record labels into it. During migration, `WorkspaceCrumbSlot` renders the resolver's answer itself on the routes `RESOLVED_LOCATION_ROUTES` names, using the shell's serialized gate from `LocationNavigation.access`, and `PageCrumbs` stands down there; every other route keeps its page-published trail. Organization Home, Library, domain collections and optional dashboards remain canonical destinations. Settings keeps its independent canonical navigation. The Account/session menu retains Settings, Help, Contact Support and Sign out; the switcher lists businesses only. GildOps' authorized sidebar offers entry to the separate Platform scope. Same-business navigation retains the telephone runtime; cross-scope entry opens a new tab during a call.
 
 Dashboard is the first eligible operating destination on each existing workspace landing route; workspace headings are identity only (ADR-049).
 
@@ -1214,7 +1224,7 @@ UI-specific details belong in `docs/ui-system.md`.
 The architectural hierarchy is:
 
 ```text
-packages/ui
+apps/web/components/ui
   generic primitives
 
 apps/web/components
@@ -1227,7 +1237,7 @@ apps/web/app
   routed screen composition
 ```
 
-Do not import a page-specific feature into `packages/ui`.
+Do not import a page-specific feature into `components/ui`.
 
 Do not recreate a generic primitive inside a feature because it is locally convenient.
 
@@ -1260,7 +1270,7 @@ The human-facing brand is **GildOps**.
 Current live technical identifiers may still use legacy GOLD naming, including:
 
 - repository metadata;
-- `@gold/*`;
+- workspace package names (`@gold/web`, `@gold/integration-library`);
 - database identifiers;
 - source symbols;
 - historical migrations.

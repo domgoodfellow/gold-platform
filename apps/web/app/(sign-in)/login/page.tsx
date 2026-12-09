@@ -1,10 +1,10 @@
 import { pendingInvitation } from '@/lib/route/pending-invitation';
 import { developmentSupabaseTarget } from '@/lib/db/server';
 import { BUSINESSES, DEMO_PASSWORD } from '@/scripts/demo/businesses';
-import { AuthDivider, AuthHeading, AuthSecondaryAction } from '../auth-parts';
-import { CredentialsForm, DemoAccountButtons } from '../credentials-form';
-import { GoogleAuthButton } from '../google-auth-button';
-import { logInAction } from './actions';
+import { AuthDivider, AuthHeading, AuthSecondaryAction } from '@/features/sign-in/auth-parts';
+import { CredentialsForm, DemoAccountButtons } from '@/features/sign-in/credentials-form';
+import { GoogleAuthButton } from '@/features/sign-in/google-auth-button';
+import { logInAction } from '@/features/sign-in/login-actions';
 
 export const metadata = { title: 'Log in · GildOps' };
 

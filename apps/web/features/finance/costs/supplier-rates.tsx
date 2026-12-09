@@ -2,8 +2,8 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { recordSupplierRateAction } from '@/app/organizations/[organizationId]/finance/costs/actions';
-import { SUPPLIER_RATE_INITIAL } from '@/app/organizations/[organizationId]/finance/costs/action-states';
+import { recordSupplierRateAction } from '@/features/finance/costs/actions';
+import { SUPPLIER_RATE_INITIAL } from '@/features/finance/costs/action-states';
 import {
   PageDrawer,
   PageDrawerContent,

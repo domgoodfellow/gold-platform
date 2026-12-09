@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '@/lib/db/types';
-import { administrationDashboard } from '@/lib/application/platform/platform-overview';
+import { administrationDashboard } from '@/lib/application/administration/platform-overview';
 const operations = vi.hoisted(()=>({overview:vi.fn().mockResolvedValue({accounts:[],findingsTotal:0,verifiedAccounts:0,failedBindings:0}),history:vi.fn().mockResolvedValue([])}));
 vi.mock('@/lib/domain/providers/operation-history',()=>({providerOperationalOverview:operations.overview,providerOperationHistory:operations.history}));
 beforeEach(() => vi.clearAllMocks());

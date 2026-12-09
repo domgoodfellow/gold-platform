@@ -2,7 +2,7 @@
 import { MessageCircle, Send, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/controls/button";
-import { Textarea } from "@gold/ui/components/textarea";
+import { Textarea } from "@/components/ui/textarea";
 type Entry = { id: string; direction: "inbound" | "outbound"; body: string };
 function visitorKey(siteId: string) {
   const key = `gold.website-chat.${siteId}`,

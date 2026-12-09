@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFormAnswers, FormDefinitionSchema, formIsPublishable, newFieldId, type FormDefinition } from '@gold/schemas';
+import { checkFormAnswers, FormDefinitionSchema, formIsPublishable, newFieldId, type FormDefinition } from '@/lib/domain/forms/schema';
 import { addField, duplicateField, moveField, removeField, updateField } from '@/features/studio/forms/form-editing';
 
 const BASE: FormDefinition = {

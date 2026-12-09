@@ -39,7 +39,7 @@ vi.mock('@twilio/voice-sdk', () => ({
     destroy = vi.fn();
   },
 }));
-vi.mock('@/app/organizations/[organizationId]/calls/conference-actions', () => ({
+vi.mock('@/features/communications/voice/conference-actions', () => ({
   mintBrowserTokenAction: vi.fn().mockResolvedValue({ ok: true, data: { token: 'token' } }),
 }));
 

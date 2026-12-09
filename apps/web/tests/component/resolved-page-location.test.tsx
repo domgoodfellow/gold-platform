@@ -6,8 +6,8 @@ import { WorkspaceCrumbsProvider, WorkspaceCrumbSlot, PageCrumbs, PageLocationRe
 import { CollectionHeader } from '@/components/patterns/collection-header';
 import { RecordHeader } from '@/components/headers/record-header';
 import { BusinessVocabulary } from '@/lib/context/business-vocabulary';
-import { AREAS, CONFIG_TARGETS, MODULES } from '@/lib/navigation';
-import { projectShell } from '@/lib/shell';
+import { AREAS, CONFIG_TARGETS, MODULES } from '@/lib/navigation/workspaces';
+import { projectShell } from '@/lib/navigation/shell';
 import { serializeLocationAccess } from '@/lib/route/page-location';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
 import type { BusinessProfile } from '@/lib/domain/tenancy/business-profile';

@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformHref } from '@/lib/platform-navigation';
+import { platformHref } from '@/lib/navigation/administration';
 import { redirect } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { SectionHeading } from '@/components/surfaces/section';
@@ -8,7 +8,7 @@ import { DataTable } from '@/components/display/table';
 import { getDb } from '@/lib/db/server';
 import { getTenant, listFailures } from '@/lib/domain/platform/tenants';
 import { listProviderSyncFailures } from '@/lib/domain/commercial/usage';
-import { TenantWorkspaceHeader } from '@/features/platform/tenant-workspace';
+import { TenantWorkspaceHeader } from '@/features/administration/tenant-workspace';
 
 export const dynamic = 'force-dynamic';
 export default async function TenantFailures({ params }: PageProps<'/organizations/[organizationId]/administration/organizations/[targetOrganizationId]/failures'>) {

@@ -16,9 +16,9 @@ import {
   organizationHomeHref,
   visibleAreas,
   type Module,
-} from '@/lib/navigation';
+} from '@/lib/navigation/workspaces';
 import { SETTINGS_SECTIONS } from '@/features/settings/settings-map';
-import { AREA_ICONS, NAV_ICONS } from '@/app/organizations/[organizationId]/org-shell';
+import { AREA_ICONS, NAV_ICONS } from '@/features/shell/org-shell';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 
 /**
@@ -26,7 +26,7 @@ import type { Capability } from '@/lib/domain/tenancy/capabilities';
  * this file is what makes that a fact rather than an intention.
  *
  * Unlike every other suite here it touches no database, because there is no policy to prove
- * for most of this file — `lib/navigation.ts` deliberately gates almost nothing on capability,
+ * for most of this file — `lib/navigation/workspaces.ts` deliberately gates almost nothing on capability,
  * and the reason is written there. `relevantCapabilities` (Slice E) is the narrow exception,
  * and even it changes only what the sidebar renders; a direct navigation is still refused
  * server-side by RLS regardless. What the rest of this file proves is completeness in both
@@ -56,7 +56,7 @@ function routeSegmentsOnDisk(): string[] {
     // here so that adding one does not read as a missing navigation entry.
     .filter((entry) => !entry.name.startsWith('[') && !entry.name.startsWith('_'))
     // `administration` is a context, not an area: Administration, available only inside GildOps' own
-    // organization. It has its own registry (`lib/platform-navigation.ts`) and its own guard.
+    // organization. It has its own registry (`lib/navigation/administration.ts`) and its own guard.
     .filter((entry) => entry.name !== 'administration')
     .filter((entry) => existsSync(`${ROUTES}/${entry.name}/page.tsx`))
     .map((entry) => entry.name)
@@ -353,7 +353,7 @@ describe('the operator shell navigation', () => {
     expect(total).toBe(AREAS.length);
   });
   it('keeps Platform Administration out of a business’s navigation, on every rendering', () => {
-    const shell = readFileSync(`${ROUTES}/org-shell.tsx`, 'utf8');
+    const shell = readFileSync(fileURLToPath(new URL('../../../features/shell/org-shell.tsx', import.meta.url)), 'utf8');
     expect(shell).not.toMatch(/PLATFORM_NAV|PlatformPhoneNavMenu|GoldPlatformNav|inPlatformContext/);
     expect(shell).not.toMatch(/platformStaff|isGoldInternal/);
   });
@@ -795,7 +795,7 @@ describe('a switch leads to its inputs', () => {
     // on its own, with nothing left to remember to turn off. Source scan for the same reason
     // `layout.test.ts` gives: nothing here renders in a harness this repository runs.
     const layout = readFileSync(fileURLToPath(new URL('../../../features/shell/organization-shell.tsx', import.meta.url)), 'utf8');
-    const shell = readFileSync(`${ROUTES}/org-shell.tsx`, 'utf8');
+    const shell = readFileSync(fileURLToPath(new URL('../../../features/shell/org-shell.tsx', import.meta.url)), 'utf8');
 
     expect(layout).toContain("!locked && organization.operationalState === 'setup'");
     expect(layout).toContain('setupPending={setupPending}');
@@ -904,8 +904,8 @@ describe('an area hidden from the sidebar', () => {
     // `projectShell` is the one eligibility rule; `OrgNav` draws its result for desktop, tablet and the
     // phone Menu (the sidebar's own Sheet), so a change to
     // the module gate, the Feature gate or the capability layer cannot reach one renderer and miss another.
-    const shell = readFileSync(`${ROUTES}/org-shell.tsx`, 'utf8');
-    const projection = readFileSync(fileURLToPath(new URL('../../../lib/shell.ts', import.meta.url)), 'utf8');
+    const shell = readFileSync(fileURLToPath(new URL('../../../features/shell/org-shell.tsx', import.meta.url)), 'utf8');
+    const projection = readFileSync(fileURLToPath(new URL('../../../lib/navigation/shell.ts', import.meta.url)), 'utf8');
 
     // Every renderer draws the one projection; eligibility (the sidebar flag, entitlement, the
     // capability layer, the configuration targets, platform authority) is decided in `projectShell`.
@@ -914,9 +914,9 @@ describe('an area hidden from the sidebar', () => {
     expect(shell, 'the phone menu takes the same sidebar projection').toContain('<OrgNav sections={sections} organizationId={organizationId} layout={navigationLayout} />');
     expect(shell, 'no renderer keeps its own eligibility filter').not.toMatch(/AREAS[.]filter|visibleAreas[(]|areasIn[(]/);
     // The unified layout (ADR-056) arranges the projection; it never decides eligibility itself.
-    const unified = readFileSync(fileURLToPath(new URL('../../../lib/unified-navigation.ts', import.meta.url)), 'utf8');
+    const unified = readFileSync(fileURLToPath(new URL('../../../lib/navigation/unified-layout.ts', import.meta.url)), 'utf8');
     expect(unified, 'the unified layout keeps no eligibility filter').not.toMatch(/AREAS|visibleAreas[(]|areasIn[(]|areaVisibleTo|areaEntitled|configTargetOffered/);
-    expect(shell).toContain("from '@/lib/shell'");
+    expect(shell).toContain("from '@/lib/navigation/shell'");
   });
 });
 
@@ -960,7 +960,7 @@ describe('Guided Setup is no longer a permanent sidebar destination', () => {
     // and must not special-case 'setup' itself; if it did, that would be the second,
     // equal-weight row this patch exists to remove. Extracted by name rather than grepping the
     // whole file, since `SetupEntry`/`SetupNavLink` legitimately mention 'setup' right beside it.
-    const shell = readFileSync(`${ROUTES}/org-shell.tsx`, 'utf8');
+    const shell = readFileSync(fileURLToPath(new URL('../../../features/shell/org-shell.tsx', import.meta.url)), 'utf8');
     const orgNavBody = shell.slice(shell.indexOf('export function OrgNav('), shell.indexOf('function MobileAgentEntry('));
     expect(orgNavBody, 'OrgNav should not hardcode a setup-specific row').not.toContain("'setup'");
   });
@@ -1101,11 +1101,11 @@ describe('the Library area', () => {
 describe('sibling views are navigation, not page actions', () => {
   const read = (path: string) => readFileSync(path, 'utf8');
   const code = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const UI = fileURLToPath(new URL('../../../../../packages/ui/src/components', import.meta.url));
+  const UI = fileURLToPath(new URL('../../../components/ui', import.meta.url));
   const viewNav = read(`${WEB_ROOT}/components/navigation/view-nav.tsx`);
 
   it('ViewNav is link-based, URL-backed and shares the tabs look through one style module', () => {
-    expect(viewNav).toContain("from '@gold/ui/components/tab-styles'");
+    expect(viewNav).toContain("from '@/components/ui/tab-styles'");
     expect(viewNav).toContain('aria-current=');
     expect(viewNav).not.toContain("'use client'");
     expect(read(`${UI}/tabs.tsx`)).toContain('tabTriggerStyles');
@@ -1121,10 +1121,10 @@ describe('sibling views are navigation, not page actions', () => {
   });
 
   it('Members, Invitations and Roles & permissions are Settings sidebar destinations, with no tab strip repeating them', () => {
-    const page = read(`${ROUTES}/settings/access/access-page.tsx`);
+    const page = read(fileURLToPath(new URL('../../../features/team/access-page.tsx', import.meta.url)));
     expect(page).not.toMatch(/ViewNav|ViewTabs|TeamViewTabs/);
     expect(() => read(`${ROUTES}/settings/access/team-view-tabs.tsx`)).toThrow();
-    const nav = read(`${WEB_ROOT}/lib/settings-nav.ts`);
+    const nav = read(`${WEB_ROOT}/lib/navigation/settings.ts`);
     for (const label of ['Members', 'Invitations', 'Roles & permissions']) expect(nav).toContain(`label: '${label}'`);
   });
 });
@@ -1139,7 +1139,7 @@ describe('GildOps interface design stays behind platform authority (ADR-056)', (
   });
 
   it('requires the permission before storing the preview, and lets anybody leave it', () => {
-    const action = source('app/organizations/[organizationId]/studio/interface/navigation/actions.ts');
+    const action = source('features/studio/interface/navigation-actions.ts');
     const call = action.indexOf('await requirePlatformCapability(INTERFACE_DESIGN_CAPABILITY)');
     expect(call).toBeGreaterThan(-1);
     expect(action.indexOf('await requireOrganization(organizationId)')).toBeLessThan(action.indexOf('store.delete(NAVIGATION_LAYOUT_COOKIE)'));

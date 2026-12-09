@@ -9,7 +9,7 @@ import {
   removeLogoAction,
   uploadLogoAction,
   type BrandState,
-} from '@/app/organizations/[organizationId]/settings/actions';
+} from '@/features/settings/organization-actions';
 import { LOGO_MAX_BYTES, LOGO_TYPES } from '@/lib/domain/branding/logo-rules';
 
 const INITIAL: BrandState = { error: null };

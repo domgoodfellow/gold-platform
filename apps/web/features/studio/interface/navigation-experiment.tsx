@@ -3,15 +3,15 @@
 import { useMemo, useState, useTransition, type ComponentType, type MouseEvent, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
-import { tabListStyles, tabTriggerStyles } from '@gold/ui/components/tab-styles';
-import { setNavigationLayoutAction } from '@/app/organizations/[organizationId]/studio/interface/navigation/actions';
+import { tabListStyles, tabTriggerStyles } from '@/components/ui/tab-styles';
+import { setNavigationLayoutAction } from '@/features/studio/interface/navigation-actions';
 import { Button } from '@/components/controls/button';
 import { SelectField, type SelectOption } from '@/components/controls/select-field';
 import { Badge } from '@/components/display/data';
 import { PreviewFrame } from '@/components/display/preview-frame';
 import { useLocationNavigation } from '@/components/navigation/workspace-crumbs';
 import type { NavigationLayout } from '@/lib/interface-design';
-import type { NavItem, ShellSection } from '@/lib/shell';
+import type { NavItem, ShellSection } from '@/lib/navigation/shell';
 
 /**
  * Studio → Interface design → Navigation (ADR-056): GildOps' own shell composition, previewed from

@@ -6,7 +6,7 @@ import type { CustomerStage } from '@/lib/domain/customers/stages';
 import {
   changeCustomerStageAction,
   type ChangeStageState,
-} from '@/app/organizations/[organizationId]/crm/contacts/stages/actions';
+} from '@/features/crm/sales/stage-actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: ChangeStageState = { error: null };

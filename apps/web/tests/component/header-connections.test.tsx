@@ -7,7 +7,7 @@ import { NavigationActivityContext } from '@/components/navigation/activity-cont
 import type { HeaderConnectionAccount, HeaderConnections } from '@/lib/application/shell/connection-menu-model';
 
 const api = vi.hoisted(() => ({ refresh: vi.fn(), router: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/settings/connections/actions', () => ({ headerConnectionsAction: api.refresh }));
+vi.mock('@/features/integrations/connections/actions', () => ({ headerConnectionsAction: api.refresh }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: api.router }) }));
 const base = '/organizations/tenant/settings/connections';
 const account = (id: string, key: string, label: string, workspaces: string[], status: HeaderConnectionAccount['status'] = 'active'): HeaderConnectionAccount => ({ id, connectorKey: key, connectorName: key === 'google_workspace' ? 'Google Workspace' : 'Microsoft 365', logoUrl: null, accountLabel: label, status, workspaces, manageHref: `${base}/${id}`, reconnectHref: null, reconnectsExternally: false });

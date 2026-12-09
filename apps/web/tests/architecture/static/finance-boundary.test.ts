@@ -2,8 +2,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { AREAS, WORKSPACES } from '@/lib/navigation';
-import { PLATFORM_DESTINATIONS, PLATFORM_GROUPS } from '@/lib/platform-navigation';
+import { AREAS, WORKSPACES } from '@/lib/navigation/workspaces';
+import { PLATFORM_DESTINATIONS, PLATFORM_GROUPS } from '@/lib/navigation/administration';
 import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
 
 /**
@@ -18,6 +18,7 @@ import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
 const WEB = fileURLToPath(new URL('../../..', import.meta.url));
 const FINANCE_ROUTES = join(WEB, 'app/organizations/[organizationId]/finance');
 const ADMINISTRATION_ROUTES = join(WEB, 'app/organizations/[organizationId]/administration');
+const FINANCE_FEATURES = join(WEB, 'features/finance');
 const rel = (path: string) => relative(WEB, path).split(sep).join('/');
 
 function walk(dir: string): string[] {
@@ -31,7 +32,7 @@ function walk(dir: string): string[] {
 const code = (path: string) => readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const FINANCE_FILES = [...walk(FINANCE_ROUTES), ...walk(join(WEB, 'features/finance')), ...walk(join(WEB, 'lib/application/finance'))];
-const ADMINISTRATION_FILES = [...walk(ADMINISTRATION_ROUTES), ...walk(join(WEB, 'features/platform')), ...walk(join(WEB, 'lib/application/platform'))];
+const ADMINISTRATION_FILES = [...walk(ADMINISTRATION_ROUTES), ...walk(join(WEB, 'features/administration')), ...walk(join(WEB, 'lib/application/administration'))];
 
 /** What prices, sells, costs or accounts for money. Administration imports none of it. */
 const MONEY = [
@@ -73,11 +74,11 @@ describe('Finance is the one place money is managed', () => {
     const doors: [string, RegExp][] = [
       ['subscriptions/actions.ts', /capabilities\.includes\('subscription\.manage'\)/],
       ['costs/actions.ts', /capabilities\.includes\('cost\.manage'\)/],
-      ['economics/packages/actions.ts', /capabilities\.includes\('cost\.manage'\)/],
+      ['economics/actions.ts', /capabilities\.includes\('cost\.manage'\)/],
       ['catalog/recurring-actions.ts', /capabilities\.includes\('price\.manage'\)/],
     ];
     for (const [path, permission] of doors) {
-      const source = code(join(FINANCE_ROUTES, path));
+      const source = code(join(FINANCE_FEATURES, path));
       expect(source, path).toMatch(/requireOperatingArea\(/);
       expect(source, path).toMatch(permission);
     }
@@ -94,7 +95,7 @@ describe('Finance is the one place money is managed', () => {
   });
 
   it('imports no Administration screen or route', () => {
-    const offenders = FINANCE_FILES.filter((file) => /@\/features\/platform\/|@\/app\/organizations\/\[organizationId\]\/administration|@\/lib\/application\/platform\//.test(code(file)));
+    const offenders = FINANCE_FILES.filter((file) => /@\/features\/administration\/|@\/app\/organizations\/\[organizationId\]\/administration|@\/lib\/application\/administration\//.test(code(file)));
     expect(offenders.map(rel)).toEqual([]);
   });
 });
@@ -122,13 +123,13 @@ describe('a plan has one commercial authority and one creation path', () => {
       .filter((file) => /\bcreatePlanItem\(|'create_plan_item'/.test(code(file)))
       .map(rel)
       .sort();
-    expect(callers).toEqual(['app/organizations/[organizationId]/finance/catalog/recurring-actions.ts', 'lib/domain/catalogue/plans.ts']);
+    expect(callers).toEqual(['features/finance/catalog/recurring-actions.ts', 'lib/domain/catalogue/plans.ts']);
     const anywhere = [...walk(join(WEB, 'app')), ...walk(join(WEB, 'features')), ...walk(join(WEB, 'lib'))].filter((file) => /'create_plan'|\bcreatePlan\(/.test(code(file)));
     expect(anywhere.map(rel)).toEqual([]);
   });
 
   it('edits what a plan switches on from the plan’s own Finance record, proving the Finance area and switch-list authority together', () => {
-    const actions = code(join(FINANCE_ROUTES, 'catalog/plan-switch-actions.ts'));
+    const actions = code(join(FINANCE_FEATURES, 'catalog/plan-switch-actions.ts'));
     expect(actions).toMatch(/requireOperatingArea\(organizationId, 'finance-catalog'\)/);
     expect(actions).toMatch(/requirePlatformCapability\('platform\.catalogue'\)/);
     expect(actions).toMatch(/plan\.priceBookItemId !== itemId/);

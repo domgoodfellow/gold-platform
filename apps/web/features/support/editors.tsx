@@ -20,7 +20,7 @@ import {
 import {
   supportCommandAction,
   supportSearchAction,
-} from "@/app/organizations/[organizationId]/support/actions";
+} from "@/features/support/actions";
 import {
   PRIORITIES,
   TRANSITIONS,

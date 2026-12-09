@@ -9,9 +9,9 @@ import { listLatestAssetReadings } from '@/lib/domain/assets/readings';
 import { listContacts } from '@/lib/domain/contacts/contacts';
 import { listFieldDefinitions } from '@/lib/domain/fields/field-definitions';
 import { listLocations } from '@/lib/domain/locations/locations';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
-import { recordReadingAction } from './actions';
+import { recordReadingAction } from '@/features/assets/actions';
 
 export const dynamic = 'force-dynamic';
 

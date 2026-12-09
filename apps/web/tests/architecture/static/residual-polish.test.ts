@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
  */
 
 const WEB = fileURLToPath(new URL('../../..', import.meta.url));
-const UI = fileURLToPath(new URL('../../../../../packages/ui/src', import.meta.url));
 const read = (path: string) => readFileSync(path, 'utf8');
 const code = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
@@ -22,7 +21,7 @@ const walk = (dir: string, files: { path: string; text: string }[] = []) => {
   }
   return files;
 };
-const app = [...walk(`${WEB}/app`), ...walk(`${WEB}/components`), ...walk(`${WEB}/features`), ...walk(UI)];
+const app = [...walk(`${WEB}/app`), ...walk(`${WEB}/components`), ...walk(`${WEB}/features`)];
 // GOLD's own marketing and public site is styled in its own voice; the rule is about the application.
 const authenticated = app.filter(({ path }) => !/marketing|\(public\)|public-site/.test(path));
 
@@ -84,7 +83,7 @@ describe('success is one central role for GOLD-owned facts', () => {
   });
 
   it('a problem state uses the danger tone rather than painting a neutral badge red', () => {
-    const health = read(`${WEB}/features/platform/providers/health-badge.tsx`);
+    const health = read(`${WEB}/features/administration/providers/health-badge.tsx`);
     expect(health).toContain("'danger'");
     expect(health).not.toMatch(/border-danger|text-danger/);
   });
@@ -137,7 +136,7 @@ describe('an empty state duplicates no create control the page already shows', (
 describe('the shell asks one question — is this business in SETUP — and runs no readiness query', () => {
   const orgLayout = read(`${WEB}/features/shell/organization-shell.tsx`);
   const platformLayout = read(`${WEB}/app/organizations/[organizationId]/administration/layout.tsx`);
-  const shell = read(`${WEB}/app/organizations/[organizationId]/org-shell.tsx`);
+  const shell = read(`${WEB}/features/shell/org-shell.tsx`);
 
   it('neither layout computes the Setup overview', () => {
     expect(code(orgLayout)).not.toContain('computeSetupOverview');

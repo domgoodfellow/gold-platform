@@ -19,7 +19,7 @@ import { describeShortfall, evaluateWorkItems } from '@/lib/domain/work-items/re
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
 import { startOfMonth, todayInZone } from '@/lib/domain/scheduling/window';
 import { calendarDates } from '@/components/calendar/calendar-period';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
 
 export const dynamic = 'force-dynamic';

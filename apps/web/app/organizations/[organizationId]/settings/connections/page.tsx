@@ -1,4 +1,4 @@
-import { ConnectionsPage } from './connections-page';
+import { ConnectionsPage } from '@/features/integrations/connections/connections-page';
 import { requireOrganization } from '@/lib/route/organization';
 
 export const dynamic = 'force-dynamic';

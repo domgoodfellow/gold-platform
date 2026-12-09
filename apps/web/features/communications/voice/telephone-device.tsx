@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavigationActivityContext } from '@/components/navigation/activity-context';
 import { Device, type Call } from '@twilio/voice-sdk';
-import { mintBrowserTokenAction } from '@/app/organizations/[organizationId]/calls/conference-actions';
+import { mintBrowserTokenAction } from '@/features/communications/voice/conference-actions';
 
 /**
  * The one Twilio `Device` this browser tab holds, and the state a dock reads to draw itself.

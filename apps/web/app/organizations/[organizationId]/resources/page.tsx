@@ -16,7 +16,7 @@ import { listFieldDefinitions } from '@/lib/domain/fields/field-definitions';
 import { listResourceCapabilities } from '@/lib/domain/resources/resource-capabilities';
 import { listResources } from '@/lib/domain/resources/resources';
 import { listMembers } from '@/lib/domain/tenancy/members';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
 import { SelectField } from '@/components/controls/select-field';
 import { Card } from '@/components/surfaces/card';

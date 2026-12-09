@@ -1,7 +1,7 @@
 'use client';
 import { useActionState, useEffect, useId, useState, type ReactNode } from 'react';
 import { Building2, CircleHelp, Pencil, User } from 'lucide-react';
-import { tabListStyles, tabTriggerStyles } from '@gold/ui/components/tab-styles';
+import { tabListStyles, tabTriggerStyles } from '@/components/ui/tab-styles';
 import { Button, type ButtonTone } from '@/components/controls/button';
 import { FormError, FormField } from '@/components/controls/form';
 import { PhoneInput } from '@/components/controls/phone-input';
@@ -14,7 +14,7 @@ import { CustomFieldInputs } from '@/features/custom-fields/inputs';
 import type { Contact } from '@/lib/domain/contacts/contacts';
 import type { CustomerStage } from '@/lib/domain/customers/stages';
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
-import { editCustomerAction, type EditCustomerState } from '@/app/organizations/[organizationId]/crm/contacts/[contactId]/actions';
+import { editCustomerAction, type EditCustomerState } from '@/features/crm/customers/contact-record-actions';
 import { ContactClassificationFields } from './contact-classification-fields';
 import { IdentityChoice } from './create-contact-form';
 import { SelectField } from '@/components/controls/select-field';

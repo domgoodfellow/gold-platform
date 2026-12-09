@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/controls/button';
 import { FormError, FormField } from '@/components/controls/form';
 import { Hint, TextInput } from '@/components/controls/inputs';
-import { changePasswordAction, requestPasswordCodeAction } from '@/app/settings/account/actions';
+import { changePasswordAction, requestPasswordCodeAction } from '@/features/account/actions';
 import { PASSWORD_MIN } from '@/lib/domain/identity/password-policy';
 import { ACCOUNT_FORM_INITIAL } from './account-form-state';
 

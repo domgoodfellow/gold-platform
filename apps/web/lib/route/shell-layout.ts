@@ -4,7 +4,7 @@ import {
   SIDEBAR_VIEWPORT_COOKIE_NAME,
   sidebarPreferences,
   type SidebarPreferences,
-} from '@gold/ui/components/sidebar-preferences';
+} from '@/components/ui/sidebar-preferences';
 
 /**
  * The sidebar layout the browser last reported — the desktop preference and the viewport class —

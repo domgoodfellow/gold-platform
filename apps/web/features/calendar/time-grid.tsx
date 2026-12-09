@@ -3,7 +3,7 @@ import { CalendarTimeViewport } from '@/components/calendar/calendar-time-viewpo
 import { layoutTimeBlocks } from '@/components/calendar/calendar-time-layout';
 import { eventsOnDate, type OrganizationCalendarEvent } from '@/lib/application/calendar/organization-calendar';
 import { zonedDayRange } from '@/lib/domain/scheduling/window';
-import type { WorkspaceKey } from '@/lib/navigation';
+import type { WorkspaceKey } from '@/lib/navigation/workspaces';
 import { EventSheet } from './event-sheet';
 
 export function CalendarTimeGrid({ events, dates, timezone, organizationId, workspace, renderEvent, focusDate }: {

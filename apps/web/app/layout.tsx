@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { TooltipProvider } from '@gold/ui/components/tooltip';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { siteUrl } from '@/lib/seo/site';
 import { PLATFORM_NAME } from '@/lib/brand';
 import { PublicFeedback } from '@/features/appearance/public-feedback';

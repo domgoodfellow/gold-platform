@@ -10,7 +10,7 @@ import { Button } from '@/components/controls/button';
 import { Card } from '@/components/surfaces/card';
 import { SectionHeading } from '@/components/surfaces/section';
 import { BusinessLocationFields } from '@/features/locale/location-fields';
-import { updateOrganizationGeneralAction, type SettingsActionState } from '@/app/organizations/[organizationId]/settings/actions';
+import { updateOrganizationGeneralAction, type SettingsActionState } from '@/features/settings/organization-actions';
 import { INDUSTRY_SUGGESTIONS } from '@/lib/domain/tenancy/industries';
 import type { OrganizationIdentity } from '@/lib/domain/tenancy/identity';
 

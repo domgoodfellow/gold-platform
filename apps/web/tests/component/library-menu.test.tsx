@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SidebarMenu, SidebarProvider } from '@gold/ui/components/sidebar';
-import { TooltipProvider } from '@gold/ui/components/tooltip';
+import { SidebarMenu, SidebarProvider } from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { LibraryMenu } from '@/features/library/library-nav';
 import { LIBRARY_SECTIONS } from '@/lib/route/library';
 

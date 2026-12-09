@@ -11,7 +11,7 @@ import {
   removeDomainAction,
   setPrimaryDomainAction,
   type DomainCommandState,
-} from '@/app/organizations/[organizationId]/settings/domains/actions';
+} from '@/features/domains/actions';
 
 const INITIAL: DomainCommandState = { error: null, done: false };
 

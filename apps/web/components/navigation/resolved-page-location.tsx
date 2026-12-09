@@ -3,9 +3,9 @@
 import { Fragment } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useIsMobile } from '@gold/ui/hooks/use-mobile';
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@gold/ui/components/breadcrumb';
-import { pageNavigation, type PageNavigation } from '@/lib/shell';
+import { useIsMobile } from '@/components/ui/use-mobile';
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
+import { pageNavigation, type PageNavigation } from '@/lib/navigation/shell';
 import { cx, FOCUS_RING } from '../class-names';
 import { MobilePageLocation, useLocationNavigation, useResolvedLocation } from './workspace-crumbs';
 

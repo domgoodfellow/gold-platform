@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useEffect, useMemo } from 'react';
-import { TooltipProvider } from '@gold/ui/components/tooltip';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

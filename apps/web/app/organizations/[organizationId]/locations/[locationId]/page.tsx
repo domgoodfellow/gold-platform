@@ -11,7 +11,7 @@ import { getLocation } from '@/lib/domain/locations/locations';
 import { listLocationTimeline } from '@/lib/domain/timeline/timeline';
 import { listWorkItems } from '@/lib/domain/work-items/work-items';
 import { requireOrganization } from '@/lib/route/organization';
-import { linkCustomerAction, locationCoordinatesAction, uploadLocationDocumentAction } from './actions';
+import { linkCustomerAction, locationCoordinatesAction, uploadLocationDocumentAction } from '@/features/locations/location-detail-actions';
 
 export const dynamic = 'force-dynamic';
 

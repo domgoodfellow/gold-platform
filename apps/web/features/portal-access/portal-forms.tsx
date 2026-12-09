@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import type { FormPublication } from '@gold/schemas';
+import type { FormPublication } from '@/lib/domain/forms/schema';
 import { Button } from '@/components/controls/button';
 import { DividedList } from '@/components/surfaces/section';
 import { PublicForm } from '@/features/forms/public-form';
-import { submitPortalFormAction } from '@/app/(customer-pages)/portal/actions';
+import { submitPortalFormAction } from '@/features/portal-access/actions';
 
 /**
  * The forms a business offers its customers in the portal. Each opens in place and is the same

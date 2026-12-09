@@ -1,8 +1,8 @@
 import { pendingInvitation } from '@/lib/route/pending-invitation';
-import { AuthDivider, AuthHeading, AuthSecondaryAction } from '../auth-parts';
-import { CredentialsForm } from '../credentials-form';
-import { GoogleAuthButton } from '../google-auth-button';
-import { signUpAction } from './actions';
+import { AuthDivider, AuthHeading, AuthSecondaryAction } from '@/features/sign-in/auth-parts';
+import { CredentialsForm } from '@/features/sign-in/credentials-form';
+import { GoogleAuthButton } from '@/features/sign-in/google-auth-button';
+import { signUpAction } from '@/features/sign-in/sign-up-actions';
 
 export const metadata = { title: 'Create an account · GildOps' };
 

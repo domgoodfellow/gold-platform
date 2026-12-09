@@ -10,8 +10,9 @@ import { describe, expect, it } from 'vitest';
 
 const ROUTE = fileURLToPath(new URL('../../../app/(gildops-site)/demo', import.meta.url));
 const page = readFileSync(`${ROUTE}/page.tsx`, 'utf8');
-const form = readFileSync(`${ROUTE}/demo-form.tsx`, 'utf8');
-const actions = readFileSync(`${ROUTE}/actions.ts`, 'utf8');
+const SITE = fileURLToPath(new URL('../../../features/marketing-site', import.meta.url));
+const form = readFileSync(`${SITE}/demo-form.tsx`, 'utf8');
+const actions = readFileSync(`${SITE}/demo-actions.ts`, 'utf8');
 const access = readFileSync(
   fileURLToPath(new URL('../../../lib/route/access.ts', import.meta.url)),
   'utf8',

@@ -8,7 +8,7 @@ import { projectRule } from '@/lib/domain/automation/workflow-graph';
 import { MANAGED_AUTOMATIONS } from '@/lib/domain/automation/managed';
 import type { AutomationRule, AutomationRun } from '@/lib/domain/automation/rules';
 
-vi.mock('@/app/organizations/[organizationId]/automations/actions', () => {
+vi.mock('@/features/automations/actions', () => {
   const ok = vi.fn(async () => ({ error: null }));
   return {
     addActionAction: ok, addToolActionAction: ok, addConditionAction: ok, removeConditionAction: ok,

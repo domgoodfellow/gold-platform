@@ -3,11 +3,11 @@ import { cleanup, render, screen, within, waitFor } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceRailProvider, useWorkspaceRail } from '@/components/panels/workspace-right-rail';
-import { OrgSidebar, LockedOrgSidebar } from '@/app/organizations/[organizationId]/org-shell';
+import { OrgSidebar, LockedOrgSidebar } from '@/features/shell/org-shell';
 import { AppShell } from '@/components/layout/app-shell';
 import { WorkspaceHeader } from '@/components/headers/workspace-header';
-import { TooltipProvider } from '@gold/ui/components/tooltip';
-import type { ShellSection } from '@/lib/shell';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import type { ShellSection } from '@/lib/navigation/shell';
 
 const route = vi.hoisted(() => ({ pathname: '/organizations/org-1/home' }));
 vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));

@@ -10,7 +10,7 @@ import {
   assignResourceCapabilityAction,
   removeResourceCapabilityAction,
   type ResourceEditState,
-} from '@/app/organizations/[organizationId]/resources/actions';
+} from '@/features/resources/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: ResourceEditState = { error: null };

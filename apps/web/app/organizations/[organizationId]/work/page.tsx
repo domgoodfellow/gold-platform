@@ -29,7 +29,7 @@ import {
   type CoverageView,
 } from '@/lib/domain/work-items/requirements';
 import { todayInZone } from '@/lib/domain/scheduling/window';
-import { areaAvailable, areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaAvailable, areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { parseWorkDirectory, workDirectoryHref, WORK_PAGE_SIZE } from '@/features/work/work-directory';
 import { WorkConfiguration } from '@/features/work/configuration/work-configuration';
 

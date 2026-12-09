@@ -7,7 +7,7 @@ import {
   beginPlatformBillingCheckoutAction,
   beginPlatformBillingPortalAction,
   type PlatformBillingActionState,
-} from '@/app/organizations/[organizationId]/settings/plan/actions';
+} from '@/features/settings/plan-actions';
 
 const INITIAL: PlatformBillingActionState = { error: null };
 

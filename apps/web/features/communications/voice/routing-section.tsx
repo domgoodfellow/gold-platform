@@ -14,7 +14,7 @@ import {
   previewInboundRouteAction,
   setRouteEnabledAction,
   updateRouteAction,
-} from '@/app/organizations/[organizationId]/calls/routing-actions';
+} from '@/features/communications/voice/routing-actions';
 import type { RouteDecision } from '@/lib/api/routing';
 import type {
   DestinationType,

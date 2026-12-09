@@ -7,7 +7,7 @@ import type { CallOutcome } from '@/lib/domain/reception/outcomes';
 import {
   wrapUpCallAction,
   type FormState,
-} from '@/app/organizations/[organizationId]/calls/actions';
+} from '@/features/communications/voice/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: FormState = { error: null };

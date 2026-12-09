@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { platformAncestry, platformHref } from '@/lib/navigation/administration';
 import { notFound } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
@@ -11,9 +11,9 @@ import { getDb } from '@/lib/db/server';
 import { connectorLogoUrl, getConnector } from '@/lib/domain/integrations/connectors';
 import { loadConnectorReadinessDetail } from '@/lib/domain/integrations/readiness';
 import { ConnectorIcon, isBuiltInConnector } from '@/features/integrations/catalogue/connector-icon';
-import { AppFeatureControls, AppForm, ConnectorForm, EditAppSheet, LogoForm, RemoveAppButton } from '@/features/platform/integrations/connector-form';
+import { AppFeatureControls, AppForm, ConnectorForm, EditAppSheet, LogoForm, RemoveAppButton } from '@/features/administration/integrations/connector-form';
 import { listCatalogFeatures, listCatalogModules } from '@/lib/domain/catalogue/catalogue';
-import { ConnectorRuntime } from '@/features/platform/integrations/connector-readiness';
+import { ConnectorRuntime } from '@/features/administration/integrations/connector-readiness';
 import { ImplementationStateBadge } from '@/features/catalogue/implementation-state';
 
 export const dynamic = 'force-dynamic';

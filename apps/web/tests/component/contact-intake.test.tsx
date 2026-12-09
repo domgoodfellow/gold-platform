@@ -8,8 +8,8 @@ import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import { chooseOption, fieldValue } from '../support/select-field';
 
 const customers = vi.hoisted(() => ({ createCustomerAction: vi.fn(), companyOptionsAction: vi.fn(async () => [{ id: 'c-1', name: 'Acme Ltd' }]) }));
-vi.mock('@/app/organizations/[organizationId]/crm/contacts/actions', () => customers);
-vi.mock('@/app/organizations/[organizationId]/library/imports/new/actions', () => ({ contactImportSourcesAction: vi.fn(async () => ({ sources: { accounts: [], worksheets: [], saved: [], files: [], providers: [] }, error: null })), importContactWorksheetAction: vi.fn(), selectLibraryFileAction: vi.fn(), uploadSourceAction: vi.fn() }));
+vi.mock('@/features/crm/customers/contact-actions', () => customers);
+vi.mock('@/features/integrations/imports/actions', () => ({ contactImportSourcesAction: vi.fn(async () => ({ sources: { accounts: [], worksheets: [], saved: [], files: [], providers: [] }, error: null })), importContactWorksheetAction: vi.fn(), selectLibraryFileAction: vi.fn(), uploadSourceAction: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/organizations/org/crm' }));
 
 const ALL: ContactIntakeOptions = {

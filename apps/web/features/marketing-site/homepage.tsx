@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import type { WebsiteSection } from '@gold/schemas';
+import type { WebsiteSection } from '@/lib/domain/public-site/schema';
 import { ButtonLink } from '@/components/controls/button';
 import { AvailabilityLabel } from '@/components/marketing/availability-label';
 import { ClosingComposition } from './closing';

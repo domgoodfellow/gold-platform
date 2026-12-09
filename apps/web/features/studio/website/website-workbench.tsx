@@ -2,8 +2,8 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import type { PageTemplate, SectionPattern, SiteTemplate, WebsiteContent, WebsiteSection } from '@gold/schemas';
-import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
+import type { PageTemplate, SectionPattern, SiteTemplate, WebsiteContent, WebsiteSection } from '@/lib/domain/public-site/schema';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { ErrorText } from '@/components/controls/inputs';
@@ -22,7 +22,7 @@ import {
   saveDraftAction,
   submitRevisionAction,
   type WebsiteActionState,
-} from '@/app/organizations/[organizationId]/studio/website/actions';
+} from '@/features/studio/website/actions';
 import { useUnsavedChanges } from '@/components/controls/use-unsaved-changes';
 import { EditorLayout } from '../editor-layout';
 import { SiteStructure } from './site-structure';

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ComponentProps } from 'react';
-import { Button as ShadcnButton } from '@gold/ui/components/button';
+import { Button as ShadcnButton } from '@/components/ui/button';
 
 /** The one button set — extended per surface, never duplicated. */
 export type ButtonTone = 'primary' | 'secondary' | 'danger' | 'text' | 'soft' | 'ghost';

@@ -1,5 +1,5 @@
 import type { ComponentProps, ElementType, ReactNode } from 'react';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@gold/ui/components/empty';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Hint } from '../controls/inputs';
 import { cx } from '../class-names';
 
@@ -63,7 +63,7 @@ export function DividedList<T extends ElementType = 'ul'>({
  * Two scales, chosen by what is given. Plain `children` with nothing else — "No matching rows",
  * "Nothing metered recently" — renders as inline `Hint` text: a filtered or minor zero-content
  * region does not deserve a bordered box. Passing `title` (optionally with `description`, `media`
- * or `action`) renders the full `@gold/ui` `Empty` composition for a major zero-content region —
+ * or `action`) renders the full `components/ui` `Empty` composition for a major zero-content region —
  * "This workspace has never been configured" — where the action, if any, stays visually attached
  * to the message rather than drifting to a header's `justify-between` far edge.
  */

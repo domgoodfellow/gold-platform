@@ -15,7 +15,7 @@ import { CustomFieldInputs } from '@/features/custom-fields/inputs';
 import { BusinessLabel } from '@/lib/context/business-vocabulary';
 import type { CustomValues, FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import type { WorkItem } from '@/lib/domain/work-items/work-items';
-import { updateWorkItemAction, type UpdateWorkItemState } from '@/app/organizations/[organizationId]/work/[workItemId]/actions';
+import { updateWorkItemAction, type UpdateWorkItemState } from '@/features/work/work-item-actions';
 
 const INITIAL: UpdateWorkItemState = { error: null, updated: false };
 

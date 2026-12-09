@@ -57,7 +57,7 @@ const workspaceRightRail = readFileSync(`${WEB}/components/panels/workspace-righ
 const contextSwitcher = readFileSync(`${WEB}/components/navigation/context-switcher.tsx`, 'utf8');
 const accountMenu = readFileSync(`${WEB}/components/navigation/account-menu.tsx`, 'utf8');
 // The shell every organization page renders in — Platform included, which is a sub-scope of GOLD's own organization.
-const organizationLayout = readFileSync(`${WEB}/features/shell/organization-shell.tsx`, 'utf8') + readFileSync(`${WEB}/app/organizations/[organizationId]/org-shell.tsx`, 'utf8');
+const organizationLayout = readFileSync(`${WEB}/features/shell/organization-shell.tsx`, 'utf8') + readFileSync(`${WEB}/features/shell/org-shell.tsx`, 'utf8');
 // Phase C's application layer (Slice 9/12): the shell's own reads — switchable organizations,
 // Business settings' offer, feature/platform resolution — were moved out of the layout component
 // into one coordinating function the layout merely calls and destructures.
@@ -67,21 +67,21 @@ const platformLayout = readFileSync(`${WEB}/app/organizations/[organizationId]/a
 const legacyPlatformEntry = readFileSync(`${WEB}/lib/route/platform.ts`, 'utf8');
 const workspaceShell = readFileSync(`${WEB}/components/layout/workspace-shell.tsx`, 'utf8');
 const pageHeader = readFileSync(`${WEB}/components/headers/page-header.tsx`, 'utf8');
-const orgShell = readFileSync(`${WEB}/app/organizations/[organizationId]/org-shell.tsx`, 'utf8');
+const orgShell = readFileSync(`${WEB}/features/shell/org-shell.tsx`, 'utf8');
 const resourcesPage = readFileSync(
   `${WEB}/app/organizations/[organizationId]/resources/page.tsx`,
   'utf8',
 );
 const recordHeader = readFileSync(`${WEB}/components/headers/record-header.tsx`, 'utf8');
-const platformNavigation = readFileSync(`${WEB}/lib/platform-navigation.ts`, 'utf8');
-const shellProjection = readFileSync(`${WEB}/lib/shell.ts`, 'utf8');
-const tenantWorkspace = readFileSync(`${WEB}/features/platform/tenant-workspace.tsx`, 'utf8');
+const platformNavigation = readFileSync(`${WEB}/lib/navigation/administration.ts`, 'utf8');
+const shellProjection = readFileSync(`${WEB}/lib/navigation/shell.ts`, 'utf8');
+const tenantWorkspace = readFileSync(`${WEB}/features/administration/tenant-workspace.tsx`, 'utf8');
 const platformOrganizationOverview = readFileSync(
   `${WEB}/app/organizations/[organizationId]/administration/organizations/[targetOrganizationId]/page.tsx`,
   'utf8',
 );
 const platformCatalogPage = readFileSync(`${WEB}/app/organizations/[organizationId]/administration/developer/products/page.tsx`, 'utf8');
-const platformOverview = readFileSync(`${WEB}/features/platform/platform-overview.tsx`, 'utf8');
+const platformOverview = readFileSync(`${WEB}/features/administration/platform-overview.tsx`, 'utf8');
 
 describe('WorkspaceHeader is the global bar, not a page header', () => {
   it('carries no organization id, platform route, area trail or authorization knowledge', () => {
@@ -227,10 +227,10 @@ describe('the Business mobile navigation', () => {
 describe('the Platform route renders inside the one organization shell', () => {
   it('no longer lives beside generic header markup, and leaves every title to the page’s own PageHeader', () => {
     expect(existsSync(`${WEB}/components/site-header.tsx`)).toBe(false);
-    expect(existsSync(`${WEB}/features/platform/platform-header-title.tsx`)).toBe(false);
-    expect(existsSync(`${WEB}/features/platform/platform-header.tsx`)).toBe(false);
-    expect(existsSync(`${WEB}/features/platform/platform-shell.tsx`)).toBe(false);
-    expect(existsSync(`${WEB}/features/platform/platform-navigation.tsx`)).toBe(false);
+    expect(existsSync(`${WEB}/features/administration/platform-header-title.tsx`)).toBe(false);
+    expect(existsSync(`${WEB}/features/administration/platform-header.tsx`)).toBe(false);
+    expect(existsSync(`${WEB}/features/administration/platform-shell.tsx`)).toBe(false);
+    expect(existsSync(`${WEB}/features/administration/platform-navigation.tsx`)).toBe(false);
     expect(existsSync(`${WEB}/app/(platform)`)).toBe(false);
     // Frame and header are the organization layout's; the platform layout beneath it is only the door.
     expect(organizationLayoutRoute).toContain('<OrganizationShell');
@@ -383,7 +383,7 @@ describe('the right rail — Agent and the page drawer are independent panels', 
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         if (entry.isDirectory()) walk(`${dir}/${entry.name}`);
-        else if (/\.tsx$/.test(entry.name) && readFileSync(`${dir}/${entry.name}`, 'utf8').includes('@gold/ui/components/sheet')) {
+        else if (/\.tsx$/.test(entry.name) && readFileSync(`${dir}/${entry.name}`, 'utf8').includes('@/components/ui/sheet')) {
           offenders.push(`${dir}/${entry.name}`.slice(WEB.length));
         }
       }
@@ -657,17 +657,20 @@ describe('Personal settings shares the authenticated shell — no standalone isl
 describe('the product registry is a collection, not a card grid', () => {
   it('lists Products in the shared DataTable with sibling views in one ViewNav strip', () => {
     expect(platformCatalogPage).toContain('<DataTable');
-    expect(platformCatalogPage).not.toContain('@gold/ui/components/card');
+    expect(platformCatalogPage).not.toContain('@/components/ui/card');
     expect(platformCatalogPage).toContain('<RegistryViews');
     expect(platformCatalogPage).not.toContain('h-1.5 w-full overflow-hidden rounded-full bg-muted');
   });
 });
 
 describe('Drawer is a shared primitive, not a duplicate', () => {
-  it('lives in packages/ui, never re-created under apps/web/components/ui', () => {
-    const uiRoot = fileURLToPath(new URL('../../../../../packages/ui/src/components', import.meta.url));
-    expect(existsSync(`${uiRoot}/drawer.tsx`)).toBe(true);
-    expect(existsSync(`${WEB}/components/ui/drawer.tsx`)).toBe(false);
+  it('lives once, in components/ui, and is never re-created elsewhere', () => {
+    expect(existsSync(`${WEB}/components/ui/drawer.tsx`)).toBe(true);
+    const find = (dir: string): string[] =>
+      readdirSync(`${WEB}/${dir}`, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? find(`${dir}/${entry.name}`) : entry.name === 'drawer.tsx' ? [`${dir}/${entry.name}`] : []);
+    const copies = ['app', 'features', 'components'].flatMap(find);
+    expect(copies).toEqual(['components/ui/drawer.tsx']);
   });
 });
 
@@ -724,7 +727,7 @@ describe('organization page composition', () => {
 });
 
 describe('the sidebar draws the selected application context', () => {
-  const orgShell = readFileSync(`${WEB}/app/organizations/[organizationId]/org-shell.tsx`, 'utf8');
+  const orgShell = readFileSync(`${WEB}/features/shell/org-shell.tsx`, 'utf8');
 
   it('draws Administration as projected sections, never a pinned block of its own', () => {
     expect(orgShell).not.toContain('ADMINISTRATION_SECTIONS');
@@ -752,8 +755,8 @@ describe('the sidebar draws the selected application context', () => {
 
 describe('the breadcrumb contract — every page publishes a location, ancestors + current', () => {
   const workspaceCrumbs = readFileSync(`${WEB}/components/navigation/workspace-crumbs.tsx`, 'utf8');
-  const navigationSource = readFileSync(`${WEB}/lib/navigation.ts`, 'utf8');
-  const platformNavigationSource = readFileSync(`${WEB}/lib/platform-navigation.ts`, 'utf8');
+  const navigationSource = readFileSync(`${WEB}/lib/navigation/workspaces.ts`, 'utf8');
+  const platformNavigationSource = readFileSync(`${WEB}/lib/navigation/administration.ts`, 'utf8');
 
   it('WorkspaceHeader exposes exactly one breadcrumb slot, and it is the crumb portal target', () => {
     expect(workspaceHeader.match(/<WorkspaceCrumbSlot/g)).toHaveLength(1);
@@ -825,7 +828,7 @@ describe('the breadcrumb contract — every page publishes a location, ancestors
       }
     };
     walk(`${WEB}/app/organizations/[organizationId]/administration`);
-    walk(`${WEB}/features/platform`);
+    walk(`${WEB}/features/administration`);
     expect(offenders).toEqual([]);
   });
 

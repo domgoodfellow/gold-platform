@@ -1,7 +1,7 @@
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { Hint } from '@/components/controls/inputs';
-import { workspaceAncestry } from '@/lib/navigation';
+import { workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
 import { portalEditorState, portalModuleAvailability } from '@/lib/domain/portal/definitions';
 import { getBrand, logoUrl } from '@/lib/domain/branding/brand';

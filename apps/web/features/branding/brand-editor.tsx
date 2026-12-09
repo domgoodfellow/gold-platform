@@ -5,7 +5,7 @@ import { Button } from '@/components/controls/button';
 import { Card } from '@/components/surfaces/card';
 import { ErrorText, FieldLabel, Hint, TextInput } from '@/components/controls/inputs';
 import { cx, FOCUS_RING_WITHIN } from '@/components/class-names';
-import { updateBrandAction, type BrandState } from '@/app/organizations/[organizationId]/settings/actions';
+import { updateBrandAction, type BrandState } from '@/features/settings/organization-actions';
 import type { Brand } from '@/lib/domain/branding/brand';
 import {
   BRAND_PRESETS,

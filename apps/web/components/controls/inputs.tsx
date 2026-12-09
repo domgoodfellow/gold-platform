@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
-import { Input } from '@gold/ui/components/input';
-import { Label } from '@gold/ui/components/label';
-import { Textarea } from '@gold/ui/components/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { cx } from '../class-names';
 
 /** Shadows the native `size` attribute (visible width in characters), unused here and repurposed. A choice is `SelectField` (select-field.tsx). */

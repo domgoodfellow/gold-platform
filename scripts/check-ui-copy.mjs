@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // UI copy check for operator surfaces (AGENTS.md → UI rules; docs/ui-system.md → Core rules).
 //
-// Flags, in operator-surface source under apps/ and packages/:
+// Flags, in operator-surface source under apps/web:
 //   eyebrow           an uppercase, letter-spaced element (or GroupHeading) immediately before a heading
 //   card-description  any CardDescription
 //   subtitle          a muted sentence immediately after a heading, or first inside a titled OperationalPanel
@@ -37,7 +37,7 @@ import { fileURLToPath } from 'node:url';
 // TypeScript is a dependency of the web app, not of the repository root.
 const ts = createRequire(new URL('../apps/web/package.json', import.meta.url))('typescript');
 
-export const SCOPES = ['apps/web/app', 'apps/web/features', 'apps/web/components', 'packages/ui/src'];
+export const SCOPES = ['apps/web/app', 'apps/web/features', 'apps/web/components'];
 export const WORD_SCOPES = [...SCOPES, 'apps/web/lib'];
 
 // Banned words (docs/ui-system.md → Words we use), whole words, any case.
@@ -64,13 +64,13 @@ export const WORD_EXEMPT = [
   [/^apps\/web\/features\/agent\/agent-shared\.tsx$/, 'Agent panel, deferred (audit row 77)'],
   [/^apps\/web\/lib\/domain\/assistant\/questions\.ts$/, 'Agent questions, deferred (audit row 77)'],
   // Administration screens, audit rows 92–100: seen by GildOps platform staff only, deferred.
-  [/^apps\/web\/features\/platform\/catalog\/(family-forms|registry-views)\.tsx$/, 'Developer registry speaks the technical Product, Module and Feature vocabulary (ADR-062)'],
+  [/^apps\/web\/features\/administration\/catalog\/(family-forms|registry-views)\.tsx$/, 'Developer registry speaks the technical Product, Module and Feature vocabulary (ADR-062)'],
   [/^apps\/web\/app\/organizations\/\[organizationId\]\/administration\/developer\/products\/(page|modules\/page|line-items\/page)\.tsx$/, 'Developer registry speaks the technical Product, Module and Feature vocabulary (ADR-062)'],
   [/^apps\/web\/app\/organizations\/\[organizationId\]\/administration\/ai-runtime\/page\.tsx$/, 'Administration AI answering, deferred (audit row 95)'],
-  [/^apps\/web\/features\/platform\/ai-runtime\/runtime-assignment-(form|row)\.tsx$/, 'Administration AI answering, deferred (audit row 95)'],
+  [/^apps\/web\/features\/administration\/ai-runtime\/runtime-assignment-(form|row)\.tsx$/, 'Administration AI answering, deferred (audit row 95)'],
   [/^apps\/web\/app\/organizations\/\[organizationId\]\/administration\/developer\/connectors\/page\.tsx$/, 'Developer connector registry reports adapter and OAuth client state (ADR-062)'],
   [/^apps\/web\/lib\/domain\/providers\/(status|twilio-provisioning)\.ts$/, 'Administration providers, deferred (audit row 99)'],
-  [/^apps\/web\/features\/platform\/providers\/twilio-provider-screen\.tsx$/, 'Administration providers, deferred (audit row 99)'],
+  [/^apps\/web\/features\/administration\/providers\/twilio-provider-screen\.tsx$/, 'Administration providers, deferred (audit row 99)'],
   [/^apps\/web\/lib\/domain\/platform-billing\/reconciliation\.ts$/, 'Billing reconciliation wording, deferred (audit row 100)'],
 ];
 
@@ -78,7 +78,7 @@ export const WORD_EXEMPT = [
 const WORD_EXCLUDED_PATHS = [
   /\/node_modules\//, /\/tests?\//, /\/e2e\//, /\.(test|spec)\.tsx?$/, /\.d\.ts$/,
   /^apps\/web\/lib\/db\/(database\.)?types\.ts$/, /^apps\/web\/lib\/testing\//,
-  /^apps\/web\/app\/dev\//, /^apps\/web\/features\/appearance\/design-gallery\.tsx$/,
+  /^apps\/web\/app\/dev\//, /^apps\/web\/features\/dev\//, /^apps\/web\/features\/appearance\/design-gallery\.tsx$/,
   /^apps\/web\/lib\/catalogue-surface-coverage\.ts$/, // an internal build-coverage register read only by tests
 ];
 
@@ -91,6 +91,11 @@ export const EXCLUDED_PATHS = [
   /^apps\/web\/components\/marketing\//,
   /^apps\/web\/app\/\(customer-pages\)\//, // public customer pages: booking, portal, proposal, forms
   /^apps\/web\/app\/\(sign-in\)\//, // sign-in
+  /^apps\/web\/features\/marketing-site\/(contact|demo)-form\.tsx$/, // GildOps marketing site forms
+  /^apps\/web\/features\/booking\//, // public booking pages
+  /^apps\/web\/features\/proposals\//, // public proposal response
+  /^apps\/web\/features\/sign-in\//, // sign-in screens
+  /^apps\/web\/features\/dev\//, // development-only pages
   /^apps\/web\/features\/public-site\//, // tenant website renderers
   /^apps\/web\/features\/forms\//, // public form renderer
   /^apps\/web\/features\/portal-access\//, // customer portal
@@ -450,7 +455,7 @@ export function scan(root) {
 }
 
 const WORKSPACES = [
-  ['administration', /\/administration\/|features\/platform\/|features\/catalogue\//],
+  ['administration', /\/administration\/|features\/catalogue\//],
   ['crm', /\/crm\/|features\/crm\/|features\/customers\//],
   ['work', /\/(work|field|schedule|resources|locations|assets|dispatch)\/|features\/(work|scheduling|resources|locations|assets)\//],
   ['communications', /\/(comms|calls|communications)\/|features\/communications\//],

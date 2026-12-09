@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/headers/page-header';
 import { WorkCreatePage } from '@/features/work/work-create-page';
 import { workCreateOptions } from '@/lib/application/work/create-options';
 import { requireOrganization } from '@/lib/route/organization';
-import { areaAvailable, areaHref, areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaAvailable, areaHref, areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 
 export const dynamic = 'force-dynamic';

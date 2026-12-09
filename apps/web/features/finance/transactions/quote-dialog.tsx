@@ -10,12 +10,12 @@ import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dia
 import { LineItems, MoneyTotals, RecordPicker, RecordSummary, TransactionResult, type LineItem } from '@/components/patterns/transaction-review';
 import { priceWorkItem, type PricedLine } from '@/lib/domain/pricing/prices';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
-import type { FinanceActionState } from '@/app/organizations/[organizationId]/finance/actions';
+import type { FinanceActionState } from '@/features/finance/actions';
 import { CancelButton, TransactionDialog, TransactionError, type TransactionTriggerProps } from './transaction-dialog';
 import { choiceStatus, useFinanceRecord, useFinanceSubmit } from './use-finance-record';
 import { newWorkHref } from '@/features/work/new-work-action';
 import { SelectField } from '@/components/controls/select-field';
-import { financeDirectInvoiceReview } from '@/app/organizations/[organizationId]/finance/actions';
+import { financeDirectInvoiceReview } from '@/features/finance/actions';
 import { TextArea } from '@/components/controls/inputs';
 
 /** One priced line as the review shows it; its amount is `priceWorkItem` over that line, so no component multiplies money itself. */

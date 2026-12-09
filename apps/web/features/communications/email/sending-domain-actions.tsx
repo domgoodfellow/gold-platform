@@ -12,7 +12,7 @@ import {
   releaseSendingDomainAction,
   requestSendingDomainAction,
   type EmailDomainState,
-} from '@/app/organizations/[organizationId]/settings/email/actions';
+} from '@/features/communications/email/actions';
 import type { DomainCheckResult } from '@/lib/domain/email/sending-domains';
 
 const INITIAL: EmailDomainState = { error: null, notice: null, done: false };

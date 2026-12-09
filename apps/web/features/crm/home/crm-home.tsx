@@ -1,5 +1,5 @@
 import { ConfigureMenu } from '@/components/controls/configure-menu';
-import type { ConfigureItem } from '@/lib/navigation';
+import type { ConfigureItem } from '@/lib/navigation/workspaces';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { CircleCheck } from 'lucide-react';

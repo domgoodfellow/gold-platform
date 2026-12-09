@@ -3,10 +3,10 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { FORM_SOURCE_LABEL } from '@gold/schemas';
+import { FORM_SOURCE_LABEL } from '@/lib/domain/forms/schema';
 import { Button } from '@/components/controls/button';
 import { ErrorText, Hint } from '@/components/controls/inputs';
-import { customerCandidatesAction, linkSubmissionCustomerAction } from '@/app/organizations/[organizationId]/studio/forms/actions';
+import { customerCandidatesAction, linkSubmissionCustomerAction } from '@/features/studio/forms/actions';
 import { displayAnswer } from '@/features/forms/answer-display';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import { EmptyState } from '@/components/surfaces/section';

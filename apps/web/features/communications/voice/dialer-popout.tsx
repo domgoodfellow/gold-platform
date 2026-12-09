@@ -8,7 +8,7 @@ import { BrowserPhone } from './browser-phone';
 import { DialerPopoutContext, type PopoutBlocker, type PopoutCallDraft } from './dialer-popout-context';
 import { NewCallForm } from './new-call-form';
 import { useTelephoneDevice } from './telephone-device';
-import { loadDialerAction } from '@/app/organizations/[organizationId]/calls/dialer-actions';
+import { loadDialerAction } from '@/features/communications/voice/dialer-actions';
 
 /**
  * The pop-out window: the same call form and the same live-call controls as the Dialer, drawn in a

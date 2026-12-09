@@ -20,7 +20,7 @@ import {
   updateFieldAction,
   type CreateFieldState,
   type UpdateFieldState,
-} from '@/app/organizations/[organizationId]/settings/custom-fields/actions';
+} from '@/features/custom-fields/configuration/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: CreateFieldState = { error: null, created: false };

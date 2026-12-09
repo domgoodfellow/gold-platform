@@ -3,7 +3,7 @@ import { StatePage } from '@/components/patterns/state';
 import { ButtonLink } from '@/components/controls/button';
 import { Hint } from '@/components/controls/inputs';
 import { describeServiceAccess } from '@/lib/domain/platform-billing/service-access';
-import { organizationHomeHref } from '@/lib/navigation';
+import { organizationHomeHref } from '@/lib/navigation/workspaces';
 import { requireOrganizationForBillingRecovery } from '@/lib/route/organization';
 
 export const dynamic = 'force-dynamic';

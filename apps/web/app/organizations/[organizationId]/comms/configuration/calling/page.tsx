@@ -1,6 +1,6 @@
 import { ReceptionistForm } from '@/features/communications/voice/receptionist-form';
 import { ChannelReadiness } from '@/features/communications/channel-diagnostics';
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { PageHeader } from '@/components/headers/page-header';
 import { SettingsPageFrame } from '@/features/settings/settings-page-frame';
 import { VoiceSettingsContent } from '@/features/communications/voice/voice-settings-sheet';

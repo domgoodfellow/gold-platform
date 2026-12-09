@@ -1,9 +1,9 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea, requirePlatformScope } from '@/lib/route/platform';
 import { getDb } from '@/lib/db/server';
-import { loadTwilioProvider } from '@/lib/application/platform/twilio-provider';
+import { loadTwilioProvider } from '@/lib/application/administration/twilio-provider';
 import { loadSubaccountInventory, type SubaccountInventoryResult } from '@/lib/domain/providers/telephony-management';
-import { TwilioProviderScreen, type Tab } from '@/features/platform/providers/twilio-provider-screen';
+import { TwilioProviderScreen, type Tab } from '@/features/administration/providers/twilio-provider-screen';
 
 export const dynamic = 'force-dynamic';
 

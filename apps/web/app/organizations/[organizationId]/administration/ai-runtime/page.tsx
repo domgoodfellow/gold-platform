@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry } from '@/lib/platform-navigation';
+import { platformAncestry } from '@/lib/navigation/administration';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { SectionHeading } from '@/components/surfaces/section';
@@ -11,8 +11,8 @@ import { listProviders } from '@/lib/domain/commercial/catalogue';
 import { listProviderServices } from '@/lib/domain/providers/services';
 import { listProviderAccounts } from '@/lib/domain/providers/accounts';
 import { listAiRuntimeAssignments, voiceSessionOperations } from '@/lib/domain/ai/runtime';
-import { AiRuntimeWorkspace } from '@/features/platform/ai-runtime/ai-runtime-workspace';
-import type { RuntimeAccount, RuntimeService } from '@/features/platform/ai-runtime/runtime-assignment-form';
+import { AiRuntimeWorkspace } from '@/features/administration/ai-runtime/ai-runtime-workspace';
+import type { RuntimeAccount, RuntimeService } from '@/features/administration/ai-runtime/runtime-assignment-form';
 
 export const dynamic = 'force-dynamic';
 

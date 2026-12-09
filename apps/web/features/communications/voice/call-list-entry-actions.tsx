@@ -4,16 +4,16 @@ import { useEffect, useId, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { MoreHorizontal } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@gold/ui/components/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@gold/ui/components/tooltip';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gold/ui/components/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/controls/button';
 import { FormError, FormField } from '@/components/controls/form';
 import { TextInput } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';
 import {
   callTaskEditOptions, reassignCallTaskAction, removeFromCallListAction, rescheduleCallTaskAction, scheduleCallbackAction,
-} from '@/app/organizations/[organizationId]/calls/call-list-actions';
+} from '@/features/communications/voice/call-list-actions';
 
 type EditOptions = Awaited<ReturnType<typeof callTaskEditOptions>>;
 

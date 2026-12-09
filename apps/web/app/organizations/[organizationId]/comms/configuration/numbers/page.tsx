@@ -3,8 +3,8 @@ import { CollectionHeader } from '@/components/patterns/collection-header';
 import { Hint } from '@/components/controls/inputs';
 import { NumberList } from '@/features/communications/numbers/number-list';
 import { listPhoneNumberAssignments, listPhoneNumbers } from '@/lib/domain/reception/numbers';
-import { areaLabel } from '@/lib/navigation';
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { areaLabel } from '@/lib/navigation/workspaces';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { requireConfigurationTarget } from '@/lib/route/workspace-configuration';
 
 export const dynamic = 'force-dynamic';

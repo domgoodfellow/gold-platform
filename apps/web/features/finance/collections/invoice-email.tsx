@@ -10,7 +10,7 @@ import { FormField } from '@/components/controls/form';
 import { useGuardedDialogDirty } from '@/components/panels/guarded-dialog';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
 import { ConfirmationPanel, RecordSummary } from '@/components/patterns/transaction-review';
-import { invoiceEmailDraft, retryInvoiceEmailSend, sendInvoiceEmail, type InvoiceEmailDraft } from '@/app/organizations/[organizationId]/finance/actions';
+import { invoiceEmailDraft, retryInvoiceEmailSend, sendInvoiceEmail, type InvoiceEmailDraft } from '@/features/finance/actions';
 import type { InvoiceEmailOutcome } from '@/lib/application/finance/send-invoice-email';
 import type { InvoiceEmailState } from '@/lib/domain/billing/invoice-emails';
 import { CancelButton, TransactionDialog, TransactionError } from '../transactions/transaction-dialog';

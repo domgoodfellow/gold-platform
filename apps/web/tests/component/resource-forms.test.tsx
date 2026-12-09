@@ -15,7 +15,7 @@ import { chooseOption, fieldInput, fieldValue, optionLabels } from '../support/s
  * person, capabilities chosen from the business's words, and a class shown as words.
  */
 
-vi.mock('@/app/organizations/[organizationId]/resources/actions', () => {
+vi.mock('@/features/resources/actions', () => {
   const action = vi.fn(async () => ({ error: null, created: false }));
   return {
     createResourceAction: action,

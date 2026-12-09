@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { callListEntryAction, loadCallListAction } from '@/app/organizations/[organizationId]/calls/call-list-actions';
+import { callListEntryAction, loadCallListAction } from '@/features/communications/voice/call-list-actions';
 import type { CallListPage, DialerQueueEntry } from '@/lib/application/communications/dialer-queue';
 import { CALL_LIST_PAGE_SIZE, CALL_LIST_READ_LIMIT, type CallListView } from '@/lib/domain/tasks/call-list-views';
 

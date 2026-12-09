@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@gold/ui/components/dialog';
+} from '@/components/ui/dialog';
 import { Button, type ButtonSize, type ButtonTone } from './button';
 
 /**

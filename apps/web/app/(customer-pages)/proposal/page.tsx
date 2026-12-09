@@ -18,7 +18,7 @@ import { recommendConfiguration, previewByWorkspace } from '@/lib/domain/custome
 import { proposalAccessContext } from '@/lib/domain/customers/proposal-access';
 import { publicProfile } from '@/lib/domain/tenancy/profile';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
-import { RespondForm } from './respond-form';
+import { RespondForm } from '@/features/proposals/respond-form';
 
 export const dynamic = 'force-dynamic';
 

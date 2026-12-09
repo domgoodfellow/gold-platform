@@ -4,14 +4,14 @@ import { useEffect, useId, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ListPlus } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@gold/ui/components/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button, type ButtonSize } from '@/components/controls/button';
 import { FormError, FormField } from '@/components/controls/form';
 import { TextInput } from '@/components/controls/inputs';
 import { GuardedDialog, useGuardedDialogClose, useGuardedDialogDirty } from '@/components/panels/guarded-dialog';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
 import type { CallListStanding, CallListTarget, CallListTaskDraft } from '@/lib/application/communications/call-list';
-import { addToCallListAction, previewAddToCallList, type AddToCallListResult, type CallListPreview } from '@/app/organizations/[organizationId]/calls/call-list-actions';
+import { addToCallListAction, previewAddToCallList, type AddToCallListResult, type CallListPreview } from '@/features/communications/voice/call-list-actions';
 import { CallListTaskFields } from './call-list-task-fields';
 
 const people = (count: number) => `${count} ${count === 1 ? 'contact' : 'contacts'}`;

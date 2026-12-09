@@ -9,7 +9,7 @@ import {
   addEmailAddressAction,
   setEmailReceivingAction,
   type EmailDomainState,
-} from '@/app/organizations/[organizationId]/settings/email/actions';
+} from '@/features/communications/email/actions';
 import type { EmailIdentityView } from '@/lib/domain/email/identities';
 import { SelectField } from '@/components/controls/select-field';
 

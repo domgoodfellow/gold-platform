@@ -12,9 +12,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from '@gold/ui/components/sidebar';
-import { activeItemKey, type ShellSection } from '@/lib/shell';
-import type { SettingsSearchItem } from '@/lib/settings-nav';
+} from '@/components/ui/sidebar';
+import { activeItemKey, type ShellSection } from '@/lib/navigation/shell';
+import type { SettingsSearchItem } from '@/lib/navigation/settings';
 import { safeAppReturnPath, lastAppPathKey } from '@/lib/route/app-return';
 
 import { NavigationActivityContext } from './activity-context';

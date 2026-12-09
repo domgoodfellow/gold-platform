@@ -6,8 +6,8 @@ import { Button } from '@/components/controls/button';
 import { ErrorText, FieldLabel, TextInput } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';
 import { PageDrawer, PageDrawerContent, PageDrawerHeader, PageDrawerTitle, PageDrawerTrigger } from '@/components/panels/page-drawer';
-import { recordMarginTargetsAction, recordUsageAssumptionAction } from '@/app/organizations/[organizationId]/finance/economics/packages/actions';
-import { ASSUMPTION_INITIAL, type AssumptionState } from '@/app/organizations/[organizationId]/finance/economics/packages/action-states';
+import { recordMarginTargetsAction, recordUsageAssumptionAction } from '@/features/finance/economics/actions';
+import { ASSUMPTION_INITIAL, type AssumptionState } from '@/features/finance/economics/action-states';
 
 type Option = { value: string; label: string };
 

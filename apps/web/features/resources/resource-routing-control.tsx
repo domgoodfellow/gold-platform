@@ -3,12 +3,12 @@
 import { useActionState, useId } from 'react';
 import { Button } from '@/components/controls/button';
 import { ErrorText } from '@/components/controls/inputs';
-import { Field, FieldDescription, FieldLabel } from '@gold/ui/components/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { TRAVEL_MODES, TRAVEL_MODE_LABELS, type TravelMode } from '@/lib/domain/resources/travel-mode';
 import {
   setResourceRoutingAction,
   type ResourceEditState,
-} from '@/app/organizations/[organizationId]/resources/actions';
+} from '@/features/resources/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: ResourceEditState = { error: null };

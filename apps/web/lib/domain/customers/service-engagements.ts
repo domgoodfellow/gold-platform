@@ -61,3 +61,8 @@ export async function attachEngagementWork(db: Db, organizationId: string, engag
   const { error } = await db.rpc('attach_engagement_work', { p_organization_id: organizationId, p_engagement_id: engagementId, p_work_item_id: workItemId });
   if (error) throw new DomainError(error.code === '23505' ? 'This Work Item is already attached to the engagement.' : error.message, 'engagement.work_failed');
 }
+
+/** The Work items linked to one engagement. */
+export function listEngagementWorkItemIds(db: Db, organizationId: string, engagementId: string) {
+  return db.from('engagement_work_items').select('work_item_id').eq('organization_id', organizationId).eq('engagement_id', engagementId);
+}

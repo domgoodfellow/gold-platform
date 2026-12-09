@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { Button } from '@/components/controls/button';
 import { ErrorText, Hint } from '@/components/controls/inputs';
 import { FormRenderer } from '@/features/forms/form-renderer';
-import { inspectFormRevisionAction } from '@/app/organizations/[organizationId]/studio/forms/actions';
+import { inspectFormRevisionAction } from '@/features/studio/forms/actions';
 import type { FormHistoryEntry, FormRevision } from '@/lib/domain/forms/forms';
 import { DividedList, EmptyState } from '@/components/surfaces/section';
 import {

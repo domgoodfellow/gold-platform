@@ -2,7 +2,7 @@ import { CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
 import { FIELD_KINDS, CUSTOM_FIELD_ENTITIES } from '@/lib/domain/fields/field-definitions';
 import { TRIGGER_EVENTS } from '@/lib/domain/automation/rules';
 import { FONT_KEYS } from '@/lib/domain/branding/palette';
-import { MODULES } from '@/lib/navigation';
+import { MODULES } from '@/lib/navigation/workspaces';
 import { readBusinessShape } from '@/lib/domain/configuration/shape';
 import {
   DraftingNotEntitledError,

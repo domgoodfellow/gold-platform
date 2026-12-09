@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry } from '@/lib/platform-navigation';
+import { platformAncestry } from '@/lib/navigation/administration';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { DataTable } from '@/components/display/table';

@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarIcon } from 'lucide-react';
-import { Button as ShadcnButton } from '@gold/ui/components/button';
-import { Calendar } from '@gold/ui/components/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@gold/ui/components/popover';
+import { Button as ShadcnButton } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { FOCUS_RING, cx } from '@/components/class-names';
 
 function isoDate(date: Date): string {
@@ -14,7 +14,7 @@ function isoDate(date: Date): string {
 
 /**
  * A day, picked rather than typed or scrolled to — the shared calendar/popover primitives
- * (`packages/ui`), composed once. Navigates on pick rather than needing a separate submit, so a
+ * (`components/ui`), composed once. Navigates on pick rather than needing a separate submit, so a
  * page whose day lives in the URL (`?on=`) stays a plain server-rendered read on every choice.
  *
  * `basePath` rather than an `href` callback: this is a Client Component, and a function defined

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Alert } from '@gold/ui/components/alert';
+import { Alert } from '@/components/ui/alert';
 import { Hint } from '@/components/controls/inputs';
 import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/settings-page-frame';
 import { requireOrganization } from '@/lib/route/organization';

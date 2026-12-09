@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AREAS } from '@/lib/navigation';
+import { AREAS } from '@/lib/navigation/workspaces';
 
 /**
  * SMS is a channel of Communications, not a subsystem beside it: the same Conversation, Message, Inbox,

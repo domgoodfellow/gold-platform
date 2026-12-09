@@ -1,5 +1,5 @@
 import { PageHeader } from '@/components/headers/page-header';
-import { areaLabel } from '@/lib/navigation';
+import { areaLabel } from '@/lib/navigation/workspaces';
 import { SettingsPageFrame } from '@/features/settings/settings-page-frame';
 import { ScheduleConfiguration } from '@/features/scheduling/configuration/schedule-configuration';
 import { listOperatingHours } from '@/lib/domain/scheduling/operating-hours';

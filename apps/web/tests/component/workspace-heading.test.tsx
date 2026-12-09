@@ -3,12 +3,12 @@ import type { ReactNode } from 'react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SidebarProvider } from '@gold/ui/components/sidebar';
-import { TooltipProvider } from '@gold/ui/components/tooltip';
-import { OrgNav } from '@/app/organizations/[organizationId]/org-shell';
+import { SidebarProvider } from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { OrgNav } from '@/features/shell/org-shell';
 import { WorkspaceCrumbsProvider, WorkspaceCrumbSlot, PageCrumbs } from '@/components/navigation/workspace-crumbs';
-import { AREAS, WORKSPACES, areaHref } from '@/lib/navigation';
-import { projectShell } from '@/lib/shell';
+import { AREAS, WORKSPACES, areaHref } from '@/lib/navigation/workspaces';
+import { projectShell } from '@/lib/navigation/shell';
 import { ALL_CAPABILITIES, type Capability } from '@/lib/domain/tenancy/capabilities';
 
 /** Dashboard is a real destination; workspace identity never competes with it (ADR-049). */

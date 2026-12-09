@@ -21,7 +21,7 @@ import {
   type MessageTemplate,
 } from '@/lib/domain/automation/templates';
 import type { StatusChoice } from './rule-detail-types';
-import { addActionAction, addToolActionAction } from '@/app/organizations/[organizationId]/automations/actions';
+import { addActionAction, addToolActionAction } from '@/features/automations/actions';
 import type { ToolChoice } from '@/lib/domain/integrations/tool-access';
 import {
   ActionError,

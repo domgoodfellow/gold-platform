@@ -4,7 +4,7 @@ import { loadSubscription } from '@/lib/application/finance/subscriptions';
 import { loadOrganizationEconomics } from '@/lib/application/finance/cost-to-serve';
 import { loadPlatformContext } from '@/lib/application/shell/platform-context';
 import { todayIso } from '@/lib/domain/subscriptions/subscriptions';
-import { platformHref } from '@/lib/platform-navigation';
+import { platformHref } from '@/lib/navigation/administration';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 
 export const dynamic = 'force-dynamic';

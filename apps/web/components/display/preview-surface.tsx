@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { XIcon } from 'lucide-react';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@gold/ui/components/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/controls/button';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import { PreviewFrame } from './preview-frame';

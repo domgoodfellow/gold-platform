@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, WORKSPACES, configTarget, configTargetOffered, workspaceAncestry, areaLabel, areaHref } from '@/lib/navigation';
-import { SHELL_SECTION_ORDER, pageNavigation, workspaceNavigation, activeItemKey, inPlatformScope, itemContains, projectedItems, projectShell, projectHeaderUtilities, shellHomeItem, topLevelSections, withAdministration, type ShellInput, type ShellSection } from '@/lib/shell';
+import { AREAS, WORKSPACES, configTarget, configTargetOffered, workspaceAncestry, areaLabel, areaHref } from '@/lib/navigation/workspaces';
+import { SHELL_SECTION_ORDER, pageNavigation, workspaceNavigation, activeItemKey, inPlatformScope, itemContains, projectedItems, projectShell, projectHeaderUtilities, shellHomeItem, topLevelSections, withAdministration, type ShellInput, type ShellSection } from '@/lib/navigation/shell';
 import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
-import { platformAncestry, platformDestinationsFor, platformHref, platformRouteRequires } from '@/lib/platform-navigation';
+import { platformAncestry, platformDestinationsFor, platformHref, platformRouteRequires } from '@/lib/navigation/administration';
 import { ALL_CAPABILITIES, type Capability } from '@/lib/domain/tenancy/capabilities';
 import { ROLE_PRESETS } from '@/lib/domain/tenancy/role-presets';
-import { projectSettingsNav } from '@/lib/settings-nav';
+import { projectSettingsNav } from '@/lib/navigation/settings';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const allPlatform = new Set(PLATFORM_CAPABILITIES);

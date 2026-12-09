@@ -77,14 +77,8 @@ GildOps is a pnpm monorepo with two deployed application runtimes and a Supabase
 
 ```text
 apps/
-  web/        Next.js / React
+  web/        Next.js / React (routes in app/, screens in features/, shared UI in components/)
   api/        Python serverless API
-
-packages/
-  config/
-  schemas/
-  types/
-  ui/
 
 supabase/
   migrations/
@@ -423,7 +417,7 @@ apps/web/lib/domain
 apps/web/lib/adapters
   provider implementations
 
-packages/ui
+apps/web/components/ui
   generic UI primitives
 ```
 

@@ -17,7 +17,7 @@ import { FinancePeriod } from './finance-period';
 import { FINANCE_WIDGETS, readableFinanceWidgets } from '@/lib/application/finance/dashboard-widgets';
 import { agingCharts, invoiceStatusChart, paymentsTrendCharts, performanceCharts } from '@/lib/application/finance/dashboard-charts';
 import type { StoredDashboardLayout } from '@/lib/domain/preferences/dashboard-layouts';
-import { resetFinanceDashboardLayout, saveFinanceDashboardLayout } from '@/app/organizations/[organizationId]/finance/dashboard-actions';
+import { resetFinanceDashboardLayout, saveFinanceDashboardLayout } from '@/features/finance/home/dashboard-actions';
 import { Card } from '@/components/surfaces/card';
 
 /** Each currency on its own line; amounts in different currencies are never added together. */

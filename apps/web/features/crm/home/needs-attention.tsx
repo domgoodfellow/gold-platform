@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { tabListStyles, tabTriggerStyles } from '@gold/ui/components/tab-styles';
+import { tabListStyles, tabTriggerStyles } from '@/components/ui/tab-styles';
 import { ButtonLink } from '@/components/controls/button';
 import { FollowUpList } from '@/features/crm/follow-ups/follow-up-list';
 import type { FollowUpOptions } from '@/features/crm/follow-ups/follow-up-sheet';

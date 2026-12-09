@@ -2,7 +2,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FormDefinition, FormPublication } from '@gold/schemas';
+import type { FormDefinition, FormPublication } from '@/lib/domain/forms/schema';
 import { PublicForm } from '@/features/forms/public-form';
 import { FormSection } from '@/features/public-site/form-section';
 import { PortalForms } from '@/features/portal-access/portal-forms';
@@ -11,8 +11,8 @@ const actions = vi.hoisted(() => ({
   submitFormByKeyAction: vi.fn(async () => ({ status: 'sent' as const })),
   submitPortalFormAction: vi.fn(async () => ({ status: 'sent' as const })),
 }));
-vi.mock('@/app/(customer-pages)/forms/actions', () => actions);
-vi.mock('@/app/(customer-pages)/portal/actions', () => actions);
+vi.mock('@/features/forms/public-form-actions', () => actions);
+vi.mock('@/features/portal-access/actions', () => actions);
 
 const DEFINITION: FormDefinition = {
   title: 'Request a quote',

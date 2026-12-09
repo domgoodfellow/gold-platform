@@ -2,7 +2,7 @@
 
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { useActionState } from 'react';
-import { launchAction, type SetupActionState } from '@/app/organizations/[organizationId]/setup/actions';
+import { launchAction, type SetupActionState } from '@/features/setup/actions';
 import { Error } from './setup-controls';
 
 const INITIAL: SetupActionState = { error: null };

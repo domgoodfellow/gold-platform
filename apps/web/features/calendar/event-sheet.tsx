@@ -5,9 +5,9 @@ import { Button } from '@/components/controls/button';
 import { TextInput } from '@/components/controls/inputs';
 import { FormError, FormField } from '@/components/controls/form';
 import { PageDrawer, PageDrawerContent, PageDrawerHeader, PageDrawerTitle, PageDrawerTrigger } from '@/components/panels/page-drawer';
-import { saveEventAction } from '@/app/organizations/[organizationId]/calendar/actions';
+import { saveEventAction } from '@/features/calendar/actions';
 import type { CalendarEvent } from '@/lib/domain/calendar/events';
-import { WORKSPACES, type WorkspaceKey } from '@/lib/navigation';
+import { WORKSPACES, type WorkspaceKey } from '@/lib/navigation/workspaces';
 import { SelectField } from '@/components/controls/select-field';
 
 function localInput(instant: string, timezone: string) {

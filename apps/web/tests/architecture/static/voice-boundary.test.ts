@@ -39,7 +39,7 @@ const ROUTES = 'app/organizations/[organizationId]';
 const VOICE_UI = [...sources('features/communications/voice'), ...sources('features/communications/numbers')];
 const SETUP_DRAWER = [
   `${ROUTES}/calls/page.tsx`,
-  `${ROUTES}/calls/actions.ts`,
+  'features/communications/voice/actions.ts',
   'features/communications/voice/outbound-identity.tsx',
   'features/communications/voice/voice-settings-sheet.tsx',
 ];

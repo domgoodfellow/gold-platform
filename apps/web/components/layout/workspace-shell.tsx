@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, type ReactNode } from 'react';
-import type { LocationNavigation } from '@/lib/shell';
+import type { LocationNavigation } from '@/lib/navigation/shell';
 import { AppShell } from './app-shell';
 import { WorkspaceCrumbsProvider } from '../navigation/workspace-crumbs';
 import { WorkspaceRailProvider, WorkspaceRightRail } from '../panels/workspace-right-rail';

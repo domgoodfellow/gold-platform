@@ -19,7 +19,7 @@ import {
   retryEmailAction,
   searchCustomersAction,
   setStatusAction,
-} from '@/app/organizations/[organizationId]/comms/inbox/actions';
+} from '@/features/communications/inbox/actions';
 import { validateOutboundAttachments } from '@/lib/domain/email/attachment-limits';
 import type { ConversationDetail, ConversationStatus, CustomerCandidate } from '@/lib/domain/reception/inbox';
 import { CONVERSATION_STATUS_LABEL, announceInboxChange, formatSize, relativeTime } from './format';

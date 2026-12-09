@@ -13,9 +13,9 @@ const customers = vi.hoisted(() => ({ createCustomerAction: vi.fn(), companyOpti
 const opportunities = vi.hoisted(() => ({ saveOpportunityAction: vi.fn(), searchOpportunityCustomers: vi.fn(), moveOpportunityAction: vi.fn(), saveOpportunityStageAction: vi.fn() }));
 const followUps = vi.hoisted(() => ({ saveFollowUpAction: vi.fn(), searchFollowUpOpportunities: vi.fn(), readFollowUpForDrawer: vi.fn(), changeFollowUpStatusAction: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/crm/contacts/actions', () => customers);
-vi.mock('@/app/organizations/[organizationId]/crm/opportunities/actions', () => opportunities);
-vi.mock('@/app/organizations/[organizationId]/crm/tasks/actions', () => followUps);
+vi.mock('@/features/crm/customers/contact-actions', () => customers);
+vi.mock('@/features/crm/opportunities/actions', () => opportunities);
+vi.mock('@/features/crm/follow-ups/actions', () => followUps);
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/organizations/org/crm' }));
 
 const confirmation = () => screen.queryByRole('alertdialog', { name: 'Discard unsaved changes?' }) ?? screen.queryByRole('dialog', { name: 'Discard unsaved changes?' });

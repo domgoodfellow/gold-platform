@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ResolvedFeatureState } from '@/lib/domain/catalogue/organization-plans';
 import { featureOperationalState } from '@/lib/domain/catalogue/feature-operational-state';
 
-vi.mock('@/app/organizations/[organizationId]/settings/actions', () => ({ setFeatureActivationAction: vi.fn(async () => ({ error: null })) }));
+vi.mock('@/features/settings/organization-actions', () => ({ setFeatureActivationAction: vi.fn(async () => ({ error: null })) }));
 import { FeatureCatalogue, type CatalogueFeature } from '@/features/catalogue/feature-catalogue';
 import { EntitlementStatus } from '@/features/catalogue/feature-badges';
 

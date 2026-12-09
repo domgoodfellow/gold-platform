@@ -2,7 +2,7 @@
 
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Checkbox } from '@gold/ui/components/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import { SlidersHorizontal } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { useAgentContent, useWorkspaceRail } from '@/components/panels/workspace-right-rail';

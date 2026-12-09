@@ -3,7 +3,7 @@
   "categories": {
     "playwright-design": {
       "runner": "playwright",
-      "dir": "apps/web/e2e/design",
+      "dir": "apps/web/tests/browser/design",
       "requires": "running-app",
       "gate": false,
       "description": "Development-only semantic gallery interactions, accessibility and responsive captures; no seeded data."
@@ -80,21 +80,21 @@
     },
     "playwright-acceptance": {
       "runner": "playwright",
-      "dir": "apps/web/e2e",
+      "dir": "apps/web/tests/browser",
       "requires": "running-app",
       "gate": false,
       "description": "Browser journeys against the running app and seeded demo data."
     },
     "playwright-smoke": {
       "runner": "playwright",
-      "dir": "apps/web/e2e/smoke",
+      "dir": "apps/web/tests/browser/smoke",
       "requires": "running-app",
       "gate": false,
       "description": "The smallest deployed-shaped check: app answers, login renders, a session works, the shell loads."
     },
     "playwright-visual": {
       "runner": "playwright",
-      "dir": "apps/web/e2e/visual",
+      "dir": "apps/web/tests/browser/visual",
       "requires": "running-app",
       "gate": false,
       "description": "Pixel baselines at desktop/tablet/phone widths for a small set of representative patterns — spacing, alignment and responsive composition, never a business rule. Never in the default run: a baseline drifts with design intent, not with correctness, and a diff here is a prompt to look, not a build failure."
@@ -146,43 +146,43 @@
     "apps/web/tests/unit/provider-labels.test.ts": {"category": "unit", "concerns": ["providers", "administration", "ui"], "note": "Administration shows provider states in words, keeps findings, unfinished checks and refusals apart, and summarizes carrier drift apart from provisioning."},
     "apps/web/tests/unit/administration-dashboard.test.ts": {"category": "unit", "concerns": ["administration", "authorization", "navigation"], "note": "Limited operators see only their own Dashboard destinations with no health query; health authority admits the bounded summary and failed reads remain failures."},
     "apps/web/tests/integration/database/provider-credential-reveal.test.ts": {"category": "database-integration", "concerns": ["security", "providers", "authorization"], "note": "Real PostgreSQL disclosure, audit payload exclusion, operating membership refusal, live permission revocation, disabled-account inspection and no anonymous or human machine-reader grant. Transaction fixtures roll back."},
-    "apps/web/e2e/administration-workspace.spec.ts": {"category": "playwright-acceptance", "concerns": ["security", "providers", "permissions", "responsive", "visual"], "note": "Disposable configured operating organization; real login, masked credential Reveal/Hide, revocation, audit, shared disable confirmation, explicit Twilio parent, generic supported accounts, reduced-role Dashboard and organization-provider views at desktop/tablet/phone widths. Run with playwright.administration.config.ts; no live provider operations."},
+    "apps/web/tests/browser/administration-workspace.spec.ts": {"category": "playwright-acceptance", "concerns": ["security", "providers", "permissions", "responsive", "visual"], "note": "Disposable configured operating organization; real login, masked credential Reveal/Hide, revocation, audit, shared disable confirmation, explicit Twilio parent, generic supported accounts, reduced-role Dashboard and organization-provider views at desktop/tablet/phone widths. Run with tests/browser/configs/standalone.config.ts --project administration; no live provider operations."},
     "apps/web/tests/component/provider-credential.test.tsx": {"category": "component", "concerns": ["security", "providers", "accessibility"], "note": "Explicit disclosure only; initial metadata contains no secret, Hide/Escape/blur/timeout clear it, late responses cannot restore a hidden value and refusals stay masked. API action substituted; database authorization is tested separately."},
     "apps/web/tests/component/finance-readiness.test.tsx": {"category": "component", "concerns": ["finance", "pricing", "readiness", "permissions"], "note": "First-run Finance distinguishes an empty price book from configured pricing and offers customer quoting or a read-only catalog link."},
-    "apps/web/e2e/commercial-workflow-repair.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "crm", "work", "pricing", "responsive", "accessibility"], "note": "Isolated local catalog to customer quote to accepted delivery, linked priced Work, explicit Work type creation and retirement, CRM configuration ownership and keyboard checks at 390/768/1440px."},
+    "apps/web/tests/browser/quote-to-work-delivery.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "crm", "work", "pricing", "responsive", "accessibility"], "note": "Isolated local catalog to customer quote to accepted delivery, linked priced Work, explicit Work type creation and retirement, CRM configuration ownership and keyboard checks at 390/768/1440px."},
     "apps/web/tests/unit/translated-import.test.ts": {"category": "unit", "concerns": ["crm", "imports", "data integrity"], "note": "Translated imports: telephone, website, postal and nested-JSON reading; discovery and evidence-backed interpretations; one business with one or several people; same-name businesses with different details kept apart and held; business without a person and person without a business; addresses never become people and locations never become roles; personal-looking business names held; shared telephones stay on businesses; bad data held and do-not-call kept as a restriction; unknown columns kept only into defined fields; stable keys across reorders; Workbench contacts_flat.csv recognized."},
     "apps/web/tests/integration/database/translated-import.test.ts": {"category": "database-integration", "concerns": ["crm", "imports", "data integrity", "permissions", "tenant-isolation"], "note": "Translated import under real PostgreSQL: businesses and people staged as separate rows and linked on apply with role, address and business fields; a repeat of the same file creates nobody twice; rows to confirm held until decided; a skipped business links nobody; do-not-call kept as a restriction; a person linked to a business matched by phone; refused without integration.manage and across businesses."},
     "apps/web/tests/unit/price-book-import.test.ts": {"category": "unit", "concerns": ["finance", "imports", "data integrity"], "note": "Price book imports without a database: prices with symbols, codes and thousands separators read into minor units of the business currency; an ambiguous decimal comma, a negative price, too many decimals and no price refused; columns suggested from accounting and plain sheets and credential columns never read; a plan needs a name, a price and a unit; rows without a name or in another currency left out; stable keys by source ID or content; a saved plan reused only while it fits; the import destination travels in the link."},
     "apps/web/tests/integration/database/price-book-import.test.ts": {"category": "database-integration", "concerns": ["finance", "imports", "data integrity", "permissions", "tenant-isolation"], "note": "Price book import under real PostgreSQL: items created in the business currency with bad and repeated rows left out; a later source matched by source ID or name, changed items updated and unchanged ones skipped; creating a second item with a matched name refused; the next source of the same columns starts from the saved plan; refused without price.manage; a price book run cannot be applied as contacts and creates none; another business cannot read the source."},
     "apps/web/tests/integration/database/shared-surfaces-access.test.ts": {"category":"database-integration","concerns":["calendar","activity","rbac","tenant-isolation"]},
     "apps/web/tests/component/organization-activity.test.tsx": {"category":"component","concerns":["activity","accessibility","panels"]},
-    "apps/web/e2e/shared-surfaces.spec.ts": {"category":"playwright-acceptance","concerns":["calendar","navigation","rbac","responsive","activity"]},
+    "apps/web/tests/browser/shared-surfaces.spec.ts": {"category":"playwright-acceptance","concerns":["calendar","navigation","rbac","responsive","activity"]},
     "apps/web/tests/unit/calendar-navigation.test.ts": {"category":"unit","concerns":["calendar","navigation"]},
     "apps/web/tests/component/configuration-continuity.test.tsx": {"category":"component","concerns":["setup","configuration","platform","security"]},
-    "apps/web/e2e/ux-guided.spec.ts": {"category":"playwright-acceptance","concerns":["work","finance","crm","scheduling","setup","accessibility"]},
+    "apps/web/tests/browser/guided-configuration.spec.ts": {"category":"playwright-acceptance","concerns":["work","finance","crm","scheduling","setup","accessibility"]},
     "apps/web/tests/unit/pricing-planning.test.ts": {"category":"unit","concerns":["finance","pricing","money"]},
     "apps/web/tests/component/pricing-planner.test.tsx": {"category":"component","concerns":["finance","pricing","accessibility"]},
-    "apps/web/e2e/finance-planning.spec.ts": {"category":"playwright-acceptance","concerns":["finance","pricing","security","responsive"]},
-    "apps/web/e2e/business-foundations.spec.ts": {"category":"playwright-acceptance","concerns":["tenancy","navigation","platform"]},
+    "apps/web/tests/browser/finance-planning.spec.ts": {"category":"playwright-acceptance","concerns":["finance","pricing","security","responsive"]},
+    "apps/web/tests/browser/business-foundations.spec.ts": {"category":"playwright-acceptance","concerns":["tenancy","navigation","platform"]},
     "apps/web/tests/integration/database/business-foundations.test.ts": {"category":"database-integration","concerns":["tenancy","communications","security","ai"]},
     "apps/api/tests/component/test_live_inbound.py": {"category":"python-component","concerns":["communications","security","ai"]},
     "apps/web/tests/unit/business-profile.test.ts": {"category":"unit","concerns":["tenancy","navigation"]},
     "apps/web/tests/unit/work-dashboard.test.ts": {"category":"unit","concerns":["work","scheduling","dashboards","navigation"],"note":"Work W1 pure rules: one setup step at a time (type, starting stage, first work), no scheduling widgets or resource asks for work that is never scheduled, a valid default grid layout, the volume chart equal to the read-model history, and a Work items address that drops a status on type or Board change."},
     "apps/web/tests/unit/work-record-sections.test.ts": {"category":"unit","concerns":["work","navigation"],"note":"Work W2 record section addresses: one per section, Overview bare, former ?tab= links (Finance's ?tab=financials) resolving, unknown or repeated values falling back to Overview."},
-    "apps/web/e2e/dialer-workspace.spec.ts": {
+    "apps/web/tests/browser/dialer-workspace.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["communications", "crm", "tenant-isolation", "responsive", "calling"]
     },
-    "apps/web/e2e/dialer-console.spec.ts": {
+    "apps/web/tests/browser/dialer-console.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["communications", "crm", "responsive", "calling", "readiness"],
       "note": "Rendered Dialer console: a business with no calling account and a populated one with a recorded calling account, an assigned and a shared number, at wide, desktop, tablet and phone; manual dialing with the keypad on request, a chosen contact with one Call, Call from as Automatic with its reason and grouped alternatives, the settings menu, Focus, Pop-out with matching wording, history, and a ringing, incoming, connected and ended call (two clocks, the waiting state) and a call with a contact outside the call list through the development test telephone at desktop, tablet and phone. Never places a call."
     },
-    "apps/web/e2e/comms-cleanup.spec.ts": {"category": "playwright-acceptance", "concerns": ["communications", "navigation", "responsive", "readiness"], "note": "Disposable loopback acceptance at desktop, tablet and phone: operational Dashboard, truthful unavailable Dialer, history disclosure, Conversations independent filters, search and reload. No provider calls."},
-    "apps/web/e2e/header-connections.spec.ts": {"category": "playwright-acceptance", "concerns": ["integrations", "permissions", "responsive", "navigation"], "note": "Disposable loopback account metadata, workspace relevance, warning refresh, canonical management navigation, Escape focus and desktop/tablet/phone popover geometry; restricted members receive no account metadata. No provider calls."},
-    "apps/web/e2e/contact-access.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "communications", "rbac", "tenant-isolation", "responsive"], "note": "Self-fixtured disposable businesses (playwright.dialer.config.ts): administrator archive/restore, blocked and permitted permanent deletion at 1440/768/390 with the deletion attributed and kept records intact; viewer and editor without delete; an add-only role without Contacts in navigation or by address, adding from CRM Home without View contact; a caller without View contacts working the call list by name and number only; task permission without call list removal, then removal with it; another business refused; revoking View contacts refuses the next page."},
-    "apps/web/e2e/call-list-details.spec.ts": {"category": "playwright-acceptance", "concerns": ["communications", "crm", "permissions", "tenant-isolation", "responsive"], "note": "Disposable task-detail dialogs across three widths, persisted organization-timezone due date/owner/note, atomic invalid-owner refusal, unique/ambiguous typed-number lookup and foreign-tenant refusal. No provider calls."},
-    "apps/web/e2e/conversations-context.spec.ts": {"category": "playwright-acceptance", "concerns": ["communications", "crm", "tenant-isolation", "pagination", "responsive"], "note": "Mixed channel projection over real local ingress records: equal-timestamp keyset paging, web claim/read-state distinctions, foreign tenant refusal and responsive website/contact/call context. No live delivery."},
+    "apps/web/tests/browser/communications-empty-states.spec.ts": {"category": "playwright-acceptance", "concerns": ["communications", "navigation", "responsive", "readiness"], "note": "Disposable loopback acceptance at desktop, tablet and phone: operational Dashboard, truthful unavailable Dialer, history disclosure, Conversations independent filters, search and reload. No provider calls."},
+    "apps/web/tests/browser/header-connections.spec.ts": {"category": "playwright-acceptance", "concerns": ["integrations", "permissions", "responsive", "navigation"], "note": "Disposable loopback account metadata, workspace relevance, warning refresh, canonical management navigation, Escape focus and desktop/tablet/phone popover geometry; restricted members receive no account metadata. No provider calls."},
+    "apps/web/tests/browser/contact-access.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "communications", "rbac", "tenant-isolation", "responsive"], "note": "Self-fixtured disposable businesses (tests/browser/configs/standalone.config.ts --project dialer): administrator archive/restore, blocked and permitted permanent deletion at 1440/768/390 with the deletion attributed and kept records intact; viewer and editor without delete; an add-only role without Contacts in navigation or by address, adding from CRM Home without View contact; a caller without View contacts working the call list by name and number only; task permission without call list removal, then removal with it; another business refused; revoking View contacts refuses the next page."},
+    "apps/web/tests/browser/call-list-details.spec.ts": {"category": "playwright-acceptance", "concerns": ["communications", "crm", "permissions", "tenant-isolation", "responsive"], "note": "Disposable task-detail dialogs across three widths, persisted organization-timezone due date/owner/note, atomic invalid-owner refusal, unique/ambiguous typed-number lookup and foreign-tenant refusal. No provider calls."},
+    "apps/web/tests/browser/conversations-context.spec.ts": {"category": "playwright-acceptance", "concerns": ["communications", "crm", "tenant-isolation", "pagination", "responsive"], "note": "Mixed channel projection over real local ingress records: equal-timestamp keyset paging, web claim/read-state distinctions, foreign tenant refusal and responsive website/contact/call context. No live delivery."},
     "apps/web/tests/unit/connection-continuation.test.ts": {"category": "unit", "concerns": ["integrations", "security", "crm"], "note": "OAuth import continuation is a fixed internal path bound to the browser nonce and verified tenant; rejects arbitrary destinations and malformed context."},
     "apps/web/tests/unit/contact-import-actions.test.ts": {"category": "unit", "concerns": ["integrations", "security", "crm", "permissions"], "note": "Current write permission before source reads/vendor work, tenant-scoped account/resource refusal, broken and incomplete synchronization blockers, and canonical selected-source handoff."},
     "apps/web/tests/component/contact-import.test.tsx": {"category": "component", "concerns": ["integrations", "crm", "calling", "permissions"], "note": "Contextual account and worksheet selection, exact synchronization parameters, readiness-gated sign-in, retained-call authorization and unavailable-source recovery."},
@@ -229,24 +229,24 @@
     "apps/web/tests/unit/calendar-time-layout.test.ts": {"category":"unit","concerns":["calendar","ui"]},
     "apps/web/tests/component/navigation-components.test.tsx": {"category":"component","concerns":["navigation","accessibility"]},
     "apps/web/tests/component/notification-preferences.test.tsx": {"category":"component","concerns":["portal","communications","security","accessibility"]},
-    "apps/web/e2e/service-notifications.spec.ts": {"category":"playwright-acceptance","concerns":["crm","portal","communications","security","accessibility"]},
+    "apps/web/tests/browser/service-notifications.spec.ts": {"category":"playwright-acceptance","concerns":["crm","portal","communications","security","accessibility"]},
     "apps/web/tests/integration/database/service-notifications.test.ts": {"category": "database-integration", "concerns": ["crm", "portal", "communications", "security"]},
     "apps/web/tests/integration/database/library-storage-boundary.test.ts": {"category": "database-integration", "concerns": ["library", "storage", "security", "tenant-isolation"]},
     "apps/web/tests/unit/library-content.test.ts": {"category": "unit", "concerns": ["library", "files", "security"]},
     "apps/web/tests/unit/library-files.test.ts": {"category": "unit", "concerns": ["library", "files", "navigation"]},
     "apps/web/tests/integration/database/library-files.test.ts": {"category": "database-integration", "concerns": ["library", "files", "tenant-isolation", "security"]},
-    "apps/web/e2e/library-files.spec.ts": {"category": "playwright-acceptance", "concerns": ["library", "files", "responsive", "navigation"]},
+    "apps/web/tests/browser/library-files.spec.ts": {"category": "playwright-acceptance", "concerns": ["library", "files", "responsive", "navigation"]},
     "apps/api/tests/component/test_customer_notifications.py": {"category": "python-component", "concerns": ["communications", "providers", "security"]},
 
     "apps/web/tests/unit/prospect-import.test.ts": { "category": "unit", "concerns": ["crm", "imports", "data integrity"] },
-    "apps/web/e2e/workspace-configuration.spec.ts": { "category": "playwright-acceptance", "concerns": ["configuration", "navigation", "responsive", "permissions"] },
+    "apps/web/tests/browser/workspace-configuration.spec.ts": { "category": "playwright-acceptance", "concerns": ["configuration", "navigation", "responsive", "permissions"] },
     "apps/web/tests/unit/channel-diagnostics.test.ts": { "category": "unit", "concerns": ["communications", "readiness", "permissions"] },
     "apps/web/tests/unit/configuration-redirect.test.ts": { "category": "unit", "concerns": ["navigation", "configuration", "compatibility"] },
-    "apps/web/e2e/design/foundation.spec.ts": {
+    "apps/web/tests/browser/design/foundation.spec.ts": {
       "category": "playwright-design",
       "concerns": ["ui", "accessibility", "responsive"]
     },
-    "apps/web/e2e/app-library.spec.ts": {
+    "apps/web/tests/browser/app-library.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "integrations",
@@ -275,7 +275,7 @@
         "synchronization"
       ]
     },
-    "apps/web/e2e/global-home.spec.ts": { "category": "playwright-acceptance", "concerns": ["home", "permissions", "canonical-actions", "responsive", "agent"] },
+    "apps/web/tests/browser/global-home.spec.ts": { "category": "playwright-acceptance", "concerns": ["home", "permissions", "canonical-actions", "responsive", "agent"] },
     "apps/web/tests/unit/public-catalog-pages.test.ts": {
       "category": "unit",
       "concerns": [
@@ -293,7 +293,7 @@
     "apps/web/tests/unit/home-projection.test.ts": { "category": "unit", "concerns": ["home", "time", "projections"] },
     "apps/web/tests/unit/studio-destinations.test.ts": { "category": "unit", "concerns": ["studio", "booking", "navigation"], "note": "Studio Home booking readiness is the first missing step (off, no bookable types, no public address, ready) and each Studio entry point opens the place that fixes it, never an arbitrary work type or its Workflow tab; no link the member cannot open." },
     "apps/web/tests/architecture/static/composition-ownership.test.ts": { "category": "architecture-static", "concerns": ["ui", "composition", "navigation", "studio", "work"], "note": "Shared owners of composition: workspace dashboards are WorkspaceHome with the resolver's location and no second frame; no feature re-draws a status pill; Studio destinations come from one owner and booking entry points keep the booking view; a selected work type is not a trail level; the Work items Configure rail has no type switcher of its own." },
-    "apps/web/e2e/ui-stabilization.spec.ts": { "category": "playwright-acceptance", "concerns": ["studio", "work", "booking", "navigation", "responsive", "visual"], "note": "Structural UI stabilization: Studio Home, Work types (no selection, a type, Booking), Work items with its Configure rail, Work and CRM dashboards captured at 1440/768/390 with no overflow; Studio Home prints no explanatory sentence and one website entry point; Studio → Booking through off, no bookable types, no public address and configured; Work types trail, address-kept tabs and phone list-to-type flow; rail without a second type switcher. UI_STAB_PHASE=before captures only. Run with playwright.isolated.config.ts." },
+    "apps/web/tests/browser/studio-home-and-work-types.spec.ts": { "category": "playwright-acceptance", "concerns": ["studio", "work", "booking", "navigation", "responsive", "visual"], "note": "Structural UI stabilization: Studio Home, Work types (no selection, a type, Booking), Work items with its Configure rail, Work and CRM dashboards captured at 1440/768/390 with no overflow; Studio Home prints no explanatory sentence and one website entry point; Studio → Booking through off, no bookable types, no public address and configured; Work types trail, address-kept tabs and phone list-to-type flow; rail without a second type switcher. UI_STAB_PHASE=before captures only. Run with tests/browser/configs/isolated.config.ts." },
     "apps/web/tests/integration/database/home-dashboard.test.ts": { "category": "database-integration", "concerns": ["home", "authorization", "tenant-isolation", "counts", "currencies"] },
     "apps/web/tests/unit/workflow-graph.test.ts": {
       "category": "unit",
@@ -337,20 +337,20 @@
     },
     "apps/web/tests/component/locale-fields.test.tsx": { "category": "component", "concerns": ["settings", "hydration", "locale"] },
     "apps/web/tests/unit/setup-guide.test.ts": { "category": "unit", "concerns": ["setup", "navigation", "authorization"] },
-    "apps/web/e2e/ai-workspace.spec.ts": { "category": "playwright-acceptance", "concerns": ["ai", "agents", "responsive", "communications"] },
+    "apps/web/tests/browser/ai-workspace.spec.ts": { "category": "playwright-acceptance", "concerns": ["ai", "agents", "responsive", "communications"] },
     "apps/web/tests/integration/database/ai-workspace.test.ts": { "category": "database-integration", "concerns": ["ai", "authorization", "tenant-isolation", "versions", "handoff"] },
-    "apps/web/e2e/support-workspace.spec.ts": { "category": "playwright-acceptance", "concerns": ["support", "crm", "communications", "work", "responsive"] },
+    "apps/web/tests/browser/support-workspace.spec.ts": { "category": "playwright-acceptance", "concerns": ["support", "crm", "communications", "work", "responsive"] },
     "apps/web/tests/integration/database/support-workspace.test.ts": { "category": "database-integration", "concerns": ["support", "authorization", "tenant-isolation", "sla", "history"] },
-    "apps/web/e2e/responsive-layout.spec.ts": { "category": "playwright-acceptance", "concerns": ["marketing", "dashboards", "responsive", "accessibility"], "note": "Rendered viewport coverage, readable text, empty panel height, overflow and navigation from phone through ultrawide desktops." },
-    "apps/web/e2e/marketing.spec.ts": { "category": "playwright-acceptance", "concerns": ["marketing", "forms", "crm", "responsive"] },
+    "apps/web/tests/browser/responsive-layout.spec.ts": { "category": "playwright-acceptance", "concerns": ["marketing", "dashboards", "responsive", "accessibility"], "note": "Rendered viewport coverage, readable text, empty panel height, overflow and navigation from phone through ultrawide desktops." },
+    "apps/web/tests/browser/marketing.spec.ts": { "category": "playwright-acceptance", "concerns": ["marketing", "forms", "crm", "responsive"] },
     "apps/web/tests/integration/database/marketing.test.ts": { "category": "database-integration", "concerns": ["marketing", "forms", "crm", "authorization", "attribution"] },
-    "apps/web/e2e/dialer-popout.spec.ts": {"category": "playwright-acceptance", "concerns": ["communications", "voice"], "note": "Real browser popup, draft, workspace navigation, mobile geometry and browser-chrome closure; runs on a disposable business (playwright.isolated.config.ts); never places a call."},
+    "apps/web/tests/browser/dialer-popout.spec.ts": {"category": "playwright-acceptance", "concerns": ["communications", "voice"], "note": "Real browser popup, draft, workspace navigation, mobile geometry and browser-chrome closure; runs on a disposable business (tests/browser/configs/isolated.config.ts); never places a call."},
     "apps/web/tests/component/routing-editor.test.tsx": {"category": "component", "concerns": ["communications", "routing"]},
     "apps/web/tests/component/dialer-popout.test.tsx": {"category": "component", "concerns": ["communications", "voice"], "note": "Pop-out window over the real Dialer page: shares telephone state, carries drafts, the same Automatic number and reason, and the calling blocker with its kind and permitted link; words the browser telephone as the page does, keeps a live call through Focus, pop-out and return, and restores controls without ending calls."},
-    "apps/web/e2e/communications-operating.spec.ts": {"category": "playwright-acceptance", "concerns": ["communications", "voice", "inbox", "routing"]},
-    "apps/web/e2e/finance-operating.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "pricing", "payments"]},
-    "apps/web/e2e/work-composition.spec.ts": {"category": "playwright-acceptance", "concerns": ["ui", "work", "composition", "permissions", "responsive"], "note": "Run with playwright.composition.config.ts against loopback Supabase. Exact rendered panel gutters, creation parity, readiness, role gates, errors, success, toolbar and sidebar geometry; disposable fixtures with enforced teardown."},
-    "apps/web/e2e/work-operating.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "pricing", "payments"]},
+    "apps/web/tests/browser/communications-operating.spec.ts": {"category": "playwright-acceptance", "concerns": ["communications", "voice", "inbox", "routing"]},
+    "apps/web/tests/browser/finance-operating.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "pricing", "payments"]},
+    "apps/web/tests/browser/work-composition.spec.ts": {"category": "playwright-acceptance", "concerns": ["ui", "work", "composition", "permissions", "responsive"], "note": "Run with tests/browser/configs/composition.config.ts against loopback Supabase. Exact rendered panel gutters, creation parity, readiness, role gates, errors, success, toolbar and sidebar geometry; disposable fixtures with enforced teardown."},
+    "apps/web/tests/browser/work-operating.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "pricing", "payments"]},
     "apps/web/tests/integration/database/follow-ups.test.ts": {
       "category": "database-integration",
       "concerns": ["crm", "tenancy", "rbac"]
@@ -358,13 +358,13 @@
     "apps/web/tests/integration/database/crm-dashboard-relationships.test.ts": {"category": "database-integration", "concerns": ["crm", "tenancy", "rbac", "data integrity"], "note": "Relationship overview counts and recently active relationships: qualifying events only, routine edits ignored, bounded, tenant-isolated."},
     "apps/web/tests/unit/crm-dashboard.test.ts": {"category": "unit", "concerns": ["crm"]},
     "apps/web/tests/unit/contact-intake-options.test.ts": {"category": "unit", "concerns": ["crm", "rbac", "imports"], "note": "Each intake path follows the capability its destination enforces; the Integrations module gates only provider connection."},
-    "apps/web/e2e/crm-workflow-refinement.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "responsive", "rbac", "accessibility", "appearance", "navigation"], "note": "V1.4 on the isolated harness: contact record sections and legacy tab links, classify and edit dialogs, relationship-stage editor, both boards, Contacts scopes/filters/grouping, header without Calendar, Appearance presets on CRM surfaces, reduced role."},
+    "apps/web/tests/browser/crm-contact-record-and-stages.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "responsive", "rbac", "accessibility", "appearance", "navigation"], "note": "V1.4 on the isolated harness: contact record sections and legacy tab links, classify and edit dialogs, relationship-stage editor, both boards, Contacts scopes/filters/grouping, header without Calendar, Appearance presets on CRM surfaces, reduced role."},
     "apps/web/tests/integration/database/crm-lifecycle-defaults.test.ts": {"category": "database-integration", "concerns": ["crm", "imports", "data integrity"], "note": "New contacts are not assumed Leads; import lifecycle precedence (row value, source default for new rows, Unclassified); Needs review totals."},
     "apps/web/tests/integration/database/crm-relationship-stages.test.ts": {"category": "database-integration", "concerns": ["crm", "rbac", "tenancy", "data integrity"], "note": "Relationship stages reorder through positions and cannot be removed while contacts use them."},
     "apps/web/tests/component/crm-record-editing.test.tsx": {"category": "component", "concerns": ["crm", "forms", "accessibility"], "note": "Edit contact dialog sections, classification, discard guard, kept stage; shared EntityRow, StatusSummary, CollectionToolbar, ConfigurationEditor and RecordSubnavigation."},
     "apps/web/tests/unit/contact-record-sections.test.ts": {"category": "unit", "concerns": ["crm", "navigation"], "note": "Every former contact tab maps to its new section; unavailable sections fall back predictably."},
-    "apps/web/e2e/crm-intake.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "imports", "forms", "rbac", "responsive", "accessibility"], "note": "Add contacts intake on the isolated harness: shared dialog, two-stage creation with inline company, discard guard, guided Library CSV import to results with matching and provenance, Appearance presets, reduced role."},
-    "apps/web/e2e/crm-dashboard.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "responsive", "rbac", "navigation", "calendar"], "note": "Relationship-first CRM Dashboard across new, relationship-only, people-and-companies, sales-heavy and limited-member states at phone, tablet and desktop widths."},
+    "apps/web/tests/browser/crm-intake.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "imports", "forms", "rbac", "responsive", "accessibility"], "note": "Add contacts intake on the isolated harness: shared dialog, two-stage creation with inline company, discard guard, guided Library CSV import to results with matching and provenance, Appearance presets, reduced role."},
+    "apps/web/tests/browser/crm-dashboard.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "responsive", "rbac", "navigation", "calendar"], "note": "Relationship-first CRM Dashboard across new, relationship-only, people-and-companies, sales-heavy and limited-member states at phone, tablet and desktop widths."},
     "apps/web/tests/unit/crm-follow-up-time.test.ts": {
       "category": "unit",
       "concerns": ["crm", "time"]
@@ -410,22 +410,22 @@
       "concerns": ["navigation", "permissions", "entitlements"],
       "note": "Work Home's Manage Work shortcuts are chosen from the workspace navigation projection: registered addresses, sidebar labels, business labels, and absent when unavailable."
     },
-    "apps/web/e2e/email-production.spec.ts": {
+    "apps/web/tests/browser/email-production.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["communications", "security", "permissions", "providers", "responsive"],
-      "note": "Phase 3C, real Web to API: starts apps/api locally with local-only Supabase settings and a fake Resend on a loopback port (RESEND_API_BASE, honoured only for loopback). Invitation wording and delivery report, new-account sign-up with code and context, existing and wrong account, provider refusal, missing platform sender, unreachable API, test send with rate limit and refusal, received mail read through its own account, tagged report settling an uncertain delivery, staff-only readiness. Run with playwright.email.config.ts. Disposable local businesses only."
+      "note": "Phase 3C, real Web to API: starts apps/api locally with local-only Supabase settings and a fake Resend on a loopback port (RESEND_API_BASE, honoured only for loopback). Invitation wording and delivery report, new-account sign-up with code and context, existing and wrong account, provider refusal, missing platform sender, unreachable API, test send with rate limit and refusal, received mail read through its own account, tagged report settling an uncertain delivery, staff-only readiness. Run with tests/browser/configs/standalone.config.ts --project email. Disposable local businesses only."
     },
-    "apps/web/e2e/team-invitations.spec.ts": {
+    "apps/web/tests/browser/team-invitations.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["permissions", "security", "communications", "responsive"],
-      "note": "Phase 3B: invite, sign up with the emailed code, accept with the chosen role; existing account joins a second business; another account is refused; refused, unconfigured and unreachable mail service shown with reasons; resend, revoke and expiry; Email sending settings states, default change, widths and access. Run with playwright.invitations.config.ts. A stand-in for apps/api's invitation email listens on the local GOLD_API_URL; the local mail catcher supplies sign-up codes. Disposable local businesses only."
+      "note": "Phase 3B: invite, sign up with the emailed code, accept with the chosen role; existing account joins a second business; another account is refused; refused, unconfigured and unreachable mail service shown with reasons; resend, revoke and expiry; Email sending settings states, default change, widths and access. Run with tests/browser/configs/standalone.config.ts --project invitations. A stand-in for apps/api's invitation email listens on the local GOLD_API_URL; the local mail catcher supplies sign-up codes. Disposable local businesses only."
     },
-    "apps/web/e2e/workspace-navigation.spec.ts": {
+    "apps/web/tests/browser/workspace-navigation.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["navigation", "crm", "imports", "data integrity", "responsive", "accessibility", "permissions"],
       "note": "Workspace navigation (ADR-049, ADR-048): explicit Gauge Dashboard, plain workspace identity, all nine workspaces, phone menu, header authority, Calendar, collapsed/configuration-only/entitlement cases. CRM lifecycle, multiple opportunities, Contacts/Library duplicate-reviewed intake. Disposable local tenants only."
     },
-    "apps/web/e2e/page-location.spec.ts": {
+    "apps/web/tests/browser/page-location.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["navigation", "page-identity", "crm", "responsive", "accessibility"],
       "note": "Customers pilot (ADR-047): rendered location at 320–1440 with Configure and Agent open, loading, missing and another business's record, plus regression captures of unmigrated routes. Disposable local tenants only."
@@ -756,159 +756,159 @@
         "communications"
       ]
     },
-    "apps/web/e2e/business-profile.spec.ts": {
+    "apps/web/tests/browser/business-profile.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["identity", "navigation", "tenancy"]
     },
-    "apps/web/e2e/account.spec.ts": {
+    "apps/web/tests/browser/account.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "identity",
         "navigation"
       ]
     },
-    "apps/web/e2e/adaptive-shell.spec.ts": {
+    "apps/web/tests/browser/adaptive-shell.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "navigation",
         "security"
       ]
     },
-    "apps/web/e2e/agent-lifecycle.spec.ts": {
+    "apps/web/tests/browser/agent-lifecycle.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "ai",
         "ui"
       ]
     },
-    "apps/web/e2e/automation.spec.ts": {
+    "apps/web/tests/browser/automation.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "automation"
       ]
     },
-    "apps/web/e2e/booking-policy.spec.ts": {
+    "apps/web/tests/browser/booking-policy.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "booking",
         "scheduling"
       ]
     },
-    "apps/web/e2e/breadcrumbs.spec.ts": {
+    "apps/web/tests/browser/breadcrumbs.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "navigation",
         "breadcrumbs"
       ]
     },
-    "apps/web/e2e/catalog-plans.spec.ts": {
+    "apps/web/tests/browser/catalog-plans.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "commercial",
         "platform"
       ]
     },
-    "apps/web/e2e/organization-calendar.spec.ts": {
+    "apps/web/tests/browser/organization-calendar.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["calendar", "crm", "work", "navigation", "rbac"]
     },
-    "apps/web/e2e/crm-home.spec.ts": {
+    "apps/web/tests/browser/crm-home.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["crm", "navigation", "rbac", "accessibility"]
     },
-    "apps/web/e2e/crm-voice.spec.ts": {
+    "apps/web/tests/browser/crm-voice.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "crm",
         "voice"
       ]
     },
-    "apps/web/e2e/documents.spec.ts": {
+    "apps/web/tests/browser/documents.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "documents"
       ]
     },
-    "apps/web/e2e/feature-navigation-gate.spec.ts": {
+    "apps/web/tests/browser/feature-navigation-gate.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "modules",
         "navigation"
       ]
     },
-    "apps/web/e2e/finance-economics.spec.ts": {
+    "apps/web/tests/browser/finance-economics.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "commercial",
         "platform"
       ]
     },
-    "apps/web/e2e/finance-workspace.spec.ts": {
+    "apps/web/tests/browser/finance-workspace.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "billing",
         "ui"
       ]
     },
-    "apps/web/e2e/operator-paths.spec.ts": {
+    "apps/web/tests/browser/operator-paths.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "rbac",
         "portal"
       ]
     },
-    "apps/web/e2e/package-economics.spec.ts": {
+    "apps/web/tests/browser/package-economics.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "commercial",
         "platform"
       ]
     },
-    "apps/web/e2e/platform-catalog.spec.ts": {
+    "apps/web/tests/browser/platform-catalog.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "platform",
         "catalogue"
       ]
     },
-    "apps/web/e2e/portal-payments.spec.ts": {
+    "apps/web/tests/browser/portal-payments.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "payments",
         "portal"
       ]
     },
-    "apps/web/e2e/branding.spec.ts": {
+    "apps/web/tests/browser/branding.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["branding", "settings", "responsive", "permissions"]
     },
-    "apps/web/e2e/workspace-convergence.spec.ts": {
+    "apps/web/tests/browser/workspace-hub-consistency.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["design-system", "responsive", "dark-mode", "workspaces"]
     },
-    "apps/web/e2e/configure.spec.ts": {
+    "apps/web/tests/browser/configure.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["settings", "configuration", "permissions", "workspaces"]
     },
-    "apps/web/e2e/tenant-acceptance.spec.ts": {
+    "apps/web/tests/browser/tenant-acceptance.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["tenancy", "authentication", "branding", "acceptance"]
     },
-    "apps/web/e2e/public-presence.spec.ts": {
+    "apps/web/tests/browser/public-presence.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "public",
         "branding"
       ]
     },
-    "apps/web/e2e/record-navigation.spec.ts": {
+    "apps/web/tests/browser/record-navigation.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "navigation",
         "records"
       ]
     },
-    "apps/web/e2e/settings-routes.spec.ts": {
+    "apps/web/tests/browser/settings-routes.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "settings",
@@ -918,66 +918,66 @@
         "authorization"
       ]
     },
-    "apps/web/e2e/configuration-onboarding.spec.ts": {
+    "apps/web/tests/browser/configuration-onboarding.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["settings", "setup", "lifecycle", "authorization", "responsive"]
     },
-    "apps/web/e2e/setup-lifecycle.spec.ts": {
+    "apps/web/tests/browser/setup-lifecycle.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "lifecycle",
         "setup"
       ]
     },
-    "apps/web/e2e/smoke/smoke.spec.ts": {
+    "apps/web/tests/browser/smoke/smoke.spec.ts": {
       "category": "playwright-smoke",
       "concerns": [
         "auth",
         "availability"
       ]
     },
-    "apps/web/e2e/visual/collection-board.spec.ts": {
+    "apps/web/tests/browser/visual/collection-board.spec.ts": {
       "category": "playwright-visual",
       "concerns": [
         "ui",
         "crm"
       ]
     },
-    "apps/web/e2e/visual/not-found.spec.ts": {
+    "apps/web/tests/browser/visual/not-found.spec.ts": {
       "category": "playwright-visual",
       "concerns": [
         "ui"
       ]
     },
-    "apps/web/e2e/visual/organization-settings.spec.ts": {
+    "apps/web/tests/browser/visual/organization-settings.spec.ts": {
       "category": "playwright-visual",
       "concerns": [
         "ui",
         "settings"
       ]
     },
-    "apps/web/e2e/visual/platform-control-plane.spec.ts": {
+    "apps/web/tests/browser/visual/platform-control-plane.spec.ts": {
       "category": "playwright-visual",
       "concerns": [
         "ui",
         "platform"
       ]
     },
-    "apps/web/e2e/visual/work-item-detail.spec.ts": {
+    "apps/web/tests/browser/visual/work-item-detail.spec.ts": {
       "category": "playwright-visual",
       "concerns": [
         "ui",
         "work"
       ]
     },
-    "apps/web/e2e/visual/workspace-home.spec.ts": {
+    "apps/web/tests/browser/visual/workspace-home.spec.ts": {
       "category": "playwright-visual",
       "concerns": [
         "ui",
         "crm"
       ]
     },
-    "apps/web/e2e/work-relationships.spec.ts": {
+    "apps/web/tests/browser/work-relationships.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "work",
@@ -1586,42 +1586,42 @@
     },
     "apps/web/tests/component/page-drawer-unsaved-changes.test.tsx": {"category": "component", "concerns": ["ui", "drawers", "accessibility"], "note": "Opt-in unsaved-change contract on the real PageDrawer: close button, Escape, Cancel, confirmation, discard focus return, owner save, body-focus Escape and unchanged unguarded drawers."},
     "apps/web/tests/component/crm-configuration-entry.test.tsx": {"category": "component", "concerns": ["crm", "configuration", "navigation", "accessibility"], "note": "CRM Home Configure (ConfigureMenu over workspaceConfigureItems): none, one link, keyboard menu; permission and entitlement filtering; plain-text Configuration ancestry and Up, for CRM and (Batch A) every other workspace."},
-    "apps/web/e2e/crm-acceptance.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "contacts", "imports", "tenant-isolation", "responsive"], "note": "V1.1 real-browser Person/Company creation, affiliations, stable classification identity, company grouping, reviewed CSV imports and duplicate re-entry."},
-    "apps/web/e2e/crm-configuration.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "configuration", "navigation", "security", "responsive"], "note": "Isolated-business browser contract for CRM configuration discovery: Home Configure menu, Contacts-owned relationship stages and fields, Pipeline-owned opportunity stages, retired landing redirect without a Back loop, breadcrumb, Customers without a Configure panel, pipeline shortcut, tablet rail and phone sheet, reduced-role and configuration-only members. Run with playwright.isolated.config.ts."},
+    "apps/web/tests/browser/crm-acceptance.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "contacts", "imports", "tenant-isolation", "responsive"], "note": "V1.1 real-browser Person/Company creation, affiliations, stable classification identity, company grouping, reviewed CSV imports and duplicate re-entry."},
+    "apps/web/tests/browser/crm-configuration.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "configuration", "navigation", "security", "responsive"], "note": "Isolated-business browser contract for CRM configuration discovery: Home Configure menu, Contacts-owned relationship stages and fields, Pipeline-owned opportunity stages, retired landing redirect without a Back loop, breadcrumb, Customers without a Configure panel, pipeline shortcut, tablet rail and phone sheet, reduced-role and configuration-only members. Run with tests/browser/configs/isolated.config.ts."},
     "apps/web/tests/component/dashboard-layout.test.tsx": {"category": "component", "concerns": ["dashboards", "finance", "accessibility", "responsive"], "note": "Finance V2.1 acceptance: layout editor shows no controls until Customize, Cancel discards changes, keyboard and button resizing within allowed spans, hide and restore, one complete save, refusal and conflict feedback, Reset to default, phone width without drag or resize handles, unreadable widgets never rendered."},
     "apps/web/tests/component/selection-controls.test.tsx": {"category": "component", "concerns": ["ui", "accessibility", "forms"], "note": "UI Refactor 01 selection controls: SelectField names its trigger from a visible label and passes descriptions, submits domain values through its form copy (FormData), keeps a real empty choice as the empty string, starts on the first enabled option like a native select unless a placeholder is given, marks the chosen option and refuses a disabled one, opens with arrows, chooses with Enter, closes with Escape and returns focus, follows a controlled owner and reports values not events, holds back an empty required choice and sends the browser to the trigger, is left out of the submission when disabled, restores its start on form reset, tells form listeners and can submit a one-control form; the searchable Combobox over 500 options filters by every word and keywords, announces no matches, moves a highlight, never submits from its search field, clears and opens by typing; SuggestionField keeps unmatched free text and takes a suggestion by keyboard; PeriodSelect navigates to the chosen period's own address."},
     "apps/web/tests/component/charts.test.tsx": {"category": "component", "concerns": ["charts", "ui", "accessibility", "finance"], "note": "Finance V2.1 shared charts: presentation menu limited to valid presentations, chart-to-table equivalence, negative and unknown values, empty/loading/unavailable states, one-focus-stop keyboard reading with Escape and Enter drilldown, 240px fit with shortened labels, single point, sparse dates spaced by time, theme tokens only."},
     "apps/web/tests/component/finance-transactions.test.tsx": {"category": "component", "concerns": ["finance", "pricing", "payments", "dialogs", "accessibility"], "note": "Finance V2.0 quote, invoice and payment dialogs: snapshotted quote line with no amount sent, currency refusal, discard prompt and focus return, retained priced-Work prerequisites, customer quote creation without Work, invoice issued only from its confirmation step with date validation and duplicate refusal, receipt preview, confirmed signed correction, refusal keeps input and focuses the reason. Invoice documents (2G): a draft PDF preview from the review step sends the issuance fields without confirmation and is discarded when details change, a refused preview keeps the review, a PDF failure after issue is reported without undoing the invoice, and the invoice drawer offers Download PDF, Create PDF with retry after refusal, or nothing to a role without invoice.issue. Invoice email (Work Order 2H): the inspector's Send invoice dialog shows the resolved sender, recipient, attached PDF and amount with only subject and message editable, resubmits after a refusal with the same submission key, calls an accepted email accepted rather than delivered and links to its conversation, cannot send without a recipient and links to the contact record, is disabled with a reason and a Settings link when the business cannot send, is not offered without permission, and lists each send's own state with a retry only for one that has not left and Send again after a send."},
     "apps/web/tests/component/surface-replacements.test.tsx": {"category": "component", "concerns": ["ui", "dialogs", "accessibility", "finance", "team", "marketing", "studio"], "note": "Batch B surfaces: campaign status dialog (cancel, Escape, refusal, focus return), Add member dialog (invite default, not-emailed and accepted results, copy link, refusal, focus return), Customize Home popover, form Sharing section (published/unpublished, portal refusal), price items edited in rows (one at a time, Escape, refusal keeps input and focuses reason, add, read-only), Configure menu grouping of Organization Settings doors."},
-    "apps/web/e2e/finance-v21.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "charts", "dashboards", "responsive", "permissions", "accessibility", "drawers"], "note": "Finance V2.1 isolated-business browser contract: chart tables equal the read model (payments trend with a correction, aging per currency, invoice status counts), keyboard chart reading, Dashboard at 390/768/1024/1440 and collapsed sidebar, Minimal/Layered/Expressive in light and dark, brand switching, customizing with pointer and keyboard resize, move, presentation, save, reload, per-organization isolation and reset, phone editing without handles, invoice inspector with URL history, focus return and payment through the dialog, reduced-role colleague. Needs a database with migration 20261025201138; run with playwright.isolated.config.ts."},
-    "apps/web/e2e/settings-work-finance-ux.spec.ts": {"category": "playwright-acceptance", "concerns": ["settings", "work", "finance", "navigation", "responsive", "visual"], "note": "Settings, Work and Finance UX correction isolated-business browser contract: General holds the business profile and Regional settings and shows a stored currency with no country without replacing it; Customer payments and Words & navigation are their own Settings pages; New work adds a missing starting stage in place, names nothing for the person, and returns to creation with the type kept; Work has no Configuration row and its editor keeps Work items selected; Finance first run offers one setup action; Ambient 3D stays behind the Dashboard header; guarded captures at 390, 768, 1024 and 1440. Run with playwright.isolated.config.ts."},
-    "apps/web/e2e/work-w1.spec.ts": {"category": "playwright-acceptance", "concerns": ["work", "scheduling", "dashboards", "navigation", "responsive", "permissions", "visual"], "note": "Work W1 isolated-business browser contract: Dashboard selected with no repeated title or timezone, overview and attention counts equal workOperations (scheduled, unassigned, unscheduled, requirement gaps, an availability conflict), attention categories link to filtered Dispatch, selected day in the URL drives counts, the shared chart; Work items on the shared toolbar with exact database count and pagination, status chip and Reset, type change dropping an incompatible status, List/Board presentations with Dispatch as an action, shared Board with exact stage counts, only configured moves and an overflow link; empty, unstaged and never-scheduled businesses; reduced-role colleague; guarded captures at 390, 768, 1024, 1440 and 2000 (W1_PHASE=before captures only). Run with playwright.isolated.config.ts."},
+    "apps/web/tests/browser/finance-dashboard-charts.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "charts", "dashboards", "responsive", "permissions", "accessibility", "drawers"], "note": "Finance V2.1 isolated-business browser contract: chart tables equal the read model (payments trend with a correction, aging per currency, invoice status counts), keyboard chart reading, Dashboard at 390/768/1024/1440 and collapsed sidebar, Minimal/Layered/Expressive in light and dark, brand switching, customizing with pointer and keyboard resize, move, presentation, save, reload, per-organization isolation and reset, phone editing without handles, invoice inspector with URL history, focus return and payment through the dialog, reduced-role colleague. Needs a database with migration 20261025201138; run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/settings-work-finance-ux.spec.ts": {"category": "playwright-acceptance", "concerns": ["settings", "work", "finance", "navigation", "responsive", "visual"], "note": "Settings, Work and Finance UX correction isolated-business browser contract: General holds the business profile and Regional settings and shows a stored currency with no country without replacing it; Customer payments and Words & navigation are their own Settings pages; New work adds a missing starting stage in place, names nothing for the person, and returns to creation with the type kept; Work has no Configuration row and its editor keeps Work items selected; Finance first run offers one setup action; Ambient 3D stays behind the Dashboard header; guarded captures at 390, 768, 1024 and 1440. Run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/work-dashboard-and-items.spec.ts": {"category": "playwright-acceptance", "concerns": ["work", "scheduling", "dashboards", "navigation", "responsive", "permissions", "visual"], "note": "Work W1 isolated-business browser contract: Dashboard selected with no repeated title or timezone, overview and attention counts equal workOperations (scheduled, unassigned, unscheduled, requirement gaps, an availability conflict), attention categories link to filtered Dispatch, selected day in the URL drives counts, the shared chart; Work items on the shared toolbar with exact database count and pagination, status chip and Reset, type change dropping an incompatible status, List/Board presentations with Dispatch as an action, shared Board with exact stage counts, only configured moves and an overflow link; empty, unstaged and never-scheduled businesses; reduced-role colleague; guarded captures at 390, 768, 1024, 1440 and 2000 (W1_PHASE=before captures only). Run with tests/browser/configs/isolated.config.ts."},
     "apps/web/tests/unit/dispatch.test.ts": {"category": "unit", "concerns": ["work", "scheduling", "navigation"], "note": "Dispatch filter and selection URLs; seven upcoming local dates excluding Today across both Toronto DST transitions."},
     "apps/web/tests/unit/home-h1.test.ts": {"category":"unit","concerns":["home","scheduling","navigation"],"note":"H1 presentation precedence, canonical record deduplication, latest activity, obligation URL state and seven future local dates across DST."},
     "apps/web/tests/integration/database/home-h1.test.ts": {"category":"database-integration","concerns":["home","work","crm","finance","permissions"],"note":"H1 reconciles complete W3 exception counts, date boundaries, CRM tasks, signed payments and receivables, role and tenant authorization, and source/prerequisite/activity failures using local PostgreSQL."},
-    "apps/web/e2e/home-h1.spec.ts": {"category":"playwright-acceptance","concerns":["home","work","crm","finance","permissions","responsive","visual"],"note":"H1 isolated cross-workspace reconciliation and seven authenticated states at five widths, including a controlled disposable Finance RPC failure. H1_PHASE=before captures baseline."},
-    "apps/web/e2e/work-w3.spec.ts": {"category": "playwright-acceptance", "concerns": ["work", "scheduling", "resources", "permissions", "responsive", "visual"], "note": "Disposable W3 Dispatch filter, selection, assignment, scheduling and Calendar consistency, with before and after captures at five widths. Run with playwright.isolated.config.ts; W3_PHASE=before captures the baseline."},
-    "apps/web/e2e/work-w2.spec.ts": {"category": "playwright-acceptance", "concerns": ["work", "finance", "forms", "dialogs", "navigation", "responsive", "permissions", "visual"], "note": "Work W2 isolated-business browser contract: five Work record sections at their own addresses with reload, Back and Forward, every former ?tab= link (Finance's ?tab=financials) and unknown sections falling back; one record heading with facts linked to their records; Edit details dialog with cancel, discard prompt, domain refusal keeping input, save updating the record, focus return and phone fit; New type dialog creating only a type (no work, price item or stage) then opening Workflow with returnTo kept, and an explicit starting stage; Execution next action first with only configured moves and no scheduling for unscheduled work; Financials keeping the quote snapshot and the invoice as issued with payments and no margin without costs; a priced line, an invoice (review and confirm, duplicate refused) and a payment made from the Work record through the Finance dialogs, checked against the database and Finance's invoice list; Documents and Activity; reduced-role colleague without edit, configuration or role-denial text; pricing, invoice issuance and payment recording each offered only with its own permission on eligible priced and invoiced work, and a pricing permission revoked while its dialog is open refused by the server; reload-then-Back recorded as a known shared defect (test.fixme); guarded captures at 390, 768, 1024 and 1440 (W2_PHASE=before captures only). Run with playwright.isolated.config.ts."},
-    "apps/web/e2e/finance-structure.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "navigation", "pricing", "permissions", "responsive", "visual"], "note": "Finance Structural Correction isolated-business browser contract: no Finance Configuration row, Configure control, crumb or landing; old Finance configuration addresses land on Organization Settings General; Catalog & Pricing links to the one owner of currency and payment collection; no platform link inside Finance and platform pages refused to a business owner; adding a price item creates no Work type or Work; a business with nothing recorded keeps its Dashboard with Getting started; guarded captures of every Finance journey at phone, tablet and desktop, with the guard shown to refuse signed-out and refused pages. Run with playwright.isolated.config.ts."},
-    "apps/web/e2e/finance-direct-invoice.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "billing", "pricing", "payments", "dialogs", "responsive", "permissions"], "note": "Direct invoices without Work (ADR-051 first slice) in a real browser: New invoice offers priced Work or a customer from catalog items, the catalog lines are priced by the catalog and confirmed before issue, the database holds a direct invoice with copied lines and no Work, the inspector shows its source with no Work link, invoice list, payments list and contact history link to the Finance inspector, a payment is recorded against it, the dialog and inspector fit at phone, tablet and desktop, Work invoicing is unchanged, and a reduced-role colleague sees New invoice exactly when holding invoice.issue. Run with playwright.isolated.config.ts."},
-    "apps/web/e2e/invoice-email.spec.ts": {"category": "playwright-acceptance", "concerns": ["billing", "documents", "email", "communications", "responsive", "permissions"], "note": "Emailing an issued invoice (Work Order 2H) in a real browser against the isolated run: an ordinary business with a fixture sender on its own verified domain sees no Send invoice until the PDF exists, creates it, reviews the business sender, the customer's address, the attached invoice PDF and the amount with only subject and message editable, and sends once; with no email runtime in the run the result says nothing was sent and the message is kept queued with the recorded PDF attached in place and its checksum, linked to its Communications conversation; Try sending again is the same message; acceptance recorded by the runtime's own function reads Accepted, never Delivered, until the delivery webhook's function records delivery; Send again asks for confirmation and records a separate send, a rejection is shown as Not delivered with its reason and no retry; the conversation shows the PDF; phone, tablet and desktop with no sideways scroll. No email is sent to any provider. Run with playwright.isolated.config.ts."},
-    "apps/web/e2e/invoice-documents.spec.ts": {"category": "playwright-acceptance", "concerns": ["billing", "documents", "branding", "portal", "responsive", "permissions"], "note": "Branded invoice documents (Work Order 2G) in a real browser against the isolated run: an ordinary business with its own legal identity, colour, fonts and logo previews a DRAFT PDF from the invoice dialog with nothing issued, issues the invoice and downloads its stored PDF from the invoice drawer with matching number, lines and amounts; after a branding, logo and name change the same bytes download again; the customer downloads those bytes from the portal, another customer's invoice is refused, and signed-out requests get no PDF; no sideways scroll at phone, tablet and desktop; the issued PDF states no payment status, and PDF creation reaches apps/api's writer (Work Order 2G.1)."},
-    "apps/web/e2e/crm-catalog-proposal.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "proposals", "pricing", "responsive", "permissions"], "note": "Commercial proposals from an ordinary (non-GildOps) business's own catalog (ADR-051 second slice) in a real browser: CRM contact → Sales → Commercial proposals offers no GildOps discovery or configuration, lists only items in the business currency, builds a version from catalog lines with a preview total and the database copies the prices, Mark sent and Create a link make a link for this customer, the catalog price then changes, the recipient sees and accepts the version at its original price with no discovery section, the accepted version and its lines are unchanged in the database, no invoice or hand-off is created and no GildOps hand-off is offered, at phone, tablet and desktop with no sideways scroll; then (ADR-051 third slice) the owner invoices the accepted version with Create invoice, whose review shows the accepted lines and total fixed with no item or quantity fields, the invoice carries the accepted prices and source proposal with no Work, appears in Finance labelled Proposal with Open proposal back to CRM and in the customer's invoice history, View invoice replaces Create invoice at every width, a second issuance is refused, and no payment or hand-off follows. Run with playwright.isolated.config.ts."},
-    "apps/web/e2e/finance-v2.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "pricing", "payments", "navigation", "dialogs", "responsive", "permissions", "accessibility"], "note": "Finance V2.0 isolated-business browser contract: new-business starting path, Finance sidebar order, populated Dashboard with separate currencies and disjoint attention categories, quote snapshot unchanged by a catalog price change, invoice review and confirmation matching priced Work with duplicate refusal, exact payment and append-only correction, discard prompt and focus return, phone dialog fit, collection counts against the database with URL-kept filters and pagination, Minimal/Layered/Expressive, reduced-role colleague. Run with playwright.isolated.config.ts."},
-    "apps/web/e2e/surface-replacements.spec.ts": {"category": "playwright-acceptance", "concerns": ["ui", "dialogs", "accessibility", "responsive", "permissions"], "note": "Batch B isolated-business browser contract: campaign status dialog, Add member dialog with truthful local not-emailed result and pending invitation, Customize popover, form Sharing section, inline price rows with domain refusal, Studio Configure grouping, tablet and phone fit, reduced-role colleague not offered them. Run with playwright.isolated.config.ts."},
+    "apps/web/tests/browser/home-cross-workspace.spec.ts": {"category":"playwright-acceptance","concerns":["home","work","crm","finance","permissions","responsive","visual"],"note":"H1 isolated cross-workspace reconciliation and seven authenticated states at five widths, including a controlled disposable Finance RPC failure. H1_PHASE=before captures baseline."},
+    "apps/web/tests/browser/work-dispatch-and-assignment.spec.ts": {"category": "playwright-acceptance", "concerns": ["work", "scheduling", "resources", "permissions", "responsive", "visual"], "note": "Disposable W3 Dispatch filter, selection, assignment, scheduling and Calendar consistency, with before and after captures at five widths. Run with tests/browser/configs/isolated.config.ts; W3_PHASE=before captures the baseline."},
+    "apps/web/tests/browser/work-record-and-type-configuration.spec.ts": {"category": "playwright-acceptance", "concerns": ["work", "finance", "forms", "dialogs", "navigation", "responsive", "permissions", "visual"], "note": "Work W2 isolated-business browser contract: five Work record sections at their own addresses with reload, Back and Forward, every former ?tab= link (Finance's ?tab=financials) and unknown sections falling back; one record heading with facts linked to their records; Edit details dialog with cancel, discard prompt, domain refusal keeping input, save updating the record, focus return and phone fit; New type dialog creating only a type (no work, price item or stage) then opening Workflow with returnTo kept, and an explicit starting stage; Execution next action first with only configured moves and no scheduling for unscheduled work; Financials keeping the quote snapshot and the invoice as issued with payments and no margin without costs; a priced line, an invoice (review and confirm, duplicate refused) and a payment made from the Work record through the Finance dialogs, checked against the database and Finance's invoice list; Documents and Activity; reduced-role colleague without edit, configuration or role-denial text; pricing, invoice issuance and payment recording each offered only with its own permission on eligible priced and invoiced work, and a pricing permission revoked while its dialog is open refused by the server; reload-then-Back recorded as a known shared defect (test.fixme); guarded captures at 390, 768, 1024 and 1440 (W2_PHASE=before captures only). Run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/finance-structure.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "navigation", "pricing", "permissions", "responsive", "visual"], "note": "Finance Structural Correction isolated-business browser contract: no Finance Configuration row, Configure control, crumb or landing; old Finance configuration addresses land on Organization Settings General; Catalog & Pricing links to the one owner of currency and payment collection; no platform link inside Finance and platform pages refused to a business owner; adding a price item creates no Work type or Work; a business with nothing recorded keeps its Dashboard with Getting started; guarded captures of every Finance journey at phone, tablet and desktop, with the guard shown to refuse signed-out and refused pages. Run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/finance-direct-invoice.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "billing", "pricing", "payments", "dialogs", "responsive", "permissions"], "note": "Direct invoices without Work (ADR-051 first slice) in a real browser: New invoice offers priced Work or a customer from catalog items, the catalog lines are priced by the catalog and confirmed before issue, the database holds a direct invoice with copied lines and no Work, the inspector shows its source with no Work link, invoice list, payments list and contact history link to the Finance inspector, a payment is recorded against it, the dialog and inspector fit at phone, tablet and desktop, Work invoicing is unchanged, and a reduced-role colleague sees New invoice exactly when holding invoice.issue. Run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/invoice-email.spec.ts": {"category": "playwright-acceptance", "concerns": ["billing", "documents", "email", "communications", "responsive", "permissions"], "note": "Emailing an issued invoice (Work Order 2H) in a real browser against the isolated run: an ordinary business with a fixture sender on its own verified domain sees no Send invoice until the PDF exists, creates it, reviews the business sender, the customer's address, the attached invoice PDF and the amount with only subject and message editable, and sends once; with no email runtime in the run the result says nothing was sent and the message is kept queued with the recorded PDF attached in place and its checksum, linked to its Communications conversation; Try sending again is the same message; acceptance recorded by the runtime's own function reads Accepted, never Delivered, until the delivery webhook's function records delivery; Send again asks for confirmation and records a separate send, a rejection is shown as Not delivered with its reason and no retry; the conversation shows the PDF; phone, tablet and desktop with no sideways scroll. No email is sent to any provider. Run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/invoice-documents.spec.ts": {"category": "playwright-acceptance", "concerns": ["billing", "documents", "branding", "portal", "responsive", "permissions"], "note": "Branded invoice documents (Work Order 2G) in a real browser against the isolated run: an ordinary business with its own legal identity, colour, fonts and logo previews a DRAFT PDF from the invoice dialog with nothing issued, issues the invoice and downloads its stored PDF from the invoice drawer with matching number, lines and amounts; after a branding, logo and name change the same bytes download again; the customer downloads those bytes from the portal, another customer's invoice is refused, and signed-out requests get no PDF; no sideways scroll at phone, tablet and desktop; the issued PDF states no payment status, and PDF creation reaches apps/api's writer (Work Order 2G.1)."},
+    "apps/web/tests/browser/crm-catalog-proposal.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "proposals", "pricing", "responsive", "permissions"], "note": "Commercial proposals from an ordinary (non-GildOps) business's own catalog (ADR-051 second slice) in a real browser: CRM contact → Sales → Commercial proposals offers no GildOps discovery or configuration, lists only items in the business currency, builds a version from catalog lines with a preview total and the database copies the prices, Mark sent and Create a link make a link for this customer, the catalog price then changes, the recipient sees and accepts the version at its original price with no discovery section, the accepted version and its lines are unchanged in the database, no invoice or hand-off is created and no GildOps hand-off is offered, at phone, tablet and desktop with no sideways scroll; then (ADR-051 third slice) the owner invoices the accepted version with Create invoice, whose review shows the accepted lines and total fixed with no item or quantity fields, the invoice carries the accepted prices and source proposal with no Work, appears in Finance labelled Proposal with Open proposal back to CRM and in the customer's invoice history, View invoice replaces Create invoice at every width, a second issuance is refused, and no payment or hand-off follows. Run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/finance-dashboard-and-quotes.spec.ts": {"category": "playwright-acceptance", "concerns": ["finance", "pricing", "payments", "navigation", "dialogs", "responsive", "permissions", "accessibility"], "note": "Finance V2.0 isolated-business browser contract: new-business starting path, Finance sidebar order, populated Dashboard with separate currencies and disjoint attention categories, quote snapshot unchanged by a catalog price change, invoice review and confirmation matching priced Work with duplicate refusal, exact payment and append-only correction, discard prompt and focus return, phone dialog fit, collection counts against the database with URL-kept filters and pagination, Minimal/Layered/Expressive, reduced-role colleague. Run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/dialog-and-popover-surfaces.spec.ts": {"category": "playwright-acceptance", "concerns": ["ui", "dialogs", "accessibility", "responsive", "permissions"], "note": "Batch B isolated-business browser contract: campaign status dialog, Add member dialog with truthful local not-emailed result and pending invitation, Customize popover, form Sharing section, inline price rows with domain refusal, Studio Configure grouping, tablet and phone fit, reduced-role colleague not offered them. Run with tests/browser/configs/isolated.config.ts."},
     "apps/web/tests/component/feature-catalogue.test.tsx": {"category": "component", "concerns": ["settings", "entitlements", "accessibility"], "note": "Settings → Features and the Platform entitlement badge share featureOperationalState: planned and partial are unsupported for every entitlement/activation/readiness combination; only usable features are listed, with no roadmap entries, no activation for unsupported work and one Plan & usage link for what the plan omits; page-level vs product-level setup reasons, search and status filters, management actions only for feature.manage."},
-    "apps/web/e2e/studio-stabilization.spec.ts": {"category": "playwright-acceptance", "concerns": ["public-site", "ui", "responsive", "accessibility"], "note": "Studio Slice 1 against GildOps' production website history rebuilt in a disposable business made GildOps' site (e2e/studio-fixture.ts: a legacy Studio draft and two newer migration-published homepages). Live `/`, the full revision preview and the Dashboard thumbnail draw the same markup and layout at 1440/768/390; history opens from the Dashboard; canvas width, resizing, collapse and maximize create no revision and are remembered; no horizontal overflow; template preview pages and widths, Escape and focus return; the stale draft cannot be published without confirming, is discarded with its audit event and restored as a current draft. STUDIO_S1_PHASE=before captures the baseline under ignored .artifacts/studio-s1/. Run with playwright.studio.config.ts against a disposable stack and a test server started with an empty data cache (the homepage projection is cached for up to an hour)."},
+    "apps/web/tests/browser/studio-website-revisions.spec.ts": {"category": "playwright-acceptance", "concerns": ["public-site", "ui", "responsive", "accessibility"], "note": "Studio Slice 1 against GildOps' production website history rebuilt in a disposable business made GildOps' site (tests/browser/studio-fixture.ts: a legacy Studio draft and two newer migration-published homepages). Live `/`, the full revision preview and the Dashboard thumbnail draw the same markup and layout at 1440/768/390; history opens from the Dashboard; canvas width, resizing, collapse and maximize create no revision and are remembered; no horizontal overflow; template preview pages and widths, Escape and focus return; the stale draft cannot be published without confirming, is discarded with its audit event and restored as a current draft. STUDIO_S1_PHASE=before captures the baseline under ignored .artifacts/studio-s1/. Run with tests/browser/configs/studio.config.ts against a disposable stack and a test server started with an empty data cache (the homepage projection is cached for up to an hour)."},
     "apps/web/tests/integration/database/public-site-drafts.test.ts": {"category": "database-integration", "concerns": ["public-site", "security"], "note": "20261124000001: reads create no revision; a draft records its base and copy source and is stale once the published pointer moves (legacy drafts by timestamp); publishing a stale revision is refused unless replacing the newer one is confirmed and recorded; discard keeps the published revision, records the draft read-only with an audit event and refuses published or foreign revisions; restore copies archived or discarded content forward and is refused while a draft is open; organization isolation, reduced roles and anonymous refusal; the GildOps marketing experience."},
     "apps/web/tests/component/experience-view.test.tsx": {"category": "component", "concerns": ["public-site", "ui"], "note": "Rendering parity: ExperienceView draws GildOps' marketing experience exactly as the live marketing frame and homepage do, and a business website exactly as SiteView does; inside a preview frame only the window-owning parts differ; authoring chrome wraps sections without changing them."},
     "apps/web/tests/component/editor-layout.test.tsx": {"category": "component", "concerns": ["ui", "accessibility", "responsive"], "note": "Studio's workbench layout: keyboard resizing within minimum and maximum, independent collapse and restore keeping panel content, maximized canvas restoring the previous panels, per-editor remembered layout, and drawers on compact widths."},
     "apps/web/tests/component/preview-surface.test.tsx": {"category": "component", "concerns": ["ui", "accessibility"], "note": "The shared preview surface for visual experiences: full-screen dialog with controls outside the isolated frame, page selection, reference widths, Escape and focus return, and the collection's own state kept."},
-    "apps/web/e2e/composition-baseline.spec.ts": {"category": "playwright-acceptance", "concerns": ["ui", "composition", "responsive", "appearance", "accessibility"], "note": "UI composition initiative. Captures (titles starting `capture:`): representative pages of every archetype in every workspace, Calendar and Library empty and populated, and Administration (made staff of an operating organization for the capture only), at 1440/1024/768/390, collapsed sidebar, open support rail and each density, screenshots and geometry written to .artifacts/composition-baseline/<COMPOSITION_PHASE>/. Contract test: every fixed-address operator page renders at its own address in the page frame, regions are separated only by the frame gap for the density, empty headers take no space, header and toolbar controls meet the 24px target size, nothing overflows at 1440 or 390, and calendar boards keep a working height. Run with playwright.isolated.config.ts."},
-    "apps/web/e2e/page-composition.spec.ts": {"category": "playwright-acceptance", "concerns": ["ui", "composition", "responsive", "permissions"], "note": "Batch C isolated-business browser contract: Features catalogue (folded groups, search, filters, shared warning once, disable menu kept), CRM Home (agenda once, exceptions only, month on its panel, Activity panel, no pipeline table), Marketing Home (no navigation cards, drafts once), Support Home (no tools grid, Configure panel kept), no horizontal overflow at 390/768/1024, narrow order, read-only colleague. Run with playwright.isolated.config.ts."},
-    "apps/web/e2e/workspace-configuration-cleanup.spec.ts": {"category": "playwright-acceptance", "concerns": ["configuration", "navigation", "permissions", "responsive", "accessibility"], "note": "Batch A isolated-business browser contract: every old {home}/configuration landing resolves to an eligible page or not-found without a Back loop; Communications and Work Configure menus of direct links; Finance's single direct link in Home and sidebar; no Configure on Marketing or Automations; expand/collapse Communications group with plain-text breadcrumb; no sidebar link to a landing; tablet rail and phone sheet; reduced-role colleague lands only on offered pages. Run with playwright.isolated.config.ts."},
+    "apps/web/tests/browser/composition-baseline.spec.ts": {"category": "playwright-acceptance", "concerns": ["ui", "composition", "responsive", "appearance", "accessibility"], "note": "UI composition initiative. Captures (titles starting `capture:`): representative pages of every archetype in every workspace, Calendar and Library empty and populated, and Administration (made staff of an operating organization for the capture only), at 1440/1024/768/390, collapsed sidebar, open support rail and each density, screenshots and geometry written to .artifacts/composition-baseline/<COMPOSITION_PHASE>/. Contract test: every fixed-address operator page renders at its own address in the page frame, regions are separated only by the frame gap for the density, empty headers take no space, header and toolbar controls meet the 24px target size, nothing overflows at 1440 or 390, and calendar boards keep a working height. Run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/page-composition.spec.ts": {"category": "playwright-acceptance", "concerns": ["ui", "composition", "responsive", "permissions"], "note": "Batch C isolated-business browser contract: Features catalogue (folded groups, search, filters, shared warning once, disable menu kept), CRM Home (agenda once, exceptions only, month on its panel, Activity panel, no pipeline table), Marketing Home (no navigation cards, drafts once), Support Home (no tools grid, Configure panel kept), no horizontal overflow at 390/768/1024, narrow order, read-only colleague. Run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/configuration-entry-points.spec.ts": {"category": "playwright-acceptance", "concerns": ["configuration", "navigation", "permissions", "responsive", "accessibility"], "note": "Batch A isolated-business browser contract: every old {home}/configuration landing resolves to an eligible page or not-found without a Back loop; Communications and Work Configure menus of direct links; Finance's single direct link in Home and sidebar; no Configure on Marketing or Automations; expand/collapse Communications group with plain-text breadcrumb; no sidebar link to a landing; tablet rail and phone sheet; reduced-role colleague lands only on offered pages. Run with tests/browser/configs/isolated.config.ts."},
     "apps/web/tests/component/sidebar-responsive.test.tsx": {"category": "component", "concerns": ["navigation", "responsive", "accessibility"], "note": "Sidebar viewport classes: phone sheet, tablet icon rail with an unsaved overlay (focus, Escape, Close navigation, backdrop, boundary crossing), desktop preference and the viewport cookie the server renders from."},
-    "apps/web/e2e/responsive-shell.spec.ts": {"category": "playwright-acceptance", "concerns": ["navigation", "responsive", "accessibility", "security"], "note": "Isolated-business browser contract for the shell at 320–1440px: tablet rail and overlay keep the page width, the 1279/1280 boundary, persisted desktop preference, no reload flash, identical destinations for owner, colleague and configuration-only member, Agent/Configure and the drawer guard. Run with playwright.isolated.config.ts."},
+    "apps/web/tests/browser/responsive-shell.spec.ts": {"category": "playwright-acceptance", "concerns": ["navigation", "responsive", "accessibility", "security"], "note": "Isolated-business browser contract for the shell at 320–1440px: tablet rail and overlay keep the page width, the 1279/1280 boundary, persisted desktop preference, no reload flash, identical destinations for owner, colleague and configuration-only member, Agent/Configure and the drawer guard. Run with tests/browser/configs/isolated.config.ts."},
     "apps/web/tests/component/crm-form-drawers.test.tsx": {"category": "component", "concerns": ["crm", "drawers", "accessibility"], "note": "New customer, opportunity and follow-up drawers: footer actions, refused saves keep input and focus the reason, single submission, success paths unchanged (opportunity opens, follow-up refreshes) and read-only follow-ups without footer actions."},
-    "apps/web/e2e/crm-form-drawers.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "drawers", "accessibility", "responsive"], "note": "Isolated-business browser contract for Customer fields, New customer, opportunity and follow-up drawers at 390, 768 and 1440: refusal keeps input, guarded discard, nested Escape, focus return, persistent footer and success paths. Run with playwright.isolated.config.ts."},
+    "apps/web/tests/browser/crm-form-drawers.spec.ts": {"category": "playwright-acceptance", "concerns": ["crm", "drawers", "accessibility", "responsive"], "note": "Isolated-business browser contract for Customer fields, New customer, opportunity and follow-up drawers at 390, 768 and 1440: refusal keeps input, guarded discard, nested Escape, focus return, persistent footer and success paths. Run with tests/browser/configs/isolated.config.ts."},
     "apps/web/tests/component/custom-field-drawers.test.tsx": {"category": "component", "concerns": ["crm", "configuration", "drawers", "accessibility"], "note": "Customer field create/edit drawers: footer actions, refused save keeps input and focuses the reason, single submission, persisted values and dirty-only confirmation."},
     "apps/web/tests/component/confirm-submit.test.tsx": {
       "category": "component",
@@ -3048,7 +3048,7 @@
       ],
       "note": "Forms are not booking, one renderer, slug-addressed anonymous doors, no infrastructure in authoring."
     },
-    "apps/web/e2e/proposal-access.spec.ts": {
+    "apps/web/tests/browser/proposal-access.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "crm",
@@ -3056,14 +3056,14 @@
         "security"
       ]
     },
-    "apps/web/e2e/studio-navigation.spec.ts": {
+    "apps/web/tests/browser/studio-navigation.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "navigation",
         "public-site"
       ]
     },
-    "apps/web/e2e/portal-booking-forms.spec.ts": {
+    "apps/web/tests/browser/portal-booking-forms.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "portal",
@@ -3073,8 +3073,8 @@
       ],
       "note": "Portal link exchanged once into its own session, portal form, revocation, booking with the business's own questions, refusals that book nothing, Studio/portal/public coexistence, phone width."
     },
-    "apps/web/e2e/studio-drawer-layout.spec.ts": {"category": "playwright-acceptance", "concerns": ["studio", "ui", "responsive", "drawers"], "note": "Shared drawer gutters, fixed chrome, focus return and isolated template previews at desktop, tablet and phone widths."},
-    "apps/web/e2e/studio-forms.spec.ts": {
+    "apps/web/tests/browser/studio-drawer-layout.spec.ts": {"category": "playwright-acceptance", "concerns": ["studio", "ui", "responsive", "drawers"], "note": "Shared drawer gutters, fixed chrome, focus return and isolated template previews at desktop, tablet and phone widths."},
+    "apps/web/tests/browser/studio-forms.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "public-site",
@@ -3119,7 +3119,7 @@
       ],
       "note": "The website form section's modes, the public form's focus on a refused submit, and the portal list."
     },
-    "apps/web/e2e/studio-form-distribution.spec.ts": {
+    "apps/web/tests/browser/studio-form-distribution.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "public-site",
@@ -3249,7 +3249,7 @@
         "scheduling"
       ]
     },
-    "apps/web/e2e/studio-website.spec.ts": {
+    "apps/web/tests/browser/studio-website.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
         "public-site",
@@ -3317,7 +3317,7 @@
       "category": "unit",
       "concerns": ["crm", "money"]
     },
-    "apps/web/e2e/opportunities.spec.ts": {
+    "apps/web/tests/browser/opportunities.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": ["crm", "accessibility", "security"]
     },
@@ -3328,21 +3328,21 @@
     "apps/web/tests/unit/appearance.test.ts": {"category":"unit","concerns":["personal appearance","account ownership"]},
     "apps/web/tests/component/appearance-editor.test.tsx": {"category":"component","concerns":["personal appearance","account ownership"]},
     "apps/web/tests/integration/database/appearance.test.ts": {"category":"database-integration","concerns":["personal appearance","account ownership"]},
-    "apps/web/e2e/appearance.spec.ts": {"category":"playwright-acceptance","concerns":["personal appearance","account ownership"]},
-    "apps/web/e2e/visual-system.spec.ts": {"category":"playwright-acceptance","concerns":["personal appearance","application canvas","interaction states","responsive","public isolation"],"note":"Uses isolated setup/teardown and a verified loopback server; VISUAL_SYSTEM_PHASE=before captures the baseline."},
+    "apps/web/tests/browser/appearance.spec.ts": {"category":"playwright-acceptance","concerns":["personal appearance","account ownership"]},
+    "apps/web/tests/browser/visual-system.spec.ts": {"category":"playwright-acceptance","concerns":["personal appearance","application canvas","interaction states","responsive","public isolation"],"note":"Uses isolated setup/teardown and a verified loopback server; VISUAL_SYSTEM_PHASE=before captures the baseline."},
     "apps/web/tests/integration/database/client-tenants.test.ts": {"category":"database-integration","concerns":["crm","tenancy","security"]},
     "apps/web/tests/component/client-tenant-section.test.tsx": {"category":"component","concerns":["crm","tenancy","accessibility"]},
     "apps/web/tests/integration/database/service-engagements.test.ts": {"category":"database-integration","concerns":["crm","managed services","security"]},
     "apps/web/tests/integration/database/service-disclosures.test.ts": {"category":"database-integration","concerns":["crm","portal","managed services","security"]},
     "apps/web/tests/integration/database/service-reviews.test.ts": {"category":"database-integration","concerns":["crm","portal","support","managed services","security"]},
     "apps/web/tests/component/service-review-response.test.tsx": {"category":"component","concerns":["crm","portal","managed services","accessibility"]},
-    "apps/web/e2e/service-reviews.spec.ts": {"category":"playwright-acceptance","concerns":["crm","portal","support","managed services","security","accessibility"]},
+    "apps/web/tests/browser/service-reviews.spec.ts": {"category":"playwright-acceptance","concerns":["crm","portal","support","managed services","security","accessibility"]},
     "apps/web/tests/component/service-disclosure-editor.test.tsx": {"category":"component","concerns":["crm","portal","managed services","accessibility"]},
-    "apps/web/e2e/service-disclosures.spec.ts": {"category":"playwright-acceptance","concerns":["crm","portal","managed services","security","accessibility"]},
-    "apps/web/e2e/service-engagements.spec.ts": {"category":"playwright-acceptance","concerns":["crm","managed services","security","accessibility"]},
+    "apps/web/tests/browser/service-disclosures.spec.ts": {"category":"playwright-acceptance","concerns":["crm","portal","managed services","security","accessibility"]},
+    "apps/web/tests/browser/service-engagements.spec.ts": {"category":"playwright-acceptance","concerns":["crm","managed services","security","accessibility"]},
     "apps/web/tests/integration/database/portal-composition.test.ts": {"category":"database-integration","concerns":["portal","studio","security"]},
     "apps/web/tests/unit/portal-composition.test.ts": {"category":"unit","concerns":["portal","studio"]},
     "apps/web/tests/component/portal-workbench.test.tsx": {"category":"component","concerns":["portal","studio","accessibility"]},
-    "apps/web/e2e/portal-composition.spec.ts": {"category":"playwright-acceptance","concerns":["portal","studio","security","accessibility"]}
+    "apps/web/tests/browser/portal-composition.spec.ts": {"category":"playwright-acceptance","concerns":["portal","studio","security","accessibility"]}
   }
 }

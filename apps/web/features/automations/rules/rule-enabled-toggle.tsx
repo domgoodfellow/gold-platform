@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { Button, type ButtonSize } from '@/components/controls/button';
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import type { AutomationRule } from '@/lib/domain/automation/rules';
-import { setRuleEnabledAction } from '@/app/organizations/[organizationId]/automations/actions';
+import { setRuleEnabledAction } from '@/features/automations/actions';
 import {
   ActionError,
   INITIAL_AUTOMATION_ACTION_STATE as INITIAL,

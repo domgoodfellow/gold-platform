@@ -143,7 +143,7 @@ describe('what the word rule flags', () => {
   });
 
   it('a label held in data, a returned sentence and a Map value', () => {
-    expect(words("const AREAS = [{ segment: 'assets', label: 'Assets configuration' }];", 'apps/web/lib/navigation.ts')).toHaveLength(1);
+    expect(words("const AREAS = [{ segment: 'assets', label: 'Assets configuration' }];", 'apps/web/lib/navigation/workspaces.ts')).toHaveLength(1);
     expect(words("function label(s) { return s === 'ok' ? 'Configured' : 'Needs configuration'; }", 'apps/web/lib/x.ts')).toHaveLength(2);
     expect(words("outstanding.set('drafting', 'This deployment cannot draft a setup.');", 'apps/web/lib/x.ts')).toHaveLength(1);
   });

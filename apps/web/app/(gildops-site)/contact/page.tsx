@@ -5,8 +5,8 @@ import type { Metadata } from 'next';
 import { Mail, Phone } from 'lucide-react';
 import { CtaBand } from '@/features/marketing-site/closing';
 import { getPublishedGoldHomepage } from '@/lib/domain/public-site/cached';
-import { sendContactAction } from './actions';
-import { ContactForm } from './contact-form';
+import { sendContactAction } from '@/features/marketing-site/contact-actions';
+import { ContactForm } from '@/features/marketing-site/contact-form';
 
 const TITLE = 'Contact · GildOps';
 const DESCRIPTION = 'Send GildOps a question about sales, an existing account, billing or a partnership.';

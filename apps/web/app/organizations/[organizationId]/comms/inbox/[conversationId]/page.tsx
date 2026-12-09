@@ -3,7 +3,7 @@ import { ConversationDetailView } from '@/features/communications/inbox/conversa
 import { currentMembershipId, getConversationDetail, listAssignableMembers } from '@/lib/domain/reception/inbox';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 import { messagingSenders } from '@/lib/domain/reception/channel-readiness';
-import { areaAvailable } from '@/lib/navigation';
+import { areaAvailable } from '@/lib/navigation/workspaces';
 import { listCallPage } from '@/lib/domain/reception/calls';
 import { DialerRecentCalls } from '@/features/communications/voice/dialer-context';
 import { ButtonLink } from '@/components/controls/button';

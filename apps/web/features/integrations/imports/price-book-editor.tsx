@@ -6,7 +6,7 @@ import { SelectField } from '@/components/controls/select-field';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
 import { PRICE_CONCEPTS, PRICE_CONCEPT_LABELS, type PriceBookInspection } from '@/lib/domain/integrations/translation/price-book';
 import { libraryNewImportHref } from '@/lib/route/library';
-import { createPriceBookImportAction } from '@/app/organizations/[organizationId]/library/imports/new/actions';
+import { createPriceBookImportAction } from '@/features/integrations/imports/actions';
 
 /**
  * Step 2 of a price book import: which source column holds each item's name, price, unit,

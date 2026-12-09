@@ -1,6 +1,6 @@
 import type { Db } from '@/lib/db/types';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
-import { areaAvailable } from '@/lib/navigation';
+import { areaAvailable } from '@/lib/navigation/workspaces';
 
 /**
  * Whether this person can open the Communications Inbox here — the predicate navigation and Home

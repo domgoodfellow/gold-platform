@@ -1,4 +1,4 @@
-import { configTarget, configTargetOffered, type ConfigGate } from '@/lib/navigation';
+import { configTarget, configTargetOffered, type ConfigGate } from '@/lib/navigation/workspaces';
 
 /**
  * The configuration map: every place a business is configured, with the words a person searches by.
@@ -9,7 +9,7 @@ import { configTarget, configTargetOffered, type ConfigGate } from '@/lib/naviga
  * hand-typed URL.
  *
  * **An entry carries only words.** Where it goes and who may be offered it are a `ConfigTarget`
- * (`lib/navigation.ts`), found by the entry's `key`: its path, the entitlement it needs and the
+ * (`lib/navigation/workspaces.ts`), found by the entry's `key`: its path, the entitlement it needs and the
  * *configuration* permission it needs. Configuring is not operating — a role may configure call
  * outcomes without being allowed to place a call — so the map never inherits a workspace's own
  * `relevantCapabilities`. Search reads the same targets as the Business navigation, so the two cannot

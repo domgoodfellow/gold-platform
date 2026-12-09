@@ -7,7 +7,7 @@ import {
   SETTINGS_SECTIONS,
   type SettingsEntry,
 } from '@/features/settings/settings-map';
-import { AREAS, CONFIG_TARGETS, configTarget, configTargetOffered } from '@/lib/navigation';
+import { AREAS, CONFIG_TARGETS, configTarget, configTargetOffered } from '@/lib/navigation/workspaces';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 
 /**

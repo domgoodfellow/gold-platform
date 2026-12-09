@@ -2,8 +2,8 @@
 
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { simulatePackageAction, saveDraftScenarioAction } from '@/app/organizations/[organizationId]/finance/economics/packages/actions';
-import type { DraftScenarioState } from '@/app/organizations/[organizationId]/finance/economics/packages/action-states';
+import { simulatePackageAction, saveDraftScenarioAction } from '@/features/finance/economics/actions';
+import type { DraftScenarioState } from '@/features/finance/economics/action-states';
 import { PageDrawer, PageDrawerContent, PageDrawerHeader, PageDrawerTitle, PageDrawerTrigger } from '@/components/panels/page-drawer';
 import { Section, SectionHeading } from '@/components/surfaces/section';
 import { Button } from '@/components/controls/button';

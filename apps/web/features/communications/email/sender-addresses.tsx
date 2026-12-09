@@ -5,7 +5,7 @@ import { Button } from '@/components/controls/button';
 import { ErrorText, Hint } from '@/components/controls/inputs';
 import { Badge } from '@/components/display/data';
 import { CardSection } from '@/components/surfaces/card';
-import { setDefaultEmailSenderAction, type EmailDomainState } from '@/app/organizations/[organizationId]/settings/email/actions';
+import { setDefaultEmailSenderAction, type EmailDomainState } from '@/features/communications/email/actions';
 import type { EmailSender } from '@/lib/domain/email/sender';
 import { AddAddressForm } from './email-addresses';
 

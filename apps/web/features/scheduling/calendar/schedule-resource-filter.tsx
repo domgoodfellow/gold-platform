@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ListFilter } from 'lucide-react';
-import { Checkbox } from '@gold/ui/components/checkbox';
-import { Popover, PopoverContent, PopoverTrigger } from '@gold/ui/components/popover';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/controls/button';
 import { TextInput } from '@/components/controls/inputs';
 import { FOCUS_RING, cx } from '@/components/class-names';

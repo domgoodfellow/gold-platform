@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { e2eEnvironmentProblems, e2eTargetProblems } from '../../e2e/environment-guard';
+import { e2eEnvironmentProblems, e2eTargetProblems } from '@/tests/browser/environment-guard';
 import { e2eInstanceIdentity } from '@/lib/testing/e2e-instance';
 import { developmentSupabaseTarget } from '@/lib/db/server';
 

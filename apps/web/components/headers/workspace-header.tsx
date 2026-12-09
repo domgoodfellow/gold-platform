@@ -1,15 +1,15 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Separator } from '@gold/ui/components/separator';
-import { SidebarTrigger } from '@gold/ui/components/sidebar';
+import { Separator } from '@/components/ui/separator';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import { cx } from '../class-names';
 import { WorkspaceCrumbSlot } from '../navigation/workspace-crumbs';
 import { AgentTrigger } from '../panels/workspace-right-rail';
 import { Users, Plug } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@gold/ui/components/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ButtonLink } from '../controls/button';
-import type { HeaderUtility } from '@/lib/shell';
+import type { HeaderUtility } from '@/lib/navigation/shell';
 
 /** Shared page-location bar; phone navigation sits at the far right. */
 export function WorkspaceHeader({

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Checkbox } from '@gold/ui/components/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import { cx } from '../class-names';
 import { FieldLabel } from './inputs';
 

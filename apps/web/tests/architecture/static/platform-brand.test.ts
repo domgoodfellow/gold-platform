@@ -29,7 +29,7 @@ const FIRST_PARTY = [
   'lib/marketing',
   'lib/brand.ts',
   'lib/seo',
-  'lib/shell.ts',
+  'lib/navigation/shell.ts',
   'lib/domain/public-site',
   'lib/adapters/email',
   'scripts/demo',

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { listCountries, listRegions, postalCodeValid, suggestRegionalDefaults, timeZoneLabel } from '@/lib/domain/tenancy/regional-defaults';
 import { normaliseWebsite, validateIdentity, missingIdentity, EMPTY_IDENTITY } from '@/lib/domain/tenancy/identity';
 import { safeAppReturnPath } from '@/lib/route/app-return';
-import { defaultSettingsHref, inSettingsContext, projectSettingsNav, settingsSearchItems, workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { defaultSettingsHref, inSettingsContext, projectSettingsNav, settingsSearchItems, workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { HELP_ARTICLES, searchHelp } from '@/lib/help/articles';
 import { SETTINGS_SECTIONS } from '@/features/settings/settings-map';
 import { CAPABILITIES } from '@/lib/domain/tenancy/capabilities';

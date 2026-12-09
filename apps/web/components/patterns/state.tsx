@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia } from '@gold/ui/components/empty';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia } from '@/components/ui/empty';
 import { AppPage } from '../layout/app-page';
 import { PageLocation, type PageLocationCrumb } from '../navigation/page-location';
 

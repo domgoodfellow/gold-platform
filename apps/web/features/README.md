@@ -26,13 +26,14 @@ A route may compose several features.
 A feature may consume:
 
 - shared application components from `apps/web/components`;
-- generic primitives from `@gold/ui`;
-- domain/application types and readers;
-- route-owned server actions.
+- generic primitives from `apps/web/components/ui`;
+- domain/application types, readers and operations.
+
+A feature owns its Server Actions: the forms in a feature submit to `actions.ts` (or `<subject>-actions.ts`) inside the same feature. A route imports features; nothing in `features/` imports from `app/`. An action resolves the caller's context, passes the database handle to application or domain operations and revalidates.
 
 A feature must not:
 
-- query the database directly;
+- query the database directly (`.from()`/`.rpc()` belong in `lib/domain` or `lib/application`);
 - reimplement authoritative domain rules;
 - weaken authorization;
 - import provider SDKs for privileged operations;
@@ -42,7 +43,7 @@ A feature must not:
 
 Prefer an existing shared GildOps component when it already represents the semantic interaction.
 
-Using `@gold/ui` directly is valid for a low-level primitive when no shared semantic abstraction exists.
+Using `components/ui` directly is valid for a low-level primitive when no shared semantic abstraction exists.
 
 Promote feature-local UI to `apps/web/components` only when it becomes a stable cross-feature application contract.
 

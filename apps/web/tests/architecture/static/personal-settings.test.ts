@@ -99,7 +99,7 @@ describe('scope stays honest in both directions', () => {
   });
 
   it('the shell no longer special-cases the Personal settings address — Settings is not a permanent sidebar row to mark current', () => {
-    expect(read('lib/shell.ts')).not.toContain('PERSONAL_SETTINGS_ROOT');
+    expect(read('lib/navigation/shell.ts')).not.toContain('PERSONAL_SETTINGS_ROOT');
   });
 
   it('the return business is checked against the callers own memberships, never trusted', () => {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Eye } from 'lucide-react';
 import { Button } from '@/components/controls/button';
-import { previewInvoiceDocument } from '@/app/organizations/[organizationId]/finance/actions';
+import { previewInvoiceDocument } from '@/features/finance/actions';
 
 /**
  * The invoice this dialog is about to issue, as a draft PDF with the business's current look. The

@@ -40,7 +40,7 @@ describe('forms are not booking', () => {
 
   it('booking names a form in exactly one domain file, and only to read the list', () => {
     for (const file of filesUnder('lib/domain/booking').filter((path) => !path.endsWith('/intake.ts'))) {
-      expect(read(file), file).not.toMatch(/domain\/forms|features\/forms|@gold\/schemas.*Form/);
+      expect(read(file), file).not.toMatch(/domain\/forms|features\/forms/);
     }
     const seam = read('lib/domain/booking/intake.ts');
     expect(seam).toContain("import { listForms } from '@/lib/domain/forms/forms'");
@@ -48,7 +48,7 @@ describe('forms are not booking', () => {
   });
 
   it('the booking page draws the business\'s questions with the one field renderer, never Studio\'s UI', () => {
-    const page = read('app/(customer-pages)/book/[slug]/booking-form.tsx');
+    const page = read('features/booking/booking-form.tsx');
     expect(page).toContain("@/features/forms/form-renderer");
     for (const file of filesUnder('app/(customer-pages)/book')) expect(read(file), file).not.toMatch(/features\/studio|studio\/forms/);
     expect(read('lib/domain/booking/booking.ts')).not.toMatch(/features\/studio/);
@@ -59,7 +59,7 @@ describe('forms are not booking', () => {
     expect(booking).toContain('p_intake_revision_id');
     expect(booking).not.toMatch(/submit_public_form|submitPublicForm|submit_portal_form/);
     // And the form to ask is never named by the browser: the action reads it from the type.
-    const action = read('app/(customer-pages)/book/[slug]/actions.ts');
+    const action = read('features/booking/booking-actions.ts');
     expect(action).not.toMatch(/formData\.get\('formId'\)|p_form_id/);
   });
 });
@@ -120,7 +120,7 @@ describe('a form does not decide what happens after it is submitted', () => {
 
 describe('every Studio forms action checks the caller before doing anything', () => {
   it('calls requireOrganization first in each exported action', () => {
-    const source = read('app/organizations/[organizationId]/studio/forms/actions.ts');
+    const source = read('features/studio/forms/actions.ts');
     const actions = source.split(/export async function /).slice(1);
     expect(actions.length).toBeGreaterThanOrEqual(9);
     for (const action of actions) {
@@ -134,7 +134,7 @@ describe('every Studio forms action checks the caller before doing anything', ()
 
 describe('a form is placed, not copied', () => {
   it('lets a website section name a form by id and nothing of its fields', () => {
-    const schema = readFileSync(`${WEB}/../../packages/schemas/src/website.ts`, 'utf8');
+    const schema = readFileSync(`${WEB}/lib/domain/public-site/schema.ts`, 'utf8');
     const section = schema.slice(schema.indexOf("kind: z.literal('form')"), schema.indexOf("kind: z.literal('hero')"));
     expect(section).toContain('formId');
     expect(section).not.toMatch(/definition|fields|options/);

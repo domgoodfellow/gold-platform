@@ -36,7 +36,7 @@ import {
   createPortalInviteAction,
   revokePortalInviteAction,
   uploadCustomerDocumentAction,
-} from '@/app/organizations/[organizationId]/crm/contacts/[contactId]/actions';
+} from '@/features/crm/customers/contact-record-actions';
 import { CustomerFinancialSummary } from './customer-financial-summary';
 import { CustomerHeader } from './customer-header';
 import type { CallListStanding } from '@/features/communications/voice/add-to-list-menu';

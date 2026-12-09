@@ -1,5 +1,5 @@
-import { AREAS, currentSegment } from '@/lib/navigation';
-import { ADMINISTRATION_LABEL, platformSubpath } from '@/lib/platform-navigation';
+import { AREAS, currentSegment } from '@/lib/navigation/workspaces';
+import { ADMINISTRATION_LABEL, platformSubpath } from '@/lib/navigation/administration';
 import type { Viewing } from '@/lib/domain/assistant/questions';
 
 /**

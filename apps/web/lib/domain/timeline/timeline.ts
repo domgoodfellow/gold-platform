@@ -2,7 +2,7 @@ import { classificationLabel } from '@/lib/domain/customers/classification';
 import type { Db } from '@/lib/db/types';
 import { getOrganization } from '@/lib/domain/tenancy/organizations';
 import { organizationResolvedFeatureStates, availableFeatureKeys, activeModuleKeys } from '@/lib/domain/catalogue/organization-plans';
-import { areaAvailable } from '@/lib/navigation';
+import { areaAvailable } from '@/lib/navigation/workspaces';
 import { DomainError } from '@/lib/domain/errors';
 import { fromDatabaseError } from '@/lib/domain/errors';
 import { formatMoney } from '@/lib/domain/work-items/consumption';

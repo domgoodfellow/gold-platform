@@ -1,13 +1,13 @@
 import { redirect } from 'next/navigation';
 import { configurationRedirectHref } from '@/lib/route/configuration-redirect';
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
-import { areaLabel } from '@/lib/navigation';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
+import { areaLabel } from '@/lib/navigation/workspaces';
 import { PageHeader } from '@/components/headers/page-header';
 import { requireOrganization } from '@/lib/route/organization';
 import { listFieldDefinitions } from '@/lib/domain/fields/field-definitions';
 import { EntityFieldsConfiguration } from '@/features/custom-fields/configuration/entity-fields-configuration';
 import { FieldEntityNav } from '@/features/custom-fields/configuration/field-entity-nav';
-import { resolveFieldEntity } from './field-entities';
+import { resolveFieldEntity } from '@/features/custom-fields/configuration/field-entities';
 import { SettingsPageFrame } from '@/features/settings/settings-page-frame';
 
 export const dynamic = 'force-dynamic';

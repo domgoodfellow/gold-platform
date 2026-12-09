@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { platformAncestry, platformHref } from '@/lib/navigation/administration';
 import Link from 'next/link';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
@@ -12,7 +12,7 @@ import { getDb } from '@/lib/db/server';
 import { CONNECTOR_STATUS_LABEL, connectorLogoUrl, connectorOperationalState, connectorUsage, listConnectors } from '@/lib/domain/integrations/connectors';
 import { loadConnectorReadinessDetail } from '@/lib/domain/integrations/readiness';
 import { ConnectorIcon } from '@/features/integrations/catalogue/connector-icon';
-import { OperationalBadge } from '@/features/platform/integrations/connector-readiness';
+import { OperationalBadge } from '@/features/administration/integrations/connector-readiness';
 
 export const dynamic = 'force-dynamic';
 

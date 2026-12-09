@@ -1,12 +1,7 @@
-import {
-  PageTemplatesSchema, PublicSiteProjectionSchema, PublicWebsiteSnapshotSchema, RevisionContextSchema, SectionPatternsSchema,
-  SiteTemplatesSchema, WebsiteContentSchema, WebsiteEditorStateSchema,
-  type NavigationItem, type PageTemplate, type PublicSiteProjection, type PublicWebsiteSnapshot, type RevisionContext,
-  type SectionPattern, type SiteExperience, type SiteTemplate, type WebsiteContent, type WebsitePage,
-} from '@gold/schemas';
+import { PageTemplatesSchema, PublicSiteProjectionSchema, PublicWebsiteSnapshotSchema, RevisionContextSchema, SectionPatternsSchema, SiteTemplatesSchema, WebsiteContentSchema, WebsiteEditorStateSchema, type NavigationItem, type PageTemplate, type PublicSiteProjection, type PublicWebsiteSnapshot, type RevisionContext, type SectionPattern, type SiteExperience, type SiteTemplate, type WebsiteContent, type WebsitePage } from '@/lib/domain/public-site/schema';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
-export type { PublicSiteProjection, PublicWebsiteSnapshot, RevisionContext, SiteExperience } from '@gold/schemas';
+export type { PublicSiteProjection, PublicWebsiteSnapshot, RevisionContext, SiteExperience } from '@/lib/domain/public-site/schema';
 
 /**
  * The one public-site engine. A website is one revision of many pages: every read and write here

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, CONFIG_TARGETS, WORKSPACES, WORKSPACE_CONFIGURE, configTarget, workspaceConfigureItems } from '@/lib/navigation';
+import { AREAS, CONFIG_TARGETS, WORKSPACES, WORKSPACE_CONFIGURE, configTarget, workspaceConfigureItems } from '@/lib/navigation/workspaces';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 
 const everythingEntitled = {

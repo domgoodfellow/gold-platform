@@ -6,7 +6,7 @@ import { RoutingSection } from '@/features/communications/voice/routing-section'
 import type { Route } from '@/lib/domain/reception/routing';
 import { fieldValue } from '../support/select-field';
 const actions = vi.hoisted(() => ({ readRouteTargetsAction: vi.fn(), updateRouteAction: vi.fn(), createRouteAction: vi.fn(), setRouteEnabledAction: vi.fn(), previewInboundRouteAction: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/calls/routing-actions', () => actions);
+vi.mock('@/features/communications/voice/routing-actions', () => actions);
 const route: Route = { id:'route-1',name:'Main reception',numberId:null,enabled:true,whenMode:'always',ringStrategy:'sequential',ringTimeoutSeconds:20,destinationType:'members',destinationExternalNumber:null,destinationRouteId:null,fallbackType:'members',fallbackExternalNumber:null,fallbackRouteId:null,callbackAffinityEnabled:false };
 const members = [{id:'member-1',displayName:'First operator'},{id:'member-2',displayName:'Second operator'}];
 afterEach(() => { cleanup(); vi.resetAllMocks(); });

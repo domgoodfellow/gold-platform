@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from 'react';
-import { financeChoices, financeMutation, financeReview, type FinanceActionState, type FinanceChoicesResult } from '@/app/organizations/[organizationId]/finance/actions';
+import { financeChoices, financeMutation, financeReview, type FinanceActionState, type FinanceChoicesResult } from '@/features/finance/actions';
 
 type Kind = 'invoice' | 'quote' | 'payment' | 'customer';
 export type FinanceReview = Awaited<ReturnType<typeof financeReview>>;

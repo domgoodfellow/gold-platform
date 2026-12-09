@@ -1,6 +1,6 @@
 import type { Db } from '@/lib/db/types';
-import type { ConfigGate } from '@/lib/navigation';
-import { configTarget, configTargetOffered } from '@/lib/navigation';
+import type { ConfigGate } from '@/lib/navigation/workspaces';
+import { configTarget, configTargetOffered } from '@/lib/navigation/workspaces';
 import { listConnections } from '@/lib/domain/integrations/connections';
 import { listResources } from '@/lib/domain/integrations/resources';
 import { connectorAvailability, listConnectors } from '@/lib/domain/integrations/connectors';

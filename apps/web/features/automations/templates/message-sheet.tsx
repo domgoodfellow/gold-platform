@@ -19,7 +19,7 @@ import {
 import {
   createTemplateAction,
   updateTemplateAction,
-} from '@/app/organizations/[organizationId]/automations/actions';
+} from '@/features/automations/actions';
 import {
   ActionError,
   INITIAL_AUTOMATION_ACTION_STATE as INITIAL,

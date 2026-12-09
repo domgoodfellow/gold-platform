@@ -11,7 +11,7 @@ import {
 } from '@/lib/domain/platform/permissions';
 import { callerOperatingOrganization, isOperatingOrganization } from '@/lib/domain/platform/operating-organization';
 import type { Organization } from '@/lib/domain/tenancy/organizations';
-import { platformHref } from '@/lib/platform-navigation';
+import { platformHref } from '@/lib/navigation/administration';
 import { requireOrganizationForBillingRecovery } from '@/lib/route/organization';
 
 /**

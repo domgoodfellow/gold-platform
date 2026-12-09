@@ -2,7 +2,7 @@ import { ConfigureMenu } from '@/components/controls/configure-menu';
 import type { ButtonSize } from '@/components/controls/button';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
-import { workspaceConfigureItems, type ConfigureItem, type WorkspaceKey } from '@/lib/navigation';
+import { workspaceConfigureItems, type ConfigureItem, type WorkspaceKey } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
 
 /**

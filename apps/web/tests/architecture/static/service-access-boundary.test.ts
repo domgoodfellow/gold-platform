@@ -26,16 +26,57 @@ function walk(dir: string, match: (name: string) => boolean): string[] {
   });
 }
 
-// Actions reachable from inside a business. `settings/plan/actions.ts` is the recovery surface.
-// Administration is not "inside a business": its actions are staff writes through narrow
-// `security definer` doors that check `platform_staff` themselves, and it stays reachable while
-// GildOps' own service access is locked (`requirePlatformScope`, below), so a business's service
-// access is not a question they ask.
-const RECOVERY_ACTIONS = ['app/organizations/[organizationId]/settings/plan/actions.ts'];
+// Actions reachable from inside a business, each named. `features/settings/plan-actions.ts` is the
+// recovery surface. Administration is not "inside a business": its actions are staff writes through
+// narrow `security definer` doors that check `platform_staff` themselves, and it stays reachable
+// while GildOps' own service access is locked (`requirePlatformScope`, below), so a business's
+// service access is not a question they ask. Customer, sign-in and personal-account actions are
+// outside a business too. Files whose actions reach the guard through a local helper (`context()`,
+// `authorize()`) are not listed, because this source scan cannot see through the helper.
+const RECOVERY_ACTIONS = ['features/settings/plan-actions.ts'];
 const actionFiles = [
-  ...walk(ORGANIZATION, (name) => name === 'actions.ts')
-    .map(rel)
-    .filter((file) => !file.startsWith('app/organizations/[organizationId]/administration/')),
+  'features/assets/actions.ts',
+  'features/assets/asset-detail-actions.ts',
+  'features/automations/actions.ts',
+  'features/calendar/actions.ts',
+  'features/communications/email/actions.ts',
+  'features/communications/inbox/actions.ts',
+  'features/communications/messaging-actions.ts',
+  'features/communications/numbers/actions.ts',
+  'features/communications/voice/actions.ts',
+  'features/crm/customers/contact-actions.ts',
+  'features/crm/customers/contact-record-actions.ts',
+  'features/crm/follow-ups/actions.ts',
+  'features/crm/opportunities/actions.ts',
+  'features/crm/sales/stage-actions.ts',
+  'features/custom-fields/configuration/actions.ts',
+  'features/domains/actions.ts',
+  'features/finance/actions.ts',
+  'features/finance/costs/actions.ts',
+  'features/finance/economics/actions.ts',
+  'features/finance/subscriptions/actions.ts',
+  'features/help/contact-support-actions.ts',
+  'features/integrations/connections/actions.ts',
+  'features/integrations/imports/actions.ts',
+  'features/integrations/imports/run-actions.ts',
+  'features/library/files/actions.ts',
+  'features/locations/actions.ts',
+  'features/locations/location-detail-actions.ts',
+  'features/marketing/actions.ts',
+  'features/resources/actions.ts',
+  'features/scheduling/configuration/actions.ts',
+  'features/secrets/actions.ts',
+  'features/settings/organization-actions.ts',
+  'features/settings/plan-actions.ts',
+  'features/setup/actions.ts',
+  'features/studio/forms/actions.ts',
+  'features/studio/interface/navigation-actions.ts',
+  'features/studio/portal/actions.ts',
+  'features/studio/website/actions.ts',
+  'features/support/actions.ts',
+  'features/team/actions.ts',
+  'features/work/actions.ts',
+  'features/work/work-item-actions.ts',
   'features/agent/actions.ts',
   'features/work/configuration/actions.ts',
 ];
@@ -44,7 +85,7 @@ const actionFiles = [
 const RECOVERY_USERS = [
   'features/shell/organization-shell.tsx',
   'app/organizations/[organizationId]/settings/plan/page.tsx',
-  'app/organizations/[organizationId]/settings/plan/actions.ts',
+  'features/settings/plan-actions.ts',
   'app/organizations/[organizationId]/settings/plan/locked/page.tsx',
   'lib/route/organization.ts',
   // Administration stays reachable while GildOps' own service access is locked, exactly as the

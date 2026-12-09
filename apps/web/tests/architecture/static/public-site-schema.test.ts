@@ -2,11 +2,11 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RESERVED_PAGE_SLUGS, SECTION_KINDS } from '@gold/schemas';
+import { RESERVED_PAGE_SLUGS, SECTION_KINDS } from '@/lib/domain/public-site/schema';
 import { SECTION_REGISTRY } from '@/lib/domain/public-site/section-registry';
 import { SECTION_RENDERERS } from '@/features/public-site/section-renderers';
 import { SECTION_EDITORS } from '@/features/studio/website/section-editors';
-import { AREAS } from '@/lib/navigation';
+import { AREAS } from '@/lib/navigation/workspaces';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const read = (relative: string) => readFileSync(path.join(root, relative), 'utf8');
@@ -50,7 +50,7 @@ describe('the website has no escape hatch', () => {
   });
 
   it('stores no markup, script or component field in the schema', () => {
-    const schema = read('../../packages/schemas/src/website.ts');
+    const schema = read('lib/domain/public-site/schema.ts');
     for (const field of ['html:', 'script:', 'component:', 'jsx:', 'iframe']) expect(schema).not.toContain(field);
   });
 });
@@ -100,7 +100,7 @@ describe('Studio Canvas and the public site share one renderer', () => {
   it('references a form by id and never copies its fields into the website', () => {
     const renderer = read('features/public-site/form-section.tsx');
     expect(renderer).toContain('context.forms[formId]');
-    expect(read('../../packages/schemas/src/website.ts')).not.toMatch(/formId[\s\S]{0,80}fields/);
+    expect(read('lib/domain/public-site/schema.ts')).not.toMatch(/formId[\s\S]{0,80}fields/);
   });
 });
 
@@ -118,7 +118,7 @@ describe('Studio keeps one workspace with its own pages', () => {
 
 describe('publication', () => {
   it('invalidates anonymous output only from publish and keeps previews protected', () => {
-    const actions = read('app/organizations/[organizationId]/studio/website/actions.ts');
+    const actions = read('features/studio/website/actions.ts');
     const access = read('lib/route/access.ts');
     const previewLayout = read('app/(preview)/layout.tsx');
     expect(actions.match(/updateTag\(GOLD_HOMEPAGE_CACHE_TAG\)/g)).toHaveLength(1);

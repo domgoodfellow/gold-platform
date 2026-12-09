@@ -5,7 +5,7 @@ import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { draftingProvider } from '@/lib/adapters/drafting';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
 import { callingNumber } from '@/lib/domain/reception/telephony';
-import { MODULES, isModuleKey, type ModuleKey } from '@/lib/navigation';
+import { MODULES, isModuleKey, type ModuleKey } from '@/lib/navigation/workspaces';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 import { getOrganization } from '@/lib/domain/tenancy/organizations';
 

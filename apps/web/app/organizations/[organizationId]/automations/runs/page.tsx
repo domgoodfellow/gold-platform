@@ -4,7 +4,7 @@ import { requireOrganization } from '@/lib/route/organization';
 import { listAutomationRuns } from '@/lib/domain/automation/rules';
 import { listMessageDeliveries } from '@/lib/domain/automation/templates';
 import { automationPeriod } from '@/lib/application/automations/dashboard';
-import { workspaceAncestry } from '@/lib/navigation';
+import { workspaceAncestry } from '@/lib/navigation/workspaces';
 import { ActivityView } from '@/features/automations/activity/activity-view';
 import { presentAutomationRuleIds } from '@/lib/domain/automation/monitoring';
 import { calendarDate, zonedDayRange } from '@/lib/domain/scheduling/window';

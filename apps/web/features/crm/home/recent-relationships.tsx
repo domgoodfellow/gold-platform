@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Building2, User, CircleHelp } from 'lucide-react';
-import { tabListStyles, tabTriggerStyles } from '@gold/ui/components/tab-styles';
+import { tabListStyles, tabTriggerStyles } from '@/components/ui/tab-styles';
 import { ButtonLink } from '@/components/controls/button';
 import { OperationalPanel, PanelState } from '@/components/operational/primitives';
 import { EntityIdentity, EntityRow } from '@/components/display/entity-row';

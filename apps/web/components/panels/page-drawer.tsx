@@ -17,7 +17,7 @@ import {
 import { createPortal } from 'react-dom';
 import { XIcon } from 'lucide-react';
 import { Slot } from 'radix-ui';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gold/ui/components/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cx, FOCUS_RING } from '../class-names';
 import { Button } from '../controls/button';
 import { DRAWER_CLOSE_OFFSET, DRAWER_HEADER } from '../layout/workspace-geometry';

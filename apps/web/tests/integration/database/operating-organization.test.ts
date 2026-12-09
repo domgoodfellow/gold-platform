@@ -7,7 +7,7 @@ import { loadOrganizationShellModel } from '@/lib/application/shell/organization
 import { loadPlatformContext } from '@/lib/application/shell/platform-context';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
 import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
-import { projectedItems } from '@/lib/shell';
+import { projectedItems } from '@/lib/navigation/shell';
 import { getPlan } from '@/lib/domain/catalogue/plans';
 import {
   bootstrapOperatingOrganization,

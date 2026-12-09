@@ -7,7 +7,7 @@ import { chooseOption } from '../support/select-field';
 import userEvent from '@testing-library/user-event';
 
 const api = vi.hoisted(() => ({ load: vi.fn(), sync: vi.fn(), upload: vi.fn(), file: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/library/imports/new/actions', () => ({ contactImportSourcesAction: api.load, importContactWorksheetAction: api.sync, uploadSourceAction: api.upload, selectLibraryFileAction: api.file }));
+vi.mock('@/features/integrations/imports/actions', () => ({ contactImportSourcesAction: api.load, importContactWorksheetAction: api.sync, uploadSourceAction: api.upload, selectLibraryFileAction: api.file }));
 const sources = {
   accounts: [{ id: 'g', label: 'Sales Google', connector: 'google_workspace', status: 'active' }, { id: 'm', label: 'Office Microsoft', connector: 'microsoft_365', status: 'active' }],
   worksheets: [{ id: 'gs', accountId: 'g', name: 'Google leads', type: 'google_sheet' }, { id: 'ms', accountId: 'm', name: 'Excel leads', type: 'microsoft_workbook' }], saved: [], files: [],

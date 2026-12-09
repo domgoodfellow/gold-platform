@@ -5,7 +5,7 @@ import { Card } from '@/components/surfaces/card';
 import type { IntegrationResource } from '@/lib/domain/integrations/resources';
 import type { LibraryFileRow } from '@/lib/domain/documents/library-files';
 import { libraryHref, libraryNewImportHref, librarySourceHref, type ImportDestination } from '@/lib/route/library';
-import { selectLibraryFileAction } from '@/app/organizations/[organizationId]/library/imports/new/actions';
+import { selectLibraryFileAction } from '@/features/integrations/imports/actions';
 import { UploadSourceForm } from './upload-source-form';
 
 const date = (value: string) => new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium' }).format(new Date(value));

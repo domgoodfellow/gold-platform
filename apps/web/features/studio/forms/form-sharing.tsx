@@ -7,7 +7,7 @@ import { CopyField } from '@/components/controls/copy-field';
 import { ErrorText, Hint } from '@/components/controls/inputs';
 import { GroupHeading } from '@/components/surfaces/section';
 import { embedSnippet, placementLabels, stableFormPath, type FormPlacements } from '@/lib/domain/forms/forms';
-import { setPortalFormAction } from '@/app/organizations/[organizationId]/studio/forms/actions';
+import { setPortalFormAction } from '@/features/studio/forms/actions';
 import { Card } from '@/components/surfaces/card';
 
 /**

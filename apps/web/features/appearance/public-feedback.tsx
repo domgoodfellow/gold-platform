@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { Toaster } from '@gold/ui/components/sonner';
+import { Toaster } from '@/components/ui/sonner';
 
 /** Preserve root feedback outside account shells; authenticated feedback lives in its scope. */
 export function PublicFeedback() {

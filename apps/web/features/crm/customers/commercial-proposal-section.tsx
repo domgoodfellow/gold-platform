@@ -25,7 +25,7 @@ import {
   type SendCommercialProposalState,
   type SendProposalInviteState,
   type HandoffProposalState,
-} from '@/app/organizations/[organizationId]/crm/contacts/[contactId]/actions';
+} from '@/features/crm/customers/contact-record-actions';
 import type { WorkItem } from '@/lib/domain/work-items/work-items';
 import { SelectField } from '@/components/controls/select-field';
 

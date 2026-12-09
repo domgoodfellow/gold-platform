@@ -1,7 +1,7 @@
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GILD_PRODUCT_KEYS } from '@/lib/domain/catalogue/catalogue';
-import { WORKSPACES } from '@/lib/navigation';
+import { WORKSPACES } from '@/lib/navigation/workspaces';
 
 /**
  * The catalogue's customer-facing Product set is the eight Gild Products, with the shared Gild

@@ -1,7 +1,7 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PLATFORM_DESTINATIONS, platformRouteRequires } from '@/lib/platform-navigation';
+import { PLATFORM_DESTINATIONS, platformRouteRequires } from '@/lib/navigation/administration';
 import { INTERFACE_DESIGN_CAPABILITY } from '@/lib/interface-design';
 
 /**
@@ -13,13 +13,6 @@ const WEB = resolve(__dirname, '../../..');
 const ADMINISTRATION = join(WEB, 'app/organizations/[organizationId]/administration');
 const DEVELOPER = join(ADMINISTRATION, 'developer');
 const MIGRATION = readFileSync(resolve(WEB, '../../supabase/migrations/20261205090000_developer_owns_the_technical_registry.sql'), 'utf8');
-
-function files(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? files(path) : [path];
-  });
-}
 
 describe('the Developer section (ADR-062)', () => {
   it('holds every technical registry destination, each requiring platform.developer', () => {
@@ -39,7 +32,12 @@ describe('the Developer section (ADR-062)', () => {
 
   it('guards the whole section once, and every action again', () => {
     expect(readFileSync(join(DEVELOPER, 'layout.tsx'), 'utf8')).toMatch(/requirePlatformArea\(organizationId, 'platform\.developer'\)/);
-    const actions = files(DEVELOPER).filter((path) => path.endsWith('actions.ts'));
+    // The Developer section's Server Actions live with the Administration screens that submit to them.
+    const actions = [
+      join(WEB, 'features/administration/catalog/family-actions.ts'),
+      join(WEB, 'features/administration/catalog/line-item-actions.ts'),
+      join(WEB, 'features/administration/integrations/connector-actions.ts'),
+    ];
     expect(actions.length).toBeGreaterThan(0);
     for (const path of actions) {
       const source = readFileSync(path, 'utf8');

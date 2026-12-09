@@ -4,7 +4,7 @@ import { ErrorText, Hint, TextInput } from '@/components/controls/inputs';
 import { Button } from '@/components/controls/button';
 import { useActionState, useEffect } from 'react';
 import type { Role } from '@/lib/domain/tenancy/roles';
-import { addMemberAction, type AddMemberState } from '@/app/organizations/[organizationId]/settings/access/actions';
+import { addMemberAction, type AddMemberState } from '@/features/team/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: AddMemberState = { error: null, created: false };

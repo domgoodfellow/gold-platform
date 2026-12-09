@@ -37,7 +37,7 @@ describe('Settings, as the Configuration Center (source scan)', () => {
   it('links the Settings-owned destinations from the map the hub renders', () => {
     // Paths are declared once, on the configuration targets the map reads by key.
     const map = readFileSync(
-      fileURLToPath(new URL('../../../lib/navigation.ts', import.meta.url)),
+      fileURLToPath(new URL('../../../lib/navigation/workspaces.ts', import.meta.url)),
       'utf8',
     );
     expect(settings).toContain('offeredSections');
@@ -54,7 +54,7 @@ describe('Settings, as the Configuration Center (source scan)', () => {
   });
 
   it('does not claim Account, Work configuration, or Schedule configuration as Settings destinations', () => {
-    const nav = readFileSync(fileURLToPath(new URL('../../../lib/settings-nav.ts', import.meta.url)), 'utf8');
+    const nav = readFileSync(fileURLToPath(new URL('../../../lib/navigation/settings.ts', import.meta.url)), 'utf8');
     expect(nav).not.toContain('/settings/work');
     expect(nav).not.toContain('/settings/schedule');
   });
@@ -197,7 +197,7 @@ describe('Pricing, Automations, Custom fields and Team are canonical, not Settin
   });
 
   it('/roles is canonical and renders the Team workspace â€” Members, Invitations and Roles as URL-backed sibling views', () => {
-    const page = readFileSync(`${ROUTES}/settings/access/access-page.tsx`, 'utf8');
+    const page = readFileSync(fileURLToPath(new URL('../../../features/team/access-page.tsx', import.meta.url)), 'utf8');
     expect(page).not.toContain('<ViewNav');
     expect(page).toContain('AddMemberDialogProvider');
     expect(page).toContain('MembersTable');
@@ -242,7 +242,7 @@ describe('Website is a canonical Studio operating page, not a Settings sub-route
 
   it('the website config target is retired from the Settings map â€” Website is reached from Studio Home, not Settings', () => {
     const map = readFileSync(
-      fileURLToPath(new URL('../../../lib/navigation.ts', import.meta.url)),
+      fileURLToPath(new URL('../../../lib/navigation/workspaces.ts', import.meta.url)),
       'utf8',
     );
     expect(map).toMatch(/key:\s*'website'.*path:\s*'studio\/website'/);

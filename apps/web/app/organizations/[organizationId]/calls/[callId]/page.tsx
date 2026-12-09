@@ -21,7 +21,7 @@ import { listContacts } from '@/lib/domain/contacts/contacts';
 import { callStatusLabel, getCall } from '@/lib/domain/reception/calls';
 import { getPhoneNumber } from '@/lib/domain/reception/numbers';
 import { listCallOutcomes } from '@/lib/domain/reception/outcomes';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 
 export const dynamic = 'force-dynamic';

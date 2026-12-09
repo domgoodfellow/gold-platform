@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/controls/button';
 import { FormField } from '@/components/controls/form';
 import { ErrorText, TextArea, TextInput } from '@/components/controls/inputs';
-import { contactSupportAction, type ContactSupportState } from '@/app/organizations/[organizationId]/help/contact/actions';
+import { contactSupportAction, type ContactSupportState } from '@/features/help/contact-support-actions';
 import { Card } from '@/components/surfaces/card';
 
 const INITIAL: ContactSupportState = { error: null, sent: false };

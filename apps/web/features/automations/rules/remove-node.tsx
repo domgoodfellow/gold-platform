@@ -5,7 +5,7 @@ import type { ButtonSize } from '@/components/controls/button';
 import {
   removeActionAction,
   removeConditionAction,
-} from '@/app/organizations/[organizationId]/automations/actions';
+} from '@/features/automations/actions';
 import { ActionError, INITIAL_AUTOMATION_ACTION_STATE } from '../shared';
 
 export function RemoveRuleNode({

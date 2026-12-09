@@ -2,7 +2,7 @@ import { Button, ButtonLink } from '@/components/controls/button';
 import { listMappings } from '@/lib/domain/integrations/mappings';
 import { listImportRuns } from '@/lib/domain/integrations/import-runs';
 import { libraryNewImportHref, libraryImportHref } from '@/lib/route/library';
-import { reviewCrmSyncAction, disableCrmSyncAction } from '@/app/organizations/[organizationId]/library/imports/new/actions';
+import { reviewCrmSyncAction, disableCrmSyncAction } from '@/features/integrations/imports/actions';
 import {notFound} from 'next/navigation';
 import {CollectionHeader} from '@/components/patterns/collection-header';
 import {libraryHref} from '@/lib/route/library';

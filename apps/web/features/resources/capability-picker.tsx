@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { TextInput } from '@/components/controls/inputs';
-import { Field, FieldDescription, FieldLabel } from '@gold/ui/components/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import type { ResourceCapability } from '@/lib/domain/resources/resource-capabilities';
 
 /**

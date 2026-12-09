@@ -44,3 +44,13 @@ export async function customerForTenant(db: Db, input: { organizationId: string;
   return data?.customer_id ?? null;
 }
 
+
+/** One client-tenant relationship's status. */
+export function readRelationshipStatus(db: Db, organizationId: string, relationshipId: string) {
+  return db.from('client_tenant_relationships').select('status').eq('organization_id', organizationId).eq('id', relationshipId).maybeSingle();
+}
+
+/** The relationship, only when it belongs to this customer. */
+export function findCustomerRelationship(db: Db, organizationId: string, customerId: string, relationshipId: string) {
+  return db.from('client_tenant_relationships').select('id').eq('organization_id', organizationId).eq('customer_id', customerId).eq('id', relationshipId).maybeSingle();
+}

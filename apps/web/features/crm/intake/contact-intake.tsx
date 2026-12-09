@@ -8,7 +8,7 @@ import { cx, FOCUS_RING } from '@/components/class-names';
 import { BusinessLabel } from '@/lib/context/business-vocabulary';
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import type { ContactIntakeOptions, IntakeChoice } from '@/lib/application/crm/contact-intake';
-import type { CreateCustomerState } from '@/app/organizations/[organizationId]/crm/contacts/actions';
+import type { CreateCustomerState } from '@/features/crm/customers/contact-actions';
 import { CreateContactForm } from '@/features/crm/customers/create-contact-form';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
 import { ContactImport } from './contact-import';

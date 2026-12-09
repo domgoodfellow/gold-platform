@@ -1,6 +1,6 @@
 import { messagingSenders } from '@/lib/domain/reception/channel-readiness';
 import { ChannelReadiness } from '@/features/communications/channel-diagnostics';
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { PageHeader } from '@/components/headers/page-header';
 import { EmailAddresses } from '@/features/communications/email/email-addresses';
 import { SettingsPageFrame } from '@/features/settings/settings-page-frame';

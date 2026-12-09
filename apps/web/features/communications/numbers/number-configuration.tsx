@@ -11,7 +11,7 @@ import {
   shareNumberAction,
   useNumberAsMineAction,
   type NumberFormState,
-} from '@/app/organizations/[organizationId]/comms/configuration/numbers/actions';
+} from '@/features/communications/numbers/actions';
 import { NUMBER_PURPOSES, type PhoneNumber } from '@/lib/domain/reception/numbers';
 import { PURPOSE_LABEL } from './labels';
 import { SelectField } from '@/components/controls/select-field';

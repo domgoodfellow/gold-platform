@@ -3,10 +3,10 @@
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Home, PanelLeft, Users } from 'lucide-react';
-import { VISUAL_PRESETS, type BackgroundTreatment, type PersonalAppearancePreferences, type VisualPreset } from '@gold/ui/design-system';
+import { VISUAL_PRESETS, type BackgroundTreatment, type PersonalAppearancePreferences, type VisualPreset } from '@/lib/design-system';
 import { ApplicationCanvasBackground } from '@/components/display/background-treatment';
-import { VisualScope } from '@gold/ui/components/visual-scope';
-import { Popover, PopoverTrigger, PopoverContent } from '@gold/ui/components/popover';
+import { VisualScope } from '@/components/ui/visual-scope';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/controls/button';
 import { TextInput } from '@/components/controls/inputs';
 import { FormField, FormActions, FormError } from '@/components/controls/form';
@@ -16,10 +16,10 @@ import { Toolbar } from '@/components/display/data';
 import { OperationalPanel, StatePill } from '@/components/operational/primitives';
 import { NavigationList } from '@/components/navigation/navigation-list';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
-import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@gold/ui/components/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@gold/ui/components/table';
+import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cx, FOCUS_RING_WITHIN } from '@/components/class-names';
-import { updateAppearanceAction } from '@/app/settings/account/actions';
+import { updateAppearanceAction } from '@/features/account/actions';
 import { SelectField } from '@/components/controls/select-field';
 import { APPLICATION_PREVIEW_FRAME, HEADER_HEIGHT_STYLE, SIDEBAR_HEADER_HEIGHT } from '@/components/layout/workspace-geometry';
 

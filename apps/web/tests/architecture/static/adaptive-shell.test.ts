@@ -2,7 +2,7 @@ import { hasOrganizationPageGuard } from '@/tests/support/page-authorization';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { PLATFORM_DESTINATIONS, platformRouteRequires } from '@/lib/platform-navigation';
+import { PLATFORM_DESTINATIONS, platformRouteRequires } from '@/lib/navigation/administration';
 
 /**
  * One adaptive shell. The projection decides what is *shown*; these guards hold the rest of the
@@ -66,7 +66,7 @@ describe('hiding a navigation item is never the security boundary', () => {
     const guard = read('lib/route/platform.ts');
     expect(guard).toContain('notFound()');
     expect(guard).toContain('platformPermissions(db)');
-    expect(read('lib/application/platform/platform-overview.ts')).toContain("permissions.has('platform.health') ? platformOverview(db) : null");
+    expect(read('lib/application/administration/platform-overview.ts')).toContain("permissions.has('platform.health') ? platformOverview(db) : null");
   });
 
   it('the platform scope proves GildOps’ operating organization, membership and a live platform row — never a claim or the URL alone', () => {
@@ -87,14 +87,14 @@ describe('hiding a navigation item is never the security boundary', () => {
     expect(layout).not.toMatch(/PlatformShell|WorkspaceShell|<Sidebar|AccountAppearance|ShellLayoutProvider/);
     expect(existsSync(`${WEB}/app/organizations/[organizationId]/administration/page.tsx`)).toBe(true);
     expect(existsSync(`${WEB}/app/platform`)).toBe(false);
-    expect(existsSync(`${WEB}/features/platform/platform-shell.tsx`)).toBe(false);
+    expect(existsSync(`${WEB}/features/administration/platform-shell.tsx`)).toBe(false);
     expect(existsSync(`${WEB}/app/organizations/[organizationId]/platform`)).toBe(false);
     expect(existsSync(`${WEB}/app/organizations/[organizationId]/administration/[[...path]]`)).toBe(false);
   });
 
   it('resolves Administration authority from the configured operating organization, at an address beneath it', () => {
     expect(read('lib/route/platform.ts')).toContain('callerOperatingOrganizationId()');
-    expect(read('lib/platform-navigation.ts')).toContain('`/organizations/${organizationId}/${ADMINISTRATION_SEGMENT}');
+    expect(read('lib/navigation/administration.ts')).toContain('`/organizations/${organizationId}/${ADMINISTRATION_SEGMENT}');
   });
 
   it('every organization page still calls requireOrganization for itself — a layout is never the guard', () => {
@@ -117,13 +117,13 @@ describe('hiding a navigation item is never the security boundary', () => {
 });
 
 describe('the projection is the only eligibility rule', () => {
-  const projection = code(read('lib/shell.ts'));
-  const shell = code(read('features/shell/organization-shell.tsx')) + code(read('app/organizations/[organizationId]/org-shell.tsx'));
+  const projection = code(read('lib/navigation/shell.ts'));
+  const shell = code(read('features/shell/organization-shell.tsx')) + code(read('features/shell/org-shell.tsx'));
   // Phase C (Slice 12) moved the shell's own coordinating reads — `projectShell` among them —
   // out of the layout component into one application-layer function the layout calls once and
   // destructures; the layout still hands the one result to every renderer.
   const shellModel = code(read('lib/application/shell/organization-shell.ts'));
-  const renderers = code(read('app/organizations/[organizationId]/org-shell.tsx'));
+  const renderers = code(read('features/shell/org-shell.tsx'));
 
   it('is called once, by the shell, and its result is handed to every renderer', () => {
     expect(shellModel.match(/projectBusinessNavigation\(/g)).toHaveLength(1);
@@ -167,7 +167,7 @@ describe('the projection is the only eligibility rule', () => {
 
 describe('Setup is kernel and drafting is an optional accelerator inside it', () => {
   it('reaches Setup without the drafting module', () => {
-    const navigation = read('lib/navigation.ts');
+    const navigation = read('lib/navigation/workspaces.ts');
     const setupRow = navigation.split('\n').find((line) => line.includes("segment: 'setup'")) ?? '';
     expect(setupRow).not.toMatch(/module:|featureKeys|relevantCapabilities/);
     expect(navigation).toContain("outside: 'the Agent-assisted drafting section of Setup'");

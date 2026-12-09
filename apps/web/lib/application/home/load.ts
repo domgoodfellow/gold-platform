@@ -4,7 +4,7 @@ import { availableFeatureKeys, activeModuleKeys, organizationResolvedFeatureStat
 import { currentMembershipId } from '@/lib/domain/reception/inbox';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
 import { todayInZone } from '@/lib/domain/scheduling/window';
-import { areaAvailable, areaHref, WORKSPACES, configTargetForHref } from '@/lib/navigation';
+import { areaAvailable, areaHref, WORKSPACES, configTargetForHref } from '@/lib/navigation/workspaces';
 import { DomainError } from '@/lib/domain/errors';
 import { homePeriod, homeQuery, type HomeData, type HomeResult, type HomeSource, type HomeSourceData } from './contracts';
 import { readCrm, readWork, readSupportHome, readMarketingHome, readCommunications, readFinanceHome, readAutomationHome, readAiHome, readStudioHome, type ReadContext } from './reads';

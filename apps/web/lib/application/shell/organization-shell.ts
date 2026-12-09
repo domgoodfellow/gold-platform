@@ -5,7 +5,7 @@ import { listMyOrganizations } from '@/lib/domain/tenancy/organizations';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
-import { projectHeaderUtilities, withAdministration, withInterfaceDesign } from '@/lib/shell';
+import { projectHeaderUtilities, withAdministration, withInterfaceDesign } from '@/lib/navigation/shell';
 import { INTERFACE_DESIGN_CAPABILITY } from '@/lib/interface-design';
 import { getBusinessProfile } from '@/lib/domain/tenancy/business-profile';
 import { projectBusinessNavigation } from './business-navigation';

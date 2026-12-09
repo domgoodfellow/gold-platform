@@ -1,5 +1,5 @@
 import { platformParams, requirePlatformArea, requirePlatformScope } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { platformAncestry, platformHref } from '@/lib/navigation/administration';
 import Link from 'next/link';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
@@ -9,7 +9,7 @@ import { DataTable } from '@/components/display/table';
 import { getDb } from '@/lib/db/server';
 import { listCatalogFeatures, listCatalogModules, listCatalogProducts, type CatalogProduct } from '@/lib/domain/catalogue/catalogue';
 import { listPlanProductGrantsForPlans, listPlans } from '@/lib/domain/catalogue/plans';
-import { RegistryViews } from '@/features/platform/catalog/registry-views';
+import { RegistryViews } from '@/features/administration/catalog/registry-views';
 
 export const dynamic = 'force-dynamic';
 

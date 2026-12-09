@@ -40,7 +40,14 @@ const ROOTS = ['../../../app', '../../../components', '../../../features'].map((
 /** Any quoted class list holding `mx-auto` — `className="…"` and a `cx('…')` argument alike. */
 const CENTRED = /(['"`])([^'"`\n]*\bmx-auto\b[^'"`\n]*)\1/g;
 
+/**
+ * The generic primitives are not page containers: their centred parts are fixed-size details (a
+ * drawer's handle, a field divider's label) sized on purpose, and this rule never covered them.
+ */
+const PRIMITIVES = fileURLToPath(new URL('../../../components/ui', import.meta.url));
+
 function tsxFilesUnder(directory: string): string[] {
+  if (directory === PRIMITIVES) return [];
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = `${directory}${sep}${entry.name}`;
     if (entry.isDirectory()) return tsxFilesUnder(path);

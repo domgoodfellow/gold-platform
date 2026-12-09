@@ -4,7 +4,7 @@ import { useTransition } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/controls/button';
-import { setNavigationLayoutAction } from '@/app/organizations/[organizationId]/studio/interface/navigation/actions';
+import { setNavigationLayoutAction } from '@/features/studio/interface/navigation-actions';
 
 /**
  * Shown in the organization header while the unified navigation preview is on (ADR-056): it says

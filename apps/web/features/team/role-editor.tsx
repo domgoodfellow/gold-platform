@@ -15,7 +15,7 @@ import {
   updateRoleAction,
   type DeleteRoleState,
   type SaveRoleState,
-} from '@/app/organizations/[organizationId]/settings/access/actions';
+} from '@/features/team/actions';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 import type { RoleSuggestion } from '@/lib/domain/tenancy/role-suggestions';
 import type { Role } from '@/lib/domain/tenancy/roles';

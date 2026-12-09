@@ -6,7 +6,7 @@ import { DocumentsSection } from '@/features/documents/section';
 import { EditWorkItemDialog } from '@/features/work/edit-work-item-sheet';
 import { RelatedSupport } from '@/features/support/related';
 import type { WorkItemDetailModel } from '@/lib/application/work/work-item-detail';
-import { uploadWorkItemDocumentAction } from '@/app/organizations/[organizationId]/work/[workItemId]/actions';
+import { uploadWorkItemDocumentAction } from '@/features/work/work-item-actions';
 import {
   WorkChecklistSection,
   WorkCostSection,

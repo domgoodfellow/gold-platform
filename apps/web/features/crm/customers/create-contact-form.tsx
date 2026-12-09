@@ -10,7 +10,7 @@ import { useDrawerFormSubmit } from '@/components/controls/use-drawer-form-submi
 import { useFormDirty } from '@/components/controls/use-form-dirty';
 import { CustomFieldInputs } from '@/features/custom-fields/inputs';
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
-import { createCustomerAction, companyOptionsAction, type CreateCustomerState } from '@/app/organizations/[organizationId]/crm/contacts/actions';
+import { createCustomerAction, companyOptionsAction, type CreateCustomerState } from '@/features/crm/customers/contact-actions';
 import { ContactClassificationFields } from './contact-classification-fields';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
 import { useGuardedDialogClose, useGuardedDialogDirty } from '@/components/panels/guarded-dialog';

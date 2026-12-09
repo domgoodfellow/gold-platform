@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProviderCredential } from '@/features/platform/providers/accounts/provider-credential';
-import { ProviderAccountStatusControl } from '@/features/platform/providers/accounts/provider-account-controls';
-import { ProviderConfiguration } from '@/features/platform/providers/accounts/provider-configuration';
+import { ProviderCredential } from '@/features/administration/providers/accounts/provider-credential';
+import { ProviderAccountStatusControl } from '@/features/administration/providers/accounts/provider-account-controls';
+import { ProviderConfiguration } from '@/features/administration/providers/accounts/provider-configuration';
 import type { ProviderAccount } from '@/lib/domain/providers/accounts';
 
 const api = vi.hoisted(() => ({ reveal: vi.fn(), status: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/administration/providers/[providerKey]/actions', () => ({
+vi.mock('@/features/administration/providers/accounts/actions', () => ({
   revealProviderCredentialAction: api.reveal,
   setProviderAccountStatusAction: api.status,
   makeProviderAccountDefaultAction: vi.fn(),

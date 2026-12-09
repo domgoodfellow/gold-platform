@@ -3,7 +3,7 @@
 import { useActionState } from 'react';
 import { Button } from '@/components/controls/button';
 import { FormActions, FormError } from '@/components/controls/form';
-import { requestCardPaymentAction } from '@/app/organizations/[organizationId]/work/[workItemId]/actions';
+import { requestCardPaymentAction } from '@/features/work/work-item-actions';
 
 export function RequestCardPaymentForm({ organizationId, workItemId }: { organizationId: string; workItemId: string }) {
   const [state, formAction, pending] = useActionState(requestCardPaymentAction, { error: null, payUrl: null });

@@ -3,8 +3,8 @@ import { EmptyState, SectionHeader } from '@/components/surfaces/section';
 import { InfoPopover } from '@/components/controls/info-popover';
 import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@gold/ui/components/tabs';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@gold/ui/components/accordion';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import type { PlanSwitchesModel } from '@/lib/application/finance/plan-switches';
 import { FeatureStatusBadges } from '@/features/catalogue/feature-badges';
 import {

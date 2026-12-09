@@ -45,3 +45,13 @@ export async function websiteConversations(
 export type WebsiteConversations = Awaited<
   ReturnType<typeof websiteConversations>
 >;
+
+/** One operator action on a website conversation thread; the database function authorizes it. */
+export function handleWebsiteThread(db: Db, organizationId: string, threadId: string, action: string, body: string) {
+  return db.rpc("handle_website_conversation", {
+    p_organization_id: organizationId,
+    p_thread_id: threadId,
+    p_action: action,
+    p_body: body,
+  });
+}

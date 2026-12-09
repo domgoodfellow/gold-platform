@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { deriveSwitcherView } from '@/components/navigation/context-switcher';
 import { organizationIdFromPath } from '@/lib/route/platform-context';
-import { platformHref, platformSubpath } from '@/lib/platform-navigation';
-import { inPlatformScope } from '@/lib/shell';
+import { platformHref, platformSubpath } from '@/lib/navigation/administration';
+import { inPlatformScope } from '@/lib/navigation/shell';
 
 /** The context switcher lists organizations only; Administration is a scope inside GildOps' own. */
 

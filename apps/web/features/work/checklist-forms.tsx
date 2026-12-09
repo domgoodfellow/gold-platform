@@ -8,7 +8,7 @@ import {
   addChecklistItemAction,
   setChecklistItemDoneAction,
   type WorkItemActionState,
-} from '@/app/organizations/[organizationId]/work/[workItemId]/actions';
+} from '@/features/work/work-item-actions';
 
 const INITIAL: WorkItemActionState = { error: null };
 

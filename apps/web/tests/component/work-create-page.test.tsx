@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 const config = vi.hoisted(() => ({ createStatusAction: vi.fn(async () => ({ error: null as string | null })), addStarterStagesAction: vi.fn(async () => ({ error: null as string | null })), createTypeAction: vi.fn(async () => ({ error: null, createdTypeId: 'new-type' })) }));
 vi.mock('@/features/work/configuration/actions', () => config);
 
-vi.mock('@/app/organizations/[organizationId]/work/actions', () => ({ createWorkItemAction: vi.fn(async () => ({ error: null })) }));
+vi.mock('@/features/work/actions', () => ({ createWorkItemAction: vi.fn(async () => ({ error: null })) }));
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 beforeEach(() => {

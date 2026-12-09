@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CONFIG_TARGETS } from '@/lib/navigation';
+import { CONFIG_TARGETS } from '@/lib/navigation/workspaces';
 import { SETTINGS_SCOPES, settingsLandingHref, settingsScopeHref } from '@/lib/route/settings';
 
 const ORG = 'org-1';
@@ -99,7 +99,7 @@ describe('Settings is one contextual sidebar, not a landing page or a directory'
   });
 
   it('the shell swaps its workspaces for Settings destinations inside the same Sidebar', () => {
-    const shell = read('app/organizations/[organizationId]/org-shell.tsx');
+    const shell = read('features/shell/org-shell.tsx');
     expect(shell).toContain('<SettingsNav');
     expect(shell).toContain('inSettingsContext(pathname, organizationId)');
     expect(shell.match(/<Sidebar /g)).toHaveLength(2);
@@ -113,8 +113,8 @@ describe('Settings is one contextual sidebar, not a landing page or a directory'
       'app/organizations/[organizationId]/settings/features/page.tsx',
       'app/organizations/[organizationId]/comms/configuration/messaging/page.tsx',
       'app/organizations/[organizationId]/settings/domains/page.tsx',
-      'app/organizations/[organizationId]/settings/access/access-page.tsx',
-      'app/organizations/[organizationId]/settings/connections/connections-page.tsx',
+      'features/team/access-page.tsx',
+      'features/integrations/connections/connections-page.tsx',
       'app/organizations/[organizationId]/settings/connections/[connectionId]/page.tsx',
       'features/settings/plan-usage-screen.tsx',
       'features/account/personal-settings-shell.tsx',
@@ -142,9 +142,9 @@ describe('Settings is one contextual sidebar, not a landing page or a directory'
   });
 
   it('Access has sidebar destinations with no local tab strip, and Account keeps Profile/Security', () => {
-    const access = read('app/organizations/[organizationId]/settings/access/access-page.tsx');
+    const access = read('features/team/access-page.tsx');
     expect(access).not.toContain('<ViewNav');
-    const nav = read('lib/settings-nav.ts');
+    const nav = read('lib/navigation/settings.ts');
     expect(nav).toContain("label: 'Members', view: 'members'");
     expect(nav).toContain("label: 'Invitations', view: 'invitations'");
     expect(nav).toContain("label: 'Roles & permissions', view: 'roles'");
@@ -157,7 +157,7 @@ describe('Settings is one contextual sidebar, not a landing page or a directory'
   });
 
   it('Connections keeps its local nav rather than the retired global scope tabs', () => {
-    expect(read('app/organizations/[organizationId]/settings/connections/connections-page.tsx')).toContain('<IntegrationsNav');
+    expect(read('features/integrations/connections/connections-page.tsx')).toContain('<IntegrationsNav');
   });
 
   // ADR-016: the services GildOps runs for every business (its calling, email and AI accounts,
@@ -177,7 +177,7 @@ describe('Settings is one contextual sidebar, not a landing page or a directory'
     const offenders = files.filter((file) => /from '@\/(lib\/domain\/providers|features\/platform\/providers|lib\/domain\/platform)\//.test(read(file)));
     expect(offenders).toEqual([]);
 
-    const nav = read('lib/settings-nav.ts');
+    const nav = read('lib/navigation/settings.ts');
     expect(nav).not.toMatch(/label: '[^']*[Pp]rovider/);
   });
 });

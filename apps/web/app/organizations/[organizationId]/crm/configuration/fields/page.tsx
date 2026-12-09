@@ -3,7 +3,7 @@ import { listFieldDefinitions } from '@/lib/domain/fields/field-definitions';
 import { EntityFieldsConfiguration } from '@/features/custom-fields/configuration/entity-fields-configuration';
 import { SettingsPageFrame } from '@/features/settings/settings-page-frame';
 import { PageHeader } from '@/components/headers/page-header';
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 export default async function CustomerFields({ params }: PageProps<'/organizations/[organizationId]/crm/configuration/fields'>) {
  const { organizationId } = await params;
  const { db, organization, gate } = await requireConfigurationTarget(organizationId, 'customer-fields');

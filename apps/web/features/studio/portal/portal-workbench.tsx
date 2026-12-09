@@ -5,7 +5,7 @@ import { Button, ButtonLink } from '@/components/controls/button';
 import { ErrorText, TextArea, TextInput } from '@/components/controls/inputs';
 import { PageDrawer, PageDrawerContent, PageDrawerHeader, PageDrawerTitle, PageDrawerTrigger } from '@/components/panels/page-drawer';
 import { EditorLayout } from '@/features/studio/editor-layout';
-import { portalAction, readPortalHistory } from '@/app/organizations/[organizationId]/studio/portal/actions';
+import { portalAction, readPortalHistory } from '@/features/studio/portal/actions';
 import { DEFAULT_PORTAL_CONTENT, PORTAL_MODULES, PORTAL_TEMPLATES, portalFromTemplate, newPortalModule, removePortalPage, parsePortalContent, type PortalContent, type PortalModule } from '@/lib/domain/portal/composition';
 import type { PortalDefinition, PortalRevision, PortalAvailability } from '@/lib/domain/portal/definitions';
 import { PortalRenderer, PORTAL_PREVIEW_RECORDS } from './portal-renderer';

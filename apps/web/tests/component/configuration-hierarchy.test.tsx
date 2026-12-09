@@ -4,7 +4,7 @@ vi.mock('@/features/pricing/getting-paid-section', () => ({ GettingPaidSection: 
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ConfigurationLayout from '@/app/organizations/[organizationId]/crm/configuration/layout';
-import { workspaceConfigureItems, AREAS, type WorkspaceKey } from '@/lib/navigation';
+import { workspaceConfigureItems, AREAS, type WorkspaceKey } from '@/lib/navigation/workspaces';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
 import GeneralPage from '@/app/organizations/[organizationId]/settings/general/page';
 import { EMPTY_IDENTITY } from '@/lib/domain/tenancy/identity';
@@ -17,7 +17,7 @@ vi.mock('@/lib/domain/tenancy/identity', async importOriginal => ({
   ...await importOriginal<typeof import('@/lib/domain/tenancy/identity')>(),
   getOrganizationIdentity: vi.fn(async () => EMPTY_IDENTITY),
 }));
-vi.mock('@/app/organizations/[organizationId]/settings/actions', () => ({ updateOrganizationGeneralAction: vi.fn(async () => ({ error: null })) }));
+vi.mock('@/features/settings/organization-actions', () => ({ updateOrganizationGeneralAction: vi.fn(async () => ({ error: null })) }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/organizations/org/settings/general', useSearchParams: () => new URLSearchParams(), redirect: (target: string) => { throw new Error(`REDIRECT:${target}`); } }));
 vi.mock('@/components/headers/page-header', () => ({ PageHeader: ({ title, meta }: { title: string; meta?: string }) => <header><h1>{title}</h1>{meta}</header> }));
 vi.mock('@/lib/route/workspace-configuration', () => ({

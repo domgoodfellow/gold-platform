@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SetupStatus } from '@/lib/application/setup/status';
-import { showsSetupStatus } from '@/lib/shell';
+import { showsSetupStatus } from '@/lib/navigation/shell';
 
 /**
  * The organization header's setup status, driven as a person would: a compact trigger whose name
@@ -13,7 +13,7 @@ import { showsSetupStatus } from '@/lib/shell';
  */
 const action = vi.fn<(organizationId: string) => Promise<SetupStatus>>();
 vi.mock('next/link', () => ({ default: ({ children, ...props }: { children: ReactNode }) => <a {...props}>{children}</a> }));
-vi.mock('@/app/organizations/[organizationId]/setup/status-actions', () => ({ setupStatusAction: (organizationId: string) => action(organizationId) }));
+vi.mock('@/features/setup/status-actions', () => ({ setupStatusAction: (organizationId: string) => action(organizationId) }));
 const { SetupStatusControl } = await import('@/features/setup/setup-status');
 
 const ORG = 'org-1';

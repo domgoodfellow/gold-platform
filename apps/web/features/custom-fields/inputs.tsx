@@ -1,8 +1,8 @@
 'use client';
 
 import { useId } from 'react';
-import { Checkbox } from '@gold/ui/components/checkbox';
-import { FieldSet, FieldLegend } from '@gold/ui/components/field';
+import { Checkbox } from '@/components/ui/checkbox';
+import { FieldSet, FieldLegend } from '@/components/ui/field';
 import { TextInput, FieldLabel } from '@/components/controls/inputs';
 import { CheckboxField } from '@/components/controls/checkbox-field';
 import { FormField } from '@/components/controls/form';

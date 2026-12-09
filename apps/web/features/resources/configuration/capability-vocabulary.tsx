@@ -10,7 +10,7 @@ import {
   createCapabilityAction,
   renameCapabilityAction,
   type ResourceEditState,
-} from '@/app/organizations/[organizationId]/resources/actions';
+} from '@/features/resources/actions';
 
 const INITIAL: ResourceEditState = { error: null };
 

@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
  */
 
 const WEB = fileURLToPath(new URL('../../..', import.meta.url));
-const UI = fileURLToPath(new URL('../../../../../packages/ui/src/components', import.meta.url));
+const UI = fileURLToPath(new URL('../../../components/ui', import.meta.url));
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const globals = read(`${WEB}/app/globals.css`);
@@ -25,7 +25,7 @@ const sources = (root: string): { path: string; text: string }[] =>
   });
 
 // Marketing is GOLD's own site, in its own voice; it is not workspace chrome.
-const workspace = [...sources(`${WEB}/app`), ...sources(`${WEB}/components`), ...sources(`${WEB}/features`), ...sources(UI)]
+const workspace = [...sources(`${WEB}/app`), ...sources(`${WEB}/components`), ...sources(`${WEB}/features`)]
   .filter(({ path }) => !/marketing|public-site/.test(path));
 
 const variant = (name: string) => button.slice(button.indexOf(`${name}:`), button.indexOf('\n', button.indexOf(`${name}:`) + 20) + 200);

@@ -17,7 +17,7 @@ import {
   createSecretAction,
   replaceSecretAction,
   type SecretFormState,
-} from '@/app/organizations/[organizationId]/settings/secrets/actions';
+} from '@/features/secrets/actions';
 import { SECRET_VALUE_MAX, type SecretReference } from '@/lib/domain/secrets/secret-references';
 
 const INITIAL: SecretFormState = { error: null };

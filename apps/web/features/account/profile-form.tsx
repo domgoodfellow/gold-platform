@@ -2,13 +2,13 @@
 
 import { PhoneInput } from '@/components/controls/phone-input';
 import { useActionState } from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from '@gold/ui/components/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/controls/button';
 import { FormError, FormField } from '@/components/controls/form';
 import { Hint, TextInput } from '@/components/controls/inputs';
 import { Card } from '@/components/surfaces/card';
 import { SectionHeading } from '@/components/surfaces/section';
-import { changeEmailAction, requestEmailCodeAction, updateProfileAction } from '@/app/settings/account/actions';
+import { changeEmailAction, requestEmailCodeAction, updateProfileAction } from '@/features/account/actions';
 import type { AccountProfile } from '@/lib/domain/identity/profile';
 import { ACCOUNT_FORM_INITIAL } from './account-form-state';
 

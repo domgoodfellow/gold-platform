@@ -1,5 +1,5 @@
 import { listCalendarEvents, type CalendarEvent } from '@/lib/domain/calendar/events';
-import type { WorkspaceKey } from '@/lib/navigation';
+import type { WorkspaceKey } from '@/lib/navigation/workspaces';
 import type { Db } from '@/lib/db/types';
 import { getOrganization } from '@/lib/domain/tenancy/organizations';
 import { organizationResolvedFeatureStates, availableFeatureKeys } from '@/lib/domain/catalogue/organization-plans';

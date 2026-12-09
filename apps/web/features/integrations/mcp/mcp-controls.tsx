@@ -22,7 +22,7 @@ import {
   rediscoverMcpServerAction,
   revokeToolGrantAction,
   setMcpServerEnabledAction,
-} from '@/app/organizations/[organizationId]/settings/connections/tool-actions';
+} from '@/features/integrations/mcp/actions';
 import { TOOL_INITIAL, type ToolState } from './tool-state';
 import type { McpTool } from '@/lib/domain/integrations/mcp';
 import type { Agent } from '@/lib/domain/integrations/tool-access';

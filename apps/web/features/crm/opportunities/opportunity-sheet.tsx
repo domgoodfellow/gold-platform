@@ -10,7 +10,7 @@ import { useDrawerFormSubmit } from '@/components/controls/use-drawer-form-submi
 import { useFormDirty } from '@/components/controls/use-form-dirty';
 import { GuardedDialog, useGuardedDialogClose, useGuardedDialogDirty } from '@/components/panels/guarded-dialog';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
-import { saveOpportunityAction, searchOpportunityCustomers } from '@/app/organizations/[organizationId]/crm/opportunities/actions';
+import { saveOpportunityAction, searchOpportunityCustomers } from '@/features/crm/opportunities/actions';
 import type { Opportunity, OpportunityStage } from '@/lib/domain/opportunities/opportunities';
 import { opportunityValueInput } from '@/lib/domain/opportunities/money';
 

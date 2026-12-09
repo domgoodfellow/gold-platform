@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CalendarDays, ClipboardList, MessageSquare, Users } from 'lucide-react';
-import type { PublicLink, SectionKind, SectionOf, WebsiteSection } from '@gold/schemas';
+import type { PublicLink, SectionKind, SectionOf, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { ButtonLink } from '@/components/controls/button';
 import { FOCUS_RING, cx } from '@/components/class-names';
 import { FormSection, type FormSectionContext } from './form-section';

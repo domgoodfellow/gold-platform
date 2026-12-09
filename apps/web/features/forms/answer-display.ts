@@ -1,5 +1,5 @@
 import { formatPhoneForDisplay } from '@/lib/display/phone';
-import type { FormDefinition } from '@gold/schemas';
+import type { FormDefinition } from '@/lib/domain/forms/schema';
 
 /** A stored answer as words, read against the field it answered. Shared by every screen that shows one. */
 export function displayAnswer(field: FormDefinition['fields'][number] | undefined, value: unknown): string {

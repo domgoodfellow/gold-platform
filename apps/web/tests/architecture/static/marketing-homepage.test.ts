@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { WebsiteSectionSchema } from '@gold/schemas';
+import { WebsiteSectionSchema } from '@/lib/domain/public-site/schema';
 import { OFFERINGS, OFFERING_GROUPS } from '@/lib/marketing/content';
 
 const MARKETING = fileURLToPath(new URL('../../../app/(gildops-site)', import.meta.url));

@@ -18,7 +18,7 @@ const listActions = vi.hoisted(() => ({
   loadCallListAction: vi.fn(), nextCallListEntryAction: vi.fn(), callListEntryAction: vi.fn(), completeCallTaskAction: vi.fn(),
   rescheduleCallTaskAction: vi.fn(), reassignCallTaskAction: vi.fn(), scheduleCallbackAction: vi.fn(), callTaskEditOptions: vi.fn(),
 }));
-vi.mock('@/app/organizations/[organizationId]/calls/call-list-actions', () => ({ removeFromCallListAction: removal, ...listActions }));
+vi.mock('@/features/communications/voice/call-list-actions', () => ({ removeFromCallListAction: removal, ...listActions }));
 vi.mock('next/navigation', async (original) => ({ ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ refresh }) }));
 vi.mock('sonner', () => ({ toast }));
 
@@ -26,7 +26,7 @@ const dial = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 const lookup = vi.hoisted(() => vi.fn());
 const endedRecord = vi.hoisted(() => vi.fn());
 const callContext = vi.hoisted(() => vi.fn().mockResolvedValue(null));
-vi.mock('@/app/organizations/[organizationId]/calls/actions', () => ({ matchDialerContact: lookup, endedCallRecord: endedRecord, callContactContext: callContext }));
+vi.mock('@/features/communications/voice/actions', () => ({ matchDialerContact: lookup, endedCallRecord: endedRecord, callContactContext: callContext }));
 vi.mock('@/features/communications/voice/wrap-up-sheet', () => ({ WrapUpCallSheet: ({ onSaved }: { onSaved?: () => void }) => <button type="button" onClick={() => onSaved?.()}>Wrap up call</button> }));
 const telephone = vi.hoisted(() => ({ value: { activeCall: null as unknown, incoming: null as unknown, ended: null as unknown, dismissEnded: vi.fn(), status: 'offline', error: null, register: vi.fn(), unregister: vi.fn() } }));
 vi.mock('@/features/communications/voice/use-dial', () => ({ useDial: () => ({ dial, dialing: false, error: null }) }));

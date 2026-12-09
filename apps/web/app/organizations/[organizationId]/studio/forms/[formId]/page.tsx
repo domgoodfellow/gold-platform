@@ -6,7 +6,7 @@ import { FormBuilder } from '@/features/studio/forms/form-builder';
 import { getManagedHostname } from '@/lib/domain/domains/domains';
 import { formEditorState } from '@/lib/domain/forms/forms';
 import { requestOrigin } from '@/lib/route/origin';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
 
 export const dynamic = 'force-dynamic';

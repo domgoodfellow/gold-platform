@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { tabListStyles, tabTriggerStyles } from '@gold/ui/components/tab-styles';
+import { tabListStyles, tabTriggerStyles } from '@/components/ui/tab-styles';
 import { ButtonLink } from '../controls/button';
 
 /** One record needing attention: what it is, a short fact about it, and the value that makes it urgent (an amount, a gap). */

@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Download, ExternalLink, Mail } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/controls/button';
-import { createInvoiceDocument } from '@/app/organizations/[organizationId]/finance/actions';
+import { createInvoiceDocument } from '@/features/finance/actions';
 import { PageDrawer, PageDrawerBody, PageDrawerContent, PageDrawerFooter, PageDrawerHeader, PageDrawerTitle } from '@/components/panels/page-drawer';
 import { LineItems, MoneyTotals, RecordSummary } from '@/components/patterns/transaction-review';
 import type { FinanceInvoiceRow } from '@/lib/domain/billing/finance-reads';

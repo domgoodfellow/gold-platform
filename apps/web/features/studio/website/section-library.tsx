@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { SectionKind, SectionPattern, WebsiteSection } from '@gold/schemas';
+import type { SectionKind, SectionPattern, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { Button } from '@/components/controls/button';
 import { FieldLabel, Hint } from '@/components/controls/inputs';
 import { GroupHeading } from '@/components/surfaces/section';

@@ -8,7 +8,7 @@ import {
   deleteSecretAction,
   setSecretStatusAction,
   type SecretFormState,
-} from '@/app/organizations/[organizationId]/settings/secrets/actions';
+} from '@/features/secrets/actions';
 import type { SecretReference } from '@/lib/domain/secrets/secret-references';
 
 const INITIAL: SecretFormState = { error: null };

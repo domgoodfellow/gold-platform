@@ -1,4 +1,4 @@
-import { FieldSet, FieldLegend, FieldGroup } from '@gold/ui/components/field';
+import { FieldSet, FieldLegend, FieldGroup } from '@/components/ui/field';
 import { EntityFieldsConfiguration } from '@/features/custom-fields/configuration/entity-fields-configuration';
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 

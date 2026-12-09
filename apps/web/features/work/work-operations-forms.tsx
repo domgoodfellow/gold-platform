@@ -6,8 +6,8 @@ import {
   scheduleWorkItemAction,
   setWorkItemResourcesAction,
   type WorkActionState,
-} from '@/app/organizations/[organizationId]/work/actions';
-import { checkFeasibilityAction, type FeasibilityState } from '@/app/organizations/[organizationId]/work/feasibility-actions';
+} from '@/features/work/actions';
+import { checkFeasibilityAction, type FeasibilityState } from '@/features/work/feasibility-actions';
 import { Button } from '@/components/controls/button';
 import { FormActions, FormError, FormField } from '@/components/controls/form';
 import { TextInput } from '@/components/controls/inputs';

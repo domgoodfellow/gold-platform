@@ -79,9 +79,9 @@ const playwrightFiles = filesFor('playwright');
 if (playwrightFiles.length > 0) {
   const web = playwrightFiles.map((path) => path.replace(/^apps\/web\//, ''));
   const config =
-    command === 'smoke' ? ['--config', 'playwright.smoke.config.ts']
-    : command === 'visual' ? ['--config', 'playwright.visual.config.ts']
-    : command === 'design' ? ['--config', 'playwright.design.config.ts']
+    command === 'smoke' ? ['--config', 'tests/browser/configs/smoke.config.ts']
+    : command === 'visual' ? ['--config', 'tests/browser/configs/visual.config.ts']
+    : command === 'design' ? ['--config', 'tests/browser/configs/design.config.ts']
     : [];
   run(`playwright: ${categories.join(', ')} (${web.length} files)`, 'pnpm', ['--filter', '@gold/web', 'exec', 'playwright', 'test', ...config, ...web, ...extra]);
   ran++;

@@ -4,7 +4,7 @@ import { useActionState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/controls/button';
 import { FormError } from '@/components/controls/form';
-import { workTypeLifecycleAction } from '@/app/organizations/[organizationId]/work/configuration/lifecycle-actions';
+import { workTypeLifecycleAction } from '@/features/work/configuration/lifecycle-actions';
 
 export function TypeLifecycle({ organizationId, typeId, archived, deletable }: { organizationId: string; typeId: string; archived: boolean; deletable: boolean }) {
   const [state, action, pending] = useActionState(workTypeLifecycleAction, { error: null });

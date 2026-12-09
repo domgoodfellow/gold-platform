@@ -1,4 +1,4 @@
-import { uploadLibraryFileAction } from './actions';
+import { uploadLibraryFileAction } from '@/features/library/files/actions';
 import { LibraryFilesCollection } from '@/features/library/files/library-files';
 import { requireOrganization } from '@/lib/route/organization';
 

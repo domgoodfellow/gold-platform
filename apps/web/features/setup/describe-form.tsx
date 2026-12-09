@@ -3,7 +3,7 @@
 import { Button } from '@/components/controls/button';
 import { TextArea } from '@/components/controls/inputs';
 import { useActionState } from 'react';
-import { proposeAction, type SetupActionState } from '@/app/organizations/[organizationId]/setup/actions';
+import { proposeAction, type SetupActionState } from '@/features/setup/actions';
 import { Error } from './setup-controls';
 
 const INITIAL: SetupActionState = { error: null };

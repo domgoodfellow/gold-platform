@@ -28,7 +28,7 @@ describe('Locations is URL-backed List/Map, never client Tabs standing in for it
   it('LocationsViewNav composes the shared ViewNav, not a client Tabs primitive', () => {
     const nav = read(`${LOCATIONS}/locations-view-nav.tsx`);
     expect(nav).toContain('ViewNav');
-    expect(nav).not.toContain("from '@gold/ui/components/tabs'");
+    expect(nav).not.toContain("from '@/components/ui/tabs'");
     expect(nav).not.toContain("'use client'");
   });
 

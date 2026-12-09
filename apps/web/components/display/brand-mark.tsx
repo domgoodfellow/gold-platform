@@ -6,7 +6,7 @@ import { cx } from '../class-names';
  * icon on a coloured surface, or a monogram letter. Knows nothing about which vendor it is
  * drawing: the mapping from a connector or provider key to a mark, a colour or an icon is
  * feature-owned (`features/integrations/catalogue/connector-icon.tsx`,
- * `features/platform/providers/provider-icon.tsx`, `features/integrations/catalogue/connector-app-icons.tsx`).
+ * `features/administration/providers/provider-icon.tsx`, `features/integrations/catalogue/connector-app-icons.tsx`).
  */
 
 const SIZES = {
@@ -36,7 +36,7 @@ export function BrandMark({
   /**
    * A real, multicolour vendor mark, as inline SVG markup — never fetched, never a hand-typed
    * literal here: every caller reads this from a checked-in generated registry
-   * (`features/platform/brand/marks.generated.ts`). Second precedence, below an uploaded `src`:
+   * (`features/administration/brand/marks.generated.ts`). Second precedence, below an uploaded `src`:
    * a business's own uploaded logo for a connector always wins over a curated one.
    */
   mark?: { viewBox: string; body: string } | null;

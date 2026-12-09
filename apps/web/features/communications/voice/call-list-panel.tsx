@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
-import { Avatar, AvatarFallback } from '@gold/ui/components/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { TextInput } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';

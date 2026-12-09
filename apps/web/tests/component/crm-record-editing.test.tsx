@@ -15,8 +15,8 @@ import { chooseOption, fieldValue } from '../support/select-field';
 import { SelectField } from '@/components/controls/select-field';
 
 const actions = vi.hoisted(() => ({ editCustomerAction: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/crm/contacts/[contactId]/actions', () => actions);
-vi.mock('@/app/organizations/[organizationId]/crm/contacts/actions', () => ({ createCustomerAction: vi.fn(), companyOptionsAction: vi.fn(async () => []) }));
+vi.mock('@/features/crm/customers/contact-record-actions', () => actions);
+vi.mock('@/features/crm/customers/contact-actions', () => ({ createCustomerAction: vi.fn(), companyOptionsAction: vi.fn(async () => []) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/organizations/org/crm' }));
 
 const contact = (extra: Partial<Contact> = {}): Contact => ({ id: 'c1', name: 'Harbour View', email: 'desk@harbour.test', phone: null, custom: { industry: 'Marine' }, stageId: null, contactType: 'company', lifecycle: 'customer', leadTemperature: 'unrated', createdAt: '2026-10-01T00:00:00Z', ...extra });

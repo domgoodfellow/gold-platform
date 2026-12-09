@@ -1,4 +1,4 @@
-import type { FormDefinition } from '@gold/schemas';
+import type { FormDefinition } from '@/lib/domain/forms/schema';
 import type { Db } from '@/lib/db/types';
 import type { Json } from '@/lib/db/database.types';
 import { fromDatabaseError } from '@/lib/domain/errors';

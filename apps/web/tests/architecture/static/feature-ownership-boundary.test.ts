@@ -3,74 +3,70 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Slice 6 — the ownership boundary `CLAUDE.md`'s layering rule draws between `features/**` and
- * `app/**`: a feature may call a route's own Server Action (`.../actions.ts`,
- * `.../action-states.ts` or a same-shaped sibling), because that is data flow through a typed
- * function, but it may never import a route-owned presentation component — a `.tsx` that isn't
- * one of those action modules. The reverse direction (`app/**` importing from `features/**`) is
- * the intended one and is not checked here.
+ * The ownership boundary between routes and features (docs/architecture.md → Application layering).
+ * `app/**` is the URL boundary: it holds only the files Next.js gives a meaning to by name, and it
+ * composes features. A feature owns its whole interaction — screens, forms and the Server Actions
+ * they submit to — so nothing in `features/**` ever imports from `app/**`, and moving or renaming
+ * an address cannot break a screen.
  */
 
-const FEATURES = fileURLToPath(new URL('../../../features', import.meta.url));
-const COMPONENTS = fileURLToPath(new URL('../../../components', import.meta.url));
-const UI_PACKAGE = fileURLToPath(new URL('../../../../../packages/ui/src', import.meta.url));
+const WEB = fileURLToPath(new URL('../../..', import.meta.url)).replace(/\\/g, '/').replace(/\/?$/, '/');
+const APP = `${WEB}app`;
+const FEATURES = `${WEB}features`;
+const COMPONENTS = `${WEB}components`;
+const UI = `${WEB}components/ui`;
 
-/** An import naming an action module by shape, the one sanctioned exception. */
-const ACTION_MODULE = /(^|\/)(action-states|[\w-]*actions)$/;
-
-/**
- * Pre-existing debt this test does not silently pass over: `organization-shell.tsx` reaches into
- * `org-shell.tsx` for `LockedOrgSidebar`/`OrgNavBar`/`OrgSidebar`, a real presentation component
- * rather than an action module. It predates this boundary and predates this slice's file-ownership
- * inventory; `org-shell.tsx` is also named directly by `milestone-m11.test.ts` and
- * `navigation.test.ts`, so moving it is a change of its own rather than one this test should force
- * silently. Named here so a *second* case cannot arrive by matching a loosened rule.
- */
-const KNOWN_EXCEPTIONS = new Set([
-  '/shell/organization-shell.tsx:@/app/organizations/[organizationId]/org-shell',
+/** File names Next.js gives a meaning to inside `app/`, plus the global stylesheet. */
+const ROUTE_FILES = new Set([
+  'page.tsx', 'layout.tsx', 'template.tsx', 'loading.tsx', 'error.tsx', 'not-found.tsx', 'global-error.tsx',
+  'default.tsx', 'route.ts', 'robots.ts', 'sitemap.ts', 'manifest.ts', 'opengraph-image.tsx', 'twitter-image.tsx',
+  'icon.tsx', 'apple-icon.tsx', 'globals.css',
 ]);
 
-function tsxFilesUnder(dir: string): string[] {
+function filesUnder(dir: string, match: RegExp = /\.tsx?$/): string[] {
   const files: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = `${dir}/${entry.name}`;
-    if (entry.isDirectory()) files.push(...tsxFilesUnder(path));
-    else if (/\.tsx?$/.test(entry.name)) files.push(path);
+    if (entry.isDirectory()) files.push(...filesUnder(path, match));
+    else if (match.test(entry.name)) files.push(path);
   }
   return files;
 }
 
-/** Every module specifier a file imports from, including type-only and re-export forms. */
+/** Every module specifier a file imports from, including type-only, re-export and dynamic forms. */
 function importSpecifiers(source: string): string[] {
   const specifiers: string[] = [];
-  for (const match of source.matchAll(/from\s+['"]([^'"]+)['"]/g)) specifiers.push(match[1]);
+  for (const match of source.matchAll(/(?:from\s+|import\s*\(\s*)['"]([^'"]+)['"]/g)) specifiers.push(match[1]);
   return specifiers;
 }
 
-describe('a feature imports no route-owned presentation component', () => {
-  it('every @/app/ import from features/** names an action module, never a component', () => {
+describe('app/ is the URL boundary only', () => {
+  it('holds nothing but the files Next.js gives a meaning to by name', () => {
+    const offenders = filesUnder(APP, /./)
+      .filter((file) => !ROUTE_FILES.has(file.slice(file.lastIndexOf('/') + 1)))
+      .map((file) => file.slice(WEB.length));
+    expect(offenders, 'move these into the feature that owns them').toEqual([]);
+  });
+});
+
+describe('a feature owns its whole interaction', () => {
+  it('nothing under features/** imports from app/**, by alias or by relative path', () => {
     const offenders: string[] = [];
-    for (const file of tsxFilesUnder(FEATURES)) {
-      const source = readFileSync(file, 'utf8');
-      for (const specifier of importSpecifiers(source)) {
-        if (!specifier.startsWith('@/app/')) continue;
-        if (ACTION_MODULE.test(specifier)) continue;
-        const key = `${file.slice(FEATURES.length)}:${specifier}`;
-        if (KNOWN_EXCEPTIONS.has(key)) continue;
-        offenders.push(`${file.slice(FEATURES.length)} imports ${specifier}`);
+    for (const file of filesUnder(FEATURES)) {
+      for (const specifier of importSpecifiers(readFileSync(file, 'utf8'))) {
+        const relativeIntoApp = /^\.\.?\//.test(specifier) && /(^|\/)app\//.test(specifier);
+        if (specifier.startsWith('@/app/') || relativeIntoApp) offenders.push(`${file.slice(FEATURES.length)} imports ${specifier}`);
       }
     }
     expect(offenders, offenders.join('\n')).toEqual([]);
   });
 
-  it('no feature reaches app/ by a relative path — the absolute @/app/ form is the one the rule can scan', () => {
+  it('queries no table or database function itself: reads and writes go through lib/domain or lib/application', () => {
     const offenders: string[] = [];
-    for (const file of tsxFilesUnder(FEATURES)) {
+    for (const file of filesUnder(FEATURES)) {
       const source = readFileSync(file, 'utf8');
-      for (const specifier of importSpecifiers(source)) {
-        if (/^\.\.?\//.test(specifier) && /(^|\/)app\//.test(specifier)) {
-          offenders.push(`${file.slice(FEATURES.length)} imports ${specifier}`);
-        }
+      for (const match of source.matchAll(/\.(from|rpc)\(\s*['"`]([a-z_]+)['"`]/g)) {
+        offenders.push(`${file.slice(FEATURES.length)} calls .${match[1]}('${match[2]}')`);
       }
     }
     expect(offenders, offenders.join('\n')).toEqual([]);
@@ -78,17 +74,16 @@ describe('a feature imports no route-owned presentation component', () => {
 });
 
 /**
- * Phase A — `apps/web/components` is shared GildOps application UI, one layer below `features/`
- * and `app/`. It never consumes either (`docs/ui-system.md`, `components/README.md`).
+ * `apps/web/components` is shared GildOps application UI, one layer below `features/` and `app/`.
+ * It never consumes either (`docs/ui-system.md`, `components/README.md`).
  */
 describe('a shared component imports no feature, route or database/adapter layer', () => {
   const FORBIDDEN = [/^@\/features\//, /^@\/app\//, /^@\/lib\/db\//, /^@\/lib\/adapters\//];
 
   it('nothing under components/** imports a feature, a route, the database handle or an adapter', () => {
     const offenders: string[] = [];
-    for (const file of tsxFilesUnder(COMPONENTS)) {
-      const source = readFileSync(file, 'utf8');
-      for (const specifier of importSpecifiers(source)) {
+    for (const file of filesUnder(COMPONENTS)) {
+      for (const specifier of importSpecifiers(readFileSync(file, 'utf8'))) {
         if (FORBIDDEN.some((pattern) => pattern.test(specifier))) {
           offenders.push(`${file.slice(COMPONENTS.length)} imports ${specifier}`);
         }
@@ -99,17 +94,19 @@ describe('a shared component imports no feature, route or database/adapter layer
 });
 
 /**
- * Phase A — `packages/ui` is the generic, source-owned primitive layer. It must never import
- * upward into the application (`packages/ui/README.md`).
+ * `components/ui` is the generic, source-owned primitive layer (`components/ui/README.md`). It
+ * knows React, Radix and the closed Appearance preset registry, and nothing of GildOps: it imports
+ * only its own siblings, `@/lib/design-system` and outside libraries.
  */
-describe('packages/ui imports nothing from the application', () => {
-  it('nothing under packages/ui/src imports apps/web or an @/ alias', () => {
+describe('components/ui imports nothing from the application', () => {
+  it('reaches only its siblings, the design-system registry and outside libraries', () => {
     const offenders: string[] = [];
-    for (const file of tsxFilesUnder(UI_PACKAGE)) {
-      const source = readFileSync(file, 'utf8');
-      for (const specifier of importSpecifiers(source)) {
-        if (specifier.startsWith('@/') || /apps\/web/.test(specifier)) {
-          offenders.push(`${file.slice(UI_PACKAGE.length)} imports ${specifier}`);
+    for (const file of filesUnder(UI)) {
+      for (const specifier of importSpecifiers(readFileSync(file, 'utf8'))) {
+        const sibling = /^\.\/[\w-]+$/.test(specifier);
+        const external = !specifier.startsWith('.') && !specifier.startsWith('@/');
+        if (!sibling && !external && specifier !== '@/lib/design-system') {
+          offenders.push(`${file.slice(UI.length)} imports ${specifier}`);
         }
       }
     }

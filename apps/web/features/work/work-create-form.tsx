@@ -3,7 +3,7 @@
 import { useActionState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { createWorkItemAction, type WorkActionState } from '@/app/organizations/[organizationId]/work/actions';
+import { createWorkItemAction, type WorkActionState } from '@/features/work/actions';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { FormActions, FormError, FormField } from '@/components/controls/form';
 import { Hint, TextInput } from '@/components/controls/inputs';

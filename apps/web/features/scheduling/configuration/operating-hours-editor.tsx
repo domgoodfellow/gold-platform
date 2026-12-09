@@ -5,7 +5,7 @@ import {
   addOperatingHoursAction,
   removeOperatingHoursAction,
   type ScheduleConfigActionState,
-} from '@/app/organizations/[organizationId]/schedule/configuration/actions';
+} from '@/features/scheduling/configuration/actions';
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { Button } from '@/components/controls/button';
 import { ErrorText, Hint, TextInput } from '@/components/controls/inputs';

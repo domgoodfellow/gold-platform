@@ -1,7 +1,7 @@
 import { formatPhoneForDisplay } from '@/lib/display/phone';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import type { NavigationItem, PublicWebsiteSnapshot, WebsitePage } from '@gold/schemas';
+import type { NavigationItem, PublicWebsiteSnapshot, WebsitePage } from '@/lib/domain/public-site/schema';
 import { BrandStyle } from '@/features/branding/brand-style';
 import { FOCUS_RING, cx } from '@/components/class-names';
 import { pagePath } from '@/lib/domain/public-site/paths';

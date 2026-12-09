@@ -27,8 +27,8 @@ import { listCallPage } from '@/lib/domain/reception/calls';
 import { currentMembershipId } from '@/lib/domain/reception/inbox';
 import { getPhoneNumber, listPhoneNumberAssignments, resolveOutboundNumber } from '@/lib/domain/reception/numbers';
 import { listRoutes } from '@/lib/domain/reception/routing';
-import { areaLabel } from '@/lib/navigation';
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { areaLabel } from '@/lib/navigation/workspaces';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { requireConfigurationTarget } from '@/lib/route/workspace-configuration';
 
 export const dynamic = 'force-dynamic';

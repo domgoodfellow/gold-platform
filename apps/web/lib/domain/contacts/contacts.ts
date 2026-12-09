@@ -567,3 +567,13 @@ export async function deleteContact(db: Db, input: { organizationId: string; con
   const { error } = await db.rpc('delete_contact', { p_organization_id: input.organizationId, p_contact_id: input.contactId });
   if (error) throw removalFailure(error, 'contacts.delete_failed');
 }
+
+/** Contacts of the other kind that an affiliation may name: people for a company, companies for a person. */
+export function listAffiliationOptions(db: Db, organizationId: string, kind: 'person' | 'company') {
+  return db.from('contacts').select('id,name').eq('organization_id', organizationId).eq('contact_type', kind).order('name').limit(500);
+}
+
+/** Creates or updates one person–company affiliation; the database function authorizes it. */
+export function saveContactAffiliation(db: Db, organizationId: string, input: { personId: string; companyId: string; title: string; isPrimary: boolean; active: boolean }) {
+  return db.rpc('save_contact_affiliation', { p_organization_id: organizationId, p_person_id: input.personId, p_company_id: input.companyId, p_title: input.title, p_is_primary: input.isPrimary, p_active: input.active });
+}

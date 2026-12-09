@@ -10,7 +10,7 @@ import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
 import { GuardedDialog, useGuardedDialogClose, useGuardedDialogDirty } from '@/components/panels/guarded-dialog';
 import type { CustomerStage } from '@/lib/domain/customers/stages';
-import { createStageAction, deleteStageAction, moveStageAction, renameStageAction, type FormState } from '@/app/organizations/[organizationId]/crm/contacts/stages/actions';
+import { createStageAction, deleteStageAction, moveStageAction, renameStageAction, type FormState } from '@/features/crm/sales/stage-actions';
 
 const INITIAL: FormState = { error: null };
 

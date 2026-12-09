@@ -1,5 +1,5 @@
 import { BrandMark } from '@/components/display/brand-mark';
-import { GENERATED_MARKS } from '@/features/platform/brand/marks.generated';
+import { GENERATED_MARKS } from '@/features/administration/brand/marks.generated';
 import type { Connector } from '@/lib/domain/integrations/connectors';
 
 /**

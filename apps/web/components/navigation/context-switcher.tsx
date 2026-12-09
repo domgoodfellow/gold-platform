@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useContext, type ReactNode } from 'react';
 import { NavigationActivityContext } from './activity-context';
 import { PLATFORM_NAME } from '@/lib/brand';
-import { Avatar, AvatarFallback } from '@gold/ui/components/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,12 +12,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@gold/ui/components/dropdown-menu';
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@gold/ui/components/sidebar';
+} from '@/components/ui/dropdown-menu';
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { Building2, ChevronsUpDown, Plus } from 'lucide-react';
 import { Button } from '@/components/controls/button';
 import type { OperationalState } from '@/lib/domain/tenancy/lifecycle';
-import { organizationHomeHref } from '@/lib/navigation';
+import { organizationHomeHref } from '@/lib/navigation/workspaces';
 
 export const GOLD_MARK = (
   <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-foreground text-sm font-bold text-background">

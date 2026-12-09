@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TenantWorkspaceHeader } from '@/features/platform/tenant-workspace';
+import { TenantWorkspaceHeader } from '@/features/administration/tenant-workspace';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/organizations/gold/administration/organizations/target/providers' }));
 beforeEach(() => vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })));

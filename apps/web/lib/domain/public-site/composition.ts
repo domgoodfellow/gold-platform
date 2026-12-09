@@ -1,7 +1,4 @@
-import {
-  WebsiteSectionSchema, type NavigationItem, type PageTemplate, type SectionPattern, type WebsiteContent,
-  type WebsitePage, type WebsiteSection,
-} from '@gold/schemas';
+import { WebsiteSectionSchema, type NavigationItem, type PageTemplate, type SectionPattern, type WebsiteContent, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { availableSlug, slugFromName } from './paths';
 
 /**

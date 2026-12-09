@@ -3,8 +3,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ConfigureMenu } from '@/components/controls/configure-menu';
-import { AREAS, CONFIG_TARGETS, MODULES, workspaceConfigureItems, type ConfigGate } from '@/lib/navigation';
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { AREAS, CONFIG_TARGETS, MODULES, workspaceConfigureItems, type ConfigGate } from '@/lib/navigation/workspaces';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 import { resolveLocation, type ResolvedLocation } from '@/lib/route/page-location';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 

@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ServiceReviewResponse } from '@/features/portal-access/service-review-response';
-import { respondServiceReviewAction } from '@/app/(customer-pages)/portal/review-actions';
+import { respondServiceReviewAction } from '@/features/portal-access/review-actions';
 import type { PortalServiceReview } from '@/lib/domain/customers/service-reviews';
-vi.mock('@/app/(customer-pages)/portal/review-actions', () => ({ respondServiceReviewAction: vi.fn(async () => ({ error: null, saved: true })) }));
+vi.mock('@/features/portal-access/review-actions', () => ({ respondServiceReviewAction: vi.fn(async () => ({ error: null, saved: true })) }));
 afterEach(() => { cleanup(); vi.mocked(respondServiceReviewAction).mockClear(); });
 const review: PortalServiceReview = { id: 'review', revisionId: 'revision', revisionNumber: 4, version: 1, state: 'pending', releasedAt: '2026-10-15T12:00:00Z', finishedAt: null, targetTitle: 'Approved website', materialAvailable: true, changeDescription: null };
 describe('customer operational service review', () => {

@@ -8,10 +8,10 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { Avatar, AvatarFallback } from "@gold/ui/components/avatar";
-import { Progress } from "@gold/ui/components/progress";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Progress } from "@/components/ui/progress";
 import { cx, FOCUS_RING } from "@/components/class-names";
-import { surfaceVariants, type SurfaceVariant } from '@gold/ui/design-system';
+import { surfaceVariants, type SurfaceVariant } from '@/lib/design-system';
 
 /**
  * Colour on an operational surface states a fact, never decoration (ui-system, "Status colour").

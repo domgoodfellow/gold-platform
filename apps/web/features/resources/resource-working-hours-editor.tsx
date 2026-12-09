@@ -4,7 +4,7 @@ import { useActionState, useId, useState } from 'react';
 import {
   saveWorkingHoursAction,
   type ResourceAvailabilityState,
-} from '@/app/organizations/[organizationId]/resources/availability-actions';
+} from '@/features/resources/availability-actions';
 import { Button } from '@/components/controls/button';
 import { ErrorText, Hint, TextInput } from '@/components/controls/inputs';
 import type { ResourceWorkingHours } from '@/lib/domain/scheduling/resource-availability';

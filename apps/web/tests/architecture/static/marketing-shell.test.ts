@@ -86,7 +86,7 @@ describe('every marketing page shares one frame', () => {
 
 describe('the contact page is not the demo page', () => {
   it('enters GOLD through the shared intake, as a contact', () => {
-    expect(read('app/(gildops-site)/contact/actions.ts')).toMatch(/kind: 'contact'/);
-    expect(read('app/(gildops-site)/demo/actions.ts')).toMatch(/kind: 'demo'/);
+    expect(read('features/marketing-site/contact-actions.ts')).toMatch(/kind: 'contact'/);
+    expect(read('features/marketing-site/demo-actions.ts')).toMatch(/kind: 'demo'/);
   });
 });

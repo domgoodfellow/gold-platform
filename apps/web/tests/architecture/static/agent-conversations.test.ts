@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { formatsFor } from '@/lib/domain/files/formats';
@@ -14,7 +14,7 @@ import { formatsFor } from '@/lib/domain/files/formats';
  */
 
 const WEB = fileURLToPath(new URL('../../..', import.meta.url));
-const UI = fileURLToPath(new URL('../../../../../packages/ui', import.meta.url));
+const UI = fileURLToPath(new URL('../../../components/ui', import.meta.url));
 const read = (path: string) => readFileSync(`${WEB}/${path}`, 'utf8');
 const code = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const between = (source: string, from: string, to: string) => source.slice(source.indexOf(from), source.indexOf(to));
@@ -60,7 +60,7 @@ describe('the conversation header', () => {
   });
 
   it('History is a Popover of the bounded list, most recent first — not a page', () => {
-    expect(shared).toContain("from '@gold/ui/components/popover'");
+    expect(shared).toContain("from '@/components/ui/popover'");
     expect(header).toContain('<Popover ');
     expect(code(tenantRail + header)).not.toMatch(/router\.(push|replace)|href=.*history/i);
     expect(questions).toContain(".order('last_activity_at', { ascending: false })");
@@ -207,7 +207,7 @@ describe('the composer', () => {
   });
 
   it('keeps the cards inside a 320px rail: they wrap, and never scroll sideways', () => {
-    const group = readFileSync(`${UI}/src/components/attachment.tsx`, 'utf8');
+    const group = readFileSync(`${UI}/attachment.tsx`, 'utf8');
     expect(code(group)).toContain('flex min-w-0 flex-wrap gap-2');
     expect(code(group)).not.toMatch(/overflow-x-auto|snap-x/);
     expect(shared).toContain('className="max-w-full"');
@@ -356,15 +356,14 @@ describe('a question’s result reaches the rail from any page', () => {
   });
 });
 
-describe("the chat components live in @gold/ui, on GOLD's roles", () => {
-  const ui = (name: string) => readFileSync(`${UI}/src/components/${name}.tsx`, 'utf8');
-  const manifest = JSON.parse(readFileSync(`${UI}/package.json`, 'utf8')) as { exports: Record<string, string> };
+describe("the chat components live in components/ui, on GOLD's roles", () => {
+  const ui = (name: string) => readFileSync(`${UI}/${name}.tsx`, 'utf8');
 
-  it('exports Message, Bubble, Message Scroller and Marker as subpaths, never a barrel', () => {
+  it('keeps Message, Bubble, Message Scroller and Marker as one file each, never a barrel', () => {
     for (const name of ['message', 'bubble', 'message-scroller', 'marker', 'attachment']) {
-      expect(manifest.exports[`./components/${name}`]).toBe(`./src/components/${name}.tsx`);
+      expect(existsSync(`${UI}/${name}.tsx`), name).toBe(true);
     }
-    expect(Object.keys(manifest.exports)).not.toContain('.');
+    expect(existsSync(`${UI}/index.ts`) || existsSync(`${UI}/index.tsx`)).toBe(false);
   });
 
   it('uses no demo blue, no muted surface, and no reactions or avatars', () => {

@@ -1,5 +1,5 @@
 import { SETTINGS_SECTIONS, entryOffered, type SettingsEntry } from '@/features/settings/settings-map';
-import { configTarget, configTargetOffered, type ConfigGate } from '@/lib/navigation';
+import { configTarget, configTargetOffered, type ConfigGate } from '@/lib/navigation/workspaces';
 import type { SetupArea, SetupOverview } from '@/lib/domain/tenancy/lifecycle';
 import { configurationOwnerPath } from '@/lib/route/setup-context';
 

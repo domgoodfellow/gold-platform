@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { PageTemplate, WebsiteContent } from '@gold/schemas';
+import type { PageTemplate, WebsiteContent } from '@/lib/domain/public-site/schema';
 import { Button } from '@/components/controls/button';
 import { FieldLabel, Hint, TextInput } from '@/components/controls/inputs';
 import { cx, FOCUS_RING } from '@/components/class-names';

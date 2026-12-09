@@ -3,18 +3,18 @@ import { useEffect, type ReactNode } from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SidebarProvider } from '@gold/ui/components/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { NavigationActivityContext } from '@/components/navigation/activity-context';
 import { AccountMenu } from '@/components/navigation/account-menu';
 import { SettingsNav } from '@/components/navigation/settings-nav';
-import { projectSettingsNav } from '@/lib/settings-nav';
-import { NAV_ICONS, OrgNav } from '@/app/organizations/[organizationId]/org-shell';
+import { projectSettingsNav } from '@/lib/navigation/settings';
+import { NAV_ICONS, OrgNav } from '@/features/shell/org-shell';
 import { TelephoneDeviceProvider, useTelephoneDevice } from '@/features/communications/voice/telephone-device';
-import { projectShell, withAdministration } from '@/lib/shell';
+import { projectShell, withAdministration } from '@/lib/navigation/shell';
 import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
-import { AREAS } from '@/lib/navigation';
+import { AREAS } from '@/lib/navigation/workspaces';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
-import { TooltipProvider } from '@gold/ui/components/tooltip';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { CompactContextSwitcher } from '@/components/navigation/context-switcher';
 import { WorkspaceCrumbsProvider, WorkspaceCrumbSlot, PageCrumbs } from '@/components/navigation/workspace-crumbs';
 import { PageHeader } from '@/components/headers/page-header';
@@ -24,7 +24,7 @@ import { WorkspaceRailProvider } from '@/components/panels/workspace-right-rail'
 
 const route = vi.hoisted(() => ({ pathname: '/organizations/11111111-1111-4111-8111-111111111111/home' }));
 const telephone = vi.hoisted(() => ({ created: vi.fn(), destroyed: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/calls/conference-actions', () => ({
+vi.mock('@/features/communications/voice/conference-actions', () => ({
   mintBrowserTokenAction: vi.fn().mockResolvedValue({ ok: true, data: { token: 'offline-test-token' } }),
 }));
 vi.mock('@twilio/voice-sdk', () => ({ Device: class {

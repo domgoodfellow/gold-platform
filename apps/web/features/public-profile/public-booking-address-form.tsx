@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import {
   updatePublicBookingAddressAction,
   type SettingsActionState,
-} from '@/app/organizations/[organizationId]/settings/actions';
+} from '@/features/settings/organization-actions';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { FormField } from '@/components/controls/form';
 import { ErrorText, Hint, TextInput } from '@/components/controls/inputs';

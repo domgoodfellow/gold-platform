@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { TextInput } from '@/components/controls/inputs';
-import type { PageTemplate, SectionPattern, SiteTemplate } from '@gold/schemas';
+import type { PageTemplate, SectionPattern, SiteTemplate } from '@/lib/domain/public-site/schema';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import { TemplateList } from '@/features/studio/forms/template-list';
 import type { FormTemplate } from '@/lib/domain/forms/forms';

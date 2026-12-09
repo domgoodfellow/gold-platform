@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { ArrowRight, Plus, Search } from 'lucide-react';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@gold/ui/components/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@gold/ui/components/dropdown-menu';
-import { SidebarMenuButton } from '@gold/ui/components/sidebar';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { Button } from '@/components/controls/button';
 import { useWorkspaceRail } from '@/components/panels/workspace-right-rail';
 import type { HomeData } from '@/lib/application/home/contracts';

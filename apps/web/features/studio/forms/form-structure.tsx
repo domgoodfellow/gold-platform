@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react';
-import { FORM_FIELD_TYPES, FORM_FIELD_TYPE_LABEL, FORM_MAX_FIELDS, type FormDefinition, type FormFieldType } from '@gold/schemas';
+import { FORM_FIELD_TYPES, FORM_FIELD_TYPE_LABEL, FORM_MAX_FIELDS, type FormDefinition, type FormFieldType } from '@/lib/domain/forms/schema';
 import { Button } from '@/components/controls/button';
 import { cx, FOCUS_RING } from '@/components/class-names';
 

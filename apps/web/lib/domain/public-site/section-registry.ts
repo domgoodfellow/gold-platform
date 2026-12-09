@@ -1,8 +1,8 @@
-import type { SectionKind, SectionOf } from '@gold/schemas';
+import type { SectionKind, SectionOf } from '@/lib/domain/public-site/schema';
 
 /**
  * The one list of what a website page can hold. Each definition says what a kind is called, how it
- * is chosen, and what a fresh one looks like; the schema (`@gold/schemas`), the renderer
+ * is chosen, and what a fresh one looks like; the schema (`schema.ts`), the renderer
  * (`features/public-site/section-renderers.tsx`) and the editor (`features/studio/website/section-editors.tsx`)
  * are maps keyed by the same kinds, so adding one is a bounded change the compiler walks you
  * through — define the schema, add the defaults here, write the renderer and the editor, then test.

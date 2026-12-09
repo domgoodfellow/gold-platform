@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { platformAncestry, platformHref } from '@/lib/navigation/administration';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
@@ -10,7 +10,7 @@ import { SectionHeading } from '@/components/surfaces/section';
 import { Card } from '@/components/surfaces/card';
 import { getDb } from '@/lib/db/server';
 import { getProduct, productKeyFromUrlSegment } from '@/lib/domain/commercial/catalogue';
-import { ProductForm } from '@/features/platform/catalog/product-form';
+import { ProductForm } from '@/features/administration/catalog/product-form';
 
 export default async function ProductPage({
   params,

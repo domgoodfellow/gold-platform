@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { PublicWebsiteSnapshot } from '@gold/schemas';
+import type { PublicWebsiteSnapshot } from '@/lib/domain/public-site/schema';
 import { BrandStyle } from '@/features/branding/brand-style';
 import { MarketingShell } from '@/components/marketing/marketing-shell';
 import { LightingController } from '@/features/visual-composition/lighting-controller';

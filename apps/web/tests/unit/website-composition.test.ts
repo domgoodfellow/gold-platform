@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WebsiteContentSchema, WebsiteSectionSchema, SECTION_KINDS, type WebsiteContent } from '@gold/schemas';
+import { WebsiteContentSchema, WebsiteSectionSchema, SECTION_KINDS, type WebsiteContent } from '@/lib/domain/public-site/schema';
 import {
   addNavigationPage, addPage, addSection, blankPage, duplicatePage, duplicateSection, moveNavigationItem,
   moveSection, newId, removePage, removeSection, setHomepage, updatePage, updateSection,

@@ -1,6 +1,6 @@
 import { listMyOrganizations } from '@/lib/domain/tenancy/organizations';
 import { callerOperatingOrganization } from '@/lib/domain/platform/operating-organization';
-import { organizationHomeHref } from '@/lib/navigation';
+import { organizationHomeHref } from '@/lib/navigation/workspaces';
 import { cookies } from 'next/headers';
 import { LAST_ORGANIZATION_COOKIE } from '@/lib/route/last-organization';
 import { consumePendingInviteDestination } from '@/lib/route/pending-invite';

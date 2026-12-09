@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import {
   updateScheduleBufferAction,
   type ScheduleConfigActionState,
-} from '@/app/organizations/[organizationId]/schedule/configuration/actions';
+} from '@/features/scheduling/configuration/actions';
 import { Button } from '@/components/controls/button';
 import { FormField } from '@/components/controls/form';
 import { ErrorText, TextInput } from '@/components/controls/inputs';

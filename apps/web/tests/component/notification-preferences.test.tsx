@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CustomerNotificationPreferences } from '@/features/portal-access/notification-preferences';
-import { notificationPreferenceAction } from '@/app/(customer-pages)/portal/notification-actions';
-vi.mock('@/app/(customer-pages)/portal/notification-actions', () => ({ notificationPreferenceAction: vi.fn(async () => ({ error: null, message: 'Confirmation queued.', challengeId: 'challenge' })) }));
+import { notificationPreferenceAction } from '@/features/portal-access/notification-actions';
+vi.mock('@/features/portal-access/notification-actions', () => ({ notificationPreferenceAction: vi.fn(async () => ({ error: null, message: 'Confirmation queued.', challengeId: 'challenge' })) }));
 afterEach(() => { cleanup(); vi.mocked(notificationPreferenceAction).mockClear(); });
 describe('recipient-controlled service email preferences', () => {
   it('leaves consent unchecked, retains rejected choices, and renders the actual refusal', async () => {

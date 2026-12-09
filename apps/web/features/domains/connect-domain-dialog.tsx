@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/controls/confirm-submit';
-import { applyDnsAutomationAction, checkDomainAction, connectDomainAction } from '@/app/organizations/[organizationId]/settings/domains/actions';
+import { applyDnsAutomationAction, checkDomainAction, connectDomainAction } from '@/features/domains/actions';
 import { DOMAIN_SURFACES } from '@/lib/domain/domains/presentation';
 import { connectDomainFlow, INITIAL_FLOW, type FlowState } from './connect-domain-flow';
 import { DnsRecordTable } from './dns-record-table';

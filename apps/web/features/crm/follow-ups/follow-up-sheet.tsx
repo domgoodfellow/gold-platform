@@ -7,8 +7,8 @@ import { FormField, FormError } from '@/components/controls/form';
 import { useDrawerFormSubmit } from '@/components/controls/use-drawer-form-submit';
 import { useFormDirty } from '@/components/controls/use-form-dirty';
 import { PageDrawer, PageDrawerClose, PageDrawerContent, PageDrawerFooter, PageDrawerHeader, PageDrawerTitle, PageDrawerTrigger, usePageDrawerUnsavedChanges } from '@/components/panels/page-drawer';
-import { saveFollowUpAction, searchFollowUpOpportunities, readFollowUpForDrawer } from '@/app/organizations/[organizationId]/crm/tasks/actions';
-import { searchOpportunityCustomers } from '@/app/organizations/[organizationId]/crm/opportunities/actions';
+import { saveFollowUpAction, searchFollowUpOpportunities, readFollowUpForDrawer } from '@/features/crm/follow-ups/actions';
+import { searchOpportunityCustomers } from '@/features/crm/opportunities/actions';
 import type { CrmTask } from '@/lib/domain/tasks/tasks';
 import { SelectField } from '@/components/controls/select-field';
 /** `mayRemoveFromCallList`: cancelling an open Call task takes the contact off the call list, which needs `call_list.remove` as well. */

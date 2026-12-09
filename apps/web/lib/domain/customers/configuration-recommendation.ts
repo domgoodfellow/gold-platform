@@ -2,7 +2,7 @@ import type { Db } from '@/lib/db/types';
 import { listCatalogFeatures, listCatalogModules, listCatalogProducts, type CatalogProductKey } from '@/lib/domain/catalogue/catalogue';
 import type { DiscoverySnapshotAnswers } from '@/lib/domain/customers/discovery-snapshots';
 import type { DiscoveryRequirementKey } from '@/lib/domain/customers/discovery-requirements';
-import { WORKSPACES, type WorkspaceKey } from '@/lib/navigation';
+import { WORKSPACES, type WorkspaceKey } from '@/lib/navigation/workspaces';
 
 /**
  * What a discovery answer suggests, in the canonical catalogue's own words — never a provider or

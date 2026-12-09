@@ -1,0 +1,20 @@
+import path from 'node:path';
+import { defineConfig } from '@playwright/test';
+import base, { BROWSER_TESTS, REPO_ROOT } from '../../../playwright.config';
+
+/**
+ * Studio website revisions (revision lifecycle, rendering parity, previews and the workbench)
+ * against one disposable business that stands in for GildOps' own website, with its production
+ * revision history (`tests/browser/studio-fixture.ts`). Run only against a disposable stack and a
+ * tokened test server.
+ */
+process.env.E2E_FIXTURE_DIR ??= path.join(REPO_ROOT, '.artifacts', 'e2e-studio', `${process.pid}`);
+
+export default defineConfig({
+  ...base,
+  globalSetup: path.join(BROWSER_TESTS, 'studio-setup.ts'),
+  globalTeardown: path.join(BROWSER_TESTS, 'studio-teardown.ts'),
+  testMatch: '**/studio-website-revisions.spec.ts',
+  timeout: 90_000,
+  outputDir: path.join(REPO_ROOT, '.artifacts', 'studio-s1-results'),
+});

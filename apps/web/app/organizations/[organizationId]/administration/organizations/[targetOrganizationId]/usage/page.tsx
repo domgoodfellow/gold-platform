@@ -3,11 +3,11 @@ import { AppPage } from '@/components/layout/app-page';
 import { EmptyState } from '@/components/surfaces/section';
 import { AllowanceMeter } from '@/features/catalogue/allowance-meter';
 import { Card } from '@/components/surfaces/card';
-import { TenantWorkspaceHeader } from '@/features/platform/tenant-workspace';
+import { TenantWorkspaceHeader } from '@/features/administration/tenant-workspace';
 import { getDb } from '@/lib/db/server';
 import { organizationAllowanceStates } from '@/lib/domain/commercial/allowances';
 import { getTenant } from '@/lib/domain/platform/tenants';
-import { platformHref } from '@/lib/platform-navigation';
+import { platformHref } from '@/lib/navigation/administration';
 import { platformParams, requirePlatformArea } from '@/lib/route/platform';
 
 export const dynamic = 'force-dynamic';

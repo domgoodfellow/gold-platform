@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { designProperties, resolveDesignSelection, VISUAL_PRESETS, type DesignSelection } from '@gold/ui/design-system';
+import { designProperties, resolveDesignSelection, VISUAL_PRESETS, type DesignSelection } from '@/lib/design-system';
 import { isPublic } from '@/lib/route/access';
 
 afterEach(() => vi.unstubAllEnvs());

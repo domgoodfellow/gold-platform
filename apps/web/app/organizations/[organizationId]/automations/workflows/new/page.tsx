@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { PageHeader } from '@/components/headers/page-header';
 import { NewWorkflow } from '@/features/automations/create/new-workflow';
 import { requireOrganization } from '@/lib/route/organization';
-import { areaHref, areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaHref, areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 
 export const dynamic = 'force-dynamic';
 

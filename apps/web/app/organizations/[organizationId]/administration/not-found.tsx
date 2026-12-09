@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { platformHref } from '@/lib/platform-navigation';
+import { platformHref } from '@/lib/navigation/administration';
 import { FallbackPage } from '@/components/feedback/fallback-page';
 import { ButtonLink } from '@/components/controls/button';
 

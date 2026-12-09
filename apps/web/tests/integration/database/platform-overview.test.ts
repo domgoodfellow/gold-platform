@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
-import { platformOverview } from '@/lib/application/platform/platform-overview';
+import { platformOverview } from '@/lib/application/administration/platform-overview';
 import { launchOrganization } from '@/lib/domain/tenancy/lifecycle';
 import { createOrganization } from '@/lib/domain/tenancy/organizations';
 import { asPlatformStaff } from '@/tests/support/founding';
@@ -147,7 +147,7 @@ describe('the platform route', () => {
   const source = read('app/organizations/[organizationId]/administration/page.tsx');
   // The Dashboard composes its permission-filtered reads in the application layer (ADR-060's
   // Administration Dashboard); the health summary is still `platformOverview`, read there.
-  const dashboard = read('lib/application/platform/platform-overview.ts');
+  const dashboard = read('lib/application/administration/platform-overview.ts');
 
   it('reads through the domain layer rather than redirecting straight to Organizations', () => {
     expect(source).toContain('administrationDashboard(db, permissions, organization.id)');

@@ -44,3 +44,8 @@ export async function portalModuleAvailability(db: Db, organizationId?: string):
   if (error) throw new DomainError('Portal availability could not be loaded.', 'portal.read_failed');
   return data as unknown as PortalAvailability;
 }
+
+/** One saved Portal revision's content, for restoring it to the draft. */
+export function readPortalRevisionContent(db: Db, organizationId: string, revisionId: string) {
+  return db.from('portal_revisions').select('content').eq('organization_id', organizationId).eq('id', revisionId).maybeSingle();
+}

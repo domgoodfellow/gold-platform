@@ -2,7 +2,7 @@ import type { Db } from '@/lib/db/types';
 import { DomainError } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 import { counted } from '@/lib/domain/counted';
-import { WORKSPACES, type WorkspaceKey } from '@/lib/navigation';
+import { WORKSPACES, type WorkspaceKey } from '@/lib/navigation/workspaces';
 import type { Window } from '@/lib/domain/scheduling/window';
 
 export type CalendarEvent = {

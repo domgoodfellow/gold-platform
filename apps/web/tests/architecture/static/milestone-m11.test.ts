@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const SIDEBAR_PRIMITIVE = fileURLToPath(
-  new URL('../../../../../packages/ui/src/components/sidebar.tsx', import.meta.url),
+  new URL('../../../components/ui/sidebar.tsx', import.meta.url),
 );
 
 /**
@@ -76,7 +76,7 @@ describe('M11 — a control file with no focus treatment', () => {
     SIDEBAR_PRIMITIVE,
     // The phone bar's own rows — never `Sidebar`'s vocabulary (`docs/ui-system.md`), so they still
     // need their own focus ring, spelled directly in the shell that owns them.
-    `${APP_ROOT}/organizations/[organizationId]/org-shell.tsx`,
+    `${FEATURES_ROOT}/shell/org-shell.tsx`,
   ];
 
   it('gives every shared interactive control a visible focus ring', () => {
@@ -89,7 +89,7 @@ describe('M11 — a control file with no focus treatment', () => {
     expect(css).toMatch(/:where\(a\[href\], button, input, select, textarea[^)]*\)[^{]*:focus-visible \{\s*outline: 2px solid var\(--focus-color\);\s*outline-offset: var\(--focus-offset, 0px\);/);
     for (const file of CONTROL_FILES) {
       const source = readFileSync(file, 'utf8');
-      expect(source, `${file} has no focus-visible indicator`).toMatch(/FOCUS_RING|<(button|a|input|textarea)[\s>]|@gold\/ui\/components\/(button|input|textarea)'/);
+      expect(source, `${file} has no focus-visible indicator`).toMatch(/FOCUS_RING|<(button|a|input|textarea)[\s>]|@\/components\/ui\/(button|input|textarea)'/);
       expect(source, `${file} draws a competing ring or gap`).not.toMatch(/focus-visible:ring|ring-offset|focus-visible:outline-none/);
     }
   });
@@ -105,27 +105,27 @@ describe('M11 — a destructive action with nothing between it and the write', (
       // activity/review), then again into the Rules/Messages/Activity workspace recomposition —
       // each destructive action from this one `actions.ts` still needs its `ConfirmSubmit`, just
       // checked against whichever new file actually calls it now.
-      actions: `${APP_ROOT}/organizations/[organizationId]/automations/actions.ts`,
+      actions: `${FEATURES_ROOT}/automations/actions.ts`,
       forms: `${FEATURES_ROOT}/automations/rules/rule-heading.tsx`,
     },
     {
-      actions: `${APP_ROOT}/organizations/[organizationId]/automations/actions.ts`,
+      actions: `${FEATURES_ROOT}/automations/actions.ts`,
       forms: `${FEATURES_ROOT}/automations/templates/delete-message-dialog.tsx`,
     },
     {
-      actions: `${APP_ROOT}/organizations/[organizationId]/settings/actions.ts`,
+      actions: `${FEATURES_ROOT}/settings/organization-actions.ts`,
       forms: `${FEATURES_ROOT}/tenancy/organization-settings-form.tsx`,
     },
     {
-      actions: `${APP_ROOT}/organizations/[organizationId]/settings/actions.ts`,
+      actions: `${FEATURES_ROOT}/settings/organization-actions.ts`,
       forms: `${FEATURES_ROOT}/branding/logo-controls.tsx`,
     },
     {
-      actions: `${APP_ROOT}/organizations/[organizationId]/work/actions.ts`,
+      actions: `${FEATURES_ROOT}/work/actions.ts`,
       forms: `${FEATURES_ROOT}/work/work-operations-forms.tsx`,
     },
     {
-      actions: `${APP_ROOT}/organizations/[organizationId]/work/[workItemId]/actions.ts`,
+      actions: `${FEATURES_ROOT}/work/work-item-actions.ts`,
       forms: `${FEATURES_ROOT}/work/pricing-forms.tsx`,
     },
   ];

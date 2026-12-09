@@ -2,7 +2,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FormDefinition } from '@gold/schemas';
+import type { FormDefinition } from '@/lib/domain/forms/schema';
 import { WorkspaceRailProvider } from '@/components/panels/workspace-right-rail';
 import { FormBuilder } from '@/features/studio/forms/form-builder';
 import { FormRenderer } from '@/features/forms/form-renderer';
@@ -17,7 +17,7 @@ const actions = vi.hoisted(() => ({
   setFormArchivedAction: vi.fn(async () => ({ error: null })),
 }));
 
-vi.mock('@/app/organizations/[organizationId]/studio/forms/actions', () => actions);
+vi.mock('@/features/studio/forms/actions', () => actions);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const DEFINITION: FormDefinition = {

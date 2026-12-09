@@ -9,7 +9,7 @@ import {
   requireOrganizationForBillingRecovery,
   serviceLockedHref,
 } from '@/lib/route/organization';
-import { createCustomerAction } from '@/app/organizations/[organizationId]/crm/contacts/actions';
+import { createCustomerAction } from '@/features/crm/customers/contact-actions';
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
 import { applySubscriptionEvent } from '@/tests/support/subscription-events';
 import { assignFixturePlan, createFixturePlan } from '@/tests/support/plans';

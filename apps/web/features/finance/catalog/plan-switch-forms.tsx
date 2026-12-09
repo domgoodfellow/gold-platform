@@ -23,7 +23,7 @@ import {
   setPlanQuotaAction,
   updatePlanSwitchesAction,
   type PlanActionState,
-} from '@/app/organizations/[organizationId]/finance/catalog/plan-switch-actions';
+} from '@/features/finance/catalog/plan-switch-actions';
 import type { Plan, PlanQuota } from '@/lib/domain/catalogue/plans';
 
 /** The Finance record a switch belongs to: the business selling it, the item selling it and the plan it switches. */

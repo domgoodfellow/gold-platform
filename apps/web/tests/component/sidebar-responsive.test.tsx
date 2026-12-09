@@ -11,8 +11,8 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
-} from '@gold/ui/components/sidebar';
-import { TooltipProvider } from '@gold/ui/components/tooltip';
+} from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 /** The responsive sidebar contract: phone sheet, tablet icon rail with a temporary overlay, desktop dock. */
 

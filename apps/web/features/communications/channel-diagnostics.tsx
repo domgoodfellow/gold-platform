@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { configTarget, configTargetOffered, type ConfigGate } from '@/lib/navigation';
+import { configTarget, configTargetOffered, type ConfigGate } from '@/lib/navigation/workspaces';
 import type { ChannelDiagnostics } from '@/lib/domain/reception/channel-diagnostics';
 import { Section, SectionHeading } from '@/components/surfaces/section';
 import { Hint } from '@/components/controls/inputs';

@@ -11,7 +11,7 @@ import { previewOpportunityPipeline, listOpportunities, listOpportunityStages, s
 import { formatOpportunityValue } from '@/lib/domain/opportunities/money';
 import { listMembers } from '@/lib/domain/tenancy/members';
 import { requireOrganization } from '@/lib/route/organization';
-import { areaHref, configTarget } from '@/lib/navigation';
+import { areaHref, configTarget } from '@/lib/navigation/workspaces';
 import { FollowUpSheet } from '@/features/crm/follow-ups/follow-up-sheet';
 import { followUpsAvailable } from '@/lib/application/crm/follow-ups';
 import { SelectField } from '@/components/controls/select-field';

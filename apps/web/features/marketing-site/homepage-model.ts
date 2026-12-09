@@ -1,4 +1,4 @@
-import type { SectionKind, SectionOf, WebsiteSection } from '@gold/schemas';
+import type { SectionKind, SectionOf, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { OFFERINGS, OFFERING_GROUPS, offeringHref, type Offering, type OfferingGroup } from '@/lib/marketing/content';
 
 /**

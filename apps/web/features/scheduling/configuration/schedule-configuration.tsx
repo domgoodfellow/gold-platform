@@ -1,4 +1,4 @@
-import { FieldSet, FieldLegend, FieldGroup } from '@gold/ui/components/field';
+import { FieldSet, FieldLegend, FieldGroup } from '@/components/ui/field';
 import type { OperatingHours } from '@/lib/domain/scheduling/operating-hours';
 import { OperatingHoursEditor } from './operating-hours-editor';
 import { ScheduleBufferForm } from './schedule-buffer-form';

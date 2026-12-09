@@ -1,0 +1,29 @@
+import { defineConfig, devices } from '@playwright/test';
+import base from '../../../playwright.config';
+
+/**
+ * Specs that provision their own disposable businesses, so they skip the demo global setup.
+ * One named group per run; choose one with `--project`, for example `--project dialer`.
+ *
+ * - administration: its own temporary operator and records in a disposable, configured operating
+ *   organization. The base config verifies the loopback server identity before any fixture writes.
+ * - email: the real Web → API path; the spec starts the local API with local-only settings and a
+ *   fake Resend on a loopback port.
+ * - invitations: team invitations and Email sending settings, with a stand-in for apps/api's
+ *   invitation email on the local `GOLD_API_URL` and the local mail catcher.
+ */
+const chrome = devices['Desktop Chrome'];
+
+export default defineConfig({
+  ...base,
+  globalSetup: undefined,
+  globalTeardown: undefined,
+  projects: [
+    { name: 'administration', use: chrome, testMatch: ['**/administration-workspace.spec.ts'] },
+    { name: 'dialer', use: chrome, testMatch: ['**/dialer-workspace.spec.ts', '**/dialer-console.spec.ts', '**/contact-access.spec.ts'] },
+    { name: 'email', use: chrome, testMatch: ['**/email-production.spec.ts'] },
+    { name: 'invitations', use: chrome, testMatch: ['**/team-invitations.spec.ts'] },
+    { name: 'location', use: chrome, testMatch: ['**/page-location.spec.ts'] },
+    { name: 'navigation', use: chrome, testMatch: ['**/workspace-navigation.spec.ts'] },
+  ],
+});

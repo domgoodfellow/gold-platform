@@ -2,7 +2,7 @@
 import { useActionState, useState } from 'react';
 import { Button } from '@/components/controls/button';
 import { ErrorText, TextInput } from '@/components/controls/inputs';
-import { connectLibraryKey, runLibraryRead } from '@/app/organizations/[organizationId]/settings/connections/library-actions';
+import { connectLibraryKey, runLibraryRead } from '@/features/integrations/connections/library-actions';
 import type { LibraryApplication } from '@/lib/domain/integrations/app-library';
 import { SelectField } from '@/components/controls/select-field';
 

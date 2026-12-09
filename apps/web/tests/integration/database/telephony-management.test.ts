@@ -17,7 +17,7 @@ import {
   releaseNumber,
   searchNumbers,
 } from '@/lib/domain/providers/telephony-management';
-import { resolveDuplicateSubaccounts } from '@/lib/application/platform/telephony-duplicates';
+import { resolveDuplicateSubaccounts } from '@/lib/application/administration/telephony-duplicates';
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
 import { setAsideOperatingOrganization } from '@/tests/support/operating-organization';
 

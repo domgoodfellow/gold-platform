@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { PublicWebsiteSnapshot, SiteExperience, WebsitePage } from '@gold/schemas';
+import type { PublicWebsiteSnapshot, SiteExperience, WebsitePage } from '@/lib/domain/public-site/schema';
 import { MarketingFrame } from '@/features/marketing-site/frame';
 import { MarketingHomepage } from '@/features/marketing-site/homepage';
 import type { FormSectionContext } from './form-section';

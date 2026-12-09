@@ -5,7 +5,7 @@ import { Button, ButtonLink } from '@/components/controls/button';
 import { FormField } from '@/components/controls/form';
 import { ErrorText, TextArea, TextInput } from '@/components/controls/inputs';
 import { Section, SectionHeading } from '@/components/surfaces/section';
-import { relationshipAction, searchExistingClientTenants } from '@/app/organizations/[organizationId]/crm/contacts/[contactId]/service-actions';
+import { relationshipAction, searchExistingClientTenants } from '@/features/crm/customers/service-actions';
 import type { ClientTenantRelationship } from '@/lib/domain/customers/client-tenants';
 import { SelectField } from '@/components/controls/select-field';
 

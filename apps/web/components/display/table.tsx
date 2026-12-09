@@ -7,7 +7,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@gold/ui/components/table';
+} from '@/components/ui/table';
 import { cx } from '../class-names';
 import { Hint } from '../controls/inputs';
 import { EmptyState } from '../surfaces/section';

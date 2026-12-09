@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, useTransition } from '
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Plus, UserPlus } from 'lucide-react';
-import { Checkbox } from '@gold/ui/components/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { FormError, FormField } from '@/components/controls/form';
 import { TextInput } from '@/components/controls/inputs';
@@ -14,8 +14,8 @@ import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dia
 import { formatPhoneForDisplay } from '@/lib/display/phone';
 import type { CallListCandidate, CallListOutcome, CallListReviewEntry, CallListTaskDraft } from '@/lib/application/communications/call-list';
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
-import type { CreateCustomerState } from '@/app/organizations/[organizationId]/crm/contacts/actions';
-import { addToCallListAction, callListContactFields, findCallListContacts, reviewCallListContacts } from '@/app/organizations/[organizationId]/calls/call-list-actions';
+import type { CreateCustomerState } from '@/features/crm/customers/contact-actions';
+import { addToCallListAction, callListContactFields, findCallListContacts, reviewCallListContacts } from '@/features/communications/voice/call-list-actions';
 import { CreateContactForm } from '@/features/crm/customers/create-contact-form';
 import { callListAddedMessage } from './add-to-list-menu';
 import { CallListTaskFields, type CallListTaskOptions } from './call-list-task-fields';

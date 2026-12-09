@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { Button } from '@gold/ui/components/button';
+import { Button } from '@/components/ui/button';
 import { cx } from '@/components/class-names';
 
 /** A toggle choice. Exclusive selection policy remains with the caller. No nested controls. */

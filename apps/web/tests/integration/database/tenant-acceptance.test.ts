@@ -15,7 +15,7 @@ import { createCustomer, listCustomers } from '@/lib/domain/customers/customers'
 import { addMember } from '@/lib/domain/tenancy/members';
 import { listMyOrganizations } from '@/lib/domain/tenancy/organizations';
 import { createRole } from '@/lib/domain/tenancy/roles';
-import { workspaceConfigureItems } from '@/lib/navigation';
+import { workspaceConfigureItems } from '@/lib/navigation/workspaces';
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
 import { assignFixturePlan, createFixturePlan } from '@/tests/support/plans';
 

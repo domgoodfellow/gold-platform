@@ -12,7 +12,7 @@ import { runAxe } from '@/tests/support/axe';
  * forms offer and announce.
  */
 
-vi.mock('@/app/organizations/[organizationId]/work/actions', () => {
+vi.mock('@/features/work/actions', () => {
   const action = vi.fn(async () => ({ error: null }));
   return {
     changeStatusAction: action,

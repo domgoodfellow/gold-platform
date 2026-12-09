@@ -2,12 +2,13 @@
 
 This directory owns **shared GildOps application UI and application chrome**.
 
-It sits between generic `packages/ui` primitives and feature-specific UI.
+It sits between the generic primitives in `ui/` and feature-specific UI.
 
 ## Ownership
 
 | Folder | Owns |
 | --- | --- |
+| `ui/` | Generic primitives adapted from shadcn/Radix; knows nothing of GildOps (see `ui/README.md`) |
 | `controls/` | Shared semantic application controls and form composition |
 | `layout/` | Cross-feature page and shell geometry |
 | `navigation/` | Shared navigation and context controls |
@@ -29,7 +30,7 @@ It is not the ownership rule.
 
 A shared component may import:
 
-- `@gold/ui` generic primitives;
+- `@/components/ui/*` generic primitives;
 - pure route/navigation helpers;
 - types needed to describe application context.
 

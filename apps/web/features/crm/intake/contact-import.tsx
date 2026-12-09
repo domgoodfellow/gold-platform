@@ -7,7 +7,7 @@ import { SelectField } from '@/components/controls/select-field';
 import { NavigationActivityContext } from '@/components/navigation/activity-context';
 import { UploadSourceForm } from '@/features/integrations/imports/upload-source-form';
 import { ConnectorIcon } from '@/features/integrations/catalogue/connector-icon';
-import { contactImportSourcesAction, refreshContactImportAccountAction, importContactWorksheetAction, selectLibraryFileAction } from '@/app/organizations/[organizationId]/library/imports/new/actions';
+import { contactImportSourcesAction, refreshContactImportAccountAction, importContactWorksheetAction, selectLibraryFileAction } from '@/features/integrations/imports/actions';
 import { libraryNewImportHref } from '@/lib/route/library';
 import type { ContactImportSources } from '@/lib/application/crm/contact-import';
 import { ImportSteps } from '@/features/integrations/imports/import-steps';

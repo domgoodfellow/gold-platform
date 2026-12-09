@@ -6,7 +6,7 @@ import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { ErrorText } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';
 import type { Role } from '@/lib/domain/tenancy/roles';
-import { assignRoleAction, type AssignRoleState } from '@/app/organizations/[organizationId]/settings/access/actions';
+import { assignRoleAction, type AssignRoleState } from '@/features/team/actions';
 
 const INITIAL: AssignRoleState = { error: null };
 

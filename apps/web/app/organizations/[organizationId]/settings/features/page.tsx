@@ -8,7 +8,7 @@ import {
 import { organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { requireOrganization } from '@/lib/route/organization';
 import { FeatureCatalogue, type CatalogueFeature } from '@/features/catalogue/feature-catalogue';
-import { configTargetOffered, featureConfigurationTarget } from '@/lib/navigation';
+import { configTargetOffered, featureConfigurationTarget } from '@/lib/navigation/workspaces';
 import { activeModuleKeys, availableFeatureKeys } from '@/lib/domain/catalogue/organization-plans';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
 

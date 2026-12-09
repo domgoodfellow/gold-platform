@@ -1,9 +1,9 @@
 'use client';
 
 import { Plus, X } from 'lucide-react';
-import { FORM_CHOICE_TYPES, FORM_FIELD_TYPE_LABEL, FORM_MAX_OPTIONS, newOptionValue, type FormDefinition, type FormField } from '@gold/schemas';
+import { FORM_CHOICE_TYPES, FORM_FIELD_TYPE_LABEL, FORM_MAX_OPTIONS, newOptionValue, type FormDefinition, type FormField } from '@/lib/domain/forms/schema';
 import { Button } from '@/components/controls/button';
-import { Checkbox } from '@gold/ui/components/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import { FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inputs';
 
 function Labelled({ label, children }: { label: string; children: React.ReactNode }) {

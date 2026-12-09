@@ -4,7 +4,7 @@ import { Hint } from '@/components/controls/inputs';
 import { TemplatesBrowser } from '@/features/studio/templates/templates-browser';
 import { listFormTemplates } from '@/lib/domain/forms/forms';
 import { listPageTemplates, listSectionPatterns, listSiteTemplates, siteEditorState } from '@/lib/domain/public-site/public-site';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
 import { portalEditorState } from '@/lib/domain/portal/definitions';
 import { getBrand, logoUrl } from '@/lib/domain/branding/brand';

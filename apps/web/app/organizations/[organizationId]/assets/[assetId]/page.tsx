@@ -9,7 +9,7 @@ import { listFieldDefinitions } from '@/lib/domain/fields/field-definitions';
 import { listAssetTimeline } from '@/lib/domain/timeline/timeline';
 import { listWorkItems } from '@/lib/domain/work-items/work-items';
 import { requireOrganization } from '@/lib/route/organization';
-import { recordReadingAction, uploadAssetDocumentAction } from './actions';
+import { recordReadingAction, uploadAssetDocumentAction } from '@/features/assets/asset-detail-actions';
 
 export const dynamic = 'force-dynamic';
 

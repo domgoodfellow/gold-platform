@@ -23,7 +23,7 @@ import { addOperatingHours, listOperatingHours } from '@/lib/domain/scheduling/o
 import { createRole, listRoles } from '@/lib/domain/tenancy/roles';
 import { getBusinessProfile, saveBusinessProfile, type BusinessEntity } from '@/lib/domain/tenancy/business-profile';
 import { enableOrganizationFeature, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
-import { MODULES, isModuleKey, type ModuleKey } from '@/lib/navigation';
+import { MODULES, isModuleKey, type ModuleKey } from '@/lib/navigation/workspaces';
 import { publicProfile, setPublicProfile } from '@/lib/domain/tenancy/profile';
 import { addTypeChecklistItem, listTypeChecklistItems } from '@/lib/domain/work-items/checklists';
 import { createResourceRequirement, listResourceRequirements } from '@/lib/domain/work-items/requirements';

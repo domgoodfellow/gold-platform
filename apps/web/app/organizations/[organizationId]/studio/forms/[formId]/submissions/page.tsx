@@ -5,7 +5,7 @@ import { Hint } from '@/components/controls/inputs';
 import { SubmissionsView } from '@/features/studio/forms/submissions-view';
 import Link from 'next/link';
 import { formEditorState, formSubmissionPage } from '@/lib/domain/forms/forms';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
 
 export const dynamic = 'force-dynamic';

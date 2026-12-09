@@ -1,6 +1,6 @@
 'use client';
 import type { ReactNode } from 'react';
-import { DialogDescription, DialogTitle } from '@gold/ui/components/dialog';
+import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { StepIndicator } from '../display/step-indicator';
 
 /** A focused dialog's title band; `steps` adds the shared step indicator. */

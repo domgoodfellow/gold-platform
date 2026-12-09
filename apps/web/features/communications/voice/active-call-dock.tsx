@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { ArrowRightLeft, ExternalLink, Grid3x3, Mic, MicOff, Pause, Phone, PhoneOff, Play, UserPlus, UserX } from 'lucide-react';
 import { Button } from '@/components/controls/button';
 import { StatePill, type StatusTone } from '@/components/operational/primitives';
-import { Avatar, AvatarFallback } from '@gold/ui/components/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ErrorText } from '@/components/controls/inputs';
 import { cx } from '@/components/class-names';
 import { MOBILE_NAV_HEIGHT_STYLE } from '@/components/layout/workspace-geometry';
@@ -22,7 +22,7 @@ import {
   removeParticipantAction,
   warmTransferAction,
   type Roster,
-} from '@/app/organizations/[organizationId]/calls/conference-actions';
+} from '@/features/communications/voice/conference-actions';
 import type { Participant } from '@/lib/domain/reception/conference';
 import { useTelephoneDevice, type DeviceStatus } from './telephone-device';
 import { useDialerPopout } from './dialer-popout-context';

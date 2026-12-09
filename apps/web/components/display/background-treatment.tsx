@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { useVisualAppearance } from '@gold/ui/components/visual-scope';
-import type { BackgroundTreatment } from '@gold/ui/design-system';
+import { useVisualAppearance } from '@/components/ui/visual-scope';
+import type { BackgroundTreatment } from '@/lib/design-system';
 import { cx } from '../class-names';
 
 /**

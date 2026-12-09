@@ -22,7 +22,7 @@ describe('Schedule stays a page of Field, under its own URL', () => {
   it('the route is still /schedule, and its configuration is still /schedule/configuration', () => {
     expect(existsSync(`${ROUTES}/schedule/page.tsx`)).toBe(true);
     expect(existsSync(`${ROUTES}/schedule/configuration/page.tsx`)).toBe(true);
-    const navigation = read(`${WEB}/lib/navigation.ts`);
+    const navigation = read(`${WEB}/lib/navigation/workspaces.ts`);
     expect(navigation).toContain("{ segment: 'schedule', label: 'Schedule', group: 'workspaces', workspace: 'field'");
   });
 
@@ -228,21 +228,21 @@ describe('Schedule configuration reaches into no Settings UI', () => {
   });
 });
 
-describe('the operating-hours Server Actions moved to the Schedule configuration route', () => {
-  it('live at schedule/configuration/actions.ts, not settings/actions.ts', () => {
-    const scheduleActions = read(`${ROUTES}/schedule/configuration/actions.ts`);
+describe('the operating-hours Server Actions belong to Schedule configuration', () => {
+  it('live in features/scheduling/configuration/actions.ts, not the organization settings actions', () => {
+    const scheduleActions = read(`${WEB}/features/scheduling/configuration/actions.ts`);
     expect(scheduleActions).toContain('export async function addOperatingHoursAction');
     expect(scheduleActions).toContain('export async function removeOperatingHoursAction');
     expect(scheduleActions).toContain("from '@/lib/domain/scheduling/operating-hours'");
 
-    const settingsActions = read(`${ROUTES}/settings/actions.ts`);
+    const settingsActions = read(`${WEB}/features/settings/organization-actions.ts`);
     expect(settingsActions).not.toContain('addOperatingHoursAction');
     expect(settingsActions).not.toContain('removeOperatingHoursAction');
     expect(settingsActions).not.toContain('operating-hours');
   });
 
   it('preserves the exact domain calls, error handling and revalidation the Settings actions had', () => {
-    const scheduleActions = read(`${ROUTES}/schedule/configuration/actions.ts`);
+    const scheduleActions = read(`${WEB}/features/scheduling/configuration/actions.ts`);
     expect(scheduleActions).toContain('await addOperatingHours(db, {');
     expect(scheduleActions).toContain('await removeOperatingHours(db, { id:');
     expect(scheduleActions).toContain('error instanceof DomainError');
@@ -266,16 +266,16 @@ describe('Resources create/table UI is feature-owned', () => {
     expect(existsSync(`${ROUTES}/resources/create-resource-sheet.tsx`)).toBe(false);
   });
 
-  it('the create form posts to the route-owned action by its full path, since it moved feature-side', () => {
+  it('the create form posts to the Resources feature\'s own action', () => {
     const form = read(`${WEB}/features/resources/create-resource-form.tsx`);
     expect(form).toContain(
-      "from '@/app/organizations/[organizationId]/resources/actions'",
+      "from '@/features/resources/actions'",
     );
   });
 
-  it('Resources keeps its Server Action route-owned', () => {
-    expect(existsSync(`${ROUTES}/resources/actions.ts`)).toBe(true);
-    const actions = read(`${ROUTES}/resources/actions.ts`);
+  it('Resources keeps its Server Action with the feature', () => {
+    expect(existsSync(`${WEB}/features/resources/actions.ts`)).toBe(true);
+    const actions = read(`${WEB}/features/resources/actions.ts`);
     expect(actions).toContain("'use server'");
     expect(actions).toContain('export async function createResourceAction');
   });
@@ -292,14 +292,14 @@ describe('Resources create/table UI is feature-owned', () => {
 
 describe('Resources and Schedule/Work revalidate every surface Field now shares', () => {
   it('creating a Resource refreshes Resources, Schedule and Field', () => {
-    const actions = read(`${ROUTES}/resources/actions.ts`);
+    const actions = read(`${WEB}/features/resources/actions.ts`);
     for (const path of ['/resources', '/schedule', '/field']) {
       expect(actions).toContain(`revalidatePath(\`/organizations/\${organizationId}${path}\`)`);
     }
   });
 
   it('scheduling or unscheduling Work refreshes Work, Schedule and Field', () => {
-    const actions = read(`${ROUTES}/work/actions.ts`);
+    const actions = read(`${WEB}/features/work/actions.ts`);
     const scheduleAction = actions.slice(actions.indexOf('export async function scheduleWorkItemAction'));
     for (const path of ['/work', '/schedule', '/field']) {
       expect(scheduleAction).toContain(`/organizations/\${organizationId}${path}`);

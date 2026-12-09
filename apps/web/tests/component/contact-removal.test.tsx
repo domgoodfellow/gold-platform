@@ -7,7 +7,7 @@ import { ContactRemovalActions } from '@/features/crm/customers/contact-removal'
 const actions = vi.hoisted(() => ({ archiveContactAction: vi.fn(), restoreContactAction: vi.fn(), deleteContactAction: vi.fn() }));
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/crm/contacts/[contactId]/removal-actions', () => actions);
+vi.mock('@/features/crm/customers/removal-actions', () => actions);
 vi.mock('next/navigation', async (original) => ({ ...(await original<typeof import('next/navigation')>()), useRouter: () => router }));
 vi.mock('sonner', () => ({ toast }));
 

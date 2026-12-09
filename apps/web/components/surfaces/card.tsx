@@ -6,9 +6,9 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from '@gold/ui/components/accordion';
-import { Card as ShadcnCard } from '@gold/ui/components/card';
-import type { SurfaceVariant } from '@gold/ui/design-system';
+} from '@/components/ui/accordion';
+import { Card as ShadcnCard } from '@/components/ui/card';
+import type { SurfaceVariant } from '@/lib/design-system';
 import { cx, FOCUS_RING } from '../class-names';
 import { SectionHeader } from './section';
 

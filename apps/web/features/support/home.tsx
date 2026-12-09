@@ -1,6 +1,6 @@
 "use client";
 
-import { tabListStyles, tabTriggerStyles } from '@gold/ui/components/tab-styles';
+import { tabListStyles, tabTriggerStyles } from '@/components/ui/tab-styles';
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -19,7 +19,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@gold/ui/components/popover";
+} from "@/components/ui/popover";
 import { Button, ButtonLink } from "@/components/controls/button";
 import { Card } from "@/components/surfaces/card";
 import {

@@ -3,7 +3,7 @@ import { startTransition, useActionState, useEffect, useId, useRef, useState } f
 import { Button } from '@/components/controls/button';
 import { FormField } from '@/components/controls/form';
 import { ErrorText, TextInput } from '@/components/controls/inputs';
-import { notificationPreferenceAction, type NotificationPreferenceState } from '@/app/(customer-pages)/portal/notification-actions';
+import { notificationPreferenceAction, type NotificationPreferenceState } from '@/features/portal-access/notification-actions';
 import { NOTIFICATION_PURPOSES, type NotificationPreferences } from '@/lib/domain/customers/service-notifications';
 
 export function CustomerNotificationPreferences({ preferences }: { preferences: NotificationPreferences | null }) {

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useId, useMemo, useState, type ReactNode } from 'react';
-import { Checkbox } from '@gold/ui/components/checkbox';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/controls/button';
 import { AddToListMenu } from '@/features/communications/voice/add-to-list-menu';
 

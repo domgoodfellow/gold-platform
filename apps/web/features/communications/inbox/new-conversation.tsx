@@ -7,7 +7,7 @@ import { useRef, useState } from 'react';
 import { Paperclip, Send, X } from 'lucide-react';
 import { Button } from '@/components/controls/button';
 import { ErrorText, Hint, TextArea, TextInput } from '@/components/controls/inputs';
-import { startEmailAction, startSmsAction } from '@/app/organizations/[organizationId]/comms/inbox/actions';
+import { startEmailAction, startSmsAction } from '@/features/communications/inbox/actions';
 import { validateOutboundAttachments } from '@/lib/domain/email/attachment-limits';
 import { announceInboxChange, formatSize } from './format';
 import { SelectField } from '@/components/controls/select-field';

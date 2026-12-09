@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MODULES } from '@/lib/navigation';
+import { MODULES } from '@/lib/navigation/workspaces';
 
 const root = resolve(import.meta.dirname, '..', '..', '..');
 const source = (path: string) => readFileSync(resolve(root, path), 'utf8');
@@ -92,7 +92,7 @@ describe('platform control-plane scope boundaries', () => {
       }
     };
     walk(resolve(root, 'app/organizations/[organizationId]/administration'));
-    walk(resolve(root, 'features/platform'));
+    walk(resolve(root, 'features/administration'));
     expect(files.length).toBeGreaterThan(30);
     const offenders = files.filter((file) => {
       let text = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

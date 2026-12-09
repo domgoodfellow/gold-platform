@@ -9,11 +9,11 @@ const actions = vi.hoisted(() => ({ find: vi.fn(), review: vi.fn(), add: vi.fn()
 const customers = vi.hoisted(() => ({ createCustomerAction: vi.fn(), companyOptionsAction: vi.fn(async () => []) }));
 const refresh = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/calls/call-list-actions', () => ({
+vi.mock('@/features/communications/voice/call-list-actions', () => ({
   findCallListContacts: actions.find, reviewCallListContacts: actions.review, addToCallListAction: actions.add, callListContactFields: actions.fields,
   callListTaskOptions: vi.fn(async () => ({ timezone: 'America/Toronto', dueAt: '2026-11-10T10:00', members: [{ id: 'owner', name: 'Alice Owner' }] })),
 }));
-vi.mock('@/app/organizations/[organizationId]/crm/contacts/actions', () => customers);
+vi.mock('@/features/crm/customers/contact-actions', () => customers);
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('sonner', () => ({ toast }));
 

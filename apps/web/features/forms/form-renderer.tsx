@@ -2,8 +2,8 @@
 
 import { PhoneInput } from '@/components/controls/phone-input';
 import { useId, type ReactNode } from 'react';
-import type { FormDefinition, FormField as FormFieldDefinition } from '@gold/schemas';
-import { Checkbox } from '@gold/ui/components/checkbox';
+import type { FormDefinition, FormField as FormFieldDefinition } from '@/lib/domain/forms/schema';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/controls/button';
 import { FormField } from '@/components/controls/form';
 import { FieldLabel, Hint, ErrorText, TextArea, TextInput } from '@/components/controls/inputs';

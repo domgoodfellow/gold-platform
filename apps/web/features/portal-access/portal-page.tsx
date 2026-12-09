@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { getPortalDb } from '@/lib/db/portal-server';
+import { listPortalInvoices, listPortalWorkItems, readPortalOrganization } from '@/lib/domain/portal/records';
 import { requirePortalRequestContext } from '@/lib/domain/portal/request-context';
 import { publishedPortalContent, portalModuleAvailability } from '@/lib/domain/portal/definitions';
 import { portalPageForPath } from '@/lib/domain/portal/composition';
@@ -35,14 +36,14 @@ export async function CustomerPortalPage({ path }: { path?: string }) {
   const page = portalPageForPath(content, path);
   if (!page || !content.navigation.some(entry => entry.pageId === page.id)) notFound();
   const organizationId = context.organizationId;
-  const { data: organization } = await db.from('organizations').select('name,timezone').eq('id',organizationId).maybeSingle();
+  const { data: organization } = await readPortalOrganization(db, organizationId);
   if (!organization) notFound();
   const available = await portalModuleAvailability(db);
   const needs = new Set(page.modules.map(module => module.kind));
   const [profile, brand, items, invoices, forms, services] = await Promise.all([
     publicProfile(db,{organizationId,fallbackName:organization.name}), getBrand(db,{organizationId}),
-    needs.has('work') && available.work ? db.from('work_items').select('id,title,scheduled_during,status:work_item_statuses!work_items_status_same_org_and_type(name)').order('created_at',{ascending:false}) : Promise.resolve({data:[],error:null}),
-    needs.has('invoices') && available.invoices ? db.from('invoices').select('id,number,issued_at,currency').order('issued_at',{ascending:false}) : Promise.resolve({data:[],error:null}),
+    needs.has('work') && available.work ? listPortalWorkItems(db) : Promise.resolve({data:[],error:null}),
+    needs.has('invoices') && available.invoices ? listPortalInvoices(db) : Promise.resolve({data:[],error:null}),
     needs.has('forms') && available.forms ? portalFormsAvailable(db) : Promise.resolve([]),
     needs.has('services') && available.services ? portalServiceDisclosures(db, undefined, Math.max(...page.modules.filter(module => module.kind === 'services').map(module => module.config.limit))) : Promise.resolve([]),
   ]);

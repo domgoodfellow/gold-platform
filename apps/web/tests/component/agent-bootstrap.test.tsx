@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TooltipProvider } from '@gold/ui/components/tooltip';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { AgentTrigger, WorkspaceRailProvider, WorkspaceRightRail } from '@/components/panels/workspace-right-rail';
 import { TenantAgentRail } from '@/features/agent/tenant-agent-rail';
 import type { AgentBootstrapState } from '@/features/agent/actions';

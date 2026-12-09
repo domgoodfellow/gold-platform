@@ -1,9 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { PLATFORM_DESTINATIONS } from '@/lib/platform-navigation';
-import { platformHref } from '@/lib/platform-navigation';
-import { inPlatformScope } from '@/lib/shell';
+import { PLATFORM_DESTINATIONS } from '@/lib/navigation/administration';
+import { platformHref } from '@/lib/navigation/administration';
+import { inPlatformScope } from '@/lib/navigation/shell';
 
 /**
  * Fallback frames and Platform context navigation. Source guards, like the other shell suites —
@@ -141,7 +141,7 @@ describe('who owns which failure', () => {
 });
 
 describe('phone navigation uses the one projected sidebar', () => {
-  const shell = read('app/organizations/[organizationId]/org-shell.tsx');
+  const shell = read('features/shell/org-shell.tsx');
   const bar = shell.slice(shell.indexOf('export function OrgSidebar('), shell.indexOf('export function LockedOrgSidebar('));
 
   it('a business’s bar renders the projection it is given — it decides no eligibility of its own', () => {
@@ -177,13 +177,13 @@ describe('phone navigation uses the one projected sidebar', () => {
     expect(PLATFORM_DESTINATIONS.length).toBeGreaterThan(3);
     const literals = walk(`${WEB}/app`).concat(walk(`${WEB}/features`), walk(`${WEB}/components`), walk(`${WEB}/lib`))
       .filter((path) => /PLATFORM_DESTINATIONS: [^=]*=\s*\[/.test(readFileSync(path, 'utf8')));
-    expect(literals.map((path) => path.slice(WEB.length))).toEqual(['/lib/platform-navigation.ts']);
+    expect(literals.map((path) => path.slice(WEB.length))).toEqual(['/lib/navigation/administration.ts']);
   });
 });
 
 describe('the shared mobile sidebar trigger', () => {
   it('organization and platform use the header trigger without a bottom bar', () => {
-    const shell = read('app/organizations/[organizationId]/org-shell.tsx');
+    const shell = read('features/shell/org-shell.tsx');
     expect(shell).toContain('navigationTrigger="always"');
     expect(shell).not.toContain('bottomBar=');
     expect(read('components/headers/workspace-header.tsx')).toContain('order-last md:order-none');

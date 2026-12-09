@@ -10,7 +10,7 @@ import { TextInput } from '@/components/controls/inputs';
 import { PeriodSelect } from '@/components/controls/period-select';
 import { ViewNav } from '@/components/navigation/view-nav';
 import { CompactEmptyState } from '@/components/operational/primitives';
-import { inboxCountsAction, listInboxAction } from '@/app/organizations/[organizationId]/comms/inbox/actions';
+import { inboxCountsAction, listInboxAction } from '@/features/communications/inbox/actions';
 import type { ConversationStatus, InboxCounts, InboxFilter, InboxItem } from '@/lib/domain/reception/inbox';
 import { CONVERSATION_STATUS_LABEL, INBOX_CHANGED, relativeTime } from './format';
 import { Card } from '@/components/surfaces/card';

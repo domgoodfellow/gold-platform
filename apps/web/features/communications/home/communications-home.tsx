@@ -5,7 +5,7 @@ import { WorkspaceHome } from '@/components/patterns/workspace-home';
 import { Badge } from '@/components/display/data';
 import { ButtonLink } from '@/components/controls/button';
 import { CompactEmptyState, MetricTile, OperationalPanel } from '@/components/operational/primitives';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@gold/ui/components/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ViewNav } from '@/components/navigation/view-nav';
 import { CallHistory } from '@/features/communications/voice/call-history';
 import { WrapUpCallSheet } from '@/features/communications/voice/wrap-up-sheet';

@@ -25,7 +25,7 @@ import {
 } from '@/lib/domain/booking/policy';
 import { ButtonLink } from '@/components/controls/button';
 import { bookingIntake } from '@/lib/domain/booking/intake';
-import { BookingForm } from './booking-form';
+import { BookingForm } from '@/features/booking/booking-form';
 
 export const dynamic = 'force-dynamic';
 

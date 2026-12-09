@@ -2,7 +2,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import type { WebsitePage, WebsiteSection } from '@gold/schemas';
+import type { WebsitePage, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { ExperienceView } from '@/features/public-site/experience-view';
 import { SiteView } from '@/features/public-site/site-view';
 import { MarketingFrame } from '@/features/marketing-site/frame';
@@ -15,7 +15,7 @@ import { SECTION_REGISTRY } from '@/lib/domain/public-site/section-registry';
  * Rendering parity: the private surfaces draw a revision through `ExperienceView`, and the live
  * surfaces through the components it chooses. For the same revision, experience and brand the
  * markup is the same, apart from authoring chrome added by `decorate`. (Widths and container
- * queries need a browser: `e2e/studio-stabilization.spec.ts` compares live and preview there.)
+ * queries need a browser: `tests/browser/studio-website-revisions.spec.ts` compares live and preview there.)
  */
 vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 

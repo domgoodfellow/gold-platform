@@ -13,13 +13,13 @@ import type { Role } from '@/lib/domain/tenancy/roles';
  */
 
 const marketing = vi.hoisted(() => ({ marketingCommandAction: vi.fn(), previewAudienceAction: vi.fn(), inspectInquiryAction: vi.fn(), searchMarketingCustomersAction: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/marketing/actions', () => marketing);
+vi.mock('@/features/marketing/actions', () => marketing);
 const pricing = vi.hoisted(() => ({ createPriceItemAction: vi.fn(), updatePriceItemAction: vi.fn(), chooseCurrencyAction: vi.fn(), setDeliveryTypeAction: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/finance/catalog/price-actions', () => pricing);
+vi.mock('@/features/finance/catalog/price-actions', () => pricing);
 const access = vi.hoisted(() => ({ inviteMemberAction: vi.fn(), addMemberAction: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/settings/access/actions', () => access);
+vi.mock('@/features/team/actions', () => access);
 const studio = vi.hoisted(() => ({ setPortalFormAction: vi.fn() }));
-vi.mock('@/app/organizations/[organizationId]/studio/forms/actions', () => studio);
+vi.mock('@/features/studio/forms/actions', () => studio);
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/organizations/org/x' }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));

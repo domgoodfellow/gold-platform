@@ -1,7 +1,7 @@
 'use client';
 
 import { ErrorText } from '@/components/controls/inputs';
-import type { SetupActionState } from '@/app/organizations/[organizationId]/setup/actions';
+import type { SetupActionState } from '@/features/setup/actions';
 
 /** Shared across every setup form below: the one shape `useActionState` returns here. */
 export function Error({ state }: { state: SetupActionState }) {

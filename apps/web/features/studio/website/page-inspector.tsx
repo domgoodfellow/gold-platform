@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { PAGE_SLUG_PATTERN, RESERVED_PAGE_SLUGS, type WebsiteContent, type WebsitePage } from '@gold/schemas';
+import { PAGE_SLUG_PATTERN, RESERVED_PAGE_SLUGS, type WebsiteContent, type WebsitePage } from '@/lib/domain/public-site/schema';
 import { Button } from '@/components/controls/button';
 import { ErrorText, FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inputs';
 import { navigationReferences, type PagePatch } from '@/lib/domain/public-site/composition';

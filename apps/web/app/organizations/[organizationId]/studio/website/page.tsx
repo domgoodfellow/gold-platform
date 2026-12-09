@@ -1,7 +1,7 @@
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { Hint } from '@/components/controls/inputs';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { WebsiteWorkbench, type WebsiteFrame } from '@/features/studio/website/website-workbench';
 import { logoUrl } from '@/lib/domain/branding/brand';
 import { listForms } from '@/lib/domain/forms/forms';

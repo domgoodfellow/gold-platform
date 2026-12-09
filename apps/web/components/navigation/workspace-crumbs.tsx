@@ -6,17 +6,17 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft, Check, ChevronDown } from 'lucide-react';
-import { useIsMobile } from '@gold/ui/hooks/use-mobile';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@gold/ui/components/dropdown-menu';
+import { useIsMobile } from '@/components/ui/use-mobile';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button, ButtonLink } from '../controls/button';
-import { pageNavigation, reachableItems, type LocationNavigation, type PageNavigation } from '@/lib/shell';
+import { pageNavigation, reachableItems, type LocationNavigation, type PageNavigation } from '@/lib/navigation/shell';
 import {
   Breadcrumb,
   BreadcrumbItem,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@gold/ui/components/breadcrumb';
+} from '@/components/ui/breadcrumb';
 import { cx, FOCUS_RING } from '../class-names';
 import { adoptsResolvedLocation, locationAccessFrom, resolveLocation, type LocationAccess, type RecordLabel, type ResolvedLocation } from '@/lib/route/page-location';
 // A deliberate two-way import: the slot hosts the resolver-owned renderer, which reads this file's context.

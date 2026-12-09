@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
  */
 const WEB = fileURLToPath(new URL('../../../', import.meta.url));
 const read = (path: string) => readFileSync(`${WEB}${path}`, 'utf8');
-const ORG_SHELL = 'app/organizations/[organizationId]/org-shell.tsx';
+const ORG_SHELL = 'features/shell/org-shell.tsx';
 const LIBRARY = 'app/organizations/[organizationId]/library';
 
 describe('primary navigation', () => {

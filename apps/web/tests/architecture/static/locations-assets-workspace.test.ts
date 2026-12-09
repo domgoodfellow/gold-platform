@@ -25,7 +25,7 @@ describe('Locations create form/sheet are feature-owned', () => {
 
   it('the create form posts to the route-owned action by its full path, since it moved feature-side', () => {
     const form = read(`${LOCATIONS}/create-location-form.tsx`);
-    expect(form).toContain("from '@/app/organizations/[organizationId]/locations/actions'");
+    expect(form).toContain("from '@/features/locations/actions'");
   });
 
   it('the Sheet follows the Resource footer standard: form id, drawer-owned footer, pending state propagated', () => {
@@ -99,11 +99,11 @@ describe('Customer↔Location linking is one form, used in both contexts', () =>
   });
 });
 
-describe('Locations route Server Actions remain route-owned', () => {
-  it('actions.ts still lives under app/, both list and detail level', () => {
-    expect(existsSync(`${ROUTES}/locations/actions.ts`)).toBe(true);
-    expect(existsSync(`${ROUTES}/locations/[locationId]/actions.ts`)).toBe(true);
-    const actions = read(`${ROUTES}/locations/actions.ts`);
+describe('Locations Server Actions are feature-owned', () => {
+  it('actions live in features/locations, both list and detail level', () => {
+    expect(existsSync(`${WEB}/features/locations/actions.ts`)).toBe(true);
+    expect(existsSync(`${WEB}/features/locations/location-detail-actions.ts`)).toBe(true);
+    const actions = read(`${WEB}/features/locations/actions.ts`);
     expect(actions).toContain("'use server'");
     expect(actions).toContain('export async function createLocationAction');
   });
@@ -126,7 +126,7 @@ describe('Assets create form/sheet are feature-owned, and RecordReadingForm is i
 
   it('the create form posts to the route-owned action by its full path, since it moved feature-side', () => {
     const form = read(`${ASSETS}/create-asset-form.tsx`);
-    expect(form).toContain("from '@/app/organizations/[organizationId]/assets/actions'");
+    expect(form).toContain("from '@/features/assets/actions'");
   });
 });
 
@@ -155,11 +155,11 @@ describe('Assets table is feature-owned, and the list renders no full reading fo
   });
 });
 
-describe('Assets route Server Actions remain route-owned', () => {
-  it('actions.ts still lives under app/, both list and detail level', () => {
-    expect(existsSync(`${ROUTES}/assets/actions.ts`)).toBe(true);
-    expect(existsSync(`${ROUTES}/assets/[assetId]/actions.ts`)).toBe(true);
-    const actions = read(`${ROUTES}/assets/actions.ts`);
+describe('Assets Server Actions are feature-owned', () => {
+  it('actions live in features/assets, both list and detail level', () => {
+    expect(existsSync(`${WEB}/features/assets/actions.ts`)).toBe(true);
+    expect(existsSync(`${WEB}/features/assets/asset-detail-actions.ts`)).toBe(true);
+    const actions = read(`${WEB}/features/assets/actions.ts`);
     expect(actions).toContain("'use server'");
     expect(actions).toContain('export async function createAssetAction');
   });
@@ -198,28 +198,28 @@ describe('no calendar dependency arrived with Locations coordinates', () => {
 
 describe('Locations and Assets revalidate the Field surfaces they change', () => {
   it('creating a Location refreshes Locations and Field, since Field Home counts Locations', () => {
-    const actions = read(`${ROUTES}/locations/actions.ts`);
+    const actions = read(`${WEB}/features/locations/actions.ts`);
     const createAction = actions.slice(actions.indexOf('export async function createLocationAction'), actions.indexOf('export async function linkCustomerAction'));
     expect(createAction).toContain(`revalidatePath(\`/organizations/\${organizationId}/locations\`)`);
     expect(createAction).toContain(`revalidatePath(\`/organizations/\${organizationId}/field\`)`);
   });
 
   it('creating an Asset refreshes Assets and Field, since Field Home counts Assets', () => {
-    const actions = read(`${ROUTES}/assets/actions.ts`);
+    const actions = read(`${WEB}/features/assets/actions.ts`);
     const createAction = actions.slice(actions.indexOf('export async function createAssetAction'), actions.indexOf('export async function recordReadingAction'));
     expect(createAction).toContain(`revalidatePath(\`/organizations/\${organizationId}/assets\`)`);
     expect(createAction).toContain(`revalidatePath(\`/organizations/\${organizationId}/field\`)`);
   });
 
   it('a coordinate save from the list refreshes both the list and that location’s own detail', () => {
-    const actions = read(`${ROUTES}/locations/actions.ts`);
+    const actions = read(`${WEB}/features/locations/actions.ts`);
     const coordinatesAction = actions.slice(actions.indexOf('export async function locationCoordinatesAction'));
     expect(coordinatesAction).toContain(`revalidatePath(\`/organizations/\${organizationId}/locations\`)`);
     expect(coordinatesAction).toContain('/locations/${locationId}');
   });
 
   it('linking a customer from the list refreshes both the list and that location’s own detail', () => {
-    const actions = read(`${ROUTES}/locations/actions.ts`);
+    const actions = read(`${WEB}/features/locations/actions.ts`);
     const linkAction = actions.slice(
       actions.indexOf('export async function linkCustomerAction'),
       actions.indexOf('export async function locationCoordinatesAction'),

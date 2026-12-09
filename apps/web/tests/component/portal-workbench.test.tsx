@@ -10,7 +10,7 @@ import { DEFAULT_BRAND } from '@/lib/domain/branding/brand';
 import { PortalModulePresenter } from '@/features/studio/portal/portal-renderer';
 import type { PortalDefinition, PortalRevision } from '@/lib/domain/portal/definitions';
 import { chooseOption } from '../support/select-field';
-vi.mock('@/app/organizations/[organizationId]/studio/portal/actions', () => ({ portalAction: vi.fn() }));
+vi.mock('@/features/studio/portal/actions', () => ({ portalAction: vi.fn() }));
 function render(children:ReactNode){return renderBase(<WorkspaceRailProvider>{children}</WorkspaceRailProvider>);}
 beforeEach(()=>{window.matchMedia=vi.fn().mockImplementation((query:string)=>({matches:false,media:query,addEventListener:vi.fn(),removeEventListener:vi.fn()}));});
 afterEach(cleanup);

@@ -4,14 +4,14 @@ import { useCallback, useContext, useEffect, useRef, useState, useTransition } f
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { CircleAlert, ExternalLink, Plug, RefreshCw } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@gold/ui/components/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { GroupHeading } from '@/components/surfaces/section';
 import { NavigationActivityContext } from '@/components/navigation/activity-context';
 import { FOCUS_RING, cx } from '@/components/class-names';
 import { connectionAccountGroups, type HeaderConnectionAccount, type HeaderConnections } from '@/lib/application/shell/connection-menu-model';
 import { ConnectorIcon } from '../catalogue/connector-icon';
-import { headerConnectionsAction } from '@/app/organizations/[organizationId]/settings/connections/actions';
+import { headerConnectionsAction } from '@/features/integrations/connections/actions';
 
 const STATUS: Record<HeaderConnectionAccount['status'], string> = {
   active: 'Connected', connecting: 'Connecting', needs_attention: 'Needs attention', disconnected: 'Disconnected',

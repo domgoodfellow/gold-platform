@@ -10,7 +10,7 @@ import { loadOrganizationCalendar, parseCalendarSource } from '@/lib/application
 import { calendarWorkspace } from '@/lib/application/calendar/navigation';
 import { todayInZone, shiftDate, startOfMonth, zonedDayRange, localDateTimeToInstant } from '@/lib/domain/scheduling/window';
 import { requireOrganization } from '@/lib/route/organization';
-import { WORKSPACES, areaHref } from '@/lib/navigation';
+import { WORKSPACES, areaHref } from '@/lib/navigation/workspaces';
 import { SelectField } from '@/components/controls/select-field';
 
 export async function SharedCalendarPage({params, searchParams}: {

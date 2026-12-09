@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { organizationHomeHref } from '@/lib/navigation';
+import { organizationHomeHref } from '@/lib/navigation/workspaces';
 import { requireOrganization } from '@/lib/route/organization';
 
 /**

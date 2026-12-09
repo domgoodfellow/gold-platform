@@ -3,7 +3,7 @@ import { listAutomationRules } from '@/lib/domain/automation/rules';
 import { PageHeader } from '@/components/headers/page-header';
 import { requireOrganization } from '@/lib/route/organization';
 import { listMessageTemplates } from '@/lib/domain/automation/templates';
-import { areaLabel, workspaceAncestry } from '@/lib/navigation';
+import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { MessagesView } from '@/features/automations/templates/messages-view';
 
 export const dynamic = 'force-dynamic';

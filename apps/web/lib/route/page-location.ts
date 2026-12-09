@@ -10,12 +10,12 @@ import {
   type ConfigGate,
   type ConfigTarget,
   type WorkspaceKey,
-} from '@/lib/navigation';
-import { PLATFORM_DESTINATIONS, PLATFORM_ORGANIZATION_VIEWS, platformDestinationsFor } from '@/lib/platform-navigation';
+} from '@/lib/navigation/workspaces';
+import { PLATFORM_DESTINATIONS, PLATFORM_ORGANIZATION_VIEWS, platformDestinationsFor } from '@/lib/navigation/administration';
 import { LIBRARY_SECTIONS } from '@/lib/route/library';
 import { PERSONAL_SECTIONS } from '@/lib/route/personal-settings';
-import { projectSettingsNav } from '@/lib/settings-nav';
-import type { NavItem, ShellSection } from '@/lib/shell';
+import { projectSettingsNav } from '@/lib/navigation/settings';
+import type { NavItem, ShellSection } from '@/lib/navigation/shell';
 import { businessNoun, type BusinessEntity, type BusinessProfile } from '@/lib/domain/tenancy/business-profile';
 import type { PlatformCapability } from '@/lib/domain/platform/permissions';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';

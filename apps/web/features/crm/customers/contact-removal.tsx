@@ -4,13 +4,13 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { MoreHorizontal } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@gold/ui/components/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@gold/ui/components/tooltip';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@gold/ui/components/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/controls/button';
 import { FormError } from '@/components/controls/form';
 import type { ContactRemoval, RetainedRecordKind } from '@/lib/domain/contacts/contacts';
-import { archiveContactAction, deleteContactAction, restoreContactAction } from '@/app/organizations/[organizationId]/crm/contacts/[contactId]/removal-actions';
+import { archiveContactAction, deleteContactAction, restoreContactAction } from '@/features/crm/customers/removal-actions';
 
 /** What keeps a contact from being deleted, by kind. Never which record: the person may not be able to read it. */
 const RETAINED_LABEL: Record<RetainedRecordKind, string> = {

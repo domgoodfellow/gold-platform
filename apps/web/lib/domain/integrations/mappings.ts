@@ -426,3 +426,13 @@ export function normalizeImportRow(
     validationErrors: errors,
   };
 }
+
+/** Turns CRM synchronization on or off for one saved import mapping. */
+export function configureCrmImportSync(db: Db, organizationId: string, mappingId: string, enabled: boolean) {
+  return db.rpc('configure_crm_import_sync', { p_organization_id: organizationId, p_mapping_id: mappingId, p_enabled: enabled });
+}
+
+/** The mapping, only when it belongs to this resource and synchronizes. */
+export function findSyncMapping(db: Db, organizationId: string, resourceId: string, mappingId: string) {
+  return db.from('integration_mappings').select('id').eq('organization_id', organizationId).eq('resource_id', resourceId).eq('id', mappingId).eq('sync_mode', 'sync').single();
+}

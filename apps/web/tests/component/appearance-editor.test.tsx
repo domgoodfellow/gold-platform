@@ -2,14 +2,14 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { designProperties } from '@gold/ui/design-system';
+import { designProperties } from '@/lib/design-system';
 import { AppearanceEditor } from '@/features/appearance/appearance-editor';
-import { updateAppearanceAction } from '@/app/settings/account/actions';
+import { updateAppearanceAction } from '@/features/account/actions';
 import { chooseOption, fieldValue } from '../support/select-field';
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
-vi.mock('@/app/settings/account/actions', () => ({ updateAppearanceAction: vi.fn() }));
+vi.mock('@/features/account/actions', () => ({ updateAppearanceAction: vi.fn() }));
 afterEach(() => cleanup());
 beforeEach(() => { vi.clearAllMocks(); });
 

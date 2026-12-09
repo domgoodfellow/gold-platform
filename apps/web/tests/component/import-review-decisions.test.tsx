@@ -8,7 +8,7 @@ import { chooseOption, fieldValue, optionLabels } from '../support/select-field'
 
 const actions = vi.hoisted(() => ({ decide: vi.fn(), skip: vi.fn(async () => ({ error: null })), apply: vi.fn(async () => ({ error: null })), resume: vi.fn() }));
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock('@/app/organizations/[organizationId]/library/imports/[runId]/actions', () => ({
+vi.mock('@/features/integrations/imports/run-actions', () => ({
   decideImportRowAction: actions.decide, skipUndecidedImportRowsAction: actions.skip, applyImportRunAction: actions.apply, resumeImportStagingAction: actions.resume,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));

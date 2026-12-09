@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CUSTOM_FIELD_ENTITIES } from '@/lib/domain/fields/field-definitions';
-import { resolveFieldEntity } from '@/app/organizations/[organizationId]/settings/custom-fields/field-entities';
+import { resolveFieldEntity } from '@/features/custom-fields/configuration/field-entities';
 
 const FIELDS = fileURLToPath(new URL('../../../app/organizations/[organizationId]/settings/custom-fields', import.meta.url));
+const FIELD_FEATURE = fileURLToPath(new URL('../../../features/custom-fields/configuration', import.meta.url));
 const CUSTOM_FIELDS = fileURLToPath(new URL('../../../features/custom-fields/configuration', import.meta.url));
 
 describe('Custom Fields entity views are URL-backed', () => {
@@ -53,7 +54,7 @@ describe('Custom Fields uses bounded Sheets', () => {
   // proven by behavior in tests/component/custom-field-drawers.test.tsx; this keeps only the
   // server half of that contract, the success flags the drawers react to.
   it('reports action success as state the drawers close on', () => {
-    const actions = readFileSync(`${FIELDS}/actions.ts`, 'utf8');
+    const actions = readFileSync(`${FIELD_FEATURE}/actions.ts`, 'utf8');
     expect(actions).toContain('created: true');
     expect(actions).toContain('updated: true');
   });
@@ -82,12 +83,13 @@ describe('Custom Fields boundary: features/custom-fields owns presentation, the 
     expect(nav).not.toContain('useRouter');
   });
 
-  it('reaches its Server Actions from the route it does not own, never a copy of its own', () => {
-    expect(form).toContain("from '@/app/organizations/[organizationId]/settings/custom-fields/actions'");
+  it('reaches its Server Actions from its own feature, never a copy', () => {
+    expect(form).toContain("from '@/features/custom-fields/configuration/actions'");
   });
 
-  it('keeps actions.ts, field-entities.ts and page.tsx route-owned', () => {
-    expect(() => readFileSync(`${FIELDS}/actions.ts`, 'utf8')).not.toThrow();
-    expect(() => readFileSync(`${FIELDS}/field-entities.ts`, 'utf8')).not.toThrow();
+  it('keeps actions.ts and field-entities.ts with the feature, and page.tsx with the route', () => {
+    expect(() => readFileSync(`${FIELD_FEATURE}/actions.ts`, 'utf8')).not.toThrow();
+    expect(() => readFileSync(`${FIELD_FEATURE}/field-entities.ts`, 'utf8')).not.toThrow();
+    expect(() => readFileSync(`${FIELDS}/page.tsx`, 'utf8')).not.toThrow();
   });
 });

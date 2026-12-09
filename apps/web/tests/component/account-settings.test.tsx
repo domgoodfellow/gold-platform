@@ -1,22 +1,22 @@
-import { VerificationForm } from '@/app/(sign-in)/verify-email/verification-form';
+import { VerificationForm } from '@/features/sign-in/verification-form';
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TooltipProvider } from '@gold/ui/components/tooltip';
-import { SidebarProvider } from '@gold/ui/components/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { AccountMenu } from '@/components/navigation/account-menu';
 import { PersonalProfileForm, ChangeEmailForm } from '@/features/account/profile-form';
-import { updateProfileAction } from '@/app/settings/account/actions';
+import { updateProfileAction } from '@/features/account/actions';
 import { ChangePasswordForm } from '@/features/account/change-password-form';
 
-vi.mock('@/app/(sign-in)/verify-email/actions', () => ({
+vi.mock('@/features/sign-in/verify-email-actions', () => ({
   verifyEmailAction: vi.fn(async () => ({ error: 'That code is invalid, expired, or already used. Request a new code.' })),
   resendEmailAction: vi.fn(async () => ({ error: null, message: 'A new code is on its way.' })),
 }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/organizations/8b1f0a1e-5d4c-4b7e-9a3f-1c2d3e4f5a6b/home' }));
-vi.mock('@/app/settings/account/actions', () => ({
+vi.mock('@/features/account/actions', () => ({
   updateProfileAction: vi.fn(async () => ({ error: null, message: 'Profile saved.' })),
   changeEmailAction: vi.fn(async () => ({ error: null, message: 'Check both addresses.' })),
   requestEmailCodeAction: vi.fn(async () => ({ error: null, message: 'Code sent to current email.' })),

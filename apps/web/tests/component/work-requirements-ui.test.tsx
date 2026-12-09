@@ -17,11 +17,11 @@ vi.mock('@/features/work/configuration/actions', () => {
   const action = vi.fn(async () => ({ error: null }));
   return { createRequirementAction: action, updateRequirementAction: action, deleteRequirementAction: action };
 });
-vi.mock('@/app/organizations/[organizationId]/work/actions', () => {
+vi.mock('@/features/work/actions', () => {
   const action = vi.fn(async () => ({ error: null }));
   return { changeStatusAction: action, scheduleWorkItemAction: action, setWorkItemResourcesAction: action };
 });
-vi.mock('@/app/organizations/[organizationId]/work/[workItemId]/actions', () => ({
+vi.mock('@/features/work/work-item-actions', () => ({
   uploadWorkItemDocumentAction: vi.fn(),
   addChecklistItemAction: vi.fn(),
   toggleChecklistItemAction: vi.fn(),

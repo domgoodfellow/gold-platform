@@ -18,11 +18,11 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@gold/ui/components/dropdown-menu';
+} from '@/components/ui/dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
 import type { ResolvedFeatureState } from '@/lib/domain/catalogue/organization-plans';
 import { featureOperationalState, isOperationalFeature, type FeatureOperationalState } from '@/lib/domain/catalogue/feature-operational-state';
-import { setFeatureActivationAction } from '@/app/organizations/[organizationId]/settings/actions';
+import { setFeatureActivationAction } from '@/features/settings/organization-actions';
 
 const STATUS_LABEL: Record<OperationalFeatureState, string> = {
   ready: 'On',

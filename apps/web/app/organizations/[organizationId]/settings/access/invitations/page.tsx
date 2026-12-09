@@ -1,4 +1,4 @@
-import { AccessPage } from '../access-page';
+import { AccessPage } from '@/features/team/access-page';
 import { requireOrganization } from '@/lib/route/organization';
 
 export const dynamic = 'force-dynamic';

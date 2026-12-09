@@ -2,9 +2,9 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SidebarProvider, useSidebar } from '@gold/ui/components/sidebar';
-import { TooltipProvider } from '@gold/ui/components/tooltip';
-import { LockedOrgSidebar } from '@/app/organizations/[organizationId]/org-shell';
+import { SidebarProvider, useSidebar } from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { LockedOrgSidebar } from '@/features/shell/org-shell';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/organizations/org-1/settings/plan',

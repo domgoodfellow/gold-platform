@@ -8,7 +8,7 @@ import type { PendingInvitation } from '@/lib/domain/tenancy/invitations';
 import {
   reissueInvitationAction,
   type ReissueInvitationState,
-} from '@/app/organizations/[organizationId]/settings/access/actions';
+} from '@/features/team/actions';
 
 const INITIAL: ReissueInvitationState = { error: null, link: null, email: null };
 

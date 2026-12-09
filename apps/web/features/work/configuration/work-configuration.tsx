@@ -7,7 +7,7 @@ import { DividedList, EmptyState } from '@/components/surfaces/section';
 import { NavigationList } from '@/components/navigation/navigation-list';
 import { AddressTabs } from '@/components/navigation/address-tabs';
 import { CompactEmptyState } from '@/components/operational/primitives';
-import { TabsContent, TabsList, TabsTrigger } from '@gold/ui/components/tabs';
+import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EntityFieldsConfiguration } from '@/features/custom-fields/configuration/entity-fields-configuration';
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import type { PriceBookItem } from '@/lib/domain/pricing/price-book';

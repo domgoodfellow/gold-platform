@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SidebarMenuButton, SidebarProvider, useSidebar } from '@gold/ui/components/sidebar';
-import { TooltipProvider } from '@gold/ui/components/tooltip';
+import { SidebarMenuButton, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 /**
  * A collapsed rail names each item in a tooltip. A hover recorded while the sidebar was expanded

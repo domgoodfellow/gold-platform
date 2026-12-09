@@ -29,8 +29,8 @@ import {
   recordPlanQuotaOverrideAction,
   setSubscriptionPriceAction,
   setSubscriptionUsagePriceAction,
-} from '@/app/organizations/[organizationId]/finance/subscriptions/actions';
-import { SUBSCRIPTION_ACTION_INITIAL, type SubscriptionActionState } from '@/app/organizations/[organizationId]/finance/subscriptions/action-states';
+} from '@/features/finance/subscriptions/actions';
+import { SUBSCRIPTION_ACTION_INITIAL, type SubscriptionActionState } from '@/features/finance/subscriptions/action-states';
 
 type Option = { value: string; label: string };
 

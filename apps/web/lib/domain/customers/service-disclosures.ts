@@ -47,3 +47,8 @@ export async function portalServiceDisclosures(db: Db, disclosureId?: string, li
   if (error) throw new DomainError('Service updates are unavailable. Reload or contact the service organization.', 'disclosure.portal_unavailable');
   return data as unknown as ApprovedService[];
 }
+
+/** The deliverables of one published disclosure revision, in their published order. */
+export function listPublishedDisclosureDeliverables(db: Db, organizationId: string, revisionId: string) {
+  return db.from('service_disclosure_deliverables').select('kind,title,summary,status,url').eq('organization_id', organizationId).eq('revision_id', revisionId).order('position');
+}

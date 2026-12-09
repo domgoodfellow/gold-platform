@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
-import { Progress } from '@gold/ui/components/progress';
+import { Progress } from '@/components/ui/progress';
 import { Card } from '@/components/surfaces/card';
 import { DividedList, SectionHeading } from '@/components/surfaces/section';
 import { ButtonLink } from '@/components/controls/button';

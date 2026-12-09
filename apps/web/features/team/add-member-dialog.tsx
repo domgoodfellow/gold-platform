@@ -4,7 +4,7 @@ import { createContext, useContext, useRef, useState, type ReactNode } from 'rea
 import { UserPlus } from 'lucide-react';
 import { Button } from '@/components/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/controls/confirm-submit';
-import { Tabs, TabsList, TabsTrigger } from '@gold/ui/components/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Role } from '@/lib/domain/tenancy/roles';
 import { AddMemberForm } from './add-member-form';
 import { InviteMemberForm } from './invite-member-form';

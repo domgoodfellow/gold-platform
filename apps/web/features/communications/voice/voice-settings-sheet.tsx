@@ -4,7 +4,7 @@ import { formatPhoneForDisplay } from '@/lib/display/phone';
 import Link from 'next/link';
 import { DividedList, EmptyState, SectionHeading } from '@/components/surfaces/section';
 import { Hint } from '@/components/controls/inputs';
-import { configTarget } from '@/lib/navigation';
+import { configTarget } from '@/lib/navigation/workspaces';
 import type { CallOutcome } from '@/lib/domain/reception/outcomes';
 import type { Route } from '@/lib/domain/reception/routing';
 import { OutboundIdentity } from './outbound-identity';

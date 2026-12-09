@@ -19,8 +19,8 @@ import {
 } from 'react';
 import { BarChart3, Bot, History, Settings, X, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/controls/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@gold/ui/components/tooltip';
-import { VisualPortalScope } from '@gold/ui/components/visual-scope';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { VisualPortalScope } from '@/components/ui/visual-scope';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import { HEADER_HEIGHT_STYLE, MOBILE_NAV_HEIGHT_STYLE } from '../layout/workspace-geometry';
 

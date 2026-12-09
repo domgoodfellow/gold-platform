@@ -7,7 +7,7 @@ import { ErrorText } from '@/components/controls/inputs';
 import {
   recordCallAction,
   type FormState,
-} from '@/app/organizations/[organizationId]/calls/actions';
+} from '@/features/communications/voice/actions';
 import { useDial } from './use-dial';
 import { SelectField } from '@/components/controls/select-field';
 

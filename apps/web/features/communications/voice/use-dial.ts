@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { dialAction, endCallAction } from '@/app/organizations/[organizationId]/calls/conference-actions';
+import { dialAction, endCallAction } from '@/features/communications/voice/conference-actions';
 import { useTelephoneDevice } from './telephone-device';
 
 /**

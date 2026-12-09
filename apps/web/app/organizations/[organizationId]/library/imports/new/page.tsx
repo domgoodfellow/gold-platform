@@ -2,7 +2,7 @@ import { ButtonLink } from '@/components/controls/button';
 import { listResources } from '@/lib/domain/integrations/resources';
 import { librarySourceHref } from '@/lib/route/library';
 import { Lock } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { PageHeader } from '@/components/headers/page-header';
 import { ErrorText, Hint } from '@/components/controls/inputs';
 import { listFieldDefinitions } from '@/lib/domain/fields/field-definitions';

@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 
 /**
- * Lets the browser harness prove which server it is testing (apps/web/e2e/environment-guard.ts).
+ * Lets the browser harness prove which server it is testing (apps/web/tests/browser/environment-guard.ts).
  * A server answers only when it was started with `E2E_INSTANCE_TOKEN`, the request presents that
  * same token, and it is not a production build. Every other server, including one started
  * normally from `apps/web/.env.local`, does not have this identity, so the harness refuses it.

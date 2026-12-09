@@ -459,3 +459,8 @@ export async function setTypeBookable(
     throw fromDatabaseError(error, 'types.booking_failed');
   }
 }
+
+/** The Work type, only when it belongs to this organization. */
+export function findOrganizationWorkType(db: Db, organizationId: string, typeId: string) {
+  return db.from('work_item_types').select('id').eq('organization_id', organizationId).eq('id', typeId).maybeSingle();
+}

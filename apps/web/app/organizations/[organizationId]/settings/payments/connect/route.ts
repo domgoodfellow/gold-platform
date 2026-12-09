@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { paymentProvider } from '@/lib/adapters/payments';
 import { requireOrganization } from '@/lib/route/organization';
-import { callbackUrl, STATE_COOKIE } from '../state';
+import { callbackUrl, STATE_COOKIE } from '@/lib/route/payment-connect';
 
 /**
  * Send an operator to their processor to authorize this business. A route handler, not a server

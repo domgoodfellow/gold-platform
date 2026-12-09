@@ -10,7 +10,7 @@ import { TextInput } from '@/components/controls/inputs';
 import { FormError } from '@/components/controls/form';
 import { PageDrawer, PageDrawerTrigger, PageDrawerContent, PageDrawerHeader, PageDrawerTitle, PageDrawerDescription, PageDrawerBody, PageDrawerFooter, PageDrawerClose } from '@/components/panels/page-drawer';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/controls/confirm-submit';
-import { marketingCommandAction, previewAudienceAction, inspectInquiryAction, searchMarketingCustomersAction } from '@/app/organizations/[organizationId]/marketing/actions';
+import { marketingCommandAction, previewAudienceAction, inspectInquiryAction, searchMarketingCustomersAction } from '@/features/marketing/actions';
 import { OBJECTIVES, TRANSITIONS, type Campaign, type Audience, type InquiryDetail, type MarketingData } from '@/lib/domain/marketing/marketing';
 import { stableFormPath } from '@/lib/domain/forms/forms';
 import type { Json } from '@/lib/db/database.types';

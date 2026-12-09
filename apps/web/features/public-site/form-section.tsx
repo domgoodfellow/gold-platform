@@ -1,4 +1,4 @@
-import type { FormPublication } from '@gold/schemas';
+import type { FormPublication } from '@/lib/domain/forms/schema';
 import { FormPreview } from '@/features/forms/form-preview';
 import { KeyedPublicForm } from '@/features/forms/keyed-public-form';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, CONFIG_TARGETS } from '@/lib/navigation';
-import { projectShell, workspaceShortcuts } from '@/lib/shell';
+import { AREAS, CONFIG_TARGETS } from '@/lib/navigation/workspaces';
+import { projectShell, workspaceShortcuts } from '@/lib/navigation/shell';
 import { projectBusinessNavigation } from '@/lib/application/shell/business-navigation';
 import { ALL_CAPABILITIES, type Capability } from '@/lib/domain/tenancy/capabilities';
 

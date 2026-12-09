@@ -1,6 +1,6 @@
 import { platformParams } from '@/lib/route/platform';
 import { requirePlatformArea } from '@/lib/route/platform';
-import { platformHref } from '@/lib/platform-navigation';
+import { platformHref } from '@/lib/navigation/administration';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
@@ -10,7 +10,7 @@ import { DataTable } from '@/components/display/table';
 import { getDb } from '@/lib/db/server';
 import { listOrganizationConnections } from '@/lib/domain/integrations/connectors';
 import { getTenant } from '@/lib/domain/platform/tenants';
-import { TenantWorkspaceHeader } from '@/features/platform/tenant-workspace';
+import { TenantWorkspaceHeader } from '@/features/administration/tenant-workspace';
 
 export const dynamic = 'force-dynamic';
 

@@ -5,7 +5,7 @@ import { Button } from '@/components/controls/button';
 import { CopyField } from '@/components/controls/copy-field';
 import { ErrorText, Hint, TextInput } from '@/components/controls/inputs';
 import type { Role } from '@/lib/domain/tenancy/roles';
-import { inviteMemberAction, type InviteMemberState } from '@/app/organizations/[organizationId]/settings/access/actions';
+import { inviteMemberAction, type InviteMemberState } from '@/features/team/actions';
 import { SelectField } from '@/components/controls/select-field';
 
 const INITIAL: InviteMemberState = { error: null, link: null, email: null };

@@ -5,7 +5,7 @@ import { getOrganization } from '@/lib/domain/tenancy/organizations';
 import { listCatalogFeatures, listCatalogModules, listCatalogProducts, type CatalogFeature, type CatalogModule, type CatalogProduct } from './catalogue';
 import type { PlanKind } from './plans';
 import { featureOperationalState } from './feature-operational-state';
-import { isModuleKey, moduleConfiguration, MODULES, featureConfigurationTarget, type ModuleKey } from '@/lib/navigation';
+import { isModuleKey, moduleConfiguration, MODULES, featureConfigurationTarget, type ModuleKey } from '@/lib/navigation/workspaces';
 import { listUsableModules, outstandingModuleSetup } from '@/lib/domain/tenancy/modules';
 
 /**
@@ -547,7 +547,7 @@ export function readinessModuleKey(state: Pick<ResolvedFeatureState, 'featureKey
 /**
  * Canonical Feature keys this organization can currently act on — implemented, entitled and not
  * deliberately disabled. The feature-level counterpart to `activeModuleKeys`, and the one
- * `lib/navigation.ts`'s `Area.featureKeys` resolve against: two Features can share one legacy
+ * `lib/navigation/workspaces.ts`'s `Area.featureKeys` resolve against: two Features can share one legacy
  * `ModuleKey`, so a caller that only asked "is this module active" cannot tell them apart —
  * this can. Readiness is deliberately not a filter here: an available, entitled, active feature
  * that merely has nothing configured yet (`readiness: 'setup_required'`) still counts, since

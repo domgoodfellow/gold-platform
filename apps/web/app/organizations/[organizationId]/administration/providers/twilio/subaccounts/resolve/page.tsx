@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
-import { Alert, AlertDescription, AlertTitle } from '@gold/ui/components/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { platformParams, requirePlatformArea } from '@/lib/route/platform';
-import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/platform-navigation';
+import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/navigation/administration';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { getDb } from '@/lib/db/server';
 import { loadDuplicateCandidates } from '@/lib/domain/providers/telephony-management';
-import { DuplicateResolution } from '@/features/platform/providers/subaccount-controls';
+import { DuplicateResolution } from '@/features/administration/providers/subaccount-controls';
 
 export const dynamic = 'force-dynamic';
 

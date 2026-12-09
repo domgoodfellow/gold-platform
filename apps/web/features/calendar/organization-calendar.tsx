@@ -1,4 +1,4 @@
-import type { WorkspaceKey } from '@/lib/navigation';
+import type { WorkspaceKey } from '@/lib/navigation/workspaces';
 import { EventSheet } from './event-sheet';
 import { CalendarTimeGrid } from './time-grid';
 import Link from 'next/link';

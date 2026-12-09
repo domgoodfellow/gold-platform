@@ -7,7 +7,7 @@ import type { AutomationRule } from '@/lib/domain/automation/rules';
 import type { ToolChoice } from '@/lib/domain/integrations/tool-access';
 import { chooseOption, optionLabels } from '../support/select-field';
 
-vi.mock('@/app/organizations/[organizationId]/automations/actions', () => ({
+vi.mock('@/features/automations/actions', () => ({
   addActionAction: vi.fn(async () => ({ error: null })),
   addToolActionAction: vi.fn(async () => ({ error: null })),
 }));

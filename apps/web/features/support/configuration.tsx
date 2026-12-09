@@ -4,7 +4,7 @@ import { ConfigurationEditor } from './editors';
 import { PageHeader } from '@/components/headers/page-header';
 import { AppPage } from '@/components/layout/app-page';
 import { EmptyState } from '@/components/surfaces/section';
-import { workspaceConfigCrumbs } from '@/lib/settings-nav';
+import { workspaceConfigCrumbs } from '@/lib/navigation/settings';
 
 export type SupportConfigurationKind = 'queue' | 'policy';
 

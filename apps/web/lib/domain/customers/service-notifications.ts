@@ -40,3 +40,13 @@ export async function portalNotificationPreferences(db: Db) {
   if (error) throw new DomainError('Email preferences are unavailable.', 'notification.read_failed');
   return data as unknown as NotificationPreferences | null;
 }
+
+/** The email identity this customer's service notifications are sent from. */
+export function setCustomerNotificationSender(db: Db, organizationId: string, customerId: string, emailIdentityId: string) {
+  return db.rpc('set_customer_notification_sender', { p_organization_id: organizationId, p_customer_id: customerId, p_email_identity_id: emailIdentityId });
+}
+
+/** Queues a failed service notification again, within the database's retry bounds. */
+export function retryServiceNotification(db: Db, organizationId: string, intentId: string) {
+  return db.rpc('retry_service_notification', { p_organization_id: organizationId, p_intent_id: intentId });
+}

@@ -1,4 +1,4 @@
-import { checkFormAnswers, FormProjectionSchema, type FormProjection } from '@gold/schemas';
+import { checkFormAnswers, FormProjectionSchema, type FormProjection } from '@/lib/domain/forms/schema';
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { openPublicSession } from '@/lib/domain/identity/anonymous-session';

@@ -6,7 +6,7 @@ import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import {
   removePricedLineAction,
   type WorkItemActionState,
-} from '@/app/organizations/[organizationId]/work/[workItemId]/actions';
+} from '@/features/work/work-item-actions';
 
 const INITIAL: WorkItemActionState = { error: null };
 

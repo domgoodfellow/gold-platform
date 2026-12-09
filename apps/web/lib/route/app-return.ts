@@ -1,5 +1,5 @@
-import { inSettingsContext } from '@/lib/settings-nav';
-import { AREAS, areaHref, workspaceConfigurationTarget } from '@/lib/navigation';
+import { inSettingsContext } from '@/lib/navigation/settings';
+import { AREAS, areaHref, workspaceConfigurationTarget } from '@/lib/navigation/workspaces';
 
 export const lastAppPathKey = (organizationId: string) => `gildops.lastAppPath.${organizationId}`;
 

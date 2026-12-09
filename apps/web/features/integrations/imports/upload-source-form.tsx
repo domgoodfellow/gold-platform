@@ -8,7 +8,7 @@ import type { ImportDestination } from '@/lib/route/library';
 import {
   uploadSourceAction,
   type UploadState,
-} from '@/app/organizations/[organizationId]/library/imports/new/actions';
+} from '@/features/integrations/imports/actions';
 
 const UPLOAD_INITIAL: UploadState = { error: null };
 

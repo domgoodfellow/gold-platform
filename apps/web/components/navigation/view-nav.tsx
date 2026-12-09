@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { tabListStyles, tabTriggerStyles, type TabVariant } from '@gold/ui/components/tab-styles';
+import { tabListStyles, tabTriggerStyles, type TabVariant } from '@/components/ui/tab-styles';
 import { cn } from 'cn';
 import { ButtonLink } from '../controls/button';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, type ReactNode } from 'react';
-import { SidebarInset, SidebarProvider, useSidebar } from '@gold/ui/components/sidebar';
+import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
 import { usePathname } from 'next/navigation';
 import { cx } from '../class-names';
 import { PAGE_BOTTOM_CLEARANCE, PAGE_BOTTOM_CLEARANCE_WITH_NAV, PAGE_PADDING } from './workspace-geometry';

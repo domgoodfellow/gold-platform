@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { FormDefinition } from '@gold/schemas';
+import type { FormDefinition } from '@/lib/domain/forms/schema';
 import {
   createForm,
   createFormDraft,

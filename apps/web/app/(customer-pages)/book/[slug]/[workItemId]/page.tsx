@@ -10,7 +10,7 @@ import { formatMoney } from '@/lib/domain/work-items/consumption';
 import { ButtonLink } from '@/components/controls/button';
 import { getBookingChangeOptions } from '@/lib/domain/booking/changes';
 import { describeBookingPolicyReason } from '@/lib/domain/booking/policy';
-import { CancelBookingControl } from './change-controls';
+import { CancelBookingControl } from '@/features/booking/change-controls';
 
 export const dynamic = 'force-dynamic';
 

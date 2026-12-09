@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { requireOrganization } from './organization';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
-import { areaAvailable, configTarget, configTargetOffered, workspaceConfigureItems, type WorkspaceKey } from '@/lib/navigation';
+import { areaAvailable, configTarget, configTargetOffered, workspaceConfigureItems, type WorkspaceKey } from '@/lib/navigation/workspaces';
 
 export const loadConfigurationContext = cache(async (organizationId: string) => {
   const context = await requireOrganization(organizationId);

@@ -2,8 +2,8 @@ import { platformParams } from '@/lib/route/platform';
 import { notFound } from 'next/navigation';
 import { requirePlatformArea, requirePlatformScope } from '@/lib/route/platform';
 import { getDb } from '@/lib/db/server';
-import { loadCatalogFamily } from '@/lib/application/platform/catalog-family';
-import { CatalogFamilyScreen } from '@/features/platform/catalog/catalog-family-screen';
+import { loadCatalogFamily } from '@/lib/application/administration/catalog-family';
+import { CatalogFamilyScreen } from '@/features/administration/catalog/catalog-family-screen';
 
 export const dynamic = 'force-dynamic';
 

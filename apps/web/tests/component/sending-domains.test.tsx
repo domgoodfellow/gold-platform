@@ -16,7 +16,7 @@ const actions = vi.hoisted(() => ({
   requestSendingDomainAction: vi.fn(),
   releaseSendingDomainAction: vi.fn(),
 }));
-vi.mock('@/app/organizations/[organizationId]/settings/email/actions', () => actions);
+vi.mock('@/features/communications/email/actions', () => actions);
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
 

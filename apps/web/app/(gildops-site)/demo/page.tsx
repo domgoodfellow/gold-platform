@@ -1,6 +1,6 @@
 import { MarketingPage, MarketingSection } from '@/components/marketing/marketing-page';
-import { requestDemoAction } from './actions';
-import { DemoForm } from './demo-form';
+import { requestDemoAction } from '@/features/marketing-site/demo-actions';
+import { DemoForm } from '@/features/marketing-site/demo-form';
 import type { Metadata } from 'next';
 import { inquiryTopic } from '@/lib/marketing/inquiry';
 import { formatPhoneForDisplay } from '@/lib/display/phone';

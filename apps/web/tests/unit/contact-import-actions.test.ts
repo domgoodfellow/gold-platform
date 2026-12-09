@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { contactImportSourcesAction, importContactWorksheetAction, refreshContactImportAccountAction } from '@/app/organizations/[organizationId]/library/imports/new/actions';
+import { contactImportSourcesAction, importContactWorksheetAction, refreshContactImportAccountAction } from '@/features/integrations/imports/actions';
 
 const reads = vi.hoisted(() => ({ context: vi.fn(), sources: vi.fn(), resources: vi.fn(), connection: vi.fn(), sync: vi.fn(), syncState: vi.fn(), check: vi.fn() }));
 vi.mock('@/lib/route/organization', () => ({ requireOrganization: reads.context }));
@@ -9,7 +9,7 @@ vi.mock('@/lib/application/crm/contact-import', () => ({ loadContactImportSource
 vi.mock('@/lib/domain/integrations/resources', () => ({ listResources: reads.resources, getResourceSync: reads.syncState }));
 vi.mock('@/lib/domain/integrations/connections', () => ({ getConnection: reads.connection }));
 vi.mock('@/lib/domain/integrations/oauth', () => ({ checkConnection: reads.check }));
-vi.mock('@/app/organizations/[organizationId]/settings/connections/library-actions', () => ({ syncLibraryResource: reads.sync }));
+vi.mock('@/features/integrations/connections/library-actions', () => ({ syncLibraryResource: reads.sync }));
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error(`redirect:${url}`); } }));
 
 const form = () => { const data = new FormData(); Object.entries({ organizationId: 'tenant', resourceId: 'sheet', range: 'Leads!A1:D51', key_column: '0' }).forEach(([key, value]) => data.set(key, value)); return data; };
