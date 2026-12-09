@@ -19,7 +19,7 @@ import {
   regionsIn,
   type ProvinceCode,
 } from '@/lib/domain/communications/canadian-numbering';
-import { NUMBER_TYPES, type AcquisitionCriteria, type CriteriaProblem } from '@/lib/domain/providers/number-search';
+import { NUMBER_TYPES, isGeographic, type AcquisitionCriteria, type CriteriaProblem } from '@/lib/domain/providers/number-search';
 import { COUNTRIES, NUMBER_TYPE_LABEL } from './number-labels';
 
 function SearchButton() {
@@ -58,7 +58,7 @@ export function NumberCriteriaForm({
   const error = (field: keyof AcquisitionCriteria) => problems.find((problem) => problem.field === field)?.message;
 
   const canada = criteria.country === 'CA';
-  const geographic = canada && numberType === 'local';
+  const geographic = isGeographic({ country: criteria.country, numberType });
   const types = (offeredTypes ?? NUMBER_TYPES).filter((type) => NUMBER_TYPES.includes(type));
   const typeOptions = (types.includes(numberType) ? types : [...types, numberType]).map((type) => ({ value: type, label: NUMBER_TYPE_LABEL[type] }));
 
@@ -71,7 +71,6 @@ export function NumberCriteriaForm({
       label: chosenRegion && entry.regions.length > 1 ? `${entry.code} · all of ${regionNamesShort(entry.regions)}` : entry.code,
     }));
   }, [chosenRegion, regions, today]);
-  const cities = (chosenRegion ? [chosenRegion] : regions).flatMap((item) => item.cities).filter((place) => !province || place.province === province);
   const advancedOpen = Boolean(criteria.postalCode || criteria.nearNumber);
 
   return (
@@ -115,7 +114,7 @@ export function NumberCriteriaForm({
                   disabled={!province}
                   options={[
                     { value: '', label: 'Anywhere in the province' },
-                    ...regions.map((item) => ({ value: item.id, label: `${item.name} · ${areaCodesFor(item.id, today).filter((entry) => entry.regions.length === 1).map((entry) => entry.code).join(' ')}` })),
+                    ...regions.map((item) => ({ value: item.id, label: `${item.name} · ${areaCodesFor(item.id, today).map((entry) => entry.code).join(' ')}` })),
                   ]}
                   value={region}
                   onValueChange={(value) => {
@@ -124,9 +123,6 @@ export function NumberCriteriaForm({
                   }}
                 />
               )}
-            </FormField>
-            <FormField id={`city-${id}`} label="City" optional hint={cities.length ? `For example ${cities.slice(0, 3).map((place) => place.name).join(', ')}` : undefined}>
-              {(field) => <TextInput {...field} name="city" defaultValue={criteria.city ?? ''} autoComplete="off" maxLength={64} />}
             </FormField>
           </>
         ) : null}
@@ -149,7 +145,7 @@ export function NumberCriteriaForm({
             {(field) => <TextInput {...field} name="code" defaultValue={criteria.areaCode ?? ''} inputMode="numeric" maxLength={3} pattern="[0-9]{3}" />}
           </FormField>
         ) : null}
-        <FormField id={`type-${id}`} label="Number type" hint={types.includes('mobile') ? 'Mobile is how the carrier classes a number. Every type can call mobile phones.' : undefined}>
+        <FormField id={`type-${id}`} label="Number type">
           {(field) => <SelectField {...field} name="type" options={typeOptions} value={numberType} onValueChange={(value) => setNumberType(value as NumberType)} />}
         </FormField>
         <FormField id={`digits-${id}`} label="Digits in the number" optional error={error('contains')}>

@@ -27,20 +27,19 @@ describe('planning an inventory search by place', () => {
     expect(codes(planSearch(criteria({ province: 'ON', region: 'on-toronto' }), TODAY).first)).toEqual(['416', '647', '437', '942']);
   });
 
-  it('leaves a province-wide overlay to the operator unless a city pins it down', () => {
+  it('leaves a province-wide overlay to the operator', () => {
     expect(codes(planSearch(criteria({ province: 'BC', region: 'bc-vancouver' }), TODAY).first)).toEqual(['604']);
-    expect(codes(planSearch(criteria({ province: 'BC', region: 'bc-vancouver', city: 'Vancouver' }), TODAY).first)).toEqual(['604', '778', '236', '672', '257']);
     const preferred = planSearch(criteria({ province: 'AB', region: 'ab-south', code: '403' }), TODAY);
     expect(codes(preferred.equivalents)).toEqual([]);
   });
 
   it('carries the place and every requirement on every search, and never drops voice', () => {
-    const plan = planSearch(criteria({ province: 'QC', region: 'qc-montreal', code: '514', city: 'Montreal', digits: '55', sms: '1' }), TODAY);
+    const plan = planSearch(criteria({ province: 'QC', region: 'qc-montreal', code: '514', digits: '55', sms: '1' }), TODAY);
     for (const step of [...plan.first, ...plan.equivalents]) {
-      expect(step.query).toMatchObject({ country: 'CA', numberType: 'local', region: 'QC', locality: 'Montreal', contains: '55', voice: true, sms: true });
+      expect(step.query).toMatchObject({ country: 'CA', numberType: 'local', region: 'QC', contains: '55', voice: true, sms: true });
     }
     // The broader search keeps the requirements and drops only the finer place.
-    expect(plan.broader!.query).toMatchObject({ region: 'QC', locality: undefined, contains: '55', voice: true, sms: true });
+    expect(plan.broader!.query).toMatchObject({ region: 'QC', areaCode: undefined, contains: '55', voice: true, sms: true });
   });
 
   it('plans a search in every province and territory, and in every region', () => {
@@ -56,10 +55,18 @@ describe('planning an inventory search by place', () => {
     }
   });
 
+  it('finds a mobile number by place too, because mobile numbers share the same area codes', () => {
+    const plan = planSearch(criteria({ type: 'mobile', province: 'QC', region: 'qc-montreal', code: '514' }), TODAY);
+    expect(codes(plan.first)).toEqual(['514']);
+    expect(codes(plan.equivalents)).toEqual(['438', '263']);
+    expect(plan.first[0].query).toMatchObject({ numberType: 'mobile', region: 'QC' });
+    expect(criteriaProblems(criteria({ type: 'mobile', province: 'QC', region: 'qc-montreal', code: '416' }), TODAY)[0].field).toBe('areaCode');
+  });
+
   it('keeps one search for toll-free numbers and other countries, with no place in it', () => {
     const tollFree = planSearch(criteria({ type: 'toll_free', province: 'QC', code: '888' }), TODAY);
     expect(tollFree.first).toHaveLength(1);
-    expect(tollFree.first[0].query).toMatchObject({ numberType: 'toll_free', areaCode: '888', region: undefined, locality: undefined });
+    expect(tollFree.first[0].query).toMatchObject({ numberType: 'toll_free', areaCode: '888', region: undefined });
     expect(tollFree.broader).toBeNull();
     const britain = planSearch(criteriaFromParams({ country: 'GB', type: 'local', digits: '20', code: '416' }), TODAY);
     expect(britain.first[0].query).toMatchObject({ country: 'GB', areaCode: undefined, contains: '20' });
@@ -77,7 +84,7 @@ describe('planning an inventory search by place', () => {
 
 describe('criteria in the address', () => {
   it('survive the round trip exactly, so an empty answer, a refusal and a retry keep what was asked', () => {
-    const asked = criteria({ province: 'QC', region: 'qc-montreal', city: 'Montreal', code: '514', digits: '55', postal: 'H2X', near: '+15145550100', sms: '1' });
+    const asked = criteria({ province: 'QC', region: 'qc-montreal', code: '514', digits: '55', postal: 'H2X', near: '+15145550100', sms: '1' });
     expect(criteriaFromParams(Object.fromEntries(criteriaToParams(asked)))).toEqual(asked);
   });
 
@@ -101,7 +108,7 @@ describe('alternatives from a broader search', () => {
     const asked = criteria({ province: 'QC', region: 'qc-montreal', code: '514', digits: '55' });
     const alternatives = alternativesFrom(asked, [number('+15145550100', 'Montreal'), number('+14505550101', 'Laval'), number('+14505550102', 'Longueuil'), number('+18195550103', 'Gatineau')], ['514', '438', '263']);
     expect(alternatives.map((row) => [row.areaCode, row.found, row.places])).toEqual([['450', 2, ['Laval', 'Longueuil']], ['819', 1, ['Gatineau']]]);
-    expect(alternatives[0].criteria).toMatchObject({ province: 'QC', region: 'qc-suburban', areaCode: '450', contains: '55', city: null });
+    expect(alternatives[0].criteria).toMatchObject({ province: 'QC', region: 'qc-suburban', areaCode: '450', contains: '55', postalCode: null });
     expect(alternatives[0].serves).toEqual(['Suburban Montréal']);
   });
 

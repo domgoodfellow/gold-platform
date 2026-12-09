@@ -564,17 +564,13 @@ describe('finding a number by place', () => {
     expect(found.alternatives).toMatchObject([{ areaCode: '450', found: 2, places: ['Laval'], criteria: { region: 'qc-suburban', areaCode: '450' } }]);
   });
 
-  it('searches a code shared across regions only when a city pins it to one place', async () => {
+  it('offers a code shared across regions instead of searching it as the region’s own', async () => {
     carrier.available = { '403': [], '587': [forSale('+15875550108', 'Calgary', 'AB'), forSale('+15875550109', 'Edmonton', 'AB')] };
     const unpinned = await search({ province: 'AB', region: 'ab-south' });
     // 403 alone is Southern Alberta; 587 serves all of Alberta, so it is offered, never searched as local.
     expect(codesAsked()).toEqual(['403', null]);
     expect(unpinned.status === 'searched' && unpinned.numbers).toEqual([]);
     expect(unpinned.status === 'searched' && unpinned.alternatives.map((row) => [row.areaCode, row.places])).toEqual([['587', ['Calgary', 'Edmonton']]]);
-    carrier.queries = [];
-    const pinned = await search({ province: 'AB', region: 'ab-south', city: 'Calgary' });
-    expect(codesAsked()).toEqual(['403', '587', '825', '368']);
-    expect(pinned.status === 'searched' && pinned.numbers.map((row) => row.locality)).toEqual(['Calgary']);
   });
 
   it('never passes on a number lacking a required capability', async () => {

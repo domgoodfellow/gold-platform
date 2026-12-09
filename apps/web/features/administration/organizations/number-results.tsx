@@ -33,11 +33,10 @@ export function describeCriteria(criteria: AcquisitionCriteria, today: string): 
   const parts: string[] = [NUMBER_TYPE_LABEL[criteria.numberType]];
   const region = regionById(criteria.region);
   if (region) {
-    const codes = areaCodesFor(region.id, today).filter((entry) => criteria.city || isLocalTo(entry, region.id)).map((entry) => entry.code);
+    const codes = areaCodesFor(region.id, today).filter((entry) => isLocalTo(entry, region.id)).map((entry) => entry.code);
     parts.push(`${region.name} (${codes.join(', ')})`);
   } else if (criteria.province) parts.push(provinceByCode(criteria.province)?.name ?? criteria.province);
   else parts.push(countryName(criteria.country));
-  if (criteria.city) parts.push(criteria.city);
   if (criteria.areaCode && !region) parts.push(`area code ${criteria.areaCode}`);
   if (criteria.postalCode) parts.push(`near ${criteria.postalCode}`);
   if (criteria.nearNumber) parts.push(`near ${criteria.nearNumber}`);
@@ -229,9 +228,9 @@ function Broader({ criteria, alternatives, pathname }: { criteria: AcquisitionCr
   }
   if (criteria.contains) links.push({ key: 'digits', label: `Without the digits ${criteria.contains}`, to: { ...criteria, contains: null } });
   if (criteria.region && province) {
-    links.push({ key: 'province', label: `Anywhere in ${province.name}`, to: { ...criteria, region: null, areaCode: null, city: null, postalCode: null, nearNumber: null } });
+    links.push({ key: 'province', label: `Anywhere in ${province.name}`, to: { ...criteria, region: null, areaCode: null, postalCode: null, nearNumber: null } });
   } else if (criteria.province) {
-    links.push({ key: 'country', label: 'Anywhere in Canada', to: { ...criteria, province: null, region: null, areaCode: null, city: null, postalCode: null, nearNumber: null } });
+    links.push({ key: 'country', label: 'Anywhere in Canada', to: { ...criteria, province: null, region: null, areaCode: null, postalCode: null, nearNumber: null } });
   }
   if (!links.length) return null;
   return (

@@ -8,7 +8,7 @@
  * **An area code is not a city.** A region is served by several codes at once (Metro Montréal by
  * 514, 438 and 263), and some codes overlay a whole province rather than one region (587, 825 and
  * 368 serve all of Alberta). So each code records every region it serves, and a code serving more
- * than one region is never treated as local to any one of them unless a city pins the search down.
+ * than one region is never treated as local to any one of them.
  *
  * Region membership and names follow the Canadian Numbering Administrator's area code list
  * (`SOURCE`). A code announced but not yet in service carries the date it starts, and is offered
@@ -40,15 +40,11 @@ export const PROVINCES = [
 export type ProvinceCode = (typeof PROVINCES)[number]['code'];
 export type Province = (typeof PROVINCES)[number];
 
-export type City = { name: string; province: ProvinceCode };
-
 export type NumberingRegion = {
   id: string;
   name: string;
   /** Every province or territory the region lies in; Nova Scotia and Prince Edward Island share one. */
   provinces: readonly ProvinceCode[];
-  /** Principal places, for suggestions only. */
-  cities: readonly City[];
 };
 
 export type AreaCode = {
@@ -59,39 +55,27 @@ export type AreaCode = {
   from?: string;
 };
 
-const city = (province: ProvinceCode, ...names: string[]): City[] => names.map((name) => ({ name, province }));
-
 export const REGIONS: readonly NumberingRegion[] = [
-  { id: 'ab-south', name: 'Southern Alberta', provinces: ['AB'], cities: city('AB', 'Calgary', 'Lethbridge', 'Red Deer', 'Medicine Hat') },
-  { id: 'ab-north', name: 'Northern Alberta', provinces: ['AB'], cities: city('AB', 'Edmonton', 'Fort McMurray', 'Grande Prairie', 'St. Albert') },
-  { id: 'bc-vancouver', name: 'Greater Vancouver', provinces: ['BC'], cities: city('BC', 'Vancouver', 'Surrey', 'Burnaby', 'Richmond', 'Abbotsford') },
-  { id: 'bc-rest', name: 'British Columbia outside Vancouver', provinces: ['BC'], cities: city('BC', 'Victoria', 'Kelowna', 'Kamloops', 'Nanaimo', 'Prince George') },
-  { id: 'mb', name: 'Manitoba', provinces: ['MB'], cities: city('MB', 'Winnipeg', 'Brandon', 'Steinbach') },
-  { id: 'nb', name: 'New Brunswick', provinces: ['NB'], cities: city('NB', 'Moncton', 'Saint John', 'Fredericton') },
-  { id: 'nl', name: 'Newfoundland and Labrador', provinces: ['NL'], cities: city('NL', "St. John's", 'Corner Brook', 'Gander') },
-  {
-    id: 'ns-pe',
-    name: 'Nova Scotia and Prince Edward Island',
-    provinces: ['NS', 'PE'],
-    cities: [...city('NS', 'Halifax', 'Sydney', 'Truro'), ...city('PE', 'Charlottetown', 'Summerside')],
-  },
-  {
-    id: 'north',
-    name: 'Northwest Territories, Nunavut and Yukon',
-    provinces: ['NT', 'NU', 'YT'],
-    cities: [...city('YT', 'Whitehorse'), ...city('NT', 'Yellowknife', 'Inuvik'), ...city('NU', 'Iqaluit')],
-  },
-  { id: 'on-toronto', name: 'Metro Toronto', provinces: ['ON'], cities: city('ON', 'Toronto') },
-  { id: 'on-southern', name: 'Southern Ontario (around Toronto)', provinces: ['ON'], cities: city('ON', 'Mississauga', 'Brampton', 'Hamilton', 'Markham', 'Oshawa', 'St. Catharines') },
-  { id: 'on-southwest', name: 'Southwestern Ontario', provinces: ['ON'], cities: city('ON', 'London', 'Kitchener', 'Windsor', 'Guelph', 'Waterloo') },
-  { id: 'on-eastern', name: 'Eastern Ontario', provinces: ['ON'], cities: city('ON', 'Ottawa', 'Kingston', 'Cornwall', 'Belleville') },
-  { id: 'on-northcentral', name: 'North-Central Ontario', provinces: ['ON'], cities: city('ON', 'Sudbury', 'Barrie', 'Peterborough', 'Sault Ste. Marie', 'North Bay') },
-  { id: 'on-northwest', name: 'Northwestern Ontario', provinces: ['ON'], cities: city('ON', 'Thunder Bay', 'Kenora', 'Dryden') },
-  { id: 'qc-montreal', name: 'Metro Montréal', provinces: ['QC'], cities: city('QC', 'Montreal') },
-  { id: 'qc-suburban', name: 'Suburban Montréal', provinces: ['QC'], cities: city('QC', 'Laval', 'Longueuil', 'Terrebonne', 'Saint-Jerome', 'Saint-Jean-sur-Richelieu', 'Granby') },
-  { id: 'qc-eastern', name: 'Eastern Québec', provinces: ['QC'], cities: city('QC', 'Quebec', 'Levis', 'Saguenay', 'Rimouski') },
-  { id: 'qc-northwest', name: 'Northern and Western Québec', provinces: ['QC'], cities: city('QC', 'Gatineau', 'Sherbrooke', 'Trois-Rivieres', 'Drummondville', 'Rouyn-Noranda') },
-  { id: 'sk', name: 'Saskatchewan', provinces: ['SK'], cities: city('SK', 'Saskatoon', 'Regina', 'Prince Albert') },
+  { id: 'ab-south', name: 'Southern Alberta', provinces: ['AB'] },
+  { id: 'ab-north', name: 'Northern Alberta', provinces: ['AB'] },
+  { id: 'bc-vancouver', name: 'Greater Vancouver', provinces: ['BC'] },
+  { id: 'bc-rest', name: 'British Columbia outside Vancouver', provinces: ['BC'] },
+  { id: 'mb', name: 'Manitoba', provinces: ['MB'] },
+  { id: 'nb', name: 'New Brunswick', provinces: ['NB'] },
+  { id: 'nl', name: 'Newfoundland and Labrador', provinces: ['NL'] },
+  { id: 'ns-pe', name: 'Nova Scotia and Prince Edward Island', provinces: ['NS', 'PE'] },
+  { id: 'north', name: 'Northwest Territories, Nunavut and Yukon', provinces: ['NT', 'NU', 'YT'] },
+  { id: 'on-toronto', name: 'Metro Toronto', provinces: ['ON'] },
+  { id: 'on-southern', name: 'Southern Ontario (around Toronto)', provinces: ['ON'] },
+  { id: 'on-southwest', name: 'Southwestern Ontario', provinces: ['ON'] },
+  { id: 'on-eastern', name: 'Eastern Ontario', provinces: ['ON'] },
+  { id: 'on-northcentral', name: 'North-Central Ontario', provinces: ['ON'] },
+  { id: 'on-northwest', name: 'Northwestern Ontario', provinces: ['ON'] },
+  { id: 'qc-montreal', name: 'Metro Montréal', provinces: ['QC'] },
+  { id: 'qc-suburban', name: 'Suburban Montréal', provinces: ['QC'] },
+  { id: 'qc-eastern', name: 'Eastern Québec', provinces: ['QC'] },
+  { id: 'qc-northwest', name: 'Northern and Western Québec', provinces: ['QC'] },
+  { id: 'sk', name: 'Saskatchewan', provinces: ['SK'] },
 ];
 
 const codes = (regions: string[], ...list: (string | [string, string])[]): AreaCode[] =>

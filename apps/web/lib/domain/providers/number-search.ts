@@ -13,15 +13,15 @@ import {
 /**
  * Turning where an operator wants a number into the inventory searches the carrier is sent.
  *
- * **Place first.** In Canada the operator names a province or territory, optionally a numbering
- * region and a city, and optionally a preferred area code and digits. The plan is pure: it reads
- * numbering reference data and decides the searches; it never asks the carrier anything.
+ * **Place first.** In Canada a local or mobile number is found by place: a province or territory,
+ * optionally a numbering region, and optionally a preferred area code and digits. The plan is pure:
+ * it reads numbering reference data and decides the searches; it never asks the carrier anything.
  *
  * **Equivalent means the same place.** When the preferred area code has nothing, the region's other
  * codes are searched automatically — 438 and 263 for 514 — because a number in any of them is in the
- * same place. A code that also serves other regions (587 across all of Alberta) is searched
- * automatically only when a city pins the search to one place; otherwise it, and anything broader,
- * is offered to the operator as an alternative and never mixed into the results.
+ * same place. A code that also serves other regions (587 across all of Alberta) is never searched
+ * automatically for one region: it, and anything broader, is offered to the operator as an
+ * alternative and never mixed into the results.
  *
  * **Requirements never relax.** Voice is always required, SMS when asked for, and every search in a
  * plan carries both. No plan widens the place on its own.
@@ -33,7 +33,6 @@ export type AcquisitionCriteria = {
   numberType: NumberType;
   province: ProvinceCode | null;
   region: string | null;
-  city: string | null;
   areaCode: string | null;
   contains: string | null;
   postalCode: string | null;
@@ -58,6 +57,11 @@ export type SearchPlan = {
 
 export type CriteriaProblem = { field: keyof AcquisitionCriteria; message: string };
 
+/** Whether the number is chosen by place: local and mobile numbers in Canada share its area codes. */
+export function isGeographic(criteria: Pick<AcquisitionCriteria, 'country' | 'numberType'>): boolean {
+  return criteria.country === 'CA' && (criteria.numberType === 'local' || criteria.numberType === 'mobile');
+}
+
 const DIGITS = /^[0-9]{2,10}$/;
 const E164 = /^\+[1-9][0-9]{7,14}$/;
 
@@ -75,7 +79,7 @@ export function criteriaProblems(criteria: AcquisitionCriteria, today: IsoDay): 
   if (region && criteria.province && !region.provinces.includes(criteria.province)) {
     problems.push({ field: 'region', message: `${region.name} is not in ${provinceByCode(criteria.province)?.name ?? criteria.province}.` });
   }
-  if (criteria.areaCode && criteria.numberType === 'local') {
+  if (criteria.areaCode && isGeographic(criteria)) {
     const entry = areaCodeEntry(criteria.areaCode);
     if (!entry) problems.push({ field: 'areaCode', message: `${criteria.areaCode} is not a Canadian geographic area code.` });
     else if (!inService(entry, today)) problems.push({ field: 'areaCode', message: `${entry.code} is not in service until ${entry.from}.` });
@@ -85,7 +89,7 @@ export function criteriaProblems(criteria: AcquisitionCriteria, today: IsoDay): 
 }
 
 function step(criteria: AcquisitionCriteria, areaCode: string | null, overrides: Partial<AvailableNumberQuery> = {}): SearchStep {
-  const local = criteria.country === 'CA' && criteria.numberType === 'local';
+  const local = isGeographic(criteria);
   return {
     areaCode,
     query: {
@@ -94,7 +98,6 @@ function step(criteria: AcquisitionCriteria, areaCode: string | null, overrides:
       areaCode: areaCode ?? undefined,
       contains: criteria.contains ?? undefined,
       region: local ? criteria.province ?? undefined : undefined,
-      locality: local ? criteria.city ?? undefined : undefined,
       postalCode: local ? criteria.postalCode ?? undefined : undefined,
       nearNumber: local ? criteria.nearNumber ?? undefined : undefined,
       voice: true,
@@ -107,23 +110,23 @@ function step(criteria: AcquisitionCriteria, areaCode: string | null, overrides:
 /** The searches for valid criteria (see `criteriaProblems`). */
 export function planSearch(criteria: AcquisitionCriteria, today: IsoDay): SearchPlan {
   // Toll-free numbers and other countries have no place to choose: one search, as asked.
-  if (criteria.country !== 'CA' || criteria.numberType !== 'local') {
+  if (!isGeographic(criteria)) {
     return { first: [step(criteria, criteria.country === 'US' || criteria.country === 'CA' ? criteria.areaCode : null)], equivalents: [], broader: null };
   }
 
   const region = regionById(criteria.region);
   const broader = criteria.province
-    ? step(criteria, null, { locality: undefined, postalCode: undefined, nearNumber: undefined })
+    ? step(criteria, null, { postalCode: undefined, nearNumber: undefined })
     : null;
 
   if (!region) {
     // A province, or all of Canada: one search, the area code if one was named.
-    return { first: [step(criteria, criteria.areaCode)], equivalents: [], broader: criteria.areaCode || criteria.city ? broader : null };
+    return { first: [step(criteria, criteria.areaCode)], equivalents: [], broader: criteria.areaCode ? broader : null };
   }
 
   const serving = areaCodesFor(region.id, today);
-  // A code shared with other regions is the same place only once a city pins it down.
-  const equivalent = serving.filter((entry) => criteria.city || isLocalTo(entry, region.id));
+  // A code shared with other regions is not the same place as this region.
+  const equivalent = serving.filter((entry) => isLocalTo(entry, region.id));
   const preferred = criteria.areaCode ? serving.find((entry) => entry.code === criteria.areaCode) ?? null : null;
 
   if (preferred) {
@@ -171,7 +174,7 @@ export function alternativesFrom(criteria: AcquisitionCriteria, numbers: Availab
         serves: (entry?.regions ?? []).map((id) => regionById(id)?.name ?? id),
         places: [...new Set(rows.map((row) => row.locality).filter((place): place is string => Boolean(place)))].slice(0, 3),
         found: rows.length,
-        criteria: { ...criteria, region: sole, areaCode: code, city: null, postalCode: null, nearNumber: null },
+        criteria: { ...criteria, region: sole, areaCode: code, postalCode: null, nearNumber: null },
       };
     })
     .sort((a, b) => b.found - a.found);
@@ -200,7 +203,6 @@ export function criteriaFromParams(params: Record<string, string | string[] | un
     numberType: type && (NUMBER_TYPES as string[]).includes(type) ? (type as NumberType) : 'local',
     province,
     region: one('region'),
-    city: one('city'),
     areaCode: one('code'),
     contains: one('digits'),
     postalCode: one('postal'),
@@ -216,7 +218,6 @@ export function criteriaToParams(criteria: AcquisitionCriteria): URLSearchParams
   };
   add('province', criteria.province);
   add('region', criteria.region);
-  add('city', criteria.city);
   add('code', criteria.areaCode);
   add('digits', criteria.contains);
   add('postal', criteria.postalCode);

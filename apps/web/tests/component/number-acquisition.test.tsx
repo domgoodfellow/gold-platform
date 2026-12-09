@@ -122,14 +122,14 @@ describe('number acquisition results', () => {
 
 describe('the criteria form', () => {
   it('starts from exactly what was asked, so an empty answer or a retry keeps it', () => {
-    const criteria = criteriaFromParams({ country: 'CA', type: 'local', province: 'QC', region: 'qc-montreal', city: 'Montreal', code: '438', digits: '55', postal: 'H2X', sms: '1' });
+    const criteria = criteriaFromParams({ country: 'CA', type: 'local', province: 'QC', region: 'qc-montreal', code: '438', digits: '55', postal: 'H2X', sms: '1' });
     const { container } = render(<NumberCriteriaForm criteria={criteria} offeredTypes={['local', 'toll_free']} problems={[]} today={TODAY} />);
     const value = (name: string) => (container.querySelector(`[name="${name}"]`) as HTMLInputElement | null)?.value;
-    expect([value('country'), value('type'), value('province'), value('region'), value('city'), value('code'), value('digits'), value('postal')]).toEqual(['CA', 'local', 'QC', 'qc-montreal', 'Montreal', '438', '55', 'H2X']);
+    expect([value('country'), value('type'), value('province'), value('region'), value('code'), value('digits'), value('postal')]).toEqual(['CA', 'local', 'QC', 'qc-montreal', '438', '55', 'H2X']);
+    expect(container.querySelector('[name="city"]')).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Voice' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Voice' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'SMS' })).toBeChecked();
-    expect(screen.queryByText(/Mobile is how the carrier classes/)).toBeNull();
   });
 
   it('shows a problem beside the field it belongs to', () => {
@@ -138,12 +138,11 @@ describe('the criteria form', () => {
     expect(screen.getByText('416 does not serve Metro Montréal.')).toBeInTheDocument();
     // What was asked stays in the field, even though it is not one of the region's codes.
     expect((container.querySelector('[name="code"]') as HTMLInputElement).value).toBe('416');
-    expect(screen.getByText('Mobile is how the carrier classes a number. Every type can call mobile phones.')).toBeInTheDocument();
   });
 
   it('describes a search in words for the empty state', () => {
-    expect(describeCriteria(criteriaFromParams({ country: 'CA', type: 'local', province: 'AB', region: 'ab-south', city: 'Calgary', sms: '1' }), TODAY)).toBe(
-      'Local · Southern Alberta (403, 587, 825, 368) · Calgary · voice and SMS',
+    expect(describeCriteria(criteriaFromParams({ country: 'CA', type: 'local', province: 'AB', region: 'ab-south', sms: '1' }), TODAY)).toBe(
+      'Local · Southern Alberta (403) · voice and SMS',
     );
   });
 });
