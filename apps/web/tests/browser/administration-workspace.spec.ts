@@ -129,6 +129,35 @@ test('Administration account disclosure and reduced-role workspaces', async () =
       await page.screenshot({path:path.join(output,`organization-provider-${width}.png`),fullPage:true});
       console.log(JSON.stringify({organizationProviderView:width,independentPermissions:true,geometry}));
     }
+    // Selection is independent of route authority and breadcrumb ancestry. No carrier mutation:
+    // this target has no calling account, so acquisition shows its actionable blocker.
+    const recordProviders = `${base}/organizations/${org}/administration/organizations/${target}/providers`;
+    for (const fullAccess of [true, false]) {
+      await pg.query('update public.platform_staff set capabilities=$2::text[] where user_id=$1', [user,
+        fullAccess ? ['platform.providers', 'platform.organizations'] : ['platform.providers']]);
+      for (const width of [1440, 768, 390]) {
+        await page.setViewportSize({ width, height: 1000 });
+        for (const nested of [false, true]) {
+          const response = await page.goto(recordProviders + (nested ? '/numbers' : ''));
+          if (!response) throw Error('Organization provider navigation returned no response');
+          expect(await response.text()).not.toContain(credential);
+          const tabs = page.getByRole('navigation', { name: 'Business', exact: true });
+          await expect(tabs.getByRole('link', { name: 'Providers', exact: true })).toHaveAttribute('aria-current', 'page');
+          expect(await tabs.getByRole('link', { name: 'Overview', exact: true }).count()).toBe(fullAccess ? 1 : 0);
+          if (width < 768) await page.locator('header').getByRole('button', { name: 'Menu', exact: true }).click();
+          const ownerHref = `/organizations/${org}/administration/${fullAccess ? 'organizations' : 'providers'}`;
+          expect(await page.locator(`a[href="${ownerHref}"][aria-current="page"]`).count()).toBeGreaterThan(0);
+          if (!fullAccess) expect(await page.locator(`a[href="/organizations/${org}/administration/organizations"]`).count()).toBe(0);
+          const geometry = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
+          expect(geometry.scroll).toBeLessThanOrEqual(geometry.width + 1);
+          await page.screenshot({ path: path.join(output, `provider-ownership-${fullAccess ? 'full' : 'provider'}-${nested ? 'acquisition' : 'record'}-${width}.png`), fullPage: true });
+          if (width < 768) await page.keyboard.press('Escape');
+        }
+        await page.goBack();
+        await expect(page).toHaveURL(recordProviders);
+        await expect(page.getByRole('navigation', { name: 'Business', exact: true }).getByRole('link', { name: 'Providers', exact: true })).toHaveAttribute('aria-current', 'page');
+      }
+    }
     await page.goto(`${base}/organizations/${org}/administration/providers/twilio/configure?account=${id}`);
     await page.getByRole('button', { name: 'Reveal', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Hide', exact: true })).toBeVisible();

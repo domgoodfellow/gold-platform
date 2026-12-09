@@ -5,7 +5,8 @@ import { ArrowUpRight } from 'lucide-react';
 import { ButtonLink } from '@/components/controls/button';
 import { ViewNav } from '@/components/navigation/view-nav';
 import { PageHeader } from '@/components/headers/page-header';
-import { platformOrganizationViewsFor, platformAncestry, platformHref } from '@/lib/navigation/administration';
+import { PageLocationRecords } from '@/components/navigation/workspace-crumbs';
+import { platformOrganizationView, platformOrganizationViewsFor, platformAncestry, platformHref } from '@/lib/navigation/administration';
 import type { PlatformCapability } from '@/lib/domain/platform/permissions';
 
 /**
@@ -37,11 +38,9 @@ export function TenantWorkspaceHeader({
   actions?: React.ReactNode;
   permissions: ReadonlySet<PlatformCapability>;
 }) {
-  const pathname = usePathname();
-  const base = platformHref(goldId, `organizations/${id}`);
-
   return (
     <>
+      <PageLocationRecords records={{ targetOrganizationId: { state: 'ready', label: name } }} />
       <PageHeader
         title={name}
         meta={`ID ${id}${slug ? ` · ${slug}` : ''} · ${currency || 'No currency set'}`}
@@ -60,9 +59,21 @@ export function TenantWorkspaceHeader({
           ) : null
         }
       />
-      <ViewNav label="Business" variant="line" views={platformOrganizationViewsFor(permissions).map(({key, label, suffix}) => ({
-        key, label, href: `${base}${suffix}`, current: pathname === `${base}${suffix}`,
-      }))} />
+      <TenantWorkspaceNav goldId={goldId} id={id} permissions={permissions} />
     </>
   );
+}
+
+/** The record's tabs also accompany a nested task such as number acquisition. */
+export function TenantWorkspaceNav({ goldId, id, permissions }: {
+  goldId: string;
+  id: string;
+  permissions: ReadonlySet<PlatformCapability>;
+}) {
+  const pathname = usePathname();
+  const base = platformHref(goldId, `organizations/${id}`);
+  const currentView = platformOrganizationView(`organizations/${id}${pathname.slice(base.length).split(/[?#]/)[0].replace(/\/$/, '')}`);
+  return <ViewNav label="Business" variant="line" views={platformOrganizationViewsFor(permissions).map(({ key, label, suffix }) => ({
+    key, label, href: `${base}${suffix}`, current: currentView?.key === key,
+  }))} />;
 }

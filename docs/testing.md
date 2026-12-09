@@ -17,7 +17,9 @@ with a configured operating organization. The spec creates and removes its own o
 membership, provider accounts, Vault values, target organization and disclosure events. It checks
 masked-on-load Reveal/Hide, audited and non-cacheable API/RPC disclosure, live permission revocation,
 shared disable confirmation, explicit Twilio parent selection, supported generic account settings,
-independent organization-provider views and reduced-role Dashboards at 1440, 768 and 390px. It also
+independent organization-provider views, full-access versus provider-only navigation ownership,
+nested acquisition tab selection, direct URLs, browser back navigation and reduced-role Dashboards
+at 1440, 768 and 390px. It also
 compares Administration and CRM sidebar icon alignment, Dashboard icons and row heights in both
 expanded and collapsed states, and renders a saved dark/Expressive/compact preference. An account
 row's Edit account opens that account's settings drawer, whose Full settings link is the full page. Screenshots stay under ignored

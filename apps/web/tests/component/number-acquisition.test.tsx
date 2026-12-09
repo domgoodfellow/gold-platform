@@ -2,6 +2,8 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { NumberRowActions } from '@/features/administration/organizations/numbers';
 import { criteriaFromParams } from '@/lib/domain/providers/number-search';
 import type { AcquisitionResults } from '@/lib/application/administration/number-acquisition';
 import type { AcquisitionNumber } from '@/lib/domain/providers/telephony-management';
@@ -39,6 +41,23 @@ function show(params: Record<string, string>, result: AcquisitionResults) {
 }
 
 describe('number acquisition results', () => {
+  it('formats the purchase display and confirmation while keeping the submitted telephone value raw', async () => {
+    const user = userEvent.setup();
+    const { container } = show({ province: 'ON', code: '416' }, results({ status: 'searched', equivalentsSearched: false, alternatives: [], price, checkedAt: '2026-12-09T15:41:00Z', searched: [], numbers: [number('+14165550176')] }));
+    expect(screen.getAllByText('(416)555-0176').length).toBeGreaterThan(0);
+    for (const field of container.querySelectorAll<HTMLInputElement>('input[name="e164"]')) expect(field.value).toBe('+14165550176');
+    const button = screen.getAllByRole('button', { name: /^Buy / })[0];
+    await user.click(button);
+    expect(screen.getByRole('dialog').textContent).toContain('(416)555-0176');
+    expect(screen.getByRole('dialog').textContent).not.toContain('+14165550176');
+  });
+  it('formats release confirmation without changing the carrier identifier submitted', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<NumberRowActions organizationId="org" numberSid="PN-public-id" e164="+14165550176" finding="ready" assignments={1} />);
+    await user.click(screen.getByRole('button', { name: /^Release$/ }));
+    expect(screen.getByRole('dialog').textContent).toContain('(416)555-0176');
+    expect(container.querySelector<HTMLInputElement>('input[name="numberSid"]')?.value).toBe('PN-public-id');
+  });
   it('shows each number with its place, code, capabilities and the estimate beside Twilio’s own price', () => {
     show(
       { province: 'QC', region: 'qc-montreal', code: '514' },
@@ -122,10 +141,12 @@ describe('number acquisition results', () => {
 
 describe('the criteria form', () => {
   it('starts from exactly what was asked, so an empty answer or a retry keeps it', () => {
-    const criteria = criteriaFromParams({ country: 'CA', type: 'local', province: 'QC', region: 'qc-montreal', code: '438', digits: '55', postal: 'H2X', sms: '1' });
+    const criteria = criteriaFromParams({ country: 'CA', type: 'local', province: 'QC', region: 'qc-montreal', code: '438', digits: '55', postal: 'H2X', near: '+15145550142', sms: '1' });
     const { container } = render(<NumberCriteriaForm criteria={criteria} offeredTypes={['local', 'toll_free']} problems={[]} today={TODAY} />);
     const value = (name: string) => (container.querySelector(`[name="${name}"]`) as HTMLInputElement | null)?.value;
     expect([value('country'), value('type'), value('province'), value('region'), value('code'), value('digits'), value('postal')]).toEqual(['CA', 'local', 'QC', 'qc-montreal', '438', '55', 'H2X']);
+    expect(value('near')).toBe('+15145550142');
+    expect(screen.getByRole('textbox', { name: /^Near this number/ })).toHaveValue('(514)555-0142');
     expect(container.querySelector('[name="city"]')).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'Voice' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Voice' })).toBeChecked();

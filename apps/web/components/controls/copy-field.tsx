@@ -17,6 +17,7 @@ export function CopyField({
   copiedMessage = 'Copied',
   size = 'default',
   mono = false,
+  masked = false,
   className,
 }: {
   value: string;
@@ -26,6 +27,8 @@ export function CopyField({
   size?: 'default' | 'small';
   /** For machine values a person must reproduce exactly (a DNS record). */
   mono?: boolean;
+  /** Conceal an opaque public identifier at rest; Copy still copies it in full. Never pass secrets. */
+  masked?: boolean;
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -34,7 +37,7 @@ export function CopyField({
     <div className={cx('flex min-w-0 gap-2', className)}>
       <TextInput
         readOnly
-        value={value}
+        value={masked ? (value.length > 8 ? `${value.slice(0, 4)}…${value.slice(-4)}` : '••••••••') : value}
         size={size}
         className={cx('min-w-0 flex-1', mono && 'font-mono text-xs')}
         aria-label={label}

@@ -337,14 +337,18 @@ function administrationNavigation(sections: readonly ShellSection[], organizatio
   let items = entry.destinations;
   const view = platformOrganizationView(platformSubpath(path) ?? '');
   if (view?.key === 'providers') {
-    const owner = 'platform-providers';
-    const containsOwner = (item: NavItem): boolean => item.key === owner || (item.children ?? []).some(containsOwner);
-    if (!items.some(containsOwner)) return null;
-    const markOwner = (item: NavItem): NavItem => ({ ...item,
-      ...(item.key === owner ? { activeHrefs: [path] } : {}),
-      ...(item.children ? { children: item.children.map(markOwner) } : {}),
+    // Route authority stays platform.providers; selection follows the organization record
+    // when that destination is available. Provider-only staff retain their permitted entry.
+    const hasDestination = (key: string): boolean => items.some(function contains(item): boolean {
+      return item.key === key || (item.children ?? []).some(contains);
     });
-    items = items.map(markOwner);
+    if (!hasDestination('platform-providers')) return null;
+    const selection = hasDestination('platform-organizations') ? 'platform-organizations' : 'platform-providers';
+    const markSelection = (item: NavItem): NavItem => ({ ...item,
+      ...(item.key === selection ? { activeHrefs: [path] } : {}),
+      ...(item.children ? { children: item.children.map(markSelection) } : {}),
+    });
+    items = items.map(markSelection);
   }
   if (activeItemKey([{ key: 'administration', label: null, items }], path) === null) return null;
   return {

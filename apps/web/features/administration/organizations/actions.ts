@@ -1,12 +1,12 @@
 'use server';
 
+import { formatPhoneForDisplay } from '@/lib/display/phone';
 import { getDb } from '@/lib/db/server';
 import { requirePlatformCapability, revalidatePlatform } from '@/lib/route/platform';
-import { setProviderResourceStatus } from '@/lib/domain/providers/bindings';
 import { provisionTelephonySubaccount } from '@/lib/domain/providers/twilio-provisioning';
 import { endSupportSession, startSupportSession } from '@/lib/domain/platform/support';
 import { saveBusinessAsTemplate } from '@/lib/domain/configuration/proposals';
-import type { NumberCommandState, ProvisionTwilioState, SetResourceStatusState, SupportSessionState, SaveTemplateState } from './action-states';
+import type { NumberCommandState, ProvisionTwilioState, SupportSessionState, SaveTemplateState } from './action-states';
 import { configureNumberCallbacks, purchaseNumber, registerNumber, releaseNumber } from '@/lib/domain/providers/telephony-management';
 
 
@@ -38,7 +38,6 @@ export async function provisionTwilioAction(_: ProvisionTwilioState, f: FormData
     await provisionTelephonySubaccount(db, { organizationId: id, providerAccountId: String(f.get('providerAccountId') ?? '') || undefined });
   }, { provisioned: true }, { provisioned: false });
 }
-export async function setResourceStatusAction(_: SetResourceStatusState, f: FormData): Promise<SetResourceStatusState> { const id = String(f.get('organizationId') ?? ''); return attempt<SetResourceStatusState>(async () => { await requirePlatformCapability('platform.providers'); const db = await getDb(); await setProviderResourceStatus(db, { organizationId: id, resourceId: String(f.get('resourceId') ?? ''), status: String(f.get('status') ?? '') as 'pending', error: null }); }, { recorded: true }, { recorded: false }); }
 export async function startSupportSessionAction(_: SupportSessionState, f: FormData) { const id = String(f.get('organizationId') ?? ''); return attempt(async () => { await requirePlatformCapability('platform.organizations'); const db = await getDb(); await startSupportSession(db, { organizationId: id, reason: String(f.get('reason') ?? '') || undefined }); }, {}, {}); }
 export async function endSupportSessionAction(_: SupportSessionState, f: FormData) { return attempt(async () => { await requirePlatformCapability('platform.organizations'); const db = await getDb(); await endSupportSession(db, { id: String(f.get('sessionId') ?? '') }); }, {}, {}); }
 
@@ -84,14 +83,14 @@ export async function purchaseNumberAction(_: NumberCommandState, f: FormData): 
       confirmedMonthly: String(f.get('monthly') ?? ''),
       confirmedCurrency: String(f.get('currency') ?? ''),
     });
-    return bought.ready ? `${bought.e164} bought and ready.` : `${bought.e164} bought; its callbacks still need setting.`;
+    return bought.ready ? `${formatPhoneForDisplay(bought.e164)} bought and ready.` : `${formatPhoneForDisplay(bought.e164)} bought; its callbacks still need setting.`;
   });
 }
 
 export async function registerNumberAction(_: NumberCommandState, f: FormData): Promise<NumberCommandState> {
   return numberCommand(async () => {
     const found = await registerNumber(await getDb(), { organizationId: String(f.get('organizationId') ?? ''), numberSid: String(f.get('numberSid') ?? '') });
-    return found.ready ? `${found.e164} registered.` : `${found.e164} registered; set its callbacks next.`;
+    return found.ready ? `${formatPhoneForDisplay(found.e164)} registered.` : `${formatPhoneForDisplay(found.e164)} registered; set its callbacks next.`;
   });
 }
 
@@ -105,6 +104,6 @@ export async function configureNumberAction(_: NumberCommandState, f: FormData):
 export async function releaseNumberAction(_: NumberCommandState, f: FormData): Promise<NumberCommandState> {
   return numberCommand(async () => {
     const released = await releaseNumber(await getDb(), { organizationId: String(f.get('organizationId') ?? ''), numberSid: String(f.get('numberSid') ?? '') });
-    return `${released.e164} released.`;
+    return `${formatPhoneForDisplay(released.e164)} released.`;
   });
 }

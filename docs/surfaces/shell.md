@@ -47,6 +47,7 @@ Consolidation findings for the ordered Administration workstream:
 - The root is the common Dashboard. Limited staff see only authorized operational projections without querying health; summary links independently require the destination permission.
 - Navigation, provider collections and organization-level tabs use Providers consistently. Connector registrations and platform provider accounts retain distinct authority, even where they concern the same company.
 - Twilio's organization tab and the organization's Providers page project the same bindings from different entry contexts. They must share operations and state, not introduce another account store.
+- Resource tables format telephone numbers with `formatPhoneForDisplay()`, mask opaque resource and credential identifiers, and use the shared Copy control for deliberate access to full public identifiers. API key identity is distinct from its protected secret. Ordinary resource presentation allowlists identity, recorded status and a validated number; arbitrary configuration and Vault references are excluded. Generated credential secrets are never disclosed by resource views. Recorded resource status is read-only here; provider-specific lifecycle operations own changes, rather than a generic local status selector.
 - Twilio's drawer and full settings route share `TwilioConfiguration`; the generic drawer and full settings route share `ProviderConfiguration`. TwilioConfiguration delegates to ProviderConfiguration. Both use the same credential Reveal, verification, default and account-disable controls. Small account creation uses the shared guarded dialog; full settings links remain.
 - `developer/products/line-items` is the older line-item model, labelled Legacy line items; `developer/products` is the product/module/feature registry. They are different stored concepts, not interchangeable product authorities. The retired `catalog/**` and `integrations/**` addresses redirect to the same record under Developer (`next.config.ts`).
 - Group headings have no separate route. Infrastructure and Developer open their first authorized real collection. Reliability opens Failures.
@@ -127,8 +128,14 @@ Organization administration and operation inside an organization are separate. T
 Overview, Connections diagnostics, Usage and Failures require `platform.organizations`; its
 Providers view requires `platform.providers`, including direct URL access. Each tab is filtered by
 that requirement. A provider operator may reach resource management from Twilio without receiving
-organization-management tabs or an Organizations-list link. The shared shell selects Infrastructure
-→ Providers for that view. Organization management alone does not admit provider operations.
+organization-management tabs or an Organizations-list link. Organization records, including their
+Providers tab and nested acquisition pages, belong to Organizations. The shared shell selects
+Organizations when that destination is authorized. Infrastructure → Providers remains the global
+provider-management context. Provider-only staff select their authorized Infrastructure → Providers
+entry without receiving organization-management destinations. Breadcrumb ancestry still describes
+the organization record, with unauthorized ancestors rendered as plain text. Route authorization
+remains `platform.providers` independently of selection or ancestry; organization management alone
+does not admit provider operations. Nested pages keep the Providers record tab selected.
 
 Connections here are bounded support diagnostics over the tenant's canonical Connections, not
 another account editor. Start support session names an audited diagnostic session; it never grants

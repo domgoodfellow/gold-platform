@@ -7,6 +7,7 @@ import { providerReadiness } from '@/lib/domain/providers/status';
 import { selectProviderAccount, type ProviderAccount } from '@/lib/domain/providers/accounts';
 import { listBindingResourceInventory } from '@/lib/domain/providers/bindings';
 import { listProviderCheckDelegations } from '@/lib/domain/providers/check-delegations';
+import { providerResourceForDisplay } from './provider-resources';
 
 export function selectTwilioAccount(accounts: ProviderAccount[], requested?: string) {
   const primary = accounts.find((account) => account.isDefault);
@@ -48,7 +49,7 @@ export async function loadTwilioProvider(db: Db, input: { accountId?: string; re
     requestedAccountId: input.accountId,
     blocker,
     bound,
-    resourceInventory,
+    resourceInventory: resourceInventory ? { ...resourceInventory, resources: resourceInventory.resources.map(providerResourceForDisplay) } : null,
     attention: scopedStandings.filter((row) => ['failed', 'remote_missing', 'remote_changed'].includes(localHealth(row))),
     accountLabel: new Map(accounts.map((account) => [account.id, account.label])),
     organizationNames: Object.fromEntries(standings.map((row) => [row.organizationId, row.organizationName])),

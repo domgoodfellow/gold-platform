@@ -2,11 +2,12 @@ import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
+import { PageLocationRecords } from '@/components/navigation/workspace-crumbs';
 import { ButtonLink } from '@/components/controls/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { getDb } from '@/lib/db/server';
-import { platformAncestry, platformHref } from '@/lib/navigation/administration';
+import { PROVIDERS_LABEL, platformAncestry, platformHref } from '@/lib/navigation/administration';
 import { platformParams, requirePlatformArea } from '@/lib/route/platform';
 import { telephonyProviderKey } from '@/lib/adapters/telephony';
 import { getTenant } from '@/lib/domain/platform/tenants';
@@ -15,6 +16,7 @@ import { criteriaProblems, criteriaToParams, type AcquisitionCriteria } from '@/
 import { loadAcquisitionForm, loadAcquisitionResults } from '@/lib/application/administration/number-acquisition';
 import { NumberCriteriaForm } from '@/features/administration/organizations/number-criteria';
 import { NumberResults } from '@/features/administration/organizations/number-results';
+import { TenantWorkspaceNav } from '@/features/administration/tenant-workspace';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,14 +39,19 @@ export default async function BuyNumberPage({
   const providersHref = platformHref(goldId, `organizations/${organizationId}/providers`);
   const pathname = `${providersHref}/numbers`;
   const header = (
-    <PageHeader
-      title="Buy a number"
-      crumbs={[
-        ...platformAncestry(goldId, 'organizations'),
-        { label: 'Organizations', ...(permissions.has('platform.organizations') ? { href: platformHref(goldId, 'organizations') } : {}) },
-        { label: tenant.name, href: providersHref },
-      ]}
-    />
+    <>
+      <PageLocationRecords records={{ targetOrganizationId: { state: 'ready', label: tenant.name } }} />
+      <PageHeader
+        title="Buy a number"
+        crumbs={[
+          ...platformAncestry(goldId, 'organizations'),
+          { label: 'Organizations', ...(permissions.has('platform.organizations') ? { href: platformHref(goldId, 'organizations') } : {}) },
+          { label: tenant.name, href: providersHref },
+          { label: PROVIDERS_LABEL, href: providersHref },
+        ]}
+      />
+      <TenantWorkspaceNav goldId={goldId} id={organizationId} permissions={permissions} />
+    </>
   );
 
   const [standing] = await listProviderOrganizationStandings(db, { providerKey: telephonyProviderKey(), organizationId });

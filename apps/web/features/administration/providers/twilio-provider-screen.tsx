@@ -12,6 +12,8 @@ import { Card } from '@/components/surfaces/card';
 import { ButtonLink } from '@/components/controls/button';
 import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
+import { CopyField } from '@/components/controls/copy-field';
+import { formatPhoneForDisplay } from '@/lib/display/phone';
 import { ViewNav } from '@/components/navigation/view-nav';
 import { telephonyCredentialKinds, telephonyResourceLabel } from '@/lib/adapters/telephony';
 import type { ProviderOrganizationStanding } from '@/lib/domain/providers/accounts';
@@ -118,10 +120,10 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory, openConfig
           <DataTable rows={Object.assign(model.resourceInventory?.resources??[],{total:model.resourceInventory?.total??0})} rowKey={resource=>resource.id}
             empty="No resources recorded under this account. Open an organization to provision its calling account or manage numbers."
             columns={[
-              {key:'type',header:'Resource',emphasis:'primary',cell:resource=>typeof resource.config.e164==='string'?resource.config.e164:telephonyResourceLabel(resource.resourceType)},
+              {key:'type',header:'Resource',emphasis:'primary',cell:resource=>resource.e164?formatPhoneForDisplay(resource.e164):telephonyResourceLabel(resource.resourceType)},
               {key:'organization',header:'Organization',cell:resource=>organizationNames[resource.organizationId]??'Unavailable'},
               {key:'status',header:'Status',cell:resource=><Badge tone={resource.status==='active'?'success':resource.status==='failed'?'danger':'neutral'}>{resourceStatusLabel(resource.status)}</Badge>},
-              {key:'identifier',header:'Identifier',visibility:'card-only',cell:resource=><span className="break-all font-mono text-xs">{resource.externalId}</span>},
+              {key:'identifier',header:'Identifier',cell:resource=><CopyField value={resource.externalId} label={`${telephonyResourceLabel(resource.resourceType)} identifier`} size="small" mono masked />},
             ]} actions={resource=><ButtonLink size="small" tone="secondary" href={platformHref(goldId,`organizations/${resource.organizationId}/providers#numbers`)}>Manage</ButtonLink>} />
         </Card>}
         <Card as="section"><SectionHeader title="Number management" />

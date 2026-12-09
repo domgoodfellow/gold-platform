@@ -39,7 +39,7 @@ export function describeCriteria(criteria: AcquisitionCriteria, today: string): 
   else parts.push(countryName(criteria.country));
   if (criteria.areaCode && !region) parts.push(`area code ${criteria.areaCode}`);
   if (criteria.postalCode) parts.push(`near ${criteria.postalCode}`);
-  if (criteria.nearNumber) parts.push(`near ${criteria.nearNumber}`);
+  if (criteria.nearNumber) parts.push(`near ${formatPhoneForDisplay(criteria.nearNumber)}`);
   parts.push(criteria.sms ? 'voice and SMS' : 'voice');
   if (criteria.contains) parts.push(`containing ${criteria.contains}`);
   return parts.join(' · ');

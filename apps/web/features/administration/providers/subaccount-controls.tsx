@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPhoneForDisplay } from '@/lib/display/phone';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useId, useState } from 'react';
@@ -136,7 +137,7 @@ export function SubaccountLifecycle({
 
   const suspended = carrierStatus === 'suspended';
   const affected = [
-    numbers.length ? `its ${numbers.length === 1 ? 'number' : `${numbers.length} numbers`} (${numbers.map((number) => number.e164).join(', ')}) are released` : null,
+    numbers.length ? `its ${numbers.length === 1 ? 'number' : `${numbers.length} numbers`} (${numbers.map((number) => formatPhoneForDisplay(number.e164)).join(', ')}) are released` : null,
     apiKeyCount ? `${apiKeyCount === 1 ? 'its API key stops' : `its ${apiKeyCount} API keys stop`} working` : null,
     applicationCount ? `${applicationCount === 1 ? 'its application is' : `its ${applicationCount} applications are`} removed` : null,
   ].filter(Boolean).join('; ');
@@ -235,7 +236,7 @@ export function DuplicateResolution({
   if (candidates.length === 0) {
     return <Card>{outcome ?? <EmptyState title="No duplicates remain" />}</Card>;
   }
-  const numbersClosed = toClose.flatMap((candidate) => candidate.numbers.map((number) => number.e164));
+  const numbersClosed = toClose.flatMap((candidate) => candidate.numbers.map((number) => formatPhoneForDisplay(number.e164)));
   const toggle = (sid: string, on: boolean) =>
     setClosing((current) => {
       const next = new Set(current);
@@ -339,7 +340,7 @@ function CandidateSummary({ candidate, kept }: { candidate: RemoteSubaccountDeta
       <span className="text-muted-foreground">
         {subaccount.status ?? 'unknown'} · created {subaccount.createdAt ? new Date(subaccount.createdAt).toLocaleDateString() : 'unknown'}
       </span>
-      <span>{numbers.length ? numbers.map((number) => number.e164).join(', ') : 'No numbers'}</span>
+      <span>{numbers.length ? numbers.map((number) => formatPhoneForDisplay(number.e164)).join(', ') : 'No numbers'}</span>
       <span className="text-muted-foreground">
         {candidate.apiKeyCount} API {candidate.apiKeyCount === 1 ? 'key' : 'keys'} · {candidate.applicationCount} {candidate.applicationCount === 1 ? 'application' : 'applications'}
         {candidate.usage?.amount != null ? ` · ${candidate.usage.currency ?? ''} ${candidate.usage.amount} this month` : ''}

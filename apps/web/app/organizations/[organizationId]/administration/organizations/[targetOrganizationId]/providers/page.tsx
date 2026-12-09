@@ -16,7 +16,11 @@ import { localHealth } from '@/lib/domain/providers/reconciliation';
 import { TenantHealthBadge } from '@/features/administration/providers/health-badge';
 import { driftLabel } from '@/features/administration/providers/labels';
 import { TenantWorkspaceHeader } from '@/features/administration/tenant-workspace';
-import { ProvisionTwilioForm, ResourceStatusSelect } from '@/features/administration/organizations/forms';
+import { ProvisionTwilioForm } from '@/features/administration/organizations/forms';
+import { CopyField } from '@/components/controls/copy-field';
+import { formatPhoneForDisplay } from '@/lib/display/phone';
+import { providerResourceForDisplay } from '@/lib/application/administration/provider-resources';
+import { resourceStatusLabel } from '@/features/administration/providers/labels';
 import { NumberRowActions } from '@/features/administration/organizations/numbers';
 import { loadNumberInventory, type NumberFinding, type NumberInventoryRow } from '@/lib/domain/providers/telephony-management';
 import { SEVERAL_CANDIDATES } from '@/lib/domain/providers/twilio-provisioning';
@@ -81,7 +85,7 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
               </Detail>
             ) : null}
             {standing?.bindingStatus === 'active' ? <Detail label="At Twilio">{driftLabel(standing.reconciliationState)}</Detail> : null}
-            <Detail label="Subaccount">{standing?.externalAccountId ?? '—'}</Detail>
+            <Detail label="Subaccount">{standing?.externalAccountId ? <CopyField value={standing.externalAccountId} label="Subaccount ID" size="small" mono masked /> : '—'}</Detail>
             <Detail label="Resources">{standing?.resourceCount ?? 0}</Detail>
             <Detail label="Last verified">{when(standing?.lastVerifiedAt ?? null)}</Detail>
             <Detail label="Last reconciled">{when(standing?.lastReconciledAt ?? null)}</Detail>
@@ -128,7 +132,7 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
               rowKey={(row) => row.sid}
               empty="No numbers in this calling account."
               columns={[
-                { key: 'number', header: 'Number', emphasis: 'primary', cell: (row) => row.e164 },
+                { key: 'number', header: 'Number', emphasis: 'primary', cell: (row) => formatPhoneForDisplay(row.e164) },
                 { key: 'finding', header: 'State', cell: (row) => <NumberFindingBadge finding={row.finding} /> },
                 {
                   key: 'capabilities',
@@ -155,22 +159,21 @@ export default async function TenantProviders({ params }: PageProps<'/organizati
           columns={[
             { key: 'provider', header: PROVIDER_LABEL, emphasis: 'primary', cell: (row) => row.providerKey },
             { key: 'status', header: 'Status', cell: (row) => row.status },
-            { key: 'external', header: 'External account ID', cell: (row) => row.externalAccountId ?? '—' },
+            { key: 'external', header: 'External account ID', cell: (row) => row.externalAccountId ? <CopyField value={row.externalAccountId} label="External account ID" size="small" mono masked /> : '—' },
             { key: 'verified', header: 'Last verified', cell: (row) => (row.lastVerifiedAt ? new Date(row.lastVerifiedAt).toLocaleString() : 'Not verified') },
             { key: 'error', header: 'Last error', cell: (row) => row.lastError ?? '—' },
           ]}
         />
         <DataTable
-          rows={resources}
+          rows={resources.map(providerResourceForDisplay)}
           rowKey={(row) => row.id}
           empty="No resources."
           columns={[
-            { key: 'type', header: 'Resource', emphasis: 'primary', cell: (row) => telephonyResourceLabel(row.resourceType) },
-            { key: 'external', header: 'External ID', cell: (row) => row.externalId },
-            { key: 'status', header: 'Status', cell: (row) => row.status },
+            { key: 'type', header: 'Resource', emphasis: 'primary', cell: (row) => row.e164 ? formatPhoneForDisplay(row.e164) : telephonyResourceLabel(row.resourceType) },
+            { key: 'external', header: 'Identifier', cell: (row) => <CopyField value={row.externalId} label={`${telephonyResourceLabel(row.resourceType)} identifier`} size="small" mono masked /> },
+            { key: 'status', header: 'Status', cell: (row) => resourceStatusLabel(row.status) },
             { key: 'verified', header: 'Last verified', cell: (row) => (row.lastVerifiedAt ? new Date(row.lastVerifiedAt).toLocaleString() : 'Not verified') },
           ]}
-          actions={(row) => <ResourceStatusSelect organizationId={organizationId} resourceId={row.id} status={row.status} />}
         />
       </Card>
     </AppPage>

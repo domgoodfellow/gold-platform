@@ -6,7 +6,6 @@ import { Button } from '@/components/controls/button';
 import { ErrorText, Hint, TextInput } from '@/components/controls/inputs';
 import {
   provisionTwilioAction,
-  setResourceStatusAction,
   saveAsTemplateAction,
 } from '@/features/administration/organizations/actions';
 import {
@@ -23,9 +22,7 @@ import { INDUSTRY_SUGGESTIONS } from '@/lib/domain/tenancy/industries';
 import {
   PROVISION_TWILIO_INITIAL,
   SAVE_TEMPLATE_INITIAL,
-  SET_RESOURCE_STATUS_INITIAL,
 } from '@/features/administration/organizations/action-states';
-import { SelectField } from '@/components/controls/select-field';
 
 export function ProvisionTwilioForm({ organizationId, providerAccountId, label = 'Provision Twilio subaccount', ariaLabel }: {
   organizationId: string; providerAccountId?: string;
@@ -39,27 +36,6 @@ export function ProvisionTwilioForm({ organizationId, providerAccountId, label =
   }, PROVISION_TWILIO_INITIAL);
   return <form action={action} className="flex flex-col gap-2"><input type="hidden" name="organizationId" value={organizationId} />{providerAccountId ? <input type="hidden" name="providerAccountId" value={providerAccountId} /> : null}<ErrorText role="alert">{state.error}</ErrorText><Button type="submit" size="small" className="w-fit" disabled={pending} aria-label={ariaLabel}>{pending ? 'Provisioning…' : label}</Button></form>;
 }
-
-/** A resource's own record, set by hand. Local only: nothing at the carrier changes. */
-export function ResourceStatusSelect({ organizationId, resourceId, status }: { organizationId: string; resourceId: string; status: string }) {
-  const [state, action] = useActionState(setResourceStatusAction, SET_RESOURCE_STATUS_INITIAL);
-  return (
-    <form action={action} className="flex flex-col items-end gap-1">
-      <input type="hidden" name="organizationId" value={organizationId} />
-      <input type="hidden" name="resourceId" value={resourceId} />
-      <SelectField
-        name="status"
-        size="small"
-        aria-label="Recorded status"
-        defaultValue={status}
-        submitOnChange
-        options={[{ value: 'active', label: 'Active' }, { value: 'pending', label: 'Pending' }, { value: 'failed', label: 'Failed' }, { value: 'disabled', label: 'Disabled' }]}
-      />
-      <ErrorText>{state.error}</ErrorText>
-    </form>
-  );
-}
-
 
 /**
  * Save this business's setup as a starting template. It is saved unpublished: owners never see it

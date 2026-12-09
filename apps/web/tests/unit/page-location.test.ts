@@ -351,6 +351,16 @@ describe('Administration', () => {
       records:{targetOrganizationId:{state:'ready',label:'Target business'}}}));
     expect(trail(location)).toEqual([`Administration → ${ORG}/administration`, 'Organizations', 'Target business']);
   });
+  it('keeps acquisition ancestry under the record while independently checking each ancestor link', () => {
+    const pathname = `${ORG}/administration/organizations/target/providers/numbers`;
+    const records = { targetOrganizationId: { state: 'ready' as const, label: 'Target business' } };
+    const provider = resolved(resolveLocation({ pathname, records, access: { platform: new Set<PlatformCapability>(['platform.providers']) } }));
+    expect(trail(provider)).toEqual([`Administration → ${ORG}/administration`, 'Organizations', 'Target business', `Providers → ${ORG}/administration/organizations/target/providers`]);
+    const full = resolved(resolveLocation({ pathname, records, access: { platform: allPlatform } }));
+    expect(trail(full)).toEqual([`Administration → ${ORG}/administration`, `Organizations → ${ORG}/administration/organizations`, `Target business → ${ORG}/administration/organizations/target`, `Providers → ${ORG}/administration/organizations/target/providers`]);
+    const manager = resolved(resolveLocation({ pathname, access: { platform: new Set<PlatformCapability>(['platform.organizations']) } }));
+    expect(manager.trail.find(crumb => crumb.label === 'Providers')?.href).toBeUndefined();
+  });
 });
 
 describe('GildOps’ money in Finance', () => {

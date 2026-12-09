@@ -231,6 +231,21 @@ describe('Administration inside GildOps', () => {
     expect(activeItemKey(context.sections, path)).toBe('platform-providers');
     expect(workspaceNavigation(withAdministration(project(), ORG, new Set(['platform.organizations'])), path)).toBeNull();
   });
+  it('keeps organization provider views and acquisition under Organizations for full-access staff', () => {
+    const full = withAdministration(project(), ORG, allPlatform);
+    const providers = withAdministration(project(), ORG, new Set(['platform.providers']));
+    for (const suffix of ['providers', 'providers/numbers?country=CA&type=local', 'providers/numbers']) {
+      const path = platformHref(ORG, `organizations/target/${suffix}`);
+      expect(activeItemKey(workspaceNavigation(full, path)!.sections, path)).toBe('platform-organizations');
+      const restricted = workspaceNavigation(providers, path)!;
+      expect(activeItemKey(restricted.sections, path)).toBe('platform-providers');
+      expect(restricted.sections.flatMap(section => section.items).some(item => item.key === 'platform-organizations')).toBe(false);
+      expect(workspaceNavigation(withAdministration(project(), ORG, new Set(['platform.organizations'])), path)).toBeNull();
+      expect(platformRouteRequires(`organizations/target/${suffix.split('?')[0]}`)).toBe('platform.providers');
+    }
+    const global = platformHref(ORG, 'providers/twilio');
+    expect(activeItemKey(workspaceNavigation(full, global)!.sections, global)).toBe('platform-providers');
+  });
   it('lands the phone Home control on the business Home, in Administration too', () => {
     expect(shellHomeItem(gildops)?.key).toBe('home');
   });

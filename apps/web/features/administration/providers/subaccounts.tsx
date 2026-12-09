@@ -1,3 +1,7 @@
+import { formatPhoneForDisplay } from '@/lib/display/phone';
+import { CopyField } from '@/components/controls/copy-field';
+import { providerResourceForDisplay } from '@/lib/application/administration/provider-resources';
+import { resourceStatusLabel } from './labels';
 import Link from 'next/link';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge, DefinitionList, Detail } from '@/components/display/data';
@@ -69,7 +73,7 @@ export function SubaccountInventoryView({ goldId, inventory }: { goldId: string;
             empty="No duplicates."
             columns={[
               { key: 'organization', header: 'Organization', emphasis: 'primary', cell: (group) => group.organization.name },
-              { key: 'recorded', header: 'Recorded subaccount', cell: (group) => <span className="font-mono text-xs">{group.boundSid ?? 'None'}</span> },
+              { key: 'recorded', header: 'Recorded subaccount', cell: (group) => group.boundSid ? <CopyField value={group.boundSid} label="Recorded subaccount ID" size="small" mono masked /> : 'None' },
               { key: 'candidates', header: 'Unrecorded with its name', numeric: true, cell: (group) => group.candidates.length },
             ]}
             actions={(group) => (
@@ -114,7 +118,7 @@ export function SubaccountInventoryView({ goldId, inventory }: { goldId: string;
                 <Link href={platformHref(goldId, `providers/twilio/subaccounts/${row.sid}?account=${accountId}`)} className="font-medium underline-offset-4 hover:underline">
                   {row.friendlyName ?? 'Unnamed'}
                 </Link>
-                <span className="block font-mono text-xs text-muted-foreground">{row.sid}</span>
+                <CopyField value={row.sid} label="Subaccount ID" size="small" mono masked />
               </div>
             ),
           },
@@ -170,8 +174,8 @@ export function SubaccountDetailView({ goldId, inspection }: { goldId: string; i
           rowKey={(number) => number.sid}
           empty="No numbers in this subaccount."
           columns={[
-            { key: 'number', header: 'Number', emphasis: 'primary', cell: (number) => number.e164 },
-            { key: 'name', header: 'Name', cell: (number) => number.friendlyName ?? '—' },
+            { key: 'number', header: 'Number', emphasis: 'primary', cell: (number) => formatPhoneForDisplay(number.e164) },
+            { key: 'name', header: 'Name', cell: (number) => formatPhoneForDisplay(number.friendlyName ?? '—') },
             {
               key: 'capabilities',
               header: 'Supports',
@@ -193,13 +197,13 @@ export function SubaccountDetailView({ goldId, inspection }: { goldId: string; i
         <Card as="section" className="flex flex-col gap-3">
           <SectionHeading>Recorded by GildOps</SectionHeading>
           <DataTable
-            rows={resources}
+            rows={resources.map(providerResourceForDisplay)}
             rowKey={(resource) => resource.id}
             empty="Nothing recorded."
             columns={[
-              { key: 'type', header: 'Resource', emphasis: 'primary', cell: (resource) => telephonyResourceLabel(resource.resourceType) },
-              { key: 'external', header: 'External ID', cell: (resource) => <span className="font-mono text-xs">{resource.externalId}</span> },
-              { key: 'status', header: 'Status', cell: (resource) => resource.status },
+              { key: 'type', header: 'Resource', emphasis: 'primary', cell: (resource) => resource.e164 ? formatPhoneForDisplay(resource.e164) : telephonyResourceLabel(resource.resourceType) },
+              { key: 'external', header: 'Identifier', cell: (resource) => <CopyField value={resource.externalId} label={`${telephonyResourceLabel(resource.resourceType)} identifier`} size="small" mono masked /> },
+              { key: 'status', header: 'Status', cell: (resource) => resourceStatusLabel(resource.status) },
             ]}
           />
         </Card>

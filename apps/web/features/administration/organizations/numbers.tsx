@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/controls/button';
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { ErrorText } from '@/components/controls/inputs';
+import { formatPhoneForDisplay } from '@/lib/display/phone';
 import {
   configureNumberAction,
   purchaseNumberAction,
@@ -74,8 +75,8 @@ export function NumberRowActions({
           confirmLabel={finding === 'missing_at_carrier' ? 'Retire number' : 'Release number permanently'}
           description={
             finding === 'missing_at_carrier'
-              ? `The carrier no longer holds ${e164}. GildOps stops offering it; its ${assignments} ${assignments === 1 ? 'assignment stays' : 'assignments stay'} as history.`
-              : `${e164} is returned to the carrier and cannot be got back. Calls to it stop reaching this business.${assignments ? ` Its ${assignments} ${assignments === 1 ? 'assignment stays' : 'assignments stay'} as history.` : ''}`
+              ? `The carrier no longer holds ${formatPhoneForDisplay(e164)}. GildOps stops offering it; its ${assignments} ${assignments === 1 ? 'assignment stays' : 'assignments stay'} as history.`
+              : `${formatPhoneForDisplay(e164)} is returned to the carrier and cannot be got back. Calls to it stop reaching this business.${assignments ? ` Its ${assignments} ${assignments === 1 ? 'assignment stays' : 'assignments stay'} as history.` : ''}`
           }
           pending={release.pending}
         />

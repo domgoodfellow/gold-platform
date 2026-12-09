@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SidebarProvider } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { NavigationActivityContext } from '@/components/navigation/activity-context';
 import { AccountMenu } from '@/components/navigation/account-menu';
 import { SettingsNav } from '@/components/navigation/settings-nav';
@@ -60,6 +60,25 @@ describe('the context menu lists organizations only', () => {
 });
 
 describe('Administration inside GildOps', () => {
+  it.each([1440, 390])('keeps organization provider navigation scoped at %i pixels across nested routes and back', async width => {
+    const user = userEvent.setup();
+    vi.stubGlobal('innerWidth', width);
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn().mockImplementation((query: string) => ({ matches: width < 768, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })) });
+    for (const fullAccess of [true, false]) {
+      const sections = withAdministration(business(), org, new Set(fullAccess ? PLATFORM_CAPABILITIES : ['platform.providers'] as const));
+      const element = () => <TooltipProvider><SidebarProvider><SidebarTrigger /><OrgNav sections={sections} organizationId={org} /></SidebarProvider></TooltipProvider>;
+      route.pathname = `${base}/administration/organizations/target/providers`;
+      const { rerender } = render(element());
+      if (width < 768) await user.click(screen.getByRole('button', { name: 'Menu' }));
+      for (const suffix of ['providers', 'providers/numbers', 'providers']) {
+        route.pathname = `${base}/administration/organizations/target/${suffix}`;
+        rerender(element());
+        expect(screen.getByRole('link', { name: fullAccess ? 'Organizations' : 'Providers' })).toHaveAttribute('aria-current', 'page');
+        if (!fullAccess) expect(screen.queryByRole('link', { name: 'Organizations' })).toBeNull();
+      }
+      cleanup();
+    }
+  });
   it('uses the shared workspace identity row and the same Dashboard icon as other workspaces', () => {
     route.pathname = `${base}/administration`;
     render(view(withAdministration(business(), org, new Set(PLATFORM_CAPABILITIES))));

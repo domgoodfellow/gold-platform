@@ -9,6 +9,7 @@ import { Button } from '@/components/controls/button';
 import { CheckboxField } from '@/components/controls/checkbox-field';
 import { FormActions, FormField } from '@/components/controls/form';
 import { Hint, TextInput } from '@/components/controls/inputs';
+import { PhoneInput } from '@/components/controls/phone-input';
 import { SelectField } from '@/components/controls/select-field';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import type { NumberType } from '@/lib/adapters/telephony';
@@ -170,7 +171,7 @@ export function NumberCriteriaForm({
               {(field) => <TextInput {...field} name="postal" defaultValue={criteria.postalCode ?? ''} maxLength={7} autoComplete="off" />}
             </FormField>
             <FormField id={`near-${id}`} label="Near this number" optional error={error('nearNumber')}>
-              {(field) => <TextInput {...field} name="near" defaultValue={criteria.nearNumber ?? ''} inputMode="tel" placeholder="+15145550142" maxLength={16} />}
+              {(field) => <PhoneInput {...field} name="near" defaultValue={criteria.nearNumber ?? ''} inputMode="tel" placeholder="+15145550142" maxLength={16} />}
             </FormField>
           </CollapsibleContent>
         </Collapsible>

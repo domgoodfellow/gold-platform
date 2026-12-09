@@ -1,4 +1,5 @@
 import { ButtonLink } from '@/components/controls/button';
+import { CopyField } from '@/components/controls/copy-field';
 import { Badge } from '@/components/display/data';
 import { DataTable } from '@/components/display/table';
 import { platformHref } from '@/lib/navigation/administration';
@@ -26,7 +27,7 @@ export function ProviderAccountsTable({ goldId, providerKey, accounts, organizat
     columns={[
       { key: 'label', header: 'Account', emphasis: 'primary', cell: (account) => <div className="max-w-64 whitespace-normal break-words [overflow-wrap:anywhere]">
         <span className="font-medium">{account.label}</span>{account.isDefault ? <Badge className="ml-2">Default</Badge> : null}
-        {account.externalAccountId ? <span className="block break-all font-mono text-xs text-muted-foreground">{account.externalAccountId}</span> : null}
+        {account.externalAccountId ? <CopyField value={account.externalAccountId} label="External account ID" size="small" mono masked /> : null}
       </div> },
       { key: 'credential', header: 'Credential', cell: (account) => <div className="max-w-48 whitespace-normal">
         {account.credentialSetAt ? 'Stored' : 'Not set'}

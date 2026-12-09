@@ -46,8 +46,8 @@ import {
  * refuses if that differs from what the operator reviewed, and acts only then.
  *
  * **Carrier state and GOLD's record are kept apart.** A local status follows only what the carrier
- * reports after the change, never what was asked for; a local status change alone (Disable, in a
- * business's resources) changes nothing at the carrier.
+ * reports after the change, never what was asked for. Resource tables show that recorded status;
+ * only the provider-specific lifecycle operations change it from this surface.
  *
  * **Each confirmed operation is recorded** (`record_provider_operation`), in GOLD's own history.
  */
