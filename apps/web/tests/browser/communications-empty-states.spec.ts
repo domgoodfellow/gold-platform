@@ -29,8 +29,10 @@ test('Communications empty and unavailable states fit each canvas and preserve n
     await expect(page.getByRole('region', { name: 'Call workflow' })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`dialer-${width}.png`), fullPage: true });
-    await page.getByRole('link', { name: 'Call history', exact: true }).click();
-    await expect(page.locator('#call-history')).toHaveAttribute('open', '');
+    // A link into the history lands on the right-hand pane's Call history, at every width.
+    await page.goto(`${base}/calls#call-history`);
+    await expect(page.locator('#call-history')).toBeVisible();
+    await expect(page.locator('#call-history').getByRole('group', { name: 'Filter call history' })).toBeVisible();
 
     await page.goto(`${base}/comms/inbox?q=sample&channel=email&status=waiting`);
     await expect(page.getByText('No conversations match this search.')).toBeVisible();

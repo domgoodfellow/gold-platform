@@ -25,7 +25,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const dial = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 const endedRecord = vi.hoisted(() => vi.fn());
 const callContext = vi.hoisted(() => vi.fn());
-const telephone = vi.hoisted(() => ({ value: { activeCall: null as unknown, incoming: null as unknown, ended: null as unknown, dismissEnded: vi.fn(), status: 'offline', error: null, register: vi.fn(), unregister: vi.fn() } }));
+const telephone = vi.hoisted(() => ({ value: { activeCall: null as unknown, incoming: null as unknown, ended: null as unknown, dismissEnded: vi.fn(), status: 'offline', error: null, prepare: vi.fn(), ringHere: false, ringState: 'off', setRingHere: vi.fn() } }));
 vi.mock('@/features/communications/voice/call-list-actions', () => actions);
 vi.mock('@/features/communications/voice/actions', () => ({ matchDialerContact: vi.fn().mockResolvedValue({ state: 'none' }), endedCallRecord: endedRecord, callContactContext: callContext }));
 vi.mock('next/navigation', async (original) => ({ ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ refresh }) }));
@@ -35,7 +35,8 @@ vi.mock('@/features/communications/voice/telephone-device', () => ({ useTelephon
 vi.mock('@/features/communications/voice/add-to-call-list', () => ({ AddToCallList: () => null }));
 vi.mock('@/features/communications/voice/active-call-dock', () => ({ ActiveCallDock: () => <div data-testid="live-call">Live call controls</div> }));
 // The real drawer saves through the runtime; here pressing it stands for a saved outcome.
-vi.mock('@/features/communications/voice/wrap-up-sheet', () => ({ WrapUpCallSheet: ({ onSaved }: { onSaved?: () => void }) => <button type="button" onClick={() => onSaved?.()}>Wrap up call</button> }));
+// The outcome is written inline after a call; its own form is tested on its own.
+vi.mock('@/features/communications/voice/wrap-up-form', () => ({ WrapUpCallForm: ({ onSaved }: { onSaved?: () => void }) => <button type="button" onClick={() => onSaved?.()}>Save outcome</button> }));
 
 const entry = (id: string, name: string, phone: string | null = `+1416555${String(1000 + id.length * 7).slice(0, 4)}`, standing: Partial<DialerQueueEntry['standing']> = {}, ownerName: string | null = null): DialerQueueEntry => ({
   task: { id, customerId: id, customerName: name, title: `Call ${name}`, notes: null, dueAt: '2026-10-17T12:00:00Z', kind: 'call', status: 'open', opportunityId: null, opportunityTitle: null, ownerMembershipId: ownerName ? `member-${ownerName}` : null, ownerName, completedAt: null, createdAt: '2026-10-16T12:00:00Z' },
@@ -181,7 +182,7 @@ describe('calling modes', () => {
   it('offers Manual only to a member who may type in a number', async () => {
     const app = render(<Dialer queue={[alice]} />);
     expect(await optionValues(screen.getByLabelText('Calling mode'))).toEqual(['preview', 'auto']);
-    expect(screen.queryByRole('button', { name: 'Dial another number' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dial a number' })).not.toBeInTheDocument();
     app.unmount();
     render(<Dialer queue={[alice]} options={anyNumber} />);
     expect(await optionValues(screen.getByLabelText('Calling mode'))).toEqual(['preview', 'auto', 'manual']);
@@ -221,8 +222,8 @@ describe('calling modes', () => {
   it('in Preview stays with the call after its outcome is saved, and moves on only when the operator chooses', async () => {
     telephone.value = { ...telephone.value, ended: endedCall };
     render(<Dialer queue={[alice, bob]} outcomes={[]} />);
-    fireEvent.click(await within(workspace()).findByRole('button', { name: 'Wrap up call' }));
-    expect(toast.success).toHaveBeenCalledWith('Outcome saved.');
+    fireEvent.click(await within(workspace()).findByRole('button', { name: 'Save outcome' }));
+    // The form says the outcome was saved (`call-follow-up-controls.test.tsx`); Preview then waits for the operator.
     expect(actions.nextCallListEntryAction).not.toHaveBeenCalled();
     expect(within(workspace()).getByRole('button', { name: 'Done' })).toBeEnabled();
     expect(within(workspace()).queryByRole('button', { name: 'Next call' })).not.toBeInTheDocument();
@@ -246,7 +247,7 @@ describe('auto-advance', () => {
     expect(actions.nextCallListEntryAction).not.toHaveBeenCalled();
     actions.nextCallListEntryAction.mockResolvedValue({ error: null, entry: bob });
     actions.loadCallListAction.mockResolvedValue(page([alice, bob]));
-    fireEvent.click(await within(workspace()).findByRole('button', { name: 'Wrap up call' }));
+    fireEvent.click(await within(workspace()).findByRole('button', { name: 'Save outcome' }));
     await waitFor(() => expect(actions.nextCallListEntryAction).toHaveBeenCalledWith('tenant', { view: 'all', search: '', skipped: [] }, ['alice']));
     await waitFor(() => expect(telephone.value.dismissEnded).toHaveBeenCalled());
     await waitFor(() => expect(row('Bob')).toHaveAttribute('aria-pressed', 'true'));
@@ -311,7 +312,7 @@ describe('auto-advance', () => {
     render(<Dialer queue={[alice, bob]} outcomes={[]} />);
     await auto();
     await chooseOption(screen.getByLabelText('Calling mode'), 'preview');
-    fireEvent.click(await within(workspace()).findByRole('button', { name: 'Wrap up call' }));
+    fireEvent.click(await within(workspace()).findByRole('button', { name: 'Save outcome' }));
     expect(actions.nextCallListEntryAction).not.toHaveBeenCalled();
     expect(actions.completeCallTaskAction).not.toHaveBeenCalled();
   });
@@ -324,7 +325,7 @@ describe('auto-advance', () => {
     actions.loadCallListAction.mockResolvedValue(page([bob]));
     render(<Dialer queue={[alice, bob]} outcomes={[]} mayManageTasks />);
     await auto();
-    fireEvent.click(await within(workspace()).findByRole('button', { name: 'Wrap up call' }));
+    fireEvent.click(await within(workspace()).findByRole('button', { name: 'Save outcome' }));
     expect(actions.nextCallListEntryAction).not.toHaveBeenCalled();
     fireEvent.click(await within(workspace()).findByRole('button', { name: 'Complete call task' }));
     await waitFor(() => expect(actions.completeCallTaskAction).toHaveBeenCalledWith('tenant', 'alice'));
@@ -339,7 +340,7 @@ describe('what follows a call', () => {
     telephone.value = { ...telephone.value, ended: endedCall };
     callContext.mockResolvedValue({ callId: 'call', contact: alice.customer, recentCalls: [], task: alice });
     const app = render(<Dialer queue={[alice]} outcomes={[]} />);
-    await within(workspace()).findByRole('button', { name: 'Wrap up call' });
+    await within(workspace()).findByRole('button', { name: 'Save outcome' });
     expect(screen.queryByRole('button', { name: 'Schedule callback' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Complete call task' })).not.toBeInTheDocument();
     app.unmount();
@@ -477,6 +478,6 @@ describe('a selection that has gone stale', () => {
     app.rerender(<Dialer queue={[]} queueCounts={counts()} />);
     expect(screen.getByText('Alice is no longer on the call list.')).toBeVisible();
     expect(screen.getByTestId('live-call')).toBeInTheDocument();
-    expect(telephone.value.unregister).not.toHaveBeenCalled();
+    expect(telephone.value.setRingHere).not.toHaveBeenCalled();
   });
 });

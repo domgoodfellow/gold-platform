@@ -34,6 +34,9 @@ const WIDTHS = [{ name: 'wide', width: 1800, height: 1000 }, { name: 'desktop', 
  */
 const shot = (path: string) => ({ path, caret: 'initial' as const });
 
+/** The right-hand pane's Contact details tab: the chosen contact, or the call's own. */
+const contactPane = (page: Page) => page.getByRole('tabpanel', { name: 'Contact details', exact: true });
+
 async function noHorizontalScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
@@ -132,8 +135,8 @@ test('Dialer console keeps its operating composition empty, populated, focused a
       desktop = await page.locator('[data-presentation]:not([data-slot])').filter({ visible: true }).evaluate(element => element.clientWidth >= 1024);
       if (desktop) {
         await expect(page.getByRole('region', { name: 'Call list' })).toContainText('No contacts on the call list');
-        // With nobody chosen there is no contact context, so no third column is held open for it.
-        await expect(page.getByRole('region', { name: 'Contact' })).toBeHidden();
+        // With nobody chosen the right-hand pane stays in place and says what would fill it.
+        await expect(contactPane(page)).toContainText('Select a contact from the call list');
         const queueBox = (await page.getByRole('region', { name: 'Call list' }).boundingBox())!;
         const consoleBox = (await page.getByRole('region', { name: 'Calling console' }).boundingBox())!;
         expect(consoleBox.width).toBeGreaterThan(queueBox.width * 1.6);
@@ -156,8 +159,9 @@ test('Dialer console keeps its operating composition empty, populated, focused a
       // Automatic names the number it resolved to and says why, once; the readiness line does not repeat it.
       await expect(page.getByLabel('Call from')).toContainText('Automatic · Main line · (438)555-0100');
       await expect(calling.locator('[data-slot="line-note"]')).toHaveText('Your default number');
-      await expect(page.getByRole('region', { name: 'Calling readiness' })).toContainText('Browser phone');
-      await expect(page.getByRole('region', { name: 'Calling readiness' })).not.toContainText('Main line');
+      // A telephone with nothing to act on says nothing; ringing this browser is the member's own switch, off until turned on.
+      await expect(page.getByRole('region', { name: 'Calling readiness' })).toHaveCount(0);
+      await expect(page.getByRole('switch', { name: 'Ring this browser for incoming calls' })).not.toBeChecked();
       await expect(page.getByRole('button', { name: 'Call', exact: true })).toHaveCount(1);
       await expect(page.getByRole('button', { name: 'Call', exact: true })).toBeEnabled();
       // The alternatives, grouped as the caller's own and the business's shared numbers.
@@ -174,12 +178,14 @@ test('Dialer console keeps its operating composition empty, populated, focused a
       await expect(calling.locator('[data-slot="line-note"]')).toHaveText('Your default number');
       await expect(page.getByRole('button', { name: 'Start calling' })).toHaveCount(0);
       await expect(page.getByRole('region', { name: 'Call task' })).toContainText('Asked for a call before Friday about the quote.');
-      if (desktop) await expect(page.getByRole('region', { name: 'Contact' })).toContainText('sarah@northshore.example.test');
+      if (desktop) await expect(contactPane(page)).toContainText('sarah@northshore.example.test');
       desktop = await page.locator('[data-presentation]:not([data-slot])').filter({ visible: true }).evaluate(element => element.clientWidth >= 1024);
       const toolbar = page.getByRole('group', { name: 'Dialer toolbar', exact: true });
       await expect(toolbar.getByRole('button', { name: 'Standard', exact: true })).toBeVisible();
       await expect(toolbar.getByRole('button', { name: 'Pop out dialer', exact: true })).toBeVisible();
-      await expect(toolbar.getByRole('link', { name: 'Call history', exact: true })).toBeVisible();
+      // Pane controls live in their panes: the toolbar holds no history link and no panel buttons.
+      await expect(toolbar.getByRole('link', { name: 'Call history', exact: true })).toHaveCount(0);
+      await expect(toolbar.getByRole('button', { name: 'Dial a number', exact: true })).toHaveCount(0);
       await expect(toolbar.getByRole('button', { name: 'More Dialer actions', exact: true })).toBeVisible();
       if (desktop) await expect(page.getByRole('group', { name: 'Dialer region', exact: true })).toBeHidden();
       else await expect(page.getByRole('group', { name: 'Dialer region', exact: true })).toBeVisible();
@@ -199,9 +205,9 @@ test('Dialer console keeps its operating composition empty, populated, focused a
 
     await page.setViewportSize({ width: 1680, height: 1000 });
     await page.goto(`/organizations/${populated}/calls`);
-    await expect(page.getByRole('region', { name: 'Contact' })).toContainText('Recent calls');
+    await expect(contactPane(page)).toContainText('Recent calls');
     // The regions end inside the visible canvas, whatever sits above the console.
-    for (const region of ['Call list', 'Contact']) {
+    for (const region of ['Call list', 'Contact details and call history']) {
       const box = (await page.getByRole('region', { name: region, exact: true }).boundingBox())!;
       expect(box.y + box.height).toBeLessThanOrEqual(1000 + 1);
     }
@@ -212,33 +218,36 @@ test('Dialer console keeps its operating composition empty, populated, focused a
     await page.screenshot(shot(testInfo.outputPath('toolbar-menu-wide.png')));
     await page.keyboard.press('Escape');
     // Manual entry stays one press away from a chosen contact, and clears who the call is for.
-    await page.getByRole('button', { name: 'Dial another number', exact: true }).click();
+    await page.getByRole('region', { name: 'Calling console' }).getByRole('button', { name: 'Dial a number', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Calling console' })).toHaveAttribute('data-state', 'manual');
     await expect(page.getByRole('textbox', { name: 'Number to call' })).toHaveValue('');
-    await expect(page.getByRole('region', { name: 'Contact' })).toBeHidden();
+    await expect(contactPane(page)).not.toContainText('sarah@northshore.example.test');
     await page.screenshot(shot(testInfo.outputPath('manual-after-contact-wide.png')));
     await page.getByRole('button', { name: /Sarah Mitchell.*Quote/ }).click();
-    await expect(page.getByRole('region', { name: 'Contact' })).toBeVisible();
-    await page.getByRole('link', { name: 'Call history', exact: true }).click();
-    await expect(page.locator('#call-history:visible')).toHaveAttribute('open', '');
+    await expect(contactPane(page)).toContainText('sarah@northshore.example.test');
+    // Call history is the right-hand pane's second tab; the call in the centre does not move.
+    const centre = (await page.getByRole('region', { name: 'Calling console' }).boundingBox())!;
+    await page.getByRole('tab', { name: 'Call history', exact: true }).click();
     const history = page.locator('#call-history:visible');
+    await expect(history).toBeVisible();
+    const after = (await page.getByRole('region', { name: 'Calling console' }).boundingBox())!;
+    expect(Math.abs(after.x - centre.x) + Math.abs(after.width - centre.width)).toBeLessThanOrEqual(1);
     const hierarchy = await history.evaluate(element => {
-      const heading = element.querySelector('h2')!;
       const metrics = element.querySelector('[aria-label="Today"]')!;
-      const filters = element.querySelector('[role="group"][aria-label="Direction"]')!;
-      return !!(heading.compareDocumentPosition(metrics) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(metrics.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const filters = element.querySelector('[role="group"][aria-label="Filter call history"]')!;
+      return !!(metrics.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     expect(hierarchy).toBe(true);
     await page.screenshot({ ...shot(testInfo.outputPath('history-wide.png')), fullPage: true });
     await page.goto(`/organizations/${populated}/calls`);
-    // Calls waiting for an outcome are a plain section of the workspace, not a tab.
-    await expect(page.getByRole('tab')).toHaveCount(0);
+    // Calls waiting for an outcome are a plain section of the workspace; the only tabs are the right-hand pane's.
+    await expect(page.getByRole('tab')).toHaveText(['Contact details', 'Call history']);
     await expect(page.getByRole('heading', { name: 'Needs wrap-up', exact: true })).toBeVisible();
     await expect(page.locator('section[aria-labelledby="dialer-wrap-up"]').getByRole('button', { name: 'Wrap up' })).toBeVisible();
     await page.getByRole('button', { name: 'Focus', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Focus', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('region', { name: 'Call list' })).toBeHidden();
-    await expect(page.getByRole('region', { name: 'Contact' })).toBeHidden();
+    await expect(page.getByRole('region', { name: 'Contact details and call history' })).toBeHidden();
     await expect(page.locator('#call-history:visible')).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Calling console' })).toContainText('(438)555-0194');
     await page.screenshot(shot(testInfo.outputPath('focus-wide.png')));
@@ -256,9 +265,8 @@ test('Dialer console keeps its operating composition empty, populated, focused a
     await expect(popup.getByLabel('Number to call')).toHaveValue('+14385550194');
     await expect(page.getByText('The dialer is open in a separate window.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Show dialer window' })).not.toHaveAttribute('aria-pressed');
-    // One wording for this browser's telephone in both windows, and the same line stated in each.
-    const phoneStatus = (await page.getByRole('region', { name: 'Calling readiness' }).locator('[data-state]').first().textContent())!;
-    await expect(popup.getByText(phoneStatus, { exact: true })).toBeVisible();
+    // The same ringing switch in both windows, and the same line stated in each.
+    await expect(popup.getByRole('switch', { name: 'Ring this browser for incoming calls' })).toBeVisible();
     await expect(popup.getByLabel('Call from')).toContainText(line);
     await expect(popup.getByRole('group', { name: 'Dial pad' })).toBeVisible();
     await popup.getByRole('button', { name: 'Return to GildOps', exact: true }).click();
@@ -279,9 +287,10 @@ test('Dialer console keeps its operating composition empty, populated, focused a
     await page.screenshot(shot(testInfo.outputPath('agent-open.png')));
     await noHorizontalScroll(page);
     await page.getByRole('button', { name: 'Close Agent', exact: true }).click();
-    await page.getByRole('button', { name: 'Call list panel', exact: true }).click();
+    // The call list collapses from its own pane to a rail that brings it back.
+    await page.getByRole('region', { name: 'Call list', exact: true }).getByRole('button', { name: 'Collapse call list', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Call list', exact: true })).toBeHidden();
-    await page.getByRole('button', { name: 'Call list panel', exact: true }).click();
+    await page.getByRole('button', { name: 'Show call list', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Call list', exact: true })).toBeVisible();
     // A Configure rail applies the same available-canvas constraint as Agent.
     await page.locator('[data-presentation]:not([data-slot])').filter({ visible: true }).evaluate(element => { element.style.width = '640px'; element.style.maxWidth = '100%'; });
@@ -327,7 +336,7 @@ test('Dialer console keeps its operating composition empty, populated, focused a
       await expect(calling).toHaveAttribute('data-state', 'ended');
       await expect(calling.getByText('Call ended', { exact: true })).toBeVisible();
       await expect(calling.getByRole('link', { name: 'Open call record', exact: true })).toHaveAttribute('href', `/organizations/${populated}/calls/${liveCall}`);
-      await expect(calling.getByRole('button', { name: 'Wrap up' })).toHaveCount(0);
+      await expect(calling.getByRole('region', { name: 'Wrap up' })).toHaveCount(0);
       // Ringing and talking are two figures. The carrier has not confirmed the end, and the
       // operator is told so, can ask again, and can still move on.
       await expect(calling.locator('[data-slot="call-timing"]')).toHaveText('Outgoing · Talk time 2:05 · Rang 0:12');
@@ -351,12 +360,12 @@ test('Dialer console keeps its operating composition empty, populated, focused a
       await expect(page.getByRole('button', { name: 'Call', exact: true })).toHaveCount(0);
       // The call's own contact and task, with the list open to prepare the next call.
       if (wide) {
-        await expect(page.getByRole('region', { name: 'Contact' })).toContainText('sarah@northshore.example.test');
+        await expect(contactPane(page)).toContainText('sarah@northshore.example.test');
         await expect(page.getByRole('region', { name: 'Call task' })).toContainText('Quote follow-up for the boiler service');
         await page.getByRole('button', { name: /Mike Chen.*Confirm/ }).click();
         await expect(controls).toBeVisible();
-        await expect(page.getByRole('region', { name: 'Contact' })).toContainText('sarah@northshore.example.test');
-        await expect(page.getByRole('region', { name: 'Contact' })).not.toContainText('Mike Chen');
+        await expect(contactPane(page)).toContainText('sarah@northshore.example.test');
+        await expect(contactPane(page)).not.toContainText('Mike Chen');
         await expect(page.getByRole('region', { name: 'Call task' })).toHaveCount(0);
       }
       // The live controls survive a change of presentation.
@@ -376,15 +385,15 @@ test('Dialer console keeps its operating composition empty, populated, focused a
       // A call with someone on no call list: the call's own record still names them and their business.
       await page.goto(`/dev/dialer?organizationId=${populated}&callId=${offListCall}&contact=%2B14385550171`);
       await expect(controls).toBeVisible();
-      if (width < 1024) await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Contact', exact: true }).click();
-      const context = page.getByRole('region', { name: 'Contact' });
+      if (width < 1024) await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Contact details', exact: true }).click();
+      const context = contactPane(page);
       // The first read of a call's contact compiles its server action on a development server.
       await expect(context.getByRole('link', { name: 'Priya Nair', exact: true })).toBeVisible({ timeout: 30_000 });
       await expect(context).toContainText('Facilities manager');
       // The call itself is named by them too, not left as the number that was dialed.
-      if (width < 1024) await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Calling', exact: true }).click();
+      if (width < 1024) await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Current call', exact: true }).click();
       await expect(calling.locator('[data-slot="live-call"]')).toContainText('Priya Nair');
-      if (width < 1024) await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Contact', exact: true }).click();
+      if (width < 1024) await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Contact details', exact: true }).click();
       await expect(context.getByRole('link', { name: 'Harbour Mechanical', exact: true })).toHaveAttribute('href', `/organizations/${populated}/crm/contacts/${offListCompany}`);
       await expect(context).toContainText('priya@harbour.example.test');
       await expect(page.getByRole('region', { name: 'Call list' }).getByText('Priya Nair')).toHaveCount(0);

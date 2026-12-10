@@ -1,9 +1,9 @@
 import { ButtonLink } from '@/components/controls/button';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
-import { CallFilters, callFilterFromParams, callsHref, parseCallParams } from '@/features/communications/voice/call-filters';
+import { callFilterFromParams, callsHref, parseCallParams } from '@/features/communications/voice/call-filters';
+import { CallHistoryFilters } from '@/features/communications/voice/call-history-filters';
 import { CallHistory } from '@/features/communications/voice/call-history';
-import { CallHistoryDisclosure } from '@/features/communications/voice/call-history-disclosure';
 import { DialerWrapUp } from '@/features/communications/voice/dialer-context';
 import { VoiceCounters } from '@/features/communications/voice/voice-overview';
 import { workspaceConfigureDoors } from '@/features/settings/workspace-configure';
@@ -63,6 +63,33 @@ export default async function CallsPage({ params, searchParams }: PageProps<'/or
   }) : noCalls;
   const filtered = Object.keys(callParams).length > 0;
 
+  // The history is the Dialer's right-hand pane: today's figures, filters, rows and pages, in that order.
+  const history = (
+    <div className="flex flex-col gap-4">
+      <VoiceCounters organizationId={organizationId} counts={counts} todaysCalls={todays.items} />
+      <CallHistoryFilters
+        base={base}
+        params={callParams}
+        numbers={numbers.map((entry) => ({ id: entry.id, e164: entry.e164, label: entry.label }))}
+        members={members.map((member) => ({ id: member.id, displayName: member.displayName }))}
+      />
+      <CallHistory
+        organizationId={organizationId}
+        timeZone={organization.timezone}
+        calls={page.items}
+        numbers={numberById}
+        empty={filtered ? 'No calls match these filters.' : 'No calls yet. They appear here as they are made and taken.'}
+        renderWrapUp={mayCall ? (call) => (call.status === 'completed' ? <WrapUpCallSheet organizationId={organizationId} call={call} outcomes={outcomes} /> : null) : undefined}
+      />
+      {cursor || page.nextCursor ? (
+        <nav className="flex flex-wrap items-center gap-2" aria-label="Pages of calls">
+          {cursor ? <ButtonLink href={`${callsHref(base, callParams)}#call-history`} scroll={false} tone="secondary" size="small">Newest calls</ButtonLink> : null}
+          {page.nextCursor ? <ButtonLink href={`${callsHref(base, callParams, page.nextCursor)}#call-history`} scroll={false} tone="secondary" size="small">Older calls</ButtonLink> : null}
+        </nav>
+      ) : null}
+    </div>
+  );
+
   return (
     <AppPage>
       <PageHeader title={areaLabel('calls')} crumbs={workspaceAncestry(organizationId, 'calls')} />
@@ -82,38 +109,13 @@ export default async function CallsPage({ params, searchParams }: PageProps<'/or
         mayManageTasks={organization.capabilities.includes('follow_up.manage')}
         mayMatchContacts={mayCall}
         mayViewContacts={organization.capabilities.includes('customer.read')}
-        actions={<ButtonLink href="#call-history" tone="secondary">Call history</ButtonLink>}
+        history={history}
+        historyOpen={filtered || !!cursor}
         // The Dialer configures calling, not the whole of Communications.
         settings={doors.filter((door) => door.key === 'call-setup' || door.key === 'phone-numbers').map(({ key, label, href }) => ({ key, label, href }))}
         outcomes={mayCall ? outcomes : undefined}
         wrapUp={toWrapUp && counts.needsWrapUp > 0 ? <DialerWrapUp organizationId={organizationId} timeZone={organization.timezone} calls={toWrapUp.items} total={counts.needsWrapUp} outcomes={outcomes} href={`${callsHref(base, { wrap: '1' })}#call-history`} /> : undefined}
       />
-      {/* Rendered by the page, not the console: Focus hides it with the console's presentation state. */}
-      <div className="peer-data-[presentation=focus]:hidden">
-        <CallHistoryDisclosure open={filtered || !!cursor} summary={<h2 id="call-history-heading" className="text-sm font-semibold tracking-tight">Call history</h2>}>
-          <VoiceCounters organizationId={organizationId} counts={counts} todaysCalls={todays.items} />
-          <div className="mt-4"><CallFilters
-            base={base}
-            params={callParams}
-            numbers={numbers.map((entry) => ({ id: entry.id, e164: entry.e164, label: entry.label }))}
-            members={members.map((member) => ({ id: member.id, displayName: member.displayName }))}
-          /></div>
-          <div className="mt-4">
-            <CallHistory
-              organizationId={organizationId}
-              timeZone={organization.timezone}
-              calls={page.items}
-              numbers={numberById}
-              empty={filtered ? 'No calls match these filters.' : 'No calls yet. They appear here as they are made and taken.'}
-              renderWrapUp={mayCall ? (call) => (call.status === 'completed' ? <WrapUpCallSheet organizationId={organizationId} call={call} outcomes={outcomes} /> : null) : undefined}
-            />
-          </div>
-          <nav className="mt-4 flex flex-wrap items-center gap-2" aria-label="Pages of calls">
-            {cursor ? <ButtonLink href={`${callsHref(base, callParams)}#call-history`} scroll={false} tone="secondary" size="small">Newest calls</ButtonLink> : null}
-            {page.nextCursor ? <ButtonLink href={`${callsHref(base, callParams, page.nextCursor)}#call-history`} scroll={false} tone="secondary" size="small">Older calls</ButtonLink> : null}
-          </nav>
-        </CallHistoryDisclosure>
-      </div>
     </AppPage>
   );
 }

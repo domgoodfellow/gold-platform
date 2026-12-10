@@ -27,8 +27,9 @@ const lookup = vi.hoisted(() => vi.fn());
 const endedRecord = vi.hoisted(() => vi.fn());
 const callContext = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 vi.mock('@/features/communications/voice/actions', () => ({ matchDialerContact: lookup, endedCallRecord: endedRecord, callContactContext: callContext }));
-vi.mock('@/features/communications/voice/wrap-up-sheet', () => ({ WrapUpCallSheet: ({ onSaved }: { onSaved?: () => void }) => <button type="button" onClick={() => onSaved?.()}>Wrap up call</button> }));
-const telephone = vi.hoisted(() => ({ value: { activeCall: null as unknown, incoming: null as unknown, ended: null as unknown, dismissEnded: vi.fn(), status: 'offline', error: null, register: vi.fn(), unregister: vi.fn() } }));
+// The outcome is written inline after a call; its own form is tested on its own.
+vi.mock('@/features/communications/voice/wrap-up-form', () => ({ WrapUpCallForm: ({ onSaved }: { onSaved?: () => void }) => <button type="button" onClick={() => onSaved?.()}>Save outcome</button> }));
+const telephone = vi.hoisted(() => ({ value: { activeCall: null as unknown, incoming: null as unknown, ended: null as unknown, dismissEnded: vi.fn(), status: 'offline', error: null, prepare: vi.fn(), ringHere: false, ringState: 'off', setRingHere: vi.fn() } }));
 vi.mock('@/features/communications/voice/use-dial', () => ({ useDial: () => ({ dial, dialing: false, error: null }) }));
 vi.mock('@/features/communications/voice/telephone-device', () => ({ useTelephoneDevice: () => telephone.value }));
 vi.mock('@/features/communications/voice/add-to-call-list', () => ({ AddToCallList: () => <button type="button">Add to list</button> }));
@@ -69,6 +70,8 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); resetCallingSessions(); for (co
 /** Call list rows for a contact: the buttons that select an entry, not the entry's actions menu beside them. */
 const rows = (name: string) => screen.queryAllByRole('button', { name: new RegExp(name) }).filter(button => button.hasAttribute('aria-pressed'));
 const row = (name: string) => { const found = rows(name); if (found.length !== 1) throw new Error(`Expected one call list row for ${name}, found ${found.length}.`); return found[0]; };
+/** The right-hand pane's Contact details tab: who the current call or selection is with. */
+const contactPane = () => screen.getByRole('tabpanel', { name: 'Contact details' });
 /** The calling workspace: the one region whose content follows the call state. */
 const workspace = () => screen.getByRole('region', { name: 'Calling console' });
 const liveCall = (over: Record<string, unknown> = {}) => ({ status: 'in_progress', direction: 'outgoing', muted: false, startedAt: Date.now(), callId: 'call', contactLabel: 'Alice', ...over });
@@ -98,12 +101,14 @@ describe('dialer workspace', () => {
     fireEvent.click(row('Alice'));
     expect(row('Alice')).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByLabelText('Number to call')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Manual call' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dial a number' })).toBeNull();
     fireEvent.click(row('Alice'));
+    expect(screen.getByRole('button', { name: 'Deselect contact' })).toBeEnabled();
     telephone.value.activeCall = liveCall({ customerId: 'alice' }) as never;
     rerender(<Dialer {...common} queue={queue} />);
-    expect(screen.getByRole('button', { name: 'Deselect contact' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Manual call' })).toBeDisabled();
+    // The live call holds the workspace: there is nothing to deselect or dial, and pressing the row changes nothing.
+    expect(screen.queryByRole('button', { name: 'Deselect contact' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dial a number' })).toBeNull();
     fireEvent.click(row('Alice'));
     expect(workspace()).toHaveAttribute('data-state', 'live');
     expect(row('Alice')).toHaveAttribute('aria-pressed', 'true');
@@ -119,7 +124,7 @@ describe('dialer workspace', () => {
     expect(dial).toHaveBeenLastCalledWith(expect.objectContaining({ toNumber: '+14165550122', customerId: 'matched', contactLabel: 'Matched contact' }));
     fireEvent.change(screen.getByLabelText('Number to call'), { target: { value: '+14165550123' } });
     expect(screen.queryByRole('link', { name: 'Matched contact' })).not.toBeInTheDocument();
-    expect(within(workspace()).getByRole('heading', { name: 'New call', level: 2 })).toBeVisible();
+    expect(within(workspace()).getByRole('heading', { name: 'Dial a number', level: 2 })).toBeVisible();
     expect(await screen.findByText('Several contacts use this number. No contact is selected.')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Call' }));
     expect(dial).toHaveBeenLastCalledWith(expect.objectContaining({ toNumber: '+14165550123', customerId: undefined }));
@@ -143,7 +148,7 @@ describe('dialer workspace', () => {
   });
   it('clears customer attribution when dialing another number', async () => {
     render(<Dialer {...common} queue={[entry('alice', 'Alice', '+14165550101')]} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dial another number' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dial a number' }));
     expect(workspace()).toHaveAttribute('data-state', 'manual');
     expect(screen.getByLabelText('Number to call')).toHaveValue('');
     expect(row('Alice')).toHaveAttribute('aria-pressed', 'false');
@@ -157,8 +162,8 @@ describe('dialer workspace', () => {
     expect(screen.getAllByText('No phone number is recorded for this contact.')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Call' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Call' })).toHaveAccessibleDescription('No phone number is recorded for this contact.');
-    expect(within(screen.getByRole('region', { name: 'Contact' })).getByText('Alice')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Dial another number' })).toBeEnabled();
+    expect(within(contactPane()).getByText('Alice')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Dial a number' })).toBeEnabled();
   });
   it('still says a contact has no phone number when calling is blocked for another reason', () => {
     render(<Dialer {...common} queue={[entry('alice', 'Alice', null)]} options={blocked('unavailable', 'Calling is temporarily unavailable.')} />);
@@ -171,13 +176,14 @@ describe('dialer workspace', () => {
     expect(screen.getByRole('region', { name: 'Call list' })).toHaveTextContent(/No contacts on the call list/);
     expect(screen.queryByRole('link', { name: 'All call tasks' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Contacts' })).toHaveAttribute('href', '/organizations/tenant/crm/contacts');
-    expect(screen.getByRole('region', { name: 'Contact' })).toHaveTextContent(/Select a contact from the call list/);
+    expect(contactPane()).toHaveTextContent(/Select a contact from the call list/);
     const readiness = screen.getByRole('region', { name: 'Calling readiness' });
     expect(within(readiness).getAllByText('No ready outbound number is assigned.')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Call' })).toHaveAccessibleDescription('No ready outbound number is assigned.');
     expect(screen.queryByRole('region', { name: 'Call task' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Needs wrap-up' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    // Needs wrap-up is a plain section; the only tabs are the right-hand pane's.
+    expect(screen.getAllByRole('tablist').map(list => list.getAttribute('aria-label'))).toEqual(['Contact details and call history']);
     expect(within(readiness).getByRole('status')).toHaveTextContent('No ready outbound number is assigned.');
     expect(within(readiness).getByRole('link', { name: 'Numbers & assignments' })).toHaveAttribute('href', '/organizations/tenant/comms/configuration/numbers');
     // The keypad is there on request, not permanently.
@@ -228,17 +234,26 @@ describe('dialer console presentation', () => {
     const root = container.firstElementChild!;
     expect(root).toHaveAttribute('data-presentation', 'standard');
     expect(screen.getByRole('button', { name: 'Standard' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Call list panel' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Context panel' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('region', { name: 'Call list' })).toBeInTheDocument();
+    expect(contactPane()).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Focus' }));
     expect(screen.getByRole('button', { name: 'Focus' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Call list panel' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Context panel' })).toBeDisabled();
+    expect(screen.queryByRole('region', { name: 'Call list' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tabpanel', { name: 'Contact details' })).not.toBeInTheDocument();
     expect(within(workspace()).getByText('(416)555-0101')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Call' })).toBeEnabled();
     expect(root).toHaveAttribute('data-presentation', 'focus');
     fireEvent.click(screen.getByRole('button', { name: 'Standard' }));
-    expect(screen.getByRole('button', { name: 'Call list panel' })).toBeEnabled();
+    expect(screen.getByRole('region', { name: 'Call list' })).toBeInTheDocument();
+  });
+  it('collapses the call list from the pane itself to a rail that brings it back', () => {
+    render(<Dialer {...common} queue={[entry('alice', 'Alice', '+14165550101')]} />);
+    fireEvent.click(within(screen.getByRole('region', { name: 'Call list' })).getByRole('button', { name: 'Collapse call list' }));
+    expect(screen.queryByRole('region', { name: 'Call list' })).not.toBeInTheDocument();
+    // The selection and the call it prepared are untouched.
+    expect(within(workspace()).getByText('(416)555-0101')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Show call list' }));
+    expect(row('Alice')).toHaveAttribute('aria-pressed', 'true');
   });
   it('selecting a queue row fills the number without dialing', () => {
     render(<Dialer {...common} queue={[entry('alice', 'Alice', '+14165550101'), entry('bob', 'Bob', '+14165550102')]} />);
@@ -264,7 +279,7 @@ describe('dialer console presentation', () => {
   it('dials a number handed over by a link, with no one in the call list selected', async () => {
     render(<Dialer {...common} queue={[entry('alice', 'Alice', '+14165550101')]} prefill="+14165550199" />);
     expect(screen.getByLabelText('Number to call')).toHaveValue('(416)555-0199');
-    expect(screen.getByRole('heading', { name: 'New call' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Dial a number' })).toBeVisible();
     expect(row('Alice')).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Call' }));
     await waitFor(() => expect(dial).toHaveBeenCalledWith(expect.objectContaining({ toNumber: '+14165550199', customerId: undefined })));
@@ -291,7 +306,7 @@ describe('dialer console presentation', () => {
     const alice = entry('alice', 'Alice', '+14165550101');
     listActions.callListEntryAction.mockResolvedValue({ error: null, entry: alice, recentCalls: [{ id: 'earlier', inbound: false, status: 'Completed', tone: 'success', detail: '3 Nov, 14:02 · 2m 05s' }] });
     render(<Dialer {...common} queue={[alice]} />);
-    const context = screen.getByRole('region', { name: 'Contact' });
+    const context = contactPane();
     expect(await within(context).findByRole('link', { name: /Outbound call/ })).toHaveAttribute('href', '/organizations/tenant/calls/earlier');
     expect(listActions.callListEntryAction).toHaveBeenCalledWith('tenant', 'alice');
     expect(screen.queryByText('Other call tasks')).not.toBeInTheDocument();
@@ -329,10 +344,17 @@ describe('dialer console presentation', () => {
     expect(workspace()).toHaveAttribute('data-state', 'live');
     expect(screen.queryByLabelText('Number to call')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Call' })).not.toBeInTheDocument();
-    const readiness = screen.getByRole('region', { name: 'Calling readiness' });
-    expect(within(readiness).getByText('Connected')).toBeVisible();
-    // Stopping would close the telephone the call is on.
-    expect(within(readiness).getByRole('button', { name: 'Stop receiving calls' })).toBeDisabled();
+    // A telephone that works says nothing; ringing for the next incoming call stays the member's to change mid-call.
+    expect(screen.queryByRole('region', { name: 'Calling readiness' })).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Ring this browser for incoming calls' })).toBeEnabled();
+  });
+  it('holds a calling blocker back while a call is in progress and shows it again once the operator moves on', () => {
+    telephone.value = { ...telephone.value, status: 'ready', activeCall: liveCall() };
+    const app = render(<Dialer {...common} queue={[]} queueTotal={0} options={blocked('unavailable', 'Calling isn’t ready yet.')} />);
+    expect(screen.queryByRole('region', { name: 'Calling readiness' })).not.toBeInTheDocument();
+    telephone.value = { ...telephone.value, activeCall: null };
+    app.rerender(<Dialer {...common} queue={[]} queueTotal={0} options={blocked('unavailable', 'Calling isn’t ready yet.')} />);
+    expect(screen.getByRole('region', { name: 'Calling readiness' })).toHaveTextContent('Calling isn’t ready yet.');
   });
 });
 
@@ -356,8 +378,8 @@ describe('the calling workspace follows the call', () => {
     expect(screen.getByLabelText('Call from')).toHaveAccessibleDescription('Your default number');
     expect(screen.queryByText(/Calling from/)).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Call list' })).not.toHaveTextContent('Office');
-    expect(screen.getByRole('region', { name: 'Contact' })).not.toHaveTextContent('Office');
-    expect(screen.getByRole('region', { name: 'Calling readiness' })).not.toHaveTextContent('Office');
+    expect(contactPane()).not.toHaveTextContent('Office');
+    expect(screen.getByRole('group', { name: 'Dialer toolbar' })).not.toHaveTextContent('Office');
   });
   it('shows an incoming call in place of whatever was being prepared', () => {
     telephone.value = { ...telephone.value, incoming: { accept: vi.fn(), reject: vi.fn() } };
@@ -367,13 +389,13 @@ describe('the calling workspace follows the call', () => {
     expect(screen.queryByRole('button', { name: 'Call' })).not.toBeInTheDocument();
     // Nobody is known to be calling yet, so the highlighted entry is not presented as the caller.
     expect(screen.queryByRole('region', { name: 'Call task' })).not.toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Contact' })).queryByText('Alice')).not.toBeInTheDocument();
+    expect(within(contactPane()).queryByText('Alice')).not.toBeInTheDocument();
   });
   it('keeps a live call’s own contact when a different list entry is highlighted', () => {
     telephone.value = { ...telephone.value, status: 'ready', activeCall: liveCall({ contactLabel: 'Bob', customerId: 'bob' }) };
     render(<Dialer {...common} queue={queue} />);
     // Alice is the highlighted entry; the call is with Bob.
-    const context = screen.getByRole('region', { name: 'Contact' });
+    const context = contactPane();
     expect(within(context).getByRole('link', { name: 'Bob' })).toHaveAttribute('href', '/organizations/tenant/crm/contacts/bob');
     expect(within(context).queryByText('Alice')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Call task' })).not.toBeInTheDocument();
@@ -386,9 +408,17 @@ describe('the calling workspace follows the call', () => {
   it('shows no contact for a call that is linked to nobody', () => {
     telephone.value = { ...telephone.value, status: 'ready', activeCall: liveCall({ contactLabel: '+14165550777', customerId: null }) };
     render(<Dialer {...common} queue={queue} />);
-    expect(screen.getByRole('region', { name: 'Contact' })).toHaveTextContent('No contact is linked to this call.');
-    expect(screen.getByRole('button', { name: 'Context panel' })).toBeDisabled();
+    // The number the call is on, said once, and that nobody is linked; linking needs permission to view contacts.
+    expect(contactPane()).toHaveTextContent('(416)555-0777');
+    expect(contactPane()).toHaveTextContent('No linked contact');
+    expect(within(contactPane()).queryByRole('heading', { name: 'Link contact' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Call task' })).not.toBeInTheDocument();
+  });
+  it('offers to link the call to a contact from the pane, to someone who may place calls and view contacts', () => {
+    telephone.value = { ...telephone.value, status: 'ready', activeCall: liveCall({ contactLabel: '+14165550777', customerId: null }) };
+    render(<Dialer {...common} queue={queue} mayMatchContacts mayViewContacts />);
+    expect(within(contactPane()).getByRole('heading', { name: 'Link contact' })).toBeVisible();
+    expect(within(contactPane()).getByRole('searchbox', { name: 'Find the contact this call was with' })).toBeEnabled();
   });
   it('after a call, offers wrap-up once the call is recorded as completed, the call record, and a way on', async () => {
     endedRecord.mockResolvedValueOnce({ id: 'call', status: 'in_progress', note: '', outcome: null, ringSeconds: null, talkSeconds: null }).mockResolvedValue({ id: 'call', status: 'completed', note: '', outcome: null, ringSeconds: 14, talkSeconds: 131 });
@@ -403,14 +433,14 @@ describe('the calling workspace follows the call', () => {
     // The page's own figures are brought up to date; the call is not offered for wrap-up on a guess.
     expect(refresh).toHaveBeenCalled();
     await waitFor(() => expect(endedRecord).toHaveBeenCalledWith('tenant', 'call'));
-    expect(screen.queryByRole('button', { name: 'Wrap up call' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save outcome' })).not.toBeInTheDocument();
     // The carrier's report arrives a moment later; the record is read again until it does.
-    expect(await within(workspace()).findByRole('button', { name: 'Wrap up call' }, { timeout: 5000 })).toBeVisible();
+    expect(await within(workspace()).findByRole('button', { name: 'Save outcome' }, { timeout: 5000 })).toBeVisible();
     expect(endedRecord).toHaveBeenCalledTimes(2);
     // Once recorded, the carrier's own times replace the telephone's, and the waiting line is gone.
     expect(workspace()).toHaveTextContent('Outgoing · Talk time 2:11 · Rang 0:14');
     expect(within(workspace()).queryByRole('status')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Contact' })).getByRole('link', { name: 'Bob' })).toBeVisible();
+    expect(within(contactPane()).getByRole('link', { name: 'Bob' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Call' })).not.toBeInTheDocument();
     fireEvent.click(within(workspace()).getByRole('button', { name: 'Done' }));
     expect(telephone.value.dismissEnded).toHaveBeenCalledTimes(1);
@@ -439,7 +469,7 @@ describe('after a call the operator is not left waiting on the carrier', () => {
     render(<Dialer {...common} queue={queue} outcomes={[]} />);
     const waiting = await within(workspace()).findByRole('status');
     expect(waiting).toHaveTextContent('Waiting for the carrier to confirm this call has ended. Wrap-up opens once it does.');
-    expect(screen.queryByRole('button', { name: 'Wrap up call' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save outcome' })).not.toBeInTheDocument();
     // Moving on is never blocked by the wait.
     expect(within(workspace()).getByRole('button', { name: 'Done' })).toBeEnabled();
     expect(within(workspace()).getByRole('link', { name: 'Open call record' })).toBeVisible();
@@ -447,12 +477,12 @@ describe('after a call the operator is not left waiting on the carrier', () => {
     const reads = endedRecord.mock.calls.length;
     fireEvent.click(within(waiting).getByRole('button', { name: 'Check again' }));
     await waitFor(() => expect(endedRecord.mock.calls.length).toBeGreaterThan(reads));
-    expect(screen.queryByRole('button', { name: 'Wrap up call' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save outcome' })).not.toBeInTheDocument();
 
     // The carrier's late report arrives; asking again finds it.
     endedRecord.mockResolvedValue({ ...unsettled, status: 'completed', ringSeconds: 9, talkSeconds: 62 });
     fireEvent.click(within(workspace()).getByRole('button', { name: 'Check again' }));
-    expect(await within(workspace()).findByRole('button', { name: 'Wrap up call' })).toBeVisible();
+    expect(await within(workspace()).findByRole('button', { name: 'Save outcome' })).toBeVisible();
     expect(within(workspace()).queryByRole('status')).not.toBeInTheDocument();
     expect(refresh).toHaveBeenCalled();
   });
@@ -484,7 +514,7 @@ describe('after a call the operator is not left waiting on the carrier', () => {
     render(<Dialer {...common} queue={queue} outcomes={[]} />);
     await waitFor(() => expect(workspace()).toHaveTextContent('Outgoing · No answer · Rang 0:20'));
     expect(workspace()).not.toHaveTextContent('Talk time');
-    expect(screen.queryByRole('button', { name: 'Wrap up call' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save outcome' })).not.toBeInTheDocument();
     expect(within(workspace()).queryByRole('status')).not.toBeInTheDocument();
   });
 
@@ -505,7 +535,7 @@ describe('a call shows its own contact, whoever is on the loaded call list', () 
     callContext.mockResolvedValue({ callId: 'call', contact: zed, recentCalls: recent });
     telephone.value = { ...telephone.value, status: 'ready', activeCall: liveCall({ contactLabel: '+14165550900', customerId: 'zed' }) };
     render(<Dialer {...common} queue={queue} />);
-    const context = screen.getByRole('region', { name: 'Contact' });
+    const context = contactPane();
     expect(await within(context).findByRole('link', { name: 'Zed Okafor' })).toHaveAttribute('href', '/organizations/tenant/crm/contacts/zed');
     expect(callContext).toHaveBeenCalledWith('tenant', 'call');
     // The live call is named by its contact, not left as the number that was dialed.
@@ -514,7 +544,6 @@ describe('a call shows its own contact, whoever is on the loaded call list', () 
     expect(within(context).getByRole('link', { name: 'Northwind Supply' })).toHaveAttribute('href', '/organizations/tenant/crm/contacts/northwind');
     expect(within(context).getByRole('link', { name: /Inbound call/ })).toHaveAttribute('href', '/organizations/tenant/calls/earlier');
     expect(within(context).queryByText('Alice')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Context panel' })).toBeEnabled();
   });
 
   it('keeps that contact after the call ends, and names the ended call by them', async () => {
@@ -523,14 +552,14 @@ describe('a call shows its own contact, whoever is on the loaded call list', () 
     telephone.value = { ...telephone.value, ended: { callId: 'call', contactLabel: '+14165550900', customerId: null, direction: 'outgoing', ringSeconds: 5, durationSeconds: 30 } };
     render(<Dialer {...common} queue={queue} />);
     expect(await within(workspace()).findByRole('heading', { name: 'Zed Okafor', level: 2 })).toBeVisible();
-    expect(within(screen.getByRole('region', { name: 'Contact' })).getByText('No recorded calls with this contact yet.')).toBeVisible();
+    expect(within(contactPane()).getByText('No recorded calls with this contact yet.')).toBeVisible();
   });
 
   it('believes the call when it is linked to nobody, whatever this page assumed when dialing', async () => {
     callContext.mockResolvedValue({ callId: 'call', contact: null, recentCalls: [] });
     telephone.value = { ...telephone.value, status: 'ready', activeCall: liveCall({ contactLabel: 'Alice', customerId: 'alice' }) };
     render(<Dialer {...common} queue={queue} />);
-    await waitFor(() => expect(screen.getByRole('region', { name: 'Contact' })).toHaveTextContent('No contact is linked to this call.'));
+    await waitFor(() => expect(contactPane()).toHaveTextContent('No contact is linked to this call.'));
     expect(screen.queryByRole('region', { name: 'Call task' })).not.toBeInTheDocument();
   });
 
@@ -539,7 +568,7 @@ describe('a call shows its own contact, whoever is on the loaded call list', () 
     telephone.value = { ...telephone.value, status: 'ready', activeCall: liveCall({ contactLabel: 'Alice', customerId: 'alice' }) };
     render(<Dialer {...common} queue={queue} />);
     await waitFor(() => expect(callContext).toHaveBeenCalled());
-    const context = screen.getByRole('region', { name: 'Contact' });
+    const context = contactPane();
     expect(within(context).getByRole('link', { name: 'Alice' })).toBeVisible();
     expect(within(context).queryByText('Zed Okafor')).not.toBeInTheDocument();
   });
@@ -548,7 +577,7 @@ describe('a call shows its own contact, whoever is on the loaded call list', () 
     telephone.value = { ...telephone.value, status: 'ready', activeCall: liveCall({ direction: 'incoming', callId: null, contactLabel: null }) };
     render(<Dialer {...common} queue={queue} />);
     expect(callContext).not.toHaveBeenCalled();
-    expect(screen.getByRole('region', { name: 'Contact' })).toHaveTextContent('No contact is linked to this call.');
+    expect(contactPane()).toHaveTextContent('No contact is linked to this call.');
   });
 });
 
@@ -567,16 +596,16 @@ describe('the business a contact belongs to', () => {
   it('is shown with the chosen contact and linked in the Contact region for someone who may view contacts', () => {
     render(<Dialer {...common} queue={[person, company]} />);
     expect(workspace()).toHaveTextContent('Director, Analytical Engines');
-    const context = screen.getByRole('region', { name: 'Contact' });
+    const context = contactPane();
     expect(within(context).getByText('Director')).toBeVisible();
     expect(within(context).getByRole('link', { name: 'Analytical Engines' })).toHaveAttribute('href', '/organizations/tenant/crm/contacts/engines');
     fireEvent.click(screen.getByRole('button', { name: /^AEAnalytical Engines|Analytical Engines.*Call Analytical/ }));
-    expect(within(screen.getByRole('region', { name: 'Contact' })).queryByText('Business')).not.toBeInTheDocument();
+    expect(within(contactPane()).queryByText('Business')).not.toBeInTheDocument();
   });
 
   it('is named without a link for someone who may not view contacts', () => {
     render(<Dialer {...common} queue={[person]} mayViewContacts={false} />);
-    const context = screen.getByRole('region', { name: 'Contact' });
+    const context = contactPane();
     expect(within(context).getByText('Analytical Engines')).toBeVisible();
     expect(within(context).queryByRole('link')).not.toBeInTheDocument();
   });
@@ -673,27 +702,39 @@ describe('the outbound number a call will use', () => {
 });
 
 describe('dialer toolbar composition', () => {
-  it('keeps modes, visibility controls and page actions in one group with distinct semantics', () => {
-    render(<Dialer {...common} queue={[]} actions={<><a href="#call-history">Call history</a><button>Configuration</button></>} settings={[{ key: 'call-setup', label: 'Call setup', href: '/setup' }, { key: 'phone-numbers', label: 'Phone numbers', href: '/numbers' }]} />);
+  it('holds only what changes the whole Dialer, while each pane owns its own controls', () => {
+    render(<Dialer {...common} queue={[entry('alice', 'Alice', '+14165550101')]} history={<p>History rows</p>} settings={[{ key: 'call-setup', label: 'Call setup', href: '/setup' }, { key: 'phone-numbers', label: 'Phone numbers', href: '/numbers' }]} />);
     const toolbar = screen.getByRole('group', { name: 'Dialer toolbar' });
     // Configuration is one press further away than calling, in a named menu.
     expect(within(toolbar).queryByRole('link', { name: 'Phone numbers' })).not.toBeInTheDocument();
     expect(within(toolbar).getByRole('button', { name: 'More Dialer actions' })).toHaveAttribute('aria-haspopup', 'menu');
     expect(within(toolbar).getByRole('button', { name: 'Standard' })).toBeVisible();
-    expect(within(toolbar).getByRole('link', { name: 'Call history' })).toHaveAttribute('href', '#call-history');
-    expect(within(toolbar).getByRole('button', { name: 'Configuration' })).toBeVisible();
-    const panels = within(toolbar).getByRole('group', { name: 'Panel visibility' });
-    expect(panels).not.toHaveAttribute('data-slot', 'tabs-list');
-    fireEvent.click(within(panels).getByRole('button', { name: 'Call list panel' }));
-    fireEvent.click(within(panels).getByRole('button', { name: 'Context panel' }));
-    expect(within(panels).getByRole('button', { name: 'Call list panel' })).toHaveAttribute('aria-pressed', 'false');
-    expect(within(panels).getByRole('button', { name: 'Context panel' })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(within(toolbar).getByRole('button', { name: 'Focus' }));
-    fireEvent.click(within(toolbar).getByRole('button', { name: 'Standard' }));
-    expect(within(panels).getByRole('button', { name: 'Call list panel' })).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(within(toolbar).getByRole('button', { name: 'Focus' }));
-    fireEvent.click(within(toolbar).getByRole('link', { name: 'Call history' }));
-    expect(within(toolbar).getByRole('button', { name: 'Standard' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(toolbar).getByRole('switch', { name: 'Ring this browser for incoming calls' })).toBeVisible();
+    // Pane controls are not here: the call list collapses itself, history is a tab, dialing is in the call.
+    for (const name of ['Call list panel', 'Context panel', 'Collapse call list', 'Deselect contact', 'Dial a number', 'Manual call']) expect(within(toolbar).queryByRole('button', { name })).not.toBeInTheDocument();
+    expect(within(toolbar).queryByRole('link', { name: 'Call history' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Call list' })).getByRole('button', { name: 'Collapse call list' })).toBeVisible();
+    expect(within(workspace()).getByRole('button', { name: 'Deselect contact' })).toBeVisible();
+    expect(within(workspace()).getByRole('button', { name: 'Dial a number' })).toBeVisible();
+  });
+  it('shows call history in the right-hand pane without moving the call, and opens on it from a history link', async () => {
+    render(<Dialer {...common} queue={[entry('alice', 'Alice', '+14165550101')]} history={<p>History rows</p>} />);
+    const tabs = screen.getByRole('tablist', { name: 'Contact details and call history' });
+    expect(within(tabs).getByRole('tab', { name: 'Contact details' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(within(tabs).getByRole('tab', { name: 'Call history' }));
+    expect(screen.getByRole('tabpanel', { name: 'Call history' })).toHaveTextContent('History rows');
+    expect(within(workspace()).getByText('(416)555-0101')).toBeVisible();
+    cleanup();
+    render(<Dialer {...common} queue={[]} queueTotal={0} history={<p>History rows</p>} historyOpen />);
+    expect(screen.getByRole('tabpanel', { name: 'Call history' })).toHaveAttribute('id', 'call-history');
+    fireEvent.click(screen.getByRole('button', { name: 'Focus' }));
+    const link = document.createElement('a');
+    link.href = '#call-history';
+    document.body.append(link);
+    fireEvent.click(link);
+    expect(screen.getByRole('button', { name: 'Standard' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('tabpanel', { name: 'Call history' })).toBeInTheDocument();
+    link.remove();
   });
   it('opens the calling settings from the overflow menu, and offers no menu to someone with nothing to configure', async () => {
     const user = userEvent.setup();
@@ -709,7 +750,7 @@ describe('dialer toolbar composition', () => {
     const open = vi.fn();
     const value = { container: null, error: null, open, close: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
     render(<DialerPopoutContext.Provider value={value}><Dialer {...common} options={{ ...options, numbers: [...options.numbers, { id: 'other-line', e164: '+14165550999', label: 'Other', source: 'shared', group: 'shared' }] }} queue={[entry('alice', 'Alice', '+14165550101')]} /></DialerPopoutContext.Provider>);
-    fireEvent.click(screen.getByRole('button', { name: 'Dial another number' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dial a number' }));
     fireEvent.change(screen.getByLabelText('Number to call'), { target: { value: '+14165550199' } });
     await chooseOption(screen.getByLabelText('Call from'), 'other-line');
     fireEvent.click(screen.getByRole('button', { name: 'Pop out dialer' }));
@@ -784,7 +825,7 @@ describe('removing someone from the call list', () => {
     // The refreshed page no longer lists them; the call carries on in the console.
     app.rerender(<Dialer {...common} queue={[]} queueTotal={0} mayRemoveFromList />);
     expect(screen.getByTestId('live-call')).toHaveTextContent('console');
-    expect(telephone.value.unregister).not.toHaveBeenCalled();
+    expect(telephone.value.setRingHere).not.toHaveBeenCalled();
   });
 
 describe('a caller who may not view contacts', () => {

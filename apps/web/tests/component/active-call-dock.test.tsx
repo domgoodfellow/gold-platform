@@ -65,8 +65,10 @@ function renderDock(participants: Participant[], call: Partial<ActiveCall> = {})
     error: null,
     activeCall: { status: 'in_progress', direction: 'outgoing', muted: false, startedAt: Date.now(), callId: CALL, contactLabel: 'Ada Lovelace', ...call },
     incoming: null,
-    register: vi.fn(),
-    unregister: vi.fn(),
+    prepare: vi.fn(),
+    ringHere: false,
+    ringState: 'off',
+    setRingHere: vi.fn(),
     connectToRoom: vi.fn(),
     ...device,
   } as TelephoneDeviceContextValue;
@@ -302,7 +304,7 @@ describe('where the call stands, and what can be done at each point', () => {
     const value = {
       status: 'ready', error: null,
       activeCall: { status: 'in_progress', direction: 'outgoing', muted: false, startedAt: Date.now() - 20_000, answeredAt: Date.now() - 5_000, callId: CALL, contactLabel: 'Ada Lovelace' },
-      incoming: null, register: vi.fn(), unregister: vi.fn(), connectToRoom: vi.fn(), ...device,
+      incoming: null, prepare: vi.fn(), ringHere: false, ringState: 'off', setRingHere: vi.fn(), connectToRoom: vi.fn(), ...device,
     } as TelephoneDeviceContextValue;
     render(<TelephoneDeviceContext.Provider value={value}><ActiveCallDock organizationId={ORG} placement="console" /></TelephoneDeviceContext.Provider>);
     const controls = screen.getByRole('group', { name: 'Call controls' });
@@ -323,7 +325,7 @@ describe('ringing time and talk time are two clocks', () => {
     actions.listCallParticipantsAction.mockResolvedValue({ ok: true, data: { participants, ownMembershipId: ME } });
     const noteAnswered = vi.fn();
     const value = {
-      status: 'ready', error: null, incoming: null, register: vi.fn(), unregister: vi.fn(), connectToRoom: vi.fn(), noteAnswered, ...device,
+      status: 'ready', error: null, incoming: null, prepare: vi.fn(), ringHere: false, ringState: 'off', setRingHere: vi.fn(), connectToRoom: vi.fn(), noteAnswered, ...device,
       activeCall: { status: 'in_progress', direction: 'outgoing', muted: false, startedAt: NOW - 20_000, answeredAt: null, callId: CALL, contactLabel: 'Ada Lovelace', ...call },
     } as TelephoneDeviceContextValue;
     render(<TelephoneDeviceContext.Provider value={value}><ActiveCallDock organizationId={ORG} placement={placement} /></TelephoneDeviceContext.Provider>);
@@ -364,7 +366,7 @@ describe('ringing time and talk time are two clocks', () => {
   });
 
   it('names the call by the contact its own record gives, in place of the number that was dialed', () => {
-    const value = { status: 'ready', error: null, incoming: null, register: vi.fn(), unregister: vi.fn(), connectToRoom: vi.fn(), ...device,
+    const value = { status: 'ready', error: null, incoming: null, prepare: vi.fn(), ringHere: false, ringState: 'off', setRingHere: vi.fn(), connectToRoom: vi.fn(), ...device,
       activeCall: { status: 'in_progress', direction: 'outgoing', muted: false, startedAt: NOW, callId: CALL, contactLabel: '+14165550900' } } as TelephoneDeviceContextValue;
     actions.listCallParticipantsAction.mockResolvedValue({ ok: true, data: { participants: [], ownMembershipId: ME } });
     const app = render(<TelephoneDeviceContext.Provider value={value}><ActiveCallDock organizationId={ORG} placement="console" contactName="Zed Okafor" /></TelephoneDeviceContext.Provider>);
@@ -386,7 +388,7 @@ describe('one live presentation owns the call', () => {
     const value = {
       status: 'ready', error: null,
       activeCall: { status: 'in_progress', direction: 'outgoing', muted: false, startedAt: Date.now(), callId: CALL, contactLabel: 'Ada Lovelace' },
-      incoming: null, register: vi.fn(), unregister: vi.fn(), connectToRoom: vi.fn(), ...device,
+      incoming: null, prepare: vi.fn(), ringHere: false, ringState: 'off', setRingHere: vi.fn(), connectToRoom: vi.fn(), ...device,
     } as TelephoneDeviceContextValue;
     const popout = { container: null, error: null, open: vi.fn(), close: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
     const { container } = render(

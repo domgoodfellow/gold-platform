@@ -190,6 +190,7 @@ export function NewCase({
   defaults = {},
   label = "+ New Case",
   defaultOpen = false,
+  primary = true,
 }: {
   organizationId: string;
   data: Pick<SupportData, "queues" | "members">;
@@ -197,6 +198,8 @@ export function NewCase({
   defaults?: Partial<Record<RecordKind, string>> & { customerName?: string };
   label?: string;
   defaultOpen?: boolean;
+  /** False where creating a case is not the page's main action, such as a record's related cases. */
+  primary?: boolean;
 }) {
   const router = useRouter();
   const [kind, setKind] = useState<RecordKind>("conversation");
@@ -206,7 +209,7 @@ export function NewCase({
       description="Track a problem through resolution. Related records keep their own history and lifecycle."
       trigger={label}
       submit="Create Case"
-      primary
+      primary={primary}
       defaultOpen={defaultOpen}
       refreshAfterSave={false}
       save={async (f) => {

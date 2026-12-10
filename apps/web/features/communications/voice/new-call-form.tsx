@@ -140,7 +140,7 @@ export function NewCallForm({
           {missingNumber
             ? <p id={`${id}-no-number`} className="text-sm text-muted">No phone number is recorded for this contact.</p>
             : <p data-slot="destination-number" className="text-2xl font-semibold tabular-nums tracking-tight">{formatPhoneForDisplay(toNumber)}</p>}
-          {onChangeNumber ? <Button type="button" tone="secondary" size="small" disabled={busy} onClick={onChangeNumber}>Dial another number</Button> : null}
+          {onChangeNumber ? <Button type="button" tone="secondary" size="small" disabled={busy} onClick={onChangeNumber}>Dial a number</Button> : null}
         </div>
       ) : (
         <div className="flex flex-col gap-1">

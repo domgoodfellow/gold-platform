@@ -3,7 +3,7 @@ import { requireOrganization } from "@/lib/route/organization";
 import { readSupport, type RecordKind } from "@/lib/domain/support/support";
 import { NewCase } from "./editors";
 import { Badge } from "./ui";
-import { OperationalPanel, PanelState } from "@/components/operational/primitives";
+import { CompactEmptyState, OperationalPanel } from "@/components/operational/primitives";
 
 export async function RelatedSupport({
   organizationId,
@@ -29,40 +29,43 @@ export async function RelatedSupport({
     ...(customerId ? { customer: customerId, customerName } : {}),
     ...(kind === "customer" ? { customerName } : {}),
   };
+  const mayCreate = organization.capabilities.includes("support.case.create");
   return (
-    <OperationalPanel body="edge-to-edge"
+    <OperationalPanel
+      body="edge-to-edge"
+      density="compact"
       title="Support Cases"
-      href={`${base}?${new URLSearchParams(filters)}`}
+      count={data.total}
+      href={data.total ? `${base}?${new URLSearchParams(filters)}` : undefined}
+      action={mayCreate ? (
+        <NewCase
+          organizationId={organizationId}
+          data={data}
+          defaults={defaults}
+          mayAssign={organization.capabilities.includes("support.case.assign")}
+          label="Create Support Case"
+          primary={false}
+        />
+      ) : undefined}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-3">
-        <span className="text-xs text-muted">{data.total} linked Cases</span>
-        {organization.capabilities.includes("support.case.create") && (
-          <NewCase
-            organizationId={organizationId}
-            data={data}
-            defaults={defaults}
-            mayAssign={organization.capabilities.includes(
-              "support.case.assign",
-            )}
-            label="Create Support Case"
-          />
-        )}
-      </div>
-      <div className="divide-y divide-border">
-        {data.cases.slice(0, 5).map((c) => (
-          <Link
-            key={c.id}
-            href={`${base}/${c.id}`}
-            className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs"
-          >
-            <span className="font-medium">
-              {c.case_number} · {c.title}
-            </span>
-            <Badge value={c.status} />
-          </Link>
-        ))}
-        {!data.cases.length && <PanelState>No linked Support Cases.</PanelState>}
-      </div>
+      {data.cases.length ? (
+        <div className="divide-y divide-border">
+          {data.cases.slice(0, 5).map((c) => (
+            <Link
+              key={c.id}
+              href={`${base}/${c.id}`}
+              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm hover:bg-hover"
+            >
+              <span className="min-w-0 truncate font-medium">
+                {c.case_number} · {c.title}
+              </span>
+              <Badge value={c.status} />
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <CompactEmptyState>No linked Support Cases.</CompactEmptyState>
+      )}
     </OperationalPanel>
   );
 }

@@ -462,6 +462,7 @@ Examples include:
 - Drawer;
 - Sheet;
 - Tabs;
+- Switch (an on/off setting that applies at once, never inside a form that is submitted; a submitted choice is a Checkbox);
 - Sidebar;
 - Tooltip;
 - Popover;
@@ -1504,6 +1505,8 @@ Examples:
 - scheduling operations.
 
 Console surfaces may prioritize dense controls and current state over explanatory content.
+
+Placement in a console follows one rule: a control that changes the whole tool (its presentation, popping it out, a setting such as whether this browser rings) is in the tool's header row; a control that changes one pane (collapsing it, its filters, its tabs) is in that pane; and the action that moves the work forward sits beside the thing it acts on. A side pane with several kinds of content uses `Tabs` so looking something up never moves the working surface beside it; the Dialer's Contact details / Call history pane is the reference.
 
 They still follow shared:
 

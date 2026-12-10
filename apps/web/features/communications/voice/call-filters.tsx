@@ -1,15 +1,10 @@
-import { formatPhoneForDisplay } from '@/lib/display/phone';
-import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { Button } from '@/components/controls/button';
 import type { CallFilter } from '@/lib/domain/reception/calls';
 import { calendarDate, shiftDate, todayInZone, zonedDayRange } from '@/lib/domain/scheduling/window';
-import { SelectField } from '@/components/controls/select-field';
 
 /**
  * The filters of the call history, written in the address so a filtered view can be linked to and
  * survives a reload. Every one is read by the database query behind the list; none narrows rows
- * that were fetched whole.
+ * that were fetched whole. `CallHistoryFilters` (`call-history-filters.tsx`) is their control.
  */
 
 type Query = Record<string, string | string[] | undefined>;
@@ -83,80 +78,4 @@ export function callsHref(base: string, params: CallParams, cursor?: string | nu
   if (cursor) search.set('cursor', cursor);
   const text = search.toString();
   return text ? `${base}?${text}` : base;
-}
-
-function Chip({ active, href, children }: { active: boolean; href: string; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={active ? 'true' : undefined}
-      className={`rounded-full border px-2.5 py-0.5 text-xs ${active ? 'border-accent bg-accent text-on-accent' : 'border-border hover:bg-hover'}`}
-    >
-      {children}
-    </Link>
-  );
-}
-
-function Group({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
-      <span className="mr-1 text-xs text-subtle">{label}</span>
-      {children}
-    </div>
-  );
-}
-
-export function CallFilters({
-  base,
-  params,
-  numbers,
-  members,
-}: {
-  base: string;
-  params: CallParams;
-  numbers: { id: string; e164: string; label: string | null }[];
-  members: { id: string; displayName: string }[];
-}) {
-  const link = (change: Partial<Record<keyof CallParams, string | undefined>>) =>
-    callsHref(base, { ...params, ...('when' in change ? { from: undefined, to: undefined } : {}), ...change } as CallParams);
-
-  return (
-    <div className="flex flex-col gap-2">
-      <Group label="Direction">
-        <Chip active={!params.direction} href={link({ direction: undefined })}>All</Chip>
-        <Chip active={params.direction === 'inbound'} href={link({ direction: 'inbound' })}>Inbound</Chip>
-        <Chip active={params.direction === 'outbound'} href={link({ direction: 'outbound' })}>Outbound</Chip>
-      </Group>
-      <Group label="State">
-        <Chip active={!params.state} href={link({ state: undefined })}>Any</Chip>
-        <Chip active={params.state === 'active'} href={link({ state: 'active' })}>Active</Chip>
-        <Chip active={params.state === 'missed'} href={link({ state: 'missed' })}>Missed</Chip>
-        <Chip active={params.state === 'completed'} href={link({ state: 'completed' })}>Completed</Chip>
-        <Chip active={params.wrap === '1'} href={link({ wrap: params.wrap === '1' ? undefined : '1' })}>Needs wrap-up</Chip>
-        <Chip active={params.followup === '1'} href={link({ followup: params.followup === '1' ? undefined : '1' })}>Missed awaiting outcome</Chip>
-      </Group>
-      <Group label="When">
-        {params.from && params.to ? <span className="text-xs text-muted">{params.from} to {params.to} (exclusive)</span> : null}
-        <Chip active={!params.when && !params.from} href={link({ when: undefined })}>Any time</Chip>
-        <Chip active={params.when === 'today'} href={link({ when: 'today' })}>Today</Chip>
-        <Chip active={params.when === 'week'} href={link({ when: 'week' })}>7 days</Chip>
-        <Chip active={params.when === 'month'} href={link({ when: 'month' })}>30 days</Chip>
-      </Group>
-      {numbers.length > 1 || members.length > 1 ? (
-        <form method="get" action={base} className="flex flex-wrap items-center gap-2">
-          {Object.entries(params)
-            .filter(([key]) => key !== 'number' && key !== 'member')
-            .map(([key, value]) => <input key={key} type="hidden" name={key} value={value} />)}
-          {numbers.length > 1 ? (
-            <SelectField name="number" defaultValue={params.number ?? ''} aria-label="Number" size="small" options={[{ value: '', label: 'Every number' }, ...numbers.map((number) => ({ value: number.id, label: number.label ?? formatPhoneForDisplay(number.e164) }))]} />
-          ) : null}
-          {members.length > 1 ? (
-            <SelectField name="member" defaultValue={params.member ?? ''} aria-label="Handled by" size="small" options={[{ value: '', label: 'Everyone' }, ...members.map((member) => ({ value: member.id, label: member.displayName }))]} />
-          ) : null}
-          <Button type="submit" tone="secondary" size="small">Apply</Button>
-        </form>
-      ) : null}
-    </div>
-  );
 }

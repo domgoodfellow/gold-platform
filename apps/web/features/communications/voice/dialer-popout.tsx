@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom';
 import { ArrowDownLeft, Phone } from 'lucide-react';
 import { Button } from '@/components/controls/button';
-import { BrowserPhone } from './browser-phone';
+import { BrowserPhoneStatus, RingThisBrowser } from './browser-phone';
 import { DialerPopoutContext, type PopoutBlocker, type PopoutCallDraft } from './dialer-popout-context';
 import { NewCallForm } from './new-call-form';
 import { useTelephoneDevice } from './telephone-device';
@@ -150,7 +150,8 @@ export function DialerPopoutProvider({ organizationId, children }: { organizatio
           </header>
           {!activeCall && !incoming ? (
             <main className="order-2 flex flex-col gap-4 p-4">
-              <BrowserPhone />
+              <RingThisBrowser />
+              <BrowserPhoneStatus />
               {loading ? <p role="status" className="text-sm text-muted">Loading calling options…</p> : null}
               {blocker ? (
                 <div role="status" data-state={blocker.kind} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">

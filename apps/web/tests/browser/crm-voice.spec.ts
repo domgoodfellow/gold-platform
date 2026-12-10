@@ -78,7 +78,9 @@ test.describe('Voice reference vertical', () => {
     const switcher = page.getByRole('group', { name: 'Dialer region' });
     if (await switcher.isVisible()) await switcher.getByRole('button', { name: 'Call list', exact: true }).click();
     await expect(page.getByRole('region', { name: 'Call list' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Call history', level: 2 })).toBeVisible();
+    // Call history is one press away: the right-hand pane's tab, or the region switcher on a narrower screen.
+    const history = await switcher.isVisible() ? switcher.getByRole('button', { name: 'Call history', exact: true }) : page.getByRole('tab', { name: 'Call history', exact: true });
+    await expect(history).toBeVisible();
 
     // Calling configuration sits behind the toolbar's More menu, never on the working surface.
     await page.getByRole('button', { name: 'More Dialer actions' }).click();

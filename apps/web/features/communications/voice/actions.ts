@@ -13,6 +13,7 @@ import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 import { callContact, callTiming, dialerContactCandidates, getCall, listCallPage, type CallContact } from '@/lib/domain/reception/calls';
 import { recentCallRows, type RecentCallRow } from '@/features/communications/voice/format';
 import { listTasks } from '@/lib/domain/tasks/tasks';
+import { listContacts } from '@/lib/domain/contacts/contacts';
 import { listCallListEntries, type CallListEntry } from '@/lib/domain/tasks/call-list';
 
 export async function matchDialerContact(organizationId: string, number: string): Promise<{ state: 'matched'; contact: CallContact } | { state: 'none' | 'ambiguous' | 'unavailable' }> {
@@ -201,21 +202,29 @@ export async function setCallingNumberAction(
   });
 }
 
-/** Say who an unknown caller was. */
-export async function linkCallCustomerAction(
-  _previous: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const db = await getDb();
-  const organizationId = String(formData.get('organizationId') ?? '');
-  await requireOrganization(organizationId);
-  const callId = String(formData.get('callId') ?? '');
+/** How many contacts one search for linking a call offers; a longer list is narrowed by typing more. */
+const LINK_SEARCH_LIMIT = 8;
+export type LinkableContact = { id: string; name: string; phone: string | null; email: string | null };
 
-  return attempt(organizationId, `/calls/${callId}`, () =>
-    linkCallCustomer(db, {
-      organizationId,
-      callId,
-      customerId: String(formData.get('customerId') ?? ''),
-    }),
-  );
+/**
+ * Contacts a call could be linked to, searched by the server. Choosing who a call was with is
+ * browsing the directory, so it needs `customer.read`; without it the search finds nobody.
+ */
+export async function findContactsToLink(organizationId: string, search: string): Promise<{ error: string | null; contacts: LinkableContact[] }> {
+  try {
+    const { db, organization } = await requireOperatingArea(organizationId, 'calls');
+    if (!organization.capabilities.includes('customer.read') || !organization.capabilities.includes('call.place')) return { error: null, contacts: [] };
+    const found = await listContacts(db, { organizationId, search: search.slice(0, 100), limit: LINK_SEARCH_LIMIT });
+    return { error: null, contacts: found.map((contact) => ({ id: contact.id, name: contact.name, phone: contact.phone ?? null, email: contact.email ?? null })) };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message, contacts: [] };
+    throw error;
+  }
+}
+
+/** Say who an unknown caller was, from a control rather than a form. The database refuses a call that already has a contact. */
+export async function linkCallContact(organizationId: string, callId: string, customerId: string): Promise<FormState> {
+  const db = await getDb();
+  await requireOrganization(organizationId);
+  return attempt(organizationId, `/calls/${callId}`, () => linkCallCustomer(db, { organizationId, callId, customerId }));
 }

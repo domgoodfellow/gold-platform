@@ -1,8 +1,9 @@
 'use client';
 
-import { useActionState, useEffect, useRef } from 'react';
+import { useActionState, useEffect, useId, useRef } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/controls/button';
-import { ErrorText, TextArea, TextInput } from '@/components/controls/inputs';
+import { ErrorText, FieldLabel, TextArea, TextInput } from '@/components/controls/inputs';
 import type { CallOutcome } from '@/lib/domain/reception/outcomes';
 import {
   wrapUpCallAction,
@@ -26,6 +27,7 @@ export function WrapUpCallForm({
   outcomes,
   note,
   outcomeId,
+  askDuration = false,
   onSaved,
 }: {
   organizationId: string;
@@ -33,38 +35,51 @@ export function WrapUpCallForm({
   outcomes: CallOutcome[];
   note: string;
   outcomeId: string | null;
+  /**
+   * Offers the call's length, for a call written down by hand. The database keeps the carrier's
+   * figure for any call it connected, so the field is not shown for one.
+   */
+  askDuration?: boolean;
   /** Told once each time the outcome is saved. */
   onSaved?: () => void;
 }) {
+  const id = useId();
   const [state, formAction, pending] = useActionState(wrapUpCallAction, INITIAL);
   // Each submission answers with a new state object; a saved one has no error.
   const reported = useRef<FormState>(INITIAL);
   useEffect(() => {
     if (state === reported.current) return;
     reported.current = state;
-    if (!state.error) onSaved?.();
+    if (state.error) return;
+    toast.success('Outcome saved.');
+    onSaved?.();
   }, [state, onSaved]);
 
   return (
-    <form action={formAction} className="mt-2 flex flex-col gap-2">
+    <form action={formAction} className="@container flex flex-col gap-3">
       <input type="hidden" name="organizationId" value={organizationId} />
       <input type="hidden" name="callId" value={callId} />
 
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <SelectField name="outcomeId" defaultValue={outcomeId ?? ''} aria-label="How it went" className="flex-1" options={[{ value: '', label: 'Not written up' }, ...outcomes.map((outcome) => ({ value: outcome.id, label: outcome.name }))]} />
-        <TextInput
-          name="durationSeconds"
-          type="number"
-          min={0}
-          aria-label="Seconds"
-          className="w-28"
-        />
+      <div className="grid gap-3 @min-[28rem]:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="flex min-w-0 flex-col gap-1">
+          <FieldLabel htmlFor={`${id}-outcome`}>Outcome</FieldLabel>
+          <SelectField id={`${id}-outcome`} name="outcomeId" defaultValue={outcomeId ?? ''} className="w-full" options={[{ value: '', label: 'Not written up' }, ...outcomes.map((outcome) => ({ value: outcome.id, label: outcome.name }))]} />
+        </div>
+        {askDuration ? (
+          <div className="flex flex-col gap-1">
+            <FieldLabel htmlFor={`${id}-duration`}>Length (seconds)</FieldLabel>
+            <TextInput id={`${id}-duration`} name="durationSeconds" type="number" min={0} className="w-32" />
+          </div>
+        ) : null}
       </div>
 
-      <TextArea name="note" rows={2} defaultValue={note} aria-label="What was said" />
+      <div className="flex flex-col gap-1">
+        <FieldLabel htmlFor={`${id}-note`}>Notes</FieldLabel>
+        <TextArea id={`${id}-note`} name="note" rows={3} defaultValue={note} />
+      </div>
 
-      <Button type="submit" tone="secondary" disabled={pending} className="w-fit">
-        Save
+      <Button type="submit" disabled={pending} className="w-fit">
+        {pending ? 'Saving…' : 'Save outcome'}
       </Button>
 
       {state.error ? <ErrorText>{state.error}</ErrorText> : null}

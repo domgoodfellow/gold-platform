@@ -35,7 +35,7 @@ const loadOptions = vi.hoisted(() => vi.fn());
 vi.mock('@/features/communications/voice/dialer-actions', () => ({ loadDialerAction: loadOptions }));
 const device: TelephoneDeviceContextValue = {
   status: 'ready', error: null, activeCall: null, incoming: null,
-  register: vi.fn(), unregister: vi.fn(), connectToRoom: vi.fn(),
+  prepare: vi.fn(), ringHere: false, ringState: 'off', setRingHere: vi.fn(), connectToRoom: vi.fn(),
   hangUp: vi.fn(), toggleMute: vi.fn(), sendDigits: vi.fn(),
 };
 // A member who may type in any number, as these cases dial numbers by hand.
@@ -77,7 +77,7 @@ describe('compact dialer pop-out', () => {
     await waitFor(() => expect(popup.getByLabelText('Number to call')).toBeVisible());
     expect(loadOptions).toHaveBeenCalledWith('org-1');
     expect(popup.getByLabelText('Call from')).toHaveTextContent('Main line');
-    expect(device.register).not.toHaveBeenCalled();
+    expect(device.prepare).not.toHaveBeenCalled();
   });
 
   it('shows unavailable calling from the global phone button without enabling a call', async () => {
@@ -88,7 +88,7 @@ describe('compact dialer pop-out', () => {
     await waitFor(() => expect(popup.getByText('Your role cannot place calls.')).toBeVisible());
     expect(popup.getByRole('button', { name: 'Call' })).toBeDisabled();
     expect(popup.getByRole('button', { name: 'Call' })).toHaveAccessibleDescription('Your role cannot place calls.');
-    expect(device.register).not.toHaveBeenCalled();
+    expect(device.prepare).not.toHaveBeenCalled();
   });
 
   it('shows the same Automatic number and reason in the window as on the page', async () => {
@@ -158,7 +158,7 @@ describe('compact dialer pop-out', () => {
     for (const alert of screen.getAllByRole('alert')) expect(alert).toHaveTextContent(/Allow pop-ups for GildOps/);
     expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Number to call')).toBeInTheDocument();
-    expect(device.register).not.toHaveBeenCalled();
+    expect(device.prepare).not.toHaveBeenCalled();
   });
 
   it('carries the draft into the keypad, preserves edits on return, and closes without hanging up', async () => {
@@ -177,22 +177,24 @@ describe('compact dialer pop-out', () => {
     await waitFor(() => expect(screen.getByLabelText('Number to call')).toHaveValue('(514)555-0123'));
     expect(child.close).toHaveBeenCalledTimes(1);
     expect(device.hangUp).not.toHaveBeenCalled();
-    expect(device.register).not.toHaveBeenCalled();
+    expect(device.prepare).not.toHaveBeenCalled();
   });
 
-  it('words this browser’s telephone the same way in the window and on the Dialer page', async () => {
+  it('offers the same ringing choice in the window and on the Dialer page, and says nothing about an idle telephone', async () => {
     const { popup } = fakePopup();
-    const app = render(<App value={{ ...device, status: 'offline' }} />);
-    const onPage = screen.getByRole('region', { name: 'Calling readiness' });
-    expect(onPage).toHaveTextContent('Browser phone Connects when needed');
-    expect(within(onPage).getByRole('button', { name: 'Receive calls here' })).toBeEnabled();
+    const setRingHere = vi.fn();
+    const app = render(<App value={{ ...device, status: 'offline', setRingHere }} />);
+    const onPage = screen.getByRole('switch', { name: 'Ring this browser for incoming calls' });
+    expect(onPage).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByText('Connects when needed')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Pop out dialer' }));
-    expect(popup.getByText('Connects when needed')).toBeVisible();
-    expect(popup.getByRole('button', { name: 'Receive calls here' })).toBeEnabled();
-    app.rerender(<App value={{ ...device, status: 'ready' }} />);
-    expect(popup.getByText('Connected')).toBeVisible();
-    expect(popup.getByRole('button', { name: 'Stop receiving calls' })).toBeEnabled();
-    expect(within(screen.getByRole('region', { name: 'Calling readiness' })).getByText('Connected')).toBeVisible();
+    const inWindow = popup.getByRole('switch', { name: 'Ring this browser for incoming calls' });
+    expect(inWindow).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(inWindow);
+    expect(setRingHere).toHaveBeenCalledWith(true);
+    app.rerender(<App value={{ ...device, status: 'ready', ringHere: true, ringState: 'on', setRingHere }} />);
+    expect(popup.getByRole('switch', { name: 'Ring this browser for incoming calls' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: 'Ring this browser for incoming calls' })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('survives a workspace change and controls the existing live telephone', async () => {
@@ -232,8 +234,8 @@ describe('compact dialer pop-out', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Return to GildOps' })[0]);
     await waitFor(() => expect(controls()).toBeInTheDocument());
     expect(device.hangUp).not.toHaveBeenCalled();
-    expect(device.unregister).not.toHaveBeenCalled();
-    expect(device.register).not.toHaveBeenCalled();
+    expect(device.setRingHere).not.toHaveBeenCalled();
+    expect(device.prepare).not.toHaveBeenCalled();
   });
 
   it('restores controls when the popup is closed using browser chrome', async () => {

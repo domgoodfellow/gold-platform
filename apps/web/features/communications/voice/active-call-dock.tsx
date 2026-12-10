@@ -249,18 +249,18 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
     >
       <div className={roomy ? 'flex flex-col gap-5' : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2'}>
         {roomy ? (
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-4">
-              <Avatar className="size-14 shrink-0"><AvatarFallback className="bg-secondary text-lg font-semibold text-muted">{initials(who)}</AvatarFallback></Avatar>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">{pills}</div>
-                <p className="mt-1 truncate text-2xl font-semibold tracking-tight">{name}</p>
-                <p className="text-sm text-muted tabular-nums">{direction}{fromLine ? ` · ${fromLine}` : ''}</p>
+          // Who, where the call stands and its clock read as one line of identity, as the ended call does.
+          <div className="flex min-w-0 items-center gap-4">
+            <Avatar className="size-14 shrink-0"><AvatarFallback className="bg-secondary text-lg font-semibold text-muted">{initials(who)}</AvatarFallback></Avatar>
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <p className="min-w-0 truncate text-2xl font-semibold tracking-tight">{name}</p>
+                {pills}
               </div>
-            </div>
-            <div className="text-right">
-              <p className="text-3xl font-semibold tabular-nums tracking-tight" aria-label={timeLabel} data-slot="call-clock" data-clock={talking ? 'talk' : 'ring'}>{duration}</p>
-              <p aria-hidden className="text-xs text-muted">{timeLabel}</p>
+              <p className="text-sm text-muted tabular-nums">
+                <span className="font-medium text-foreground" aria-label={timeLabel} data-slot="call-clock" data-clock={talking ? 'talk' : 'ring'}>{duration}</span>
+                <span aria-hidden> {talking ? 'talking' : 'ringing'}</span> · {direction}{fromLine ? ` · ${fromLine}` : ''}
+              </p>
             </div>
           </div>
         ) : (

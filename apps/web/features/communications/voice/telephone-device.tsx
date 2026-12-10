@@ -20,12 +20,37 @@ import { mintBrowserTokenAction } from '@/features/communications/voice/conferen
  * The call itself carries on at the carrier, so a customer is not dropped by a refresh, but nobody
  * from this business is on it until someone rejoins; the call's own page says so.
  *
+ * **Placing calls and ringing here are separate.** The `Device` is created the first time it is
+ * needed: to place a call (`prepare`) or to ring for incoming ones. Placing a call never registers
+ * this browser for incoming calls. Ringing is the member's own choice for this browser and this
+ * business (`ringHere`), kept between visits, and it only registers or unregisters the one
+ * `Device`: turning it off during a conversation applies to the next incoming call and leaves the
+ * current one up.
+ *
  * **Verified against the real SDK only as far as a test can go.** The SDK's documented API is used
- * exactly as documented (`register`, `connect`, `Call.mute`, `Call.sendDigits`, `Call.disconnect`,
- * `tokenWillExpire`), but no browser here has been connected to a live carrier with a microphone.
+ * exactly as documented (`register`, `unregister`, `connect`, `Call.mute`, `Call.sendDigits`,
+ * `Call.disconnect`, `tokenWillExpire`), but no browser here has been connected to a live carrier
+ * with a microphone.
  */
 
+/** This browser's telephone for placing and holding calls: not yet needed, starting, usable, or failed. */
 export type DeviceStatus = 'offline' | 'connecting' | 'ready' | 'error';
+/** Whether this browser rings for incoming calls, as the carrier has it, not as the switch was last set. */
+export type RingState = 'off' | 'starting' | 'on' | 'error';
+
+/** Where the member's choice to ring this browser is kept: per browser, per business. */
+export const ringPreferenceKey = (organizationId: string) => `gildops.ring-here.${organizationId}`;
+
+/**
+ * The carrier SDK's errors in words a member can act on. Microphone faults are the ones a member can
+ * fix themselves, so they say how; anything else keeps the SDK's own message.
+ */
+export function telephoneErrorMessage(cause: unknown): string {
+  const code = typeof cause === 'object' && cause !== null && 'code' in cause ? Number((cause as { code: unknown }).code) : null;
+  if (code === 31208 || code === 31401) return 'Microphone access needed. Allow the microphone for this site in your browser, then try again.';
+  if (code === 31402) return 'No microphone could be used. Check one is connected and not in use, then try again.';
+  return cause instanceof Error && cause.message ? cause.message : 'The browser phone could not connect. Check your connection and try again.';
+}
 
 export type ActiveCall = {
   status: 'ringing' | 'in_progress' | 'closed';
@@ -76,8 +101,13 @@ export type TelephoneDeviceContextValue = {
    */
   noteAnswered?: (at?: number | null) => void;
   incoming: { accept: () => void; reject: () => void } | null;
-  register: () => Promise<void>;
-  unregister: () => void;
+  /** Resolves once this browser's telephone can place a call. Registers nothing for incoming calls. */
+  prepare: () => Promise<void>;
+  /** The member's choice to ring this browser for incoming calls. */
+  ringHere: boolean;
+  ringState: RingState;
+  /** Applies to the next incoming call; a call in progress carries on either way. */
+  setRingHere: (on: boolean) => void;
   connectToRoom: (room: string, meta: CallMeta) => Promise<void>;
   hangUp: () => void;
   toggleMute: () => void;
@@ -95,9 +125,11 @@ export function useTelephoneDevice(): TelephoneDeviceContextValue {
 
 export function TelephoneDeviceProvider({ organizationId, children }: { organizationId: string; children: ReactNode }) {
   const deviceRef = useRef<Device | null>(null);
-  const registration = useRef<Promise<void> | null>(null);
+  const creation = useRef<Promise<Device> | null>(null);
   const callRef = useRef<Call | null>(null);
   const [status, setStatus] = useState<DeviceStatus>('offline');
+  const [ringHere, setRingHereState] = useState(false);
+  const [ringState, setRingState] = useState<RingState>('off');
   const [error, setError] = useState<string | null>(null);
   const [activeCall, setActiveCall] = useState<ActiveCall | null>(null);
   const [ended, setEnded] = useState<EndedCall | null>(null);
@@ -159,18 +191,18 @@ export function TelephoneDeviceProvider({ organizationId, children }: { organiza
         callRef.current = null;
         update(null);
       });
-      call.on('error', (callError) => setError(callError.message));
+      call.on('error', (callError) => setError(telephoneErrorMessage(callError)));
       call.on('mute', (isMuted) => update((prev) => (prev ? { ...prev, muted: isMuted } : prev)));
     },
     [update],
   );
 
   /**
-   * Resolves when the carrier has accepted this browser as a telephone, not when it has merely been
-   * asked to — a caller that dials straight after must not find the Device still connecting.
+   * The one `Device`, created on first need with a freshly minted token. It can place calls as soon
+   * as it exists; ringing for incoming calls is a separate registration (`setRingHere`).
    */
-  const register = useCallback((): Promise<void> => {
-    if (registration.current) return registration.current;
+  const ensureDevice = useCallback((): Promise<Device> => {
+    if (creation.current) return creation.current;
 
     const attempt = (async () => {
       setStatus('connecting');
@@ -185,52 +217,87 @@ export function TelephoneDeviceProvider({ organizationId, children }: { organiza
 
       const device = new Device(result.data.token, { logLevel: 'error' });
       deviceRef.current = device;
-
-      await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('The dialer could not connect. Check your connection and try again.')), 15_000);
-        device.on('registered', () => {
-          clearTimeout(timer);
-          setStatus('ready');
-          resolve();
-        });
-        device.on('unregistered', () => setStatus('offline'));
-        device.on('error', (deviceError) => {
-          clearTimeout(timer);
-          setStatus('error');
-          setError(deviceError.message);
-          reject(new Error(deviceError.message));
-        });
-        device.on('tokenWillExpire', async () => {
-          const refreshed = await mintBrowserTokenAction(organizationId);
-          if (refreshed.ok) device.updateToken(refreshed.data.token);
-        });
-        device.on('incoming', (call) => {
-          setIncomingCall(call);
-          attachCallHandlers(call, 'incoming');
-        });
-        device.register().catch(reject);
+      device.on('registered', () => { setStatus('ready'); setRingState('on'); });
+      device.on('unregistered', () => setRingState('off'));
+      device.on('error', (deviceError) => {
+        setStatus('error');
+        setError(telephoneErrorMessage(deviceError));
       });
+      device.on('tokenWillExpire', async () => {
+        const refreshed = await mintBrowserTokenAction(organizationId);
+        if (refreshed.ok) device.updateToken(refreshed.data.token);
+      });
+      device.on('incoming', (call) => {
+        setIncomingCall(call);
+        attachCallHandlers(call, 'incoming');
+      });
+      setStatus('ready');
+      return device;
     })();
 
-    registration.current = attempt;
-    // A failed attempt must not be remembered, or the dialer could never be retried.
-    attempt.catch(() => {
-      registration.current = null;
-      deviceRef.current?.destroy();
-      deviceRef.current = null;
-    });
+    creation.current = attempt;
+    // A failed attempt must not be remembered, or the telephone could never be retried.
+    attempt.catch(() => { creation.current = null; });
     return attempt;
   }, [organizationId, attachCallHandlers]);
 
-  const unregister = useCallback(() => {
+  const prepare = useCallback(async () => { await ensureDevice(); }, [ensureDevice]);
+
+  // What the member last asked for, read by a registration that finishes after they changed their mind.
+  const wantRing = useRef(false);
+  const applyRing = useCallback(async (on: boolean) => {
+    wantRing.current = on;
+    if (!on) {
+      setRingState('off');
+      const device = deviceRef.current;
+      // Unregistering stops the next incoming call; a call already on this telephone carries on.
+      if (device) await Promise.resolve().then(() => device.unregister()).catch(() => undefined);
+      return;
+    }
+    setRingState('starting');
+    try {
+      const device = await ensureDevice();
+      await Promise.race([
+        device.register(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('This browser could not be set to ring. Check your connection and try again.')), 15_000)),
+      ]);
+      if (!wantRing.current) {
+        await Promise.resolve().then(() => device.unregister()).catch(() => undefined);
+        setRingState('off');
+        return;
+      }
+      setStatus('ready');
+      setRingState('on');
+    } catch (cause) {
+      if (!wantRing.current) return;
+      setRingState('error');
+      setError(telephoneErrorMessage(cause));
+    }
+  }, [ensureDevice]);
+
+  const setRingHere = useCallback((on: boolean) => {
+    setRingHereState(on);
+    try {
+      if (on) window.localStorage.setItem(ringPreferenceKey(organizationId), '1');
+      else window.localStorage.removeItem(ringPreferenceKey(organizationId));
+    } catch { /* Storage refused (private mode): the choice lasts for this visit. */ }
+    void applyRing(on);
+  }, [organizationId, applyRing]);
+
+  // A member who chose to ring this browser keeps ringing on their next visit, without asking again.
+  useEffect(() => {
+    let stored = false;
+    try { stored = window.localStorage.getItem(ringPreferenceKey(organizationId)) === '1'; } catch { stored = false; }
+    if (!stored) return;
+    const start = setTimeout(() => { setRingHereState(true); void applyRing(true); }, 0);
+    return () => clearTimeout(start);
+  }, [organizationId, applyRing]);
+
+  useEffect(() => () => {
     deviceRef.current?.destroy();
     deviceRef.current = null;
-    registration.current = null;
-    setStatus('offline');
-    update(null);
-  }, [update]);
-
-  useEffect(() => () => unregister(), [unregister]);
+    creation.current = null;
+  }, []);
 
   /**
    * Joins the room `placeCall` already created and rang the customer into. `Conference` is the
@@ -239,13 +306,11 @@ export function TelephoneDeviceProvider({ organizationId, children }: { organiza
    */
   const connectToRoom = useCallback(
     async (room: string, meta: CallMeta) => {
-      await register();
-      const device = deviceRef.current;
-      if (!device) throw new Error('The dialer is not ready.');
-      const call = await device.connect({ params: { Conference: room } });
+      const device = await ensureDevice();
+      const call = await device.connect({ params: { Conference: room } }).catch((cause: unknown) => { throw new Error(telephoneErrorMessage(cause)); });
       attachCallHandlers(call, 'outgoing', meta);
     },
-    [register, attachCallHandlers],
+    [ensureDevice, attachCallHandlers],
   );
 
   const hangUp = useCallback(() => {
@@ -279,7 +344,7 @@ export function TelephoneDeviceProvider({ organizationId, children }: { organiza
 
   return (
     <TelephoneDeviceContext.Provider
-      value={{ status, error, activeCall, ended, dismissEnded, noteAnswered, incoming, register, unregister, connectToRoom, hangUp, toggleMute, sendDigits }}
+      value={{ status, error, activeCall, ended, dismissEnded, noteAnswered, incoming, prepare, ringHere, ringState, setRingHere, connectToRoom, hangUp, toggleMute, sendDigits }}
     >
       <NavigationActivityContext.Provider value={!!activeCall || !!incomingCall}>{children}</NavigationActivityContext.Provider>
     </TelephoneDeviceContext.Provider>

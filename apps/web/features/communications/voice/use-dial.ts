@@ -29,7 +29,8 @@ export function useDial(organizationId: string) {
     setError(null);
     try {
       const toNumber = requirePhoneNumber(input.toNumber);
-      await device.register();
+      // Ready to place a call; whether this browser also rings for incoming calls is the member's own choice.
+      await device.prepare();
       const placed = await dialAction(organizationId, {
         customerId: input.customerId,
         toNumber,

@@ -2,7 +2,7 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TelephoneDeviceProvider, useTelephoneDevice, type TelephoneDeviceContextValue } from '@/features/communications/voice/telephone-device';
+import { ringPreferenceKey, telephoneErrorMessage, TelephoneDeviceProvider, useTelephoneDevice, type TelephoneDeviceContextValue } from '@/features/communications/voice/telephone-device';
 
 /**
  * The one telephone session's own account of a call's time, over a fake carrier device. What it
@@ -18,7 +18,7 @@ const { Emitter, carrier } = vi.hoisted(() => ({
     on(event: string, listener: Listener) { this.listeners.set(event, [...(this.listeners.get(event) ?? []), listener]); return this; }
     emit(event: string, ...args: unknown[]) { for (const listener of this.listeners.get(event) ?? []) listener(...args); }
   },
-  carrier: { device: null as unknown, placed: null as unknown, Call: null as unknown },
+  carrier: { device: null as unknown, placed: null as unknown, Call: null as unknown, connectError: null as unknown },
 }));
 class FakeCall extends Emitter {
   muted = false;
@@ -33,8 +33,9 @@ carrier.Call = FakeCall;
 vi.mock('@twilio/voice-sdk', () => ({
   Device: class extends Emitter {
     constructor() { super(); carrier.device = this; }
-    register = async () => { this.emit('registered'); };
-    connect = async () => { const call = new (carrier.Call as typeof FakeCall)(); carrier.placed = call; return call; };
+    register = vi.fn(async () => { this.emit('registered'); });
+    unregister = vi.fn(async () => { this.emit('unregistered'); });
+    connect = vi.fn(async () => { if (carrier.connectError) throw carrier.connectError; const call = new (carrier.Call as typeof FakeCall)(); carrier.placed = call; return call; });
     updateToken = vi.fn();
     destroy = vi.fn();
   },
@@ -52,11 +53,12 @@ function Probe() {
 }
 const start = () => render(<TelephoneDeviceProvider organizationId="org"><Probe /></TelephoneDeviceProvider>);
 const placed = () => carrier.placed as FakeCall;
-const device = () => carrier.device as InstanceType<typeof Emitter>;
+type FakeDevice = InstanceType<typeof Emitter> & { register: ReturnType<typeof vi.fn>; unregister: ReturnType<typeof vi.fn> };
+const device = () => carrier.device as FakeDevice;
 const T0 = Date.parse('2026-11-15T15:00:00Z');
 const at = (seconds: number) => vi.setSystemTime(T0 + seconds * 1000);
 
-beforeEach(() => { vi.useFakeTimers(); at(0); });
+beforeEach(() => { vi.useFakeTimers(); at(0); carrier.device = null; carrier.connectError = null; window.localStorage.clear(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 async function place(meta: { fromNumber?: string } = {}) {
@@ -122,7 +124,7 @@ describe('a placed call', () => {
 describe('an incoming call', () => {
   it('is answered when this person accepts it, and rings until then', async () => {
     start();
-    await act(async () => { await session.register(); });
+    await act(async () => { session.setRingHere(true); await vi.runAllTimersAsync(); });
     const call = new FakeCall();
     at(3);
     act(() => device().emit('incoming', call));
@@ -146,3 +148,52 @@ describe('a new call', () => {
     expect(session.activeCall).toMatchObject({ callId: 'call-2', answeredAt: null });
   });
 });
+
+describe('ringing this browser', () => {
+  it('is not switched on by placing a call: calling out never registers for incoming calls', async () => {
+    await place();
+    expect(device().register).not.toHaveBeenCalled();
+    expect(session.status).toBe('ready');
+    expect(session.ringHere).toBe(false);
+    expect(session.ringState).toBe('off');
+  });
+
+  it('registers when switched on, and keeps the choice for this business in this browser', async () => {
+    start();
+    await act(async () => { session.setRingHere(true); await vi.runAllTimersAsync(); });
+    expect(device().register).toHaveBeenCalledTimes(1);
+    expect(session.ringHere).toBe(true);
+    expect(session.ringState).toBe('on');
+    expect(window.localStorage.getItem(ringPreferenceKey('org'))).toBe('1');
+  });
+
+  it('starts ringing on the next visit when the member chose it before', async () => {
+    window.localStorage.setItem(ringPreferenceKey('org'), '1');
+    start();
+    await act(async () => { await vi.runAllTimersAsync(); });
+    expect(device().register).toHaveBeenCalledTimes(1);
+    expect(session.ringState).toBe('on');
+  });
+
+  it('when switched off during a call, stops the next incoming call and leaves the current one up', async () => {
+    start();
+    await act(async () => { session.setRingHere(true); await vi.runAllTimersAsync(); });
+    await act(async () => { await session.connectToRoom('room', { callId: 'call', contactLabel: 'Ada' }); });
+    await act(async () => { session.setRingHere(false); await vi.runAllTimersAsync(); });
+    expect(device().unregister).toHaveBeenCalledTimes(1);
+    expect(session.ringState).toBe('off');
+    expect(session.activeCall).toMatchObject({ callId: 'call' });
+    expect(placed().disconnect).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(ringPreferenceKey('org'))).toBeNull();
+  });
+
+  it('says what to do when the microphone is blocked', async () => {
+    carrier.connectError = Object.assign(new Error('Permission denied'), { code: 31401 });
+    start();
+    let failure: unknown;
+    await act(async () => { await session.connectToRoom('room', { callId: 'call', contactLabel: 'Ada' }).catch((cause: unknown) => { failure = cause; }); });
+    expect((failure as Error).message).toBe('Microphone access needed. Allow the microphone for this site in your browser, then try again.');
+    expect(telephoneErrorMessage({ code: 31402 })).toMatch(/No microphone could be used/);
+  });
+});
+

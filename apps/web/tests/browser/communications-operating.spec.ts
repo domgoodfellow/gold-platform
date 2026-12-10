@@ -145,14 +145,16 @@ test.describe('Communications operating hub', () => {
       await expect(page.getByRole('group',{name:'Conversation status',exact:true}).getByRole('button',{name:'Waiting',exact:true})).toHaveAttribute('aria-pressed','true');
       await capture(page, testInfo.outputPath('communications-inbox-split.png'));
       await page.setViewportSize({width:390,height:844}); await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await capture(page, testInfo.outputPath('communications-inbox-mobile.png'));
-      await page.setViewportSize({width:1440,height:1000}); await page.goto(`${base}/calls`); await expect(page.getByRole('heading',{name:'Calls',exact:true})).toBeVisible(); await capture(page, testInfo.outputPath('communications-calls.png'));
-      await page.getByRole('button',{name:'Wrap up',exact:true}).first().click();
+      await page.setViewportSize({width:1440,height:1000}); await page.goto(`${base}/calls`); await expect(page.getByRole('heading',{name:'Dialer',exact:true})).toHaveCount(1); await capture(page, testInfo.outputPath('communications-calls.png'));
+      await page.locator('section[aria-labelledby="dialer-wrap-up"]').getByRole('button',{name:'Wrap up',exact:true}).first().click();
       const wrapDrawer = page.getByRole('dialog',{name:'Wrap up call',exact:true});
-      await chooseOption(wrapDrawer.getByLabel('How it went'), outcome); await wrapDrawer.getByLabel('What was said').fill('Acceptance wrap-up persisted');
-      await wrapDrawer.getByRole('button',{name:'Save',exact:true}).click();
+      await chooseOption(wrapDrawer.getByLabel('Outcome',{exact:true}), outcome); await wrapDrawer.getByLabel('Notes',{exact:true}).fill('Acceptance wrap-up persisted');
+      await wrapDrawer.getByRole('button',{name:'Save outcome',exact:true}).click();
       await expect.poll(async () => Number((await pg.query('select count(*) from public.calls where organization_id=$1 and note=$2 and outcome_id=$3',[organizationId,'Acceptance wrap-up persisted',outcome])).rows[0].count)).toBe(1);
-      await wrapDrawer.getByRole('button',{name:'Close',exact:true}).click();
-      await page.getByRole('link',{name:/North Shore Plumbing/}).first().click();
+      // Saving closes the drawer and says so.
+      await expect(wrapDrawer).toBeHidden(); await expect(page.getByText('Outcome saved.')).toBeVisible();
+      await page.goto(`${base}/calls#call-history`);
+      await page.locator('#call-history').getByRole('link',{name:/North Shore Plumbing/}).first().click();
       await expect(page).toHaveURL(/\/calls\/[0-9a-f-]+$/);
       await page.goto(home);
       await page.getByRole('link',{name:/Outbound number/}).click(); await expect(page.getByRole('heading',{name:'Numbers',exact:true})).toBeVisible(); await capture(page, testInfo.outputPath('communications-numbers.png'));

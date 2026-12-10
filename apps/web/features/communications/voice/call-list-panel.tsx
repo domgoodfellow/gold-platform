@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Search } from 'lucide-react';
+import { PanelLeftClose, Search } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { TextInput } from '@/components/controls/inputs';
@@ -46,7 +46,7 @@ export function contactBusiness(contact: CallContact | null | undefined): string
 export function CallListPanel({
   organizationId, timezone, available, items, counts, total, loading, loadingMore, error, onLoadMore, onRetry,
   session, onSession, mode, manualDialing, selectedId, onChoose, onSkip, onChanged,
-  addToList, mayViewContacts, mayManageTasks, mayRemoveFromList,
+  addToList, mayViewContacts, mayManageTasks, mayRemoveFromList, onCollapse,
 }: {
   organizationId: string;
   timezone: string;
@@ -73,6 +73,8 @@ export function CallListPanel({
   mayViewContacts: boolean;
   mayManageTasks: boolean;
   mayRemoveFromList: boolean;
+  /** Collapses the pane to a narrow rail; the pane owns its own collapse control. */
+  onCollapse?: () => void;
 }) {
   const dayKey = (value: Date | number) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, dateStyle: 'short' }).format(value);
   const timeOf = new Intl.DateTimeFormat('en', { timeZone: timezone, hour: 'numeric', minute: '2-digit' });
@@ -102,7 +104,10 @@ export function CallListPanel({
       fill={available && !nobody}
       href={available && counts.all > 0 ? `/organizations/${organizationId}/crm/tasks?status=open&kind=call` : undefined}
       hrefLabel="All call tasks"
-      action={!nobody ? addToList : undefined}
+      action={!nobody || onCollapse ? <>
+        {!nobody ? addToList : null}
+        {onCollapse ? <Button type="button" tone="ghost" size="small" aria-label="Collapse call list" title="Collapse call list" className="px-1.5" onClick={onCollapse}><PanelLeftClose aria-hidden /></Button> : null}
+      </> : undefined}
       className="min-h-0 flex-1"
     >
       {!available ? <PanelState kind="not-configured">Tasks are not included for this business, so there is no call list.</PanelState> : nobody ? (

@@ -54,7 +54,12 @@ test('Dialer lists the tenant’s open Call tasks and the global pop-out survive
       await page.goto(`${base}/calls`);
       await expect(page.getByRole('heading', { name: 'Dialer', exact: true })).toHaveCount(1);
       // Below desktop width one region is shown at a time; choosing a row returns to Calling.
-      const region = async (name: 'Call list' | 'Contact') => { const switcher = page.getByRole('group', { name: 'Dialer region' }); if (await switcher.isVisible()) await switcher.getByRole('button', { name, exact: true }).click(); };
+      // Below the console's three-column width one region shows at a time; above it the right-hand pane has its own tabs.
+      const region = async (name: 'Call list' | 'Contact details' | 'Call history') => {
+        const switcher = page.getByRole('group', { name: 'Dialer region' });
+        if (await switcher.isVisible()) await switcher.getByRole('button', { name, exact: true }).click();
+        else if (name !== 'Call list') await page.getByRole('tab', { name, exact: true }).click();
+      };
       await region('Call list');
       await expect(page.getByRole('button', { name: /Alice Plumbing.*Discuss/ })).toBeVisible();
       await expect(page.getByText('Excluded email follow-up')).toHaveCount(0);
@@ -68,10 +73,11 @@ test('Dialer lists the tenant’s open Call tasks and the global pop-out survive
       await page.getByRole('button', { name: /Alice Plumbing.*Discuss/ }).click();
       await expect(page.getByRole('region', { name: 'Calling console' })).toContainText('(416)555-0101');
       await expect(page.getByRole('textbox', { name: 'Number to call', exact: true })).toHaveCount(0);
-      await region('Contact');
+      await region('Contact details');
       await expect(page.getByRole('link', { name: 'Alice Plumbing', exact: true })).toHaveAttribute('href', `${base}/crm/contacts/${alice}`);
-      await page.getByRole('link', { name: 'Call history', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Call history', exact: true })).toBeVisible();
+      await region('Call history');
+      await expect(page.getByRole('group', { name: 'Filter call history' })).toBeVisible();
+      await region('Contact details');
       await page.screenshot({ path: testInfo.outputPath(`dialer-${width}.png`), fullPage: true });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       // The Dialer toolbar action opens the shared pop-out; the global telephone utility remains independent.

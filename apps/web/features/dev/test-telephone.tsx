@@ -16,6 +16,7 @@ export function TestTelephone({ callId, contactLabel, customerId = null, state: 
   const [startedAt] = useState(() => Date.now() - 137_000);
   const [muted, setMuted] = useState(false);
   const [state, setState] = useState<TestTelephoneState | 'idle'>(initial);
+  const [ringHere, setRingHere] = useState(false);
   const onCall = state === 'connected' || state === 'ringing';
   const value: TelephoneDeviceContextValue = {
     status: 'ready',
@@ -25,8 +26,10 @@ export function TestTelephone({ callId, contactLabel, customerId = null, state: 
     ended: state === 'ended' ? { callId, contactLabel, customerId, direction: 'outgoing', ringSeconds: 12, durationSeconds: 125 } : null,
     dismissEnded: () => setState('idle'),
     incoming: state === 'incoming' ? { accept: () => setState('connected'), reject: () => setState('idle') } : null,
-    register: async () => undefined,
-    unregister: () => undefined,
+    prepare: async () => undefined,
+    ringHere,
+    ringState: ringHere ? 'on' : 'off',
+    setRingHere,
     connectToRoom: async () => undefined,
     hangUp: () => setState('ended'),
     toggleMute: () => setMuted((value) => !value),

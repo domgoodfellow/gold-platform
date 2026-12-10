@@ -6,26 +6,28 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from 'react';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { toast } from 'sonner';
-import { ArrowDownLeft, CircleAlert, ExternalLink, Lock, MoreHorizontal, PanelLeft, PanelRight, Settings2 } from 'lucide-react';
+import { ArrowDownLeft, CircleAlert, ExternalLink, Lock, MoreHorizontal, PanelLeftOpen, Settings2, X } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { tabListStyles, tabTriggerStyles } from '@/components/ui/tab-styles';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { surfaceVariants } from '@/lib/design-system';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { cx } from '@/components/class-names';
-import { CompactEmptyState, OperationalPanel, OwnerIdentity, StatePill } from '@/components/operational/primitives';
+import { OwnerIdentity, StatePill } from '@/components/operational/primitives';
 import type { CallingBlocker, CallingOptions } from '@/lib/application/communications/calling-options';
 import type { DialerQueueEntry } from '@/lib/application/communications/dialer-queue';
 import type { CallOutcome } from '@/lib/domain/reception/outcomes';
 import { ActiveCallDock } from './active-call-dock';
-import { BrowserPhone } from './browser-phone';
+import { BrowserPhoneStatus, RingThisBrowser } from './browser-phone';
 import { NewCallForm } from './new-call-form';
 import { AddToCallList } from './add-to-call-list';
 import { ScheduleCallback } from './call-list-entry-actions';
 import { CallListPanel, contactBusiness as business, contactInitials as initials } from './call-list-panel';
 import { useCallingSession, type CallingSession } from './calling-session';
 import { useCallList } from './use-call-list';
-import { WrapUpCallSheet } from './wrap-up-sheet';
+import { WrapUpCallForm } from './wrap-up-form';
+import { LinkCallContact } from './link-call-contact';
 import { useTelephoneDevice } from './telephone-device';
 import { useDialerPopout } from './dialer-popout-context';
 import { RecentCallRows } from './recent-call-rows';
@@ -37,7 +39,9 @@ import type { RecentCallRow } from './format';
 import { Card } from '@/components/surfaces/card';
 
 type Mode = 'standard' | 'focus';
-type Region = 'queue' | 'call' | 'context';
+type Region = 'queue' | 'call' | 'side';
+/** What the right-hand pane shows: the current person, or the wider call history. */
+type SideTab = 'contact' | 'history';
 type Draft = { toNumber: string; phoneNumberId: string };
 /**
  * What the calling workspace is showing. Exactly one at a time, decided from the one telephone
@@ -47,10 +51,12 @@ export type CallingState = 'popped-out' | 'incoming' | 'live' | 'ended' | 'conta
 
 const FORM_ID = 'dialer-call-form';
 const BLOCKER_ICON = { restricted: Lock, 'not-configured': Settings2, unavailable: CircleAlert } as const;
-const REGIONS: { key: Region; label: string }[] = [
+/** Below desktop width one region is shown at a time; the right-hand pane's two tabs are two choices here. */
+const REGIONS: { key: 'queue' | 'call' | SideTab; label: string }[] = [
   { key: 'queue', label: 'Call list' },
-  { key: 'call', label: 'Calling' },
-  { key: 'context', label: 'Contact' },
+  { key: 'call', label: 'Current call' },
+  { key: 'contact', label: 'Contact details' },
+  { key: 'history', label: 'Call history' },
 ];
 /** Statuses a call record holds while the carrier has not yet reported how it finished. */
 const UNSETTLED = new Set(['queued', 'initiated', 'ringing', 'in_progress']);
@@ -152,7 +158,8 @@ export function DialerWorkspace({
   queueAvailable,
   options,
   prefill = '',
-  actions,
+  history,
+  historyOpen = false,
   settings = [],
   wrapUp,
   outcomes,
@@ -175,8 +182,13 @@ export function DialerWorkspace({
   options: CallingOptions;
   /** A number to dial, from a link such as Call back. Chosen over the call list only when no one in it is selected. */
   prefill?: string;
-  /** Page actions that stay in view, such as Call history. */
-  actions?: ReactNode;
+  /**
+   * The call history, drawn by the route: today's figures, its filters, its rows and pages. It is
+   * the right-hand pane's Call history tab, so looking through it never moves the live call.
+   */
+  history?: ReactNode;
+  /** Opens the pane on Call history: the address carries a history filter or page. */
+  historyOpen?: boolean;
   /** Configuration destinations the viewer may open; they sit in the toolbar's overflow menu. */
   settings?: { key: string; label: string; href: string }[];
   wrapUp?: ReactNode;
@@ -213,8 +225,8 @@ export function DialerWorkspace({
   const [advancing, startAdvance] = useTransition();
   const [mode, setMode] = useState<Mode>('standard');
   const [showQueue, setShowQueue] = useState(true);
-  const [showContext, setShowContext] = useState(true);
-  const [region, setRegion] = useState<Region>('call');
+  const [sideTab, setSideTab] = useState<SideTab>(historyOpen && history ? 'history' : 'contact');
+  const [region, setRegion] = useState<Region>(historyOpen && history ? 'side' : 'call');
   const [returned, setReturned] = useState<(Draft & { at: number }) | null>(null);
   const [numberDraft, setNumberDraft] = useState(first ? first.customer.phone ?? '' : prefill);
   const [lookup, setLookup] = useState<{ number: string; result: Awaited<ReturnType<typeof matchDialerContact>> } | null>(null);
@@ -315,7 +327,6 @@ export function DialerWorkspace({
     }).catch(() => undefined);
     return () => { active = false; };
   }, [organizationId, selectedId, queueAvailable, onSelectedRead, reloadList]);
-  const contextShown = showContext && !focus && !!contextCustomer;
 
   // After a call: bring the page's own figures up to date, and learn how the call was recorded.
   const endedCallId = ended?.callId ?? null;
@@ -363,7 +374,8 @@ export function DialerWorkspace({
   const endedRecord = record && record.id === endedCallId ? record : null;
   const endedPending = !!endedCallId && settling?.callId === endedCallId && (!endedRecord || UNSETTLED.has(endedRecord.status)) ? settling.state : null;
 
-  const columns = [queueShown && 'minmax(15rem,1fr)', 'minmax(0,2.4fr)', contextShown && 'minmax(15rem,1fr)'].filter(Boolean).join(' ');
+  // Call list, the call, then the contact or history pane; a collapsed call list keeps a narrow rail.
+  const columns = focus ? 'minmax(0,1fr)' : [queueShown ? 'minmax(16rem,1fr)' : 'auto', 'minmax(0,1.7fr)', 'minmax(18rem,1.3fr)'].join(' ');
 
   const fullDate = new Intl.DateTimeFormat('en', { timeZone: timezone, dateStyle: 'medium', timeStyle: 'short' });
 
@@ -463,17 +475,20 @@ export function DialerWorkspace({
 
   // --- Calling readiness -------------------------------------------------------------------
   const BlockerIcon = blocker ? BLOCKER_ICON[blocker.kind] : null;
-  const readiness = (
+  // Said only when there is something to act on: why calling cannot start, or a telephone that is
+  // connecting after Call or has failed. An idle telephone says nothing; it connects when needed.
+  // A call in progress or just ended is proof enough for that call, so the blocker waits until the
+  // operator is back to placing calls.
+  const inCall = state === 'live' || state === 'incoming' || state === 'ended';
+  const readiness = blocker && BlockerIcon && !inCall ? (
     <section aria-label="Calling readiness" className="shrink-0 border-b border-border px-4 py-3 @sm/calling:px-5">
-      {blocker && BlockerIcon ? (
-        <div role="status" data-state={blocker.kind} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-          <BlockerIcon aria-hidden className="size-4 shrink-0 text-muted" />
-          <p id="dialer-readiness" className="min-w-0 flex-1">{blocker.reason}</p>
-          {blocker.setup && setup ? <ButtonLink href={setup.href} tone="secondary" size="small">{setup.label}</ButtonLink> : null}
-        </div>
-      ) : <BrowserPhone />}
+      <div role="status" data-state={blocker.kind} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <BlockerIcon aria-hidden className="size-4 shrink-0 text-muted" />
+        <p id="dialer-readiness" className="min-w-0 flex-1">{blocker.reason}</p>
+        {blocker.setup && setup ? <ButtonLink href={setup.href} tone="secondary" size="small">{setup.label}</ButtonLink> : null}
+      </div>
     </section>
-  );
+  ) : <BrowserPhoneStatus className="shrink-0 border-b border-border px-4 py-3 @sm/calling:px-5" />;
 
   // --- Calling workspace ---------------------------------------------------------------------
   const pad = 'p-4 @sm/calling:p-5';
@@ -562,15 +577,17 @@ export function DialerWorkspace({
             <Button type="button" tone="secondary" size="small" onClick={() => setRecheck(value => value + 1)}>Check again</Button>
           </div>
         ) : null}
-        <div className="flex flex-wrap items-center gap-2">
-          {outcomes && endedRecord?.status === 'completed' ? (
-            <WrapUpCallSheet organizationId={organizationId} call={endedRecord} outcomes={outcomes} prominent onSaved={() => {
-              toast.success('Outcome saved.');
+        {outcomes && endedRecord?.status === 'completed' ? (
+          // After hang-up the outcome and notes take the call's place, written while the call is fresh.
+          <section aria-label="Wrap up" className="border-t border-border pt-4">
+            <WrapUpCallForm key={endedRecord.id} organizationId={organizationId} callId={endedRecord.id} outcomes={outcomes} note={endedRecord.note} outcomeId={endedRecord.outcome?.id ?? null} onSaved={() => {
               setRecheck(value => value + 1);
               // With a task still to settle, the operator decides what follows; otherwise the outcome is the last step.
               if (!nextAction) outcomeResolved();
             }} />
-          ) : null}
+          </section>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
           {nextAction && ended.callId && callContactNow ? (
             <ScheduleCallback organizationId={organizationId} timezone={timezone} callId={ended.callId} name={callContactNow.name} hasOpenTask={!!task} onScheduled={() => { refreshPage.current(); outcomeResolved(); }} />
           ) : null}
@@ -601,6 +618,8 @@ export function DialerWorkspace({
               <span className="text-muted tabular-nums">Due {fullDate.format(new Date(selectedTask.task.dueAt))}</span>
             </p>
           </div>
+          {/* Clears who the call is for; the Call task stays on the list exactly as it was. */}
+          <Button type="button" tone="ghost" size="small" aria-label="Deselect contact" title="Deselect contact" className="-mr-1.5 -mt-1 shrink-0 px-1.5" disabled={live} onClick={deselect}><X aria-hidden /></Button>
         </div>
         {callForm}
       </div>
@@ -621,7 +640,7 @@ export function DialerWorkspace({
   } else {
     surface = (
       <div className={cx(pad, 'flex flex-col gap-4')}>
-        <h2 className="truncate text-base font-semibold tracking-tight">{draftContact?.name ?? 'New call'}</h2>
+        <h2 className="truncate text-base font-semibold tracking-tight">{draftContact?.name ?? 'Dial a number'}</h2>
         {callForm}
       </div>
     );
@@ -630,8 +649,8 @@ export function DialerWorkspace({
   // The task a call is about: what was asked for and by whom. Reason and due date sit with the
   // contact while preparing; during and after a call the call's own identity leads, so they move here.
   const taskDetails = task && state !== 'popped-out' ? (
-    <section aria-label="Call task" className={cx(pad, 'shrink-0 border-t border-border')}>
-      <dl className="mx-auto grid w-full max-w-3xl grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm @min-[28rem]/calling:grid-cols-[7rem_minmax(0,1fr)] @min-[28rem]/calling:gap-x-6">
+    <section aria-label="Call task" className="shrink-0 border-t border-border">
+      <dl className={cx(pad, 'mx-auto grid w-full max-w-3xl grid-cols-[5.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm @min-[28rem]/calling:grid-cols-[7rem_minmax(0,1fr)] @min-[28rem]/calling:gap-x-6')}>
         {state !== 'contact' ? <>
           <dt className="text-muted">Reason</dt>
           <dd className="font-medium">{task.task.title}</dd>
@@ -651,8 +670,8 @@ export function DialerWorkspace({
   ) : null;
 
   const needsWrapUp = wrapUp ? (
-    <section aria-labelledby="dialer-wrap-up" className={cx(pad, 'shrink-0 border-t border-border')}>
-      <div className="mx-auto w-full max-w-3xl">
+    <section aria-labelledby="dialer-wrap-up" className="shrink-0 border-t border-border">
+      <div className={cx(pad, 'mx-auto w-full max-w-3xl')}>
         <h3 id="dialer-wrap-up" className="mb-2 text-sm font-semibold tracking-tight">Needs wrap-up</h3>
         {wrapUp}
       </div>
@@ -686,62 +705,114 @@ export function DialerWorkspace({
       mayViewContacts={mayViewContacts}
       mayManageTasks={mayManageTasks && queueAvailable}
       mayRemoveFromList={mayRemoveFromList}
+      onCollapse={() => setShowQueue(false)}
     />
   );
 
-  // --- Contact context -----------------------------------------------------------------------------
-  const contextPanel = (
-    <OperationalPanel title="Contact" density="compact" fill={!!contextCustomer} className="min-h-0 flex-1">
-      {!contextCustomer ? (
-        <CompactEmptyState>{afterCall ? 'No contact is linked to this call.' : 'Select a contact from the call list.'}</CompactEmptyState>
-      ) : (
-        <div className="space-y-5">
-          <div className="flex items-center gap-3">
-            <Avatar className="size-10 shrink-0"><AvatarFallback className="bg-secondary text-sm font-semibold text-muted">{initials(contextCustomer.name)}</AvatarFallback></Avatar>
-            <div className="min-w-0">
-              {mayViewContacts ? <Link className="block truncate font-semibold underline-offset-4 hover:underline" href={`/organizations/${organizationId}/crm/contacts/${contextCustomer.id}`}>{contextCustomer.name}</Link> : <p className="truncate font-semibold">{contextCustomer.name}</p>}
-              {contextCustomer.title ? <p className="truncate text-sm text-muted">{contextCustomer.title}</p> : null}
-              {contextCustomer.archived ? <StatePill tone="warning">Archived</StatePill> : null}
-            </div>
-          </div>
-          <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
-            {contextCustomer.companyName && contextCustomer.companyId !== contextCustomer.id ? <>
-              <dt className="text-muted">Business</dt>
-              <dd className="truncate">{mayViewContacts && contextCustomer.companyId ? <Link className="underline underline-offset-4" href={`/organizations/${organizationId}/crm/contacts/${contextCustomer.companyId}`}>{contextCustomer.companyName}</Link> : contextCustomer.companyName}</dd>
-            </> : null}
-            <dt className="text-muted">Phone</dt>
-            <dd className={cx('truncate tabular-nums', !contextCustomer.phone && 'text-muted')}>{contextCustomer.phone ? formatPhoneForDisplay(contextCustomer.phone) : 'Not recorded'}</dd>
-            <dt className="text-muted">Email</dt>
-            <dd className={cx('truncate', !contextCustomer.email && 'text-muted')}>{contextCustomer.email ?? 'Not recorded'}</dd>
-          </dl>
-          <div>
-            <h3 className="mb-2 text-sm font-medium">Recent calls</h3>
-            {(afterCall && callContext?.contact?.id === contextCustomer.id ? <RecentCallRows organizationId={organizationId} rows={callContext.recentCalls} /> : null)
-              ?? (!afterCall && selectedTask && entryInfo?.taskId === selectedTask.task.id ? <RecentCallRows organizationId={organizationId} rows={entryInfo.recentCalls} /> : null) ?? (mayViewContacts ? <ButtonLink tone="text" size="small" href={`/organizations/${organizationId}/crm/contacts/${contextCustomer.id}?section=activity&view=calls`}>Open call history</ButtonLink> : <p className="text-sm text-muted">No recent calls.</p>)}
-          </div>
-          {mayViewContacts ? <ButtonLink href={`/organizations/${organizationId}/crm/contacts/${contextCustomer.id}`} tone="secondary" size="small" className="w-full">Open contact</ButtonLink> : null}
-        </div>
-      )}
-    </OperationalPanel>
+  // A collapsed call list keeps a narrow rail on the pane's own edge, with the way back and its count.
+  const queueRail = (
+    <div data-slot="operational-panel" data-surface-variant="default" className={cx(surfaceVariants.default, 'flex flex-col items-center gap-1 rounded-lg border border-border bg-surface p-1')}>
+      <Button type="button" tone="ghost" size="small" aria-label="Show call list" title="Show call list" className="px-1.5" onClick={() => setShowQueue(true)}><PanelLeftOpen aria-hidden /></Button>
+      {queueAvailable ? <span className="pb-1 text-xs tabular-nums text-muted">{list.total}</span> : null}
+    </div>
   );
 
+  // --- Contact details -----------------------------------------------------------------------------
+  // A number nobody is linked to: the call's own number after a call, or a complete typed number before one.
+  // A call's label is only a number when it parses as one; a name it was placed with says nothing about who it is linked to.
+  const unlinkedNumber = contextCustomer ? null
+    : afterCall ? (incoming ? null : normalizePhoneNumber(activeCall?.contactLabel ?? ended?.contactLabel ?? ''))
+    : state === 'manual' ? normalizePhoneNumber(numberDraft) : null;
+  const mayLink = !!callId && afterCall && !incoming && mayMatchContacts && mayViewContacts;
+  const refreshCallContact = () => {
+    if (callId) void callContactContext(organizationId, callId).then(next => { if (next) setCallInfo(next); }).catch(() => undefined);
+    refreshPage.current();
+  };
+  const contactDetails = contextCustomer ? (
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <Avatar className="size-10 shrink-0"><AvatarFallback className="bg-secondary text-sm font-semibold text-muted">{initials(contextCustomer.name)}</AvatarFallback></Avatar>
+        <div className="min-w-0">
+          {mayViewContacts ? <Link className="block truncate font-semibold underline-offset-4 hover:underline" href={`/organizations/${organizationId}/crm/contacts/${contextCustomer.id}`}>{contextCustomer.name}</Link> : <p className="truncate font-semibold">{contextCustomer.name}</p>}
+          {contextCustomer.title ? <p className="truncate text-sm text-muted">{contextCustomer.title}</p> : null}
+          {contextCustomer.archived ? <StatePill tone="warning">Archived</StatePill> : null}
+        </div>
+      </div>
+      <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+        {contextCustomer.companyName && contextCustomer.companyId !== contextCustomer.id ? <>
+          <dt className="text-muted">Business</dt>
+          <dd className="truncate">{mayViewContacts && contextCustomer.companyId ? <Link className="underline underline-offset-4" href={`/organizations/${organizationId}/crm/contacts/${contextCustomer.companyId}`}>{contextCustomer.companyName}</Link> : contextCustomer.companyName}</dd>
+        </> : null}
+        <dt className="text-muted">Phone</dt>
+        <dd className={cx('truncate tabular-nums', !contextCustomer.phone && 'text-muted')}>{contextCustomer.phone ? formatPhoneForDisplay(contextCustomer.phone) : 'Not recorded'}</dd>
+        <dt className="text-muted">Email</dt>
+        <dd className={cx('truncate', !contextCustomer.email && 'text-muted')}>{contextCustomer.email ?? 'Not recorded'}</dd>
+      </dl>
+      <div>
+        <h3 className="mb-2 text-sm font-medium">Recent calls</h3>
+        {(afterCall && callContext?.contact?.id === contextCustomer.id ? <RecentCallRows organizationId={organizationId} rows={callContext.recentCalls} /> : null)
+          ?? (!afterCall && selectedTask && entryInfo?.taskId === selectedTask.task.id ? <RecentCallRows organizationId={organizationId} rows={entryInfo.recentCalls} /> : null) ?? (mayViewContacts ? <ButtonLink tone="text" size="small" href={`/organizations/${organizationId}/crm/contacts/${contextCustomer.id}?section=activity&view=calls`}>Open call history</ButtonLink> : <p className="text-sm text-muted">No recent calls.</p>)}
+      </div>
+      {mayViewContacts ? <ButtonLink href={`/organizations/${organizationId}/crm/contacts/${contextCustomer.id}`} tone="secondary" size="small" className="w-full">Open contact</ButtonLink> : null}
+    </div>
+  ) : unlinkedNumber ? (
+    <div className="space-y-4">
+      <div>
+        <p className="text-lg font-semibold tabular-nums tracking-tight">{formatPhoneForDisplay(unlinkedNumber)}</p>
+        <p className="text-sm text-muted">No linked contact</p>
+      </div>
+      {mayLink && callId ? (
+        <section aria-labelledby="dialer-link-contact">
+          <h3 id="dialer-link-contact" className="mb-2 text-sm font-medium">Link contact</h3>
+          <LinkCallContact organizationId={organizationId} callId={callId} onLinked={refreshCallContact} />
+        </section>
+      ) : null}
+    </div>
+  ) : (
+    <p className="text-sm text-muted">{afterCall ? 'No contact is linked to this call.' : mayType ? 'Select a contact from the call list or dial a number.' : 'Select a contact from the call list.'}</p>
+  );
+
+  // --- Contact details and call history --------------------------------------------------------
+  // Two tabs over one pane: looking something up never moves the call in the centre.
+  const showSide = (tab: SideTab) => { setSideTab(tab); setRegion('side'); };
+  const openHistory = useRef(() => {});
+  useEffect(() => { openHistory.current = () => { setMode('standard'); setSideTab('history'); setRegion('side'); }; });
+  useEffect(() => {
+    if (!history) return undefined;
+    // `#call-history` is where links into the history land (the Communications Home, its own pages).
+    const reveal = () => { if (window.location.hash === '#call-history') openHistory.current(); };
+    const first = setTimeout(reveal, 0);
+    const onClick = (event: MouseEvent) => { if ((event.target as Element | null)?.closest?.('a[href$="#call-history"]')) openHistory.current(); };
+    window.addEventListener('hashchange', reveal);
+    document.addEventListener('click', onClick, true);
+    return () => { clearTimeout(first); window.removeEventListener('hashchange', reveal); document.removeEventListener('click', onClick, true); };
+  }, [history]);
+  const sidePane = (
+    <Tabs value={history ? sideTab : 'contact'} onValueChange={value => setSideTab(value as SideTab)} className="min-h-0 flex-1 gap-0">
+      <section aria-label="Contact details and call history" data-slot="operational-panel" data-surface-variant="default" className={cx(surfaceVariants.default, 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface')}>
+        <div className="hidden min-h-10 shrink-0 items-center border-b border-border px-2 py-1 @min-[64rem]/dialer:flex">
+          <TabsList aria-label="Contact details and call history" className="p-0.5">
+            <TabsTrigger value="contact" className="min-h-8 py-1">Contact details</TabsTrigger>
+            {history ? <TabsTrigger value="history" className="min-h-8 py-1">Call history</TabsTrigger> : null}
+          </TabsList>
+        </div>
+        <TabsContent value="contact" className="min-h-0 flex-1 overflow-y-auto p-3">{contactDetails}</TabsContent>
+        {history ? <TabsContent value="history" id="call-history" className="@container min-h-0 flex-1 scroll-mt-20 overflow-y-auto p-3">{history}</TabsContent> : null}
+      </section>
+    </Tabs>
+  );
+
+  // Pane-wide controls stay in their panes; this row holds only what changes the whole Dialer.
+  const regionPressed = (key: 'queue' | 'call' | SideTab) => key === 'queue' || key === 'call' ? region === key : region === 'side' && sideTab === key;
   return <div data-presentation={focus ? 'focus' : poppedOut ? 'pop-out' : 'standard'} className="peer @container/dialer flex flex-col gap-3">
-    <div role="group" aria-label="Dialer toolbar" className="flex flex-wrap items-center gap-2" onClickCapture={event => {
-      if ((event.target as Element).closest('a[href="#call-history"]')) choosePresentation('standard');
-    }}>
-      <div role="group" aria-label="Presentation" data-slot="tabs-list" data-variant="segmented" className={tabListStyles()}>
-        <button type="button" data-slot="tabs-trigger" aria-pressed={mode === 'standard'} className={tabTriggerStyles} onClick={() => choosePresentation('standard')}>Standard</button>
-        <button type="button" data-slot="tabs-trigger" aria-pressed={mode === 'focus'} className={tabTriggerStyles} onClick={() => choosePresentation('focus')}>Focus</button>
-      </div>
-      <div role="group" aria-label="Panel visibility" className="hidden items-center gap-2 @min-[64rem]/dialer:flex">
-        <Button type="button" tone="secondary" size="small" aria-label="Call list panel" aria-pressed={queueShown} disabled={focus} onClick={() => setShowQueue(value => !value)}><PanelLeft aria-hidden /> Call list</Button>
-        <Button type="button" tone="secondary" size="small" aria-label="Context panel" aria-pressed={contextShown} disabled={focus || !contextCustomer} onClick={() => setShowContext(value => !value)}><PanelRight aria-hidden /> Contact</Button>
-      </div>
+    <div role="group" aria-label="Dialer toolbar" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {!blocker ? <RingThisBrowser /> : null}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-        {selected ? <Button type="button" tone="secondary" disabled={live} onClick={deselect}>Deselect contact</Button> : null}
-        {manualDialing && callingMode !== 'manual' ? <Button type="button" tone="secondary" disabled={live} onClick={dialAnother}>Manual call</Button> : null}
+        <div role="group" aria-label="Presentation" data-slot="tabs-list" data-variant="segmented" className={tabListStyles()}>
+          <button type="button" data-slot="tabs-trigger" aria-pressed={mode === 'standard'} className={tabTriggerStyles} onClick={() => choosePresentation('standard')}>Standard</button>
+          <button type="button" data-slot="tabs-trigger" aria-pressed={mode === 'focus'} className={tabTriggerStyles} onClick={() => choosePresentation('focus')}>Focus</button>
+        </div>
         {popout ? <Button type="button" tone="secondary" aria-label={poppedOut ? 'Show dialer window' : 'Pop out dialer'} data-dialer-popout-trigger onClick={openPopout}><ExternalLink aria-hidden /> {poppedOut ? 'Show dialer window' : 'Pop out'}</Button> : null}
-        {actions}
         {settings.length ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -762,7 +833,7 @@ export function DialerWorkspace({
 
     {/* Below desktop width one region is shown at a time; a live call is never out of reach. */}
     {!focus ? <div role="group" aria-label="Dialer region" data-slot="tabs-list" data-variant="segmented" className={cx(tabListStyles(), 'w-full @min-[64rem]/dialer:hidden')}>
-      {REGIONS.map(({ key, label }) => <button key={key} type="button" data-slot="tabs-trigger" aria-pressed={region === key} className={cx(tabTriggerStyles, 'flex-1')} onClick={() => setRegion(key)}>{label}</button>)}
+      {REGIONS.filter(({ key }) => key !== 'history' || history).map(({ key, label }) => <button key={key} type="button" data-slot="tabs-trigger" aria-pressed={regionPressed(key)} className={cx(tabTriggerStyles, 'flex-1')} onClick={() => (key === 'queue' || key === 'call' ? setRegion(key) : showSide(key))}>{label}</button>)}
     </div> : null}
     {live && !focus && region !== 'call' ? <Card role="status" className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm @min-[64rem]/dialer:hidden flex-row">
       <span>{incoming ? 'Incoming call' : `On a call with ${formatPhoneForDisplay(activeCall?.contactLabel ?? 'a caller')}`}</span>
@@ -774,17 +845,18 @@ export function DialerWorkspace({
       className="grid min-w-0 gap-3 @min-[64rem]/dialer:max-h-(--dialer-available) @min-[64rem]/dialer:grid-cols-(--dialer-columns) @min-[64rem]/dialer:grid-rows-[minmax(0,1fr)]"
       style={{ '--dialer-columns': columns } as CSSProperties}
     >
-      <div className={cx(regionClass('queue', queueShown), 'min-h-0 min-w-0 flex-col', nobodyListed && 'self-start')}>{queuePanel}</div>
-      {/* The same shared surface as the panels beside it, so Appearance presets reach all three alike. */}
+      {!focus ? <div className={cx(regionClass('queue', true), 'min-h-0 min-w-0 flex-col', (nobodyListed || !queueShown) && 'self-start')}>{queueShown ? queuePanel : queueRail}</div> : null}
+      {/* The same shared surface as the panes beside it, so Appearance presets reach all three alike. */}
       <div data-slot="operational-panel" data-surface-variant="default" className={cx(focus ? 'flex' : region === 'call' ? 'flex' : 'hidden', surfaceVariants.default, '@container/calling min-h-0 min-w-0 flex-col self-start overflow-hidden rounded-lg border border-border bg-surface @min-[64rem]/dialer:flex @min-[64rem]/dialer:max-h-full @min-[64rem]/dialer:overflow-y-auto', focus && 'mx-auto w-full max-w-4xl')}>
         {readiness}
         <section aria-label="Calling console" data-state={state} className="shrink-0">
           <div className="mx-auto w-full max-w-3xl">{surface}</div>
         </section>
         {taskDetails}
-        {needsWrapUp}
+        {/* Between calls only: straight after one, that call's own wrap-up is already in front of the operator. */}
+        {state === 'live' || state === 'incoming' || state === 'ended' || state === 'popped-out' ? null : needsWrapUp}
       </div>
-      <div className={cx(regionClass('context', contextShown), 'min-h-0 min-w-0 flex-col', !contextCustomer && 'self-start')}>{contextPanel}</div>
+      {!focus ? <div className={cx(regionClass('side', true), 'min-h-0 min-w-0 flex-col')}>{sidePane}</div> : null}
     </div>
   </div>;
 }
