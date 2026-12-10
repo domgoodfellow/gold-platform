@@ -1,7 +1,7 @@
 """Reading one header, the one way, once.
 
-**The duplication this whole package exists to remove.** Before this, `ai_ask.py` and
-`crm_change_customer_stage.py` each wrote their own `presented.startswith("Bearer ")` — a rule a
+**The duplication this whole package exists to remove.** Before this, `api/commands/ai/ask.py` and
+`api/commands/crm/change_customer_stage.py` each wrote their own `presented.startswith("Bearer ")` — a rule a
 second caller extracts rather than copies (CLAUDE.md, "Rules that hold in every change"). A third
 handler was about to write it a third time.
 """

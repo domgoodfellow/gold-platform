@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { runAction, validateCredential, verifyRequest } from '../library/runtime.mjs';
+import { runAction, validateCredential, verifyRequest } from '../../library/runtime.mjs';
 
 export const config = { api: { bodyParser: false } };
 

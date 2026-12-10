@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
-from api.voice_status import form_params, public_url
+from app.providers.twilio.callbacks import form_params, public_url
 from app.core.config import load_voice_settings
 from app.core.db import record_call_event
 from app.services.communications.inbound import inbound_response, REJECT

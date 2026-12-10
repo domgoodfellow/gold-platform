@@ -4,7 +4,7 @@
 
 ### Imported connector runtime configuration
 
-The API deployment now installs the pnpm workspace package `@gold/integration-library` alongside Python requirements. The Vercel API project has Root Directory `apps/api`: upload the repository root (prefer a clean tracked release snapshot), not the API subdirectory; `api/library_runtime.mjs` is a Node function and Python functions exclude its node_modules. Run `pnpm --filter @gold/integration-library check` before deployment. Apply `20261022000069_open_source_integration_library.sql` after its existing predecessor migrations, then regenerate database types and deploy API and web.
+The API deployment now installs the pnpm workspace package `@gold/integration-library` alongside Python requirements. The Vercel API project has Root Directory `apps/api`: upload the repository root (prefer a clean tracked release snapshot), not the API subdirectory; `api/internal/library_runtime.mjs` is a Node function and Python functions exclude its node_modules. Run `pnpm --filter @gold/integration-library check` before deployment. Apply `20261022000069_open_source_integration_library.sql` after its existing predecessor migrations, then regenerate database types and deploy API and web.
 
 The runtime requires `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`), `SUPABASE_JWT_SECRET`, `GILDOPS_LIBRARY_SECRET`, and `GILDOPS_LIBRARY_URL` pointing to the API project's HTTPS `/integrations/library-runtime`. Python and Node must share the signing secret. Set `CRON_SECRET` for scheduled resource synchronization. Existing integration commands also require `GOLD_OAUTH_STATE_SECRET` and `GOLD_OAUTH_REDIRECT_URI`; supported generic OAuth apps use `<CONNECTOR_KEY>_OAUTH_CLIENT_ID` and `<CONNECTOR_KEY>_OAUTH_CLIENT_SECRET`. Google/Microsoft retain their existing prefixes. The web requires server-only `GOLD_API_URL`.
 
@@ -235,7 +235,7 @@ That is preferable to giving an unconfigured feature hidden broad credentials.
 
 ### Invoice document writer
 
-`/invoice-documents` (`api/invoice_documents.mjs`, Node) is the only writer of an issued invoice's PDF and of a retained logo. The web app sends it the person's own token; it asks the database who they are and whether they may issue the business's invoices, then signs a 60-second `invoice_document_writer` token and draws, stores and records. It needs `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`) and the existing `SUPABASE_JWT_SECRET` in the API project only; without them it answers 503 and issuing is unaffected. The web project needs only `GOLD_API_URL`. Never give the web project the signing secret or a service-role key. `invoice_documents/document.generated.mjs` is bundled from the web app's composition; `pnpm --filter @gold/integration-library check` fails if it is stale.
+`/invoice-documents` (`api/commands/finance/invoice_documents.mjs`, Node) is the only writer of an issued invoice's PDF and of a retained logo. The web app sends it the person's own token; it asks the database who they are and whether they may issue the business's invoices, then signs a 60-second `invoice_document_writer` token and draws, stores and records. It needs `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`) and the existing `SUPABASE_JWT_SECRET` in the API project only; without them it answers 503 and issuing is unaffected. The web project needs only `GOLD_API_URL`. Never give the web project the signing secret or a service-role key. `invoice_documents/document.generated.mjs` is bundled from the web app's composition; `pnpm --filter @gold/integration-library check` fails if it is stale.
 
 Rollout, in this order:
 
@@ -279,7 +279,7 @@ The current serverless scheduler is Vercel Cron.
 `apps/api/vercel.json` is the executable authority for all schedules and logical rewrites.
 It schedules customer notifications every minute, integration synchronization every 15 minutes,
 and automation ticks every 15 minutes. The notification rewrite reaches
-`api/customer_notification_tick.py` by GET and requires `Authorization: Bearer <CRON_SECRET>`.
+`api/tasks/customer_notifications.py` by GET and requires `Authorization: Bearer <CRON_SECRET>`.
 The physical handler path requires the same authorization. Missing runtime configuration or
 secret returns 404, invalid authorization returns 401, and worker failure returns 503.
 The handler claims at most five jobs; the Python function limit is 300 seconds.
@@ -627,7 +627,7 @@ Every provider webhook deployment must verify:
 
 Do not reuse one webhook signing secret across logically distinct money/security planes merely because the provider is the same.
 
-The GildOps platform billing webhook (`apps/api/api/stripe_platform_billing_webhook.py`) acts on `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.finalized`, `invoice.paid`, `invoice.payment_failed`, `invoice.voided`, `invoice.marked_uncollectible` and `charge.refunded`; the Stripe endpoint must be subscribed to all of them for GildOps' Stripe invoices, payments and refunds to reach Finance → Invoices.
+The GildOps platform billing webhook (`apps/api/api/webhooks/stripe/platform_billing.py`) acts on `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.finalized`, `invoice.paid`, `invoice.payment_failed`, `invoice.voided`, `invoice.marked_uncollectible` and `charge.refunded`; the Stripe endpoint must be subscribed to all of them for GildOps' Stripe invoices, payments and refunds to reach Finance → Invoices.
 
 Example:
 

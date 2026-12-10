@@ -1,8 +1,8 @@
 """The one call a handler makes to stop being anonymous.
 
 Everything upstream of this module is decomposed for testing; this is the composed entry point a
-handler actually imports — `ai_ask.py`, `crm_change_customer_stage.py` and
-`voice_wrap_up_call.py` all replace their own `presented.startswith("Bearer ")` with one call
+handler actually imports — `commands/ai/ask.py`, `commands/crm/change_customer_stage.py` and
+`commands/communications/voice_wrap_up_call.py` all replace their own `presented.startswith("Bearer ")` with one call
 here, and it finishes — one way or the other — before any of them calls a domain function,
 a model, or a provider.
 """

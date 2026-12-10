@@ -20,7 +20,7 @@ export async function startInvoiceDocumentWriter(): Promise<{ url: string; close
   process.env.SUPABASE_URL ??= 'http://127.0.0.1:54321';
   process.env.SUPABASE_JWT_SECRET = LOCAL_JWT_SECRET;
   process.env.SUPABASE_PUBLISHABLE_KEY ??= process.env.SUPABASE_ANON_KEY;
-  const { default: handler } = (await import('../../../api/api/invoice_documents.mjs')) as { default: Handler };
+  const { default: handler } = (await import('../../../api/api/commands/finance/invoice_documents.mjs')) as { default: Handler };
   const server: Server = createServer((request, response) => {
     const res = Object.assign(response, {
       status: (code: number) => { response.statusCode = code; return res; },

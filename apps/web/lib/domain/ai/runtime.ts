@@ -7,9 +7,9 @@ import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
  * **GOLD-owned and platform-wide, like a Provider Account itself.** A tenant bringing its own
  * model key is a different feature with a different record — nothing here carries an
  * `organizationId`. Three capabilities exist today because three callers actually resolve one:
- * `operator_assistant` (`apps/api/api/ai_ask.py`), `public_assistant`
- * (`apps/api/api/public_chat.py`) and `configuration_drafting`
- * (`apps/api/api/ai_draft_configuration.py`). `app.ai_capabilities()` in Postgres is the list
+ * `operator_assistant` (`apps/api/api/commands/ai/ask.py`), `public_assistant`
+ * (`apps/api/api/public/chat.py`) and `configuration_drafting`
+ * (`apps/api/api/commands/ai/draft_configuration.py`). `app.ai_capabilities()` in Postgres is the list
  * these must equal; `ai-runtime-assignments.test.ts` holds the two together.
  *
  * **The row itself is unreadable directly** (`platform_ai_runtime_assignments` carries no select

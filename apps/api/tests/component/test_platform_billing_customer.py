@@ -21,7 +21,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-import api.platform_billing_customer as route
+import api.commands.organizations.billing_customer as route
 from app.core.config import PlatformBillingProvisioningSettings
 from app.errors import ConflictError, NotFoundError, ValidationError
 from app.services.platform_billing.customers import (

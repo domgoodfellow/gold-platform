@@ -2,7 +2,7 @@
 
 **The first Communications/Voice endpoint driven by a person rather than a carrier.** The other
 four `voice_*` files here answer Twilio; this one answers `apps/web` on behalf of somebody who
-just hung up. Same authorization story as `crm_change_customer_stage.py` and `ai_ask.py`:
+just hung up. Same authorization story as `api/commands/crm/change_customer_stage.py` and `api/commands/ai/ask.py`:
 `record_call_outcome` is `security invoker`, so `calls_update` (capability `call.place`) is what
 actually decides the write, under the caller's own forwarded token.
 

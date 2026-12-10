@@ -210,7 +210,7 @@ an uncertain leased send; preserve its stable IDs and investigate before any ret
 ### Tenant-email webhook acceptance plan
 
 Use `https://<approved-api-origin>/webhooks/tenant-email`, rewritten by `apps/api/vercel.json` to
-`api/tenant_email_webhook.py` (POST). The API origin is unresolved until the intended project is
+`api/webhooks/resend/tenant_email.py` (POST). The API origin is unresolved until the intended project is
 accessible; never substitute an unrelated project. Reuse this endpoint for notifications.
 Subscribe to `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced`,
 `email.failed`, `email.complained` and `email.suppressed`. Existing optional `email.opened` /

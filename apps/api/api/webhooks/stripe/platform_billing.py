@@ -1,6 +1,6 @@
 """GOLD's own billing account calling in.
 
-**Not the tenant-payment webhook.** `stripe_webhook.py` verifies a customer paying a tenant
+**Not the tenant-payment webhook.** `payments.py` beside it verifies a customer paying a tenant
 through the tenant's own connected account. This is the opposite money direction: an
 organization paying GOLD, on GOLD's own Stripe account (`domain-model.md`'s two-plane table).
 Its own destination, its own `STRIPE_PLATFORM_BILLING_WEBHOOK_SECRET`, its own Postgres role
@@ -8,7 +8,7 @@ Its own destination, its own `STRIPE_PLATFORM_BILLING_WEBHOOK_SECRET`, its own P
 and `app.providers.stripe.platform_billing_webhook` for why the two are never folded together.
 
 **The same three refusals that must not be distinguishable to a caller**, restated from
-`stripe_webhook.py`: a bad signature, a body that is not JSON, and an event about nothing all
+`payments.py` beside it: a bad signature, a body that is not JSON, and an event about nothing all
 produce the same terse answer.
 
 Vercel's Python runtime routes a file under `api/` to a path. One file, one route, one

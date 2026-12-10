@@ -1,6 +1,6 @@
 """The carrier's delivery vocabulary stops at the provider boundary.
 
-`api/sms_status.py` receives the carrier's own status words and error codes; what it hands the database
+`api/webhooks/twilio/messaging/status.py` receives the carrier's own status words and error codes; what it hands the database
 is this platform's own vocabulary and a sentence a business can read. A word the platform has no meaning
 for is acknowledged and not acted on, so the carrier stops retrying it instead of a constraint failing
 inside the callback.
@@ -18,7 +18,7 @@ from urllib.parse import urlencode
 
 import pytest
 
-import api.sms_status as sms_status
+import api.webhooks.twilio.messaging.status as sms_status
 import app.services.communications.carrier_callbacks as carrier_callbacks
 from app.providers.twilio.sms import failure_reason, normalize_status
 

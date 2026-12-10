@@ -21,7 +21,7 @@ Production:
 ```text
 Vercel
 ↓
-one Python handler file under apps/api/api/
+one handler file under apps/api/api/<caller>/
 ↓
 apps/api/app/
 ↓
@@ -54,13 +54,21 @@ The executable logical-route mapping is:
 apps/api/vercel.json
 ```
 
-Physical handler files live under:
+Physical handler files live under `apps/api/api/`, grouped by who calls them:
 
 ```text
-apps/api/api/
+api/
+  webhooks/<provider>/      an outside provider; checked by its signature
+  tasks/                    the scheduler; checked by its secret
+  commands/<workspace>/     a signed-in person; checked by their token
+  public/                   a business's website visitor; checked by the public-site key
+  internal/                 another GildOps service; checked by a shared secret
 ```
 
-Architecture tests keep handler inventory, rewrites and tests aligned.
+The rule, and where a new endpoint goes, is in `docs/architecture.md` (`apps/api`). Moving a file
+changes only the rewrite's destination; the public address stays the same.
+
+Architecture tests keep handler inventory, rewrites, folders and tests aligned.
 
 Do not treat this README as the executable route registry.
 
@@ -155,7 +163,8 @@ See:
 ```text
 apps/api/
   api/
-    one deployed handler per physical entrypoint
+    webhooks/ tasks/ commands/ public/ internal/
+      one deployed handler per physical entrypoint
 
   app/
     auth/

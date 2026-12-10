@@ -1,6 +1,6 @@
 """Resend calling in about one invitation email it was asked to send.
 
-**The same shape `stripe_webhook.py` holds, one vendor over.** The signature check is the
+**The same shape `api/webhooks/stripe/payments.py` holds, one vendor over.** The signature check is the
 integration's, because "did this really come from Resend" is an entirely Resend-specific question;
 the write is one SECURITY DEFINER function that derives the organization and invitation itself from
 the provider's own message id; the authority it writes with is a Postgres role holding no table
@@ -79,7 +79,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this name
         )
 
         # None is a verified event about a message id this platform has no record of sending.
-        # Also 200, for the same reason stripe_webhook.py gives.
+        # Also 200, for the same reason api/webhooks/stripe/payments.py gives.
         self._reply(200, "recorded" if recorded else "unknown")
 
     def _reply(self, status: int, message: str) -> None:

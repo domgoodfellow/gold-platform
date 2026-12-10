@@ -1,6 +1,6 @@
 """Resend's own Svix-shaped signature, verified before anything in the body is trusted.
 
-`invitation_email_webhook.py`'s own wiring (that the handler calls this before recording anything)
+`api/webhooks/resend/invitation_email.py`'s own wiring (that the handler calls this before recording anything)
 is `test_handlers.py`'s subject; this proves the verification itself: every header, a tampered
 body, a stale timestamp, a secret that does not match, and the event-to-state mapping.
 """

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { catalogue, verifyRequest, runAction } from './runtime.mjs';
-import handler from '../api/library_runtime.mjs';
+import handler from '../api/internal/library_runtime.mjs';
 import {Readable} from 'node:stream';
 
 test('the deployed worker rejects unsigned callers before database or vendor access',async()=>{

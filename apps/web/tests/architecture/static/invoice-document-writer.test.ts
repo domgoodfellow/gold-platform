@@ -55,7 +55,7 @@ describe('the invoice-document writer boundary', () => {
     const writer = readFileSync(join(API, 'invoice_documents/writer.mjs'), 'utf8');
     expect(writer).toContain("role: 'invoice_document_writer'");
     expect(writer).toContain('exp: now + 60');
-    const handler = readFileSync(join(API, 'api/invoice_documents.mjs'), 'utf8');
+    const handler = readFileSync(join(API, 'api/commands/finance/invoice_documents.mjs'), 'utf8');
     expect(handler).not.toMatch(/SUPABASE_JWT_SECRET|writerToken/);
   });
 });

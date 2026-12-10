@@ -57,7 +57,7 @@ def test_domains_are_provider_and_caller_independent() -> None:
 
 
 def test_services_orchestrate_without_being_called_back_into_by_a_handler() -> None:
-    # The dependency is one-directional: `api/*.py` may call into `app.services`, but nothing
+    # The dependency is one-directional: a handler under `api/` may call into `app.services`, but nothing
     # under `app.services` may import an HTTP handler — that would be the orchestration layer
     # taking a dependency on the thing that is supposed to call it.
     offenders = _offenders(APP / "services", ("api",))
@@ -70,6 +70,28 @@ def test_providers_and_connectors_know_no_orchestration_above_them() -> None:
     offenders = _offenders(APP / "providers", ("app.services", "api"))
     offenders += _offenders(APP / "connectors", ("app.services", "api"))
     assert offenders == []
+
+
+def test_a_handler_never_imports_another_handler() -> None:
+    # A helper two handlers share lives in `app` (for carrier callbacks, `app.providers.twilio
+    # .callbacks`), so a handler can move between caller folders without dragging another with it.
+    assert _offenders(API, ("api",)) == []
+
+
+def test_no_handler_folder_or_file_takes_a_standard_library_name() -> None:
+    # Handlers are grouped into folders (`api/commands/communications/...`), and a folder or file
+    # named `email`, `platform` or `operator` would shadow the standard-library module of that name
+    # for any runtime that put its parent on the import path.
+    import sys
+
+    taken = [
+        path.relative_to(API).as_posix()
+        for path in API.rglob("*")
+        if "__pycache__" not in path.parts
+        and path.name != "__init__.py"
+        and (path.stem if path.is_file() else path.name) in sys.stdlib_module_names
+    ]
+    assert taken == []
 
 
 def test_the_domains_package_no_longer_holds_what_moved_to_services() -> None:
@@ -97,7 +119,7 @@ def test_the_platforms_prompts_are_written_once_and_a_tenants_words_are_never_co
         assert "SYSTEM =" not in text and "PUBLIC_SYSTEM" not in text, path
         assert "PUBLIC WEBSITE DEPLOYMENT" not in text, path
 
-    assert "PUBLIC WEBSITE DEPLOYMENT" not in (API / "public_chat.py").read_text(encoding="utf-8")
+    assert "PUBLIC WEBSITE DEPLOYMENT" not in (API / "public" / "chat.py").read_text(encoding="utf-8")
     assert set(prompts._PROMPTS) == {"operator", "public", "drafting"}
 
 

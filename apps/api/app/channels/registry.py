@@ -10,7 +10,7 @@ so, rather than silence (the no-dead-end rule, `docs/ui-system.md`).
 
 **There is no email channel here, deliberately.** A business's email is sent from its own verified
 sender, through the provider account that holds that sender's domain
-(`app.organization_email_sender`, used by `api/automation_tick.py`), never from one address this
+(`app.organization_email_sender`, used by `api/tasks/automation.py`), never from one address this
 deployment holds for everybody.
 """
 

@@ -1,4 +1,4 @@
-import { Refusal, runCommand } from '../invoice_documents/writer.mjs';
+import { Refusal, runCommand } from '../../../invoice_documents/writer.mjs';
 
 export const config = { api: { bodyParser: false } };
 

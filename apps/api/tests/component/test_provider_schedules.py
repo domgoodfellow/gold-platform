@@ -8,7 +8,7 @@ from uuid import uuid4
 import httpx
 import pytest
 
-import api.automation_tick as tick
+import api.tasks.automation as tick
 from app.core.config import ProviderOperationsSettings
 from app.core.runner import AUTOMATION_ACTOR
 from app.errors import ValidationError

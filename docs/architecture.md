@@ -239,17 +239,17 @@ apps/web/
 
 `apps/api` is the API service boundary for work that is better represented as explicit API/provider/machine execution. Its domain commands remain Python. ADR-041 adds a Node function in the same deployment to execute imported open-source connector packages, using fixed loaders, signed internal requests and database-authorized single-use jobs. Connector packages never own tenant/domain authorization or persistence.
 
-Current categories include:
+Handler files under `apps/api/api/` are grouped first by who calls them, which is also how each one checks its caller:
 
-- provider webhooks/callbacks;
-- voice and messaging ingress/status;
-- payment provider callbacks;
-- platform billing callbacks;
-- integration/OAuth operations;
-- provider operations;
-- scheduled automation execution;
-- AI/model endpoints;
-- narrow externally invoked domain operations.
+| Folder | Caller | Check |
+| --- | --- | --- |
+| `webhooks/<provider>/` | an outside provider (Stripe, Twilio, Resend, the voice agent) | that provider's signature |
+| `tasks/` | the scheduler | the scheduler secret |
+| `commands/<workspace>/` | a signed-in person through the web app | their own sign-in token |
+| `public/` | a visitor to a business's website | the public-site key |
+| `internal/` | another GildOps service | a shared signing secret |
+
+A provider name appears only under `webhooks/`, because a webhook exists in that provider's format; inside it, files group by channel (`twilio/voice/`, `twilio/messaging/`). A new endpoint goes in the folder its caller implies: sending an SMS or RCS message is a command under `commands/communications/`, and its delivery callbacks arrive at `webhooks/twilio/messaging/`. A handler never imports another handler; helpers they share live in `app/`. Public addresses are set by the `vercel.json` rewrites and do not change when a file moves. `apps/web/tests/architecture/static/python-handler-inventory.test.ts` holds each handler to its folder's check.
 
 `apps/api` is **not** a second independent business domain model.
 
@@ -1029,7 +1029,7 @@ Metering, entitlement, provider cost and health remain observable.
 
 ### Tools
 
-AI tools expose narrow domain capabilities. The existing registry also names bounded administrative application checks (ADR-060). `app/ai/platform_operations.py` dispatches those tools through `services/providers/checks.py`, the same service human provider commands use; it is not a second execution loop or provider implementation. Existing SQL read tools keep their stable invoker contracts. Application checks may record diagnostic observations and evidence, with platform authority checked independently at admission and execution. Published grants remain explicit and the model never receives machine credentials. Native tool traces and the existing event ledger retain their separate execution and operational evidence roles. A scheduled check (ADR-061) enters the same service from the automation clock: `api/automation_tick.py` → `services/providers/schedules.py` → `run_checks`, with `DelegatedAccess` proving authority through the database instead of a caller's token (`CallerAccess`). No second scheduler, loop or provider implementation exists.
+AI tools expose narrow domain capabilities. The existing registry also names bounded administrative application checks (ADR-060). `app/ai/platform_operations.py` dispatches those tools through `services/providers/checks.py`, the same service human provider commands use; it is not a second execution loop or provider implementation. Existing SQL read tools keep their stable invoker contracts. Application checks may record diagnostic observations and evidence, with platform authority checked independently at admission and execution. Published grants remain explicit and the model never receives machine credentials. Native tool traces and the existing event ledger retain their separate execution and operational evidence roles. A scheduled check (ADR-061) enters the same service from the automation clock: `api/tasks/automation.py` → `services/providers/schedules.py` → `run_checks`, with `DelegatedAccess` proving authority through the database instead of a caller's token (`CallerAccess`). No second scheduler, loop or provider implementation exists.
 
 Reads execute in the asking actor's authorized context where possible.
 

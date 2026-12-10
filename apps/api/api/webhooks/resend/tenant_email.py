@@ -1,6 +1,6 @@
 """The email provider calling in about a business's own mail: delivery events and arriving messages.
 
-**The same shape `invitation_email_webhook.py` holds, for a different purpose and a different
+**The same shape `invitation_email.py` beside it holds, for a different purpose and a different
 secret.** The signature is checked over the raw bytes before a single field is read; the write is
 one SECURITY DEFINER function that derives the business itself (from the provider's own message id
 for a delivery event, from the receiving address for an arriving message); the authority it writes

@@ -32,6 +32,10 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-10
+
+- The API's handler files are grouped by who calls them; nothing a person, provider or scheduler sees changed, and every public address is the same. `apps/api/api/` now holds `webhooks/` (by provider, then channel: `stripe/`, `twilio/voice/`, `twilio/messaging/`, `resend/`, `voice_agent/`), `tasks/`, `commands/` (by workspace), `public/` and `internal/`, and an architecture test holds each handler to the check its folder implies. The two carrier-callback helpers six handlers borrowed from the voice status handler moved to `app/providers/twilio/callbacks.py`, and a handler may no longer import another one. The rule and where a new endpoint goes are in `docs/architecture.md`.
+
 ## 2026-12-09
 
 - Members can be suspended, restored and removed from Settings → Access → Members. A suspended or removed member loses access to the business on their next request, whatever sign-in they already hold; a suspended member keeps their role for restoring, a removed one holds none and stays only as a name on history. Adding or inviting a removed person again brings back the same membership. Every permission check, organization list, picker and call route now counts active members only, new work cannot be given to an inactive member, and a suspended or removed member's phone number assignments are released (the numbers stay with the business) and the website conversations they claimed go back to Human requested, so another team member can pick them up. The rule that someone can always manage roles now counts active members and holds when two managers change each other at the same moment. The GildOps operating-organization bootstrap no longer reactivates a suspended or removed membership or moves an admitted member off a role that already holds what it asks for.

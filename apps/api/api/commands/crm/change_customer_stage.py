@@ -1,7 +1,7 @@
 
 """An operator moving a customer along the pipeline.
 
-**The first CRM endpoint, and the same authorization story `ai_ask.py` already tells.** There is
+**The first CRM endpoint, and the same authorization story `api/commands/ai/ask.py` already tells.** There is
 no role for this handler, no grant to check and no organization to trust: `change_customer_stage`
 is `security invoker`, so what a caller may move is exactly what `customers_update` (capability
 `customer.update`) already lets their session touch, decided by RLS the ordinary way (the tenant-isolation rule, the AI-tool architecture,

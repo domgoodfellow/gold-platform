@@ -14,7 +14,7 @@ from __future__ import annotations
 import base64
 import json
 
-import api.automation_tick as tick
+import api.tasks.automation as tick
 from app.channels import Message, Sent
 from app.channels.registry import sender_for, unconfigured_reason
 from app.core.db import machine_token

@@ -18,7 +18,7 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler
 
-from api.voice_status import public_url
+from app.providers.twilio.callbacks import public_url
 from app.auth import AuthError, require_caller
 from app.core.config import load_provider_operations_settings
 from app.errors import DomainError

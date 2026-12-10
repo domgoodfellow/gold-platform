@@ -27,4 +27,4 @@ Pipedream, hosted Nango and Merge require an additional integration-service acco
 
 ## Enforcement / current owners
 
-`apps/api/library/policy.mjs` owns reviewed actions. `generate.mjs` derives metadata; `runtime.mjs` and `api/library_runtime.mjs` constrain execution. `app/connectors/__init__.py` owns deployment configuration. Database functions and RLS enforce admission, single-use jobs and resource isolation. `docs/integrations.md`, `docs/security.md`, `docs/architecture.md`, `docs/deployment.md` and `docs/testing.md` describe current contracts.
+`apps/api/library/policy.mjs` owns reviewed actions. `generate.mjs` derives metadata; `runtime.mjs` and `api/internal/library_runtime.mjs` constrain execution. `app/connectors/__init__.py` owns deployment configuration. Database functions and RLS enforce admission, single-use jobs and resource isolation. `docs/integrations.md`, `docs/security.md`, `docs/architecture.md`, `docs/deployment.md` and `docs/testing.md` describe current contracts.

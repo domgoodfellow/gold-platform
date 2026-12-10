@@ -77,7 +77,7 @@ describe('SMS is a channel of canonical Communications', () => {
   });
 
   it('translates the carrier’s status words in the provider module, not in the callback handler', () => {
-    const handler = readFileSync(join(REPO, 'apps', 'api', 'api', 'sms_status.py'), 'utf8');
+    const handler = readFileSync(join(REPO, 'apps', 'api', 'api', 'webhooks', 'twilio', 'messaging', 'status.py'), 'utf8');
     expect(handler).toMatch(/normalize_status\(/);
     expect(handler).not.toMatch(/"(accepted|scheduled|canceled|receiving)"/);
     const provider = readFileSync(join(REPO, 'apps', 'api', 'app', 'providers', 'twilio', 'sms.py'), 'utf8');

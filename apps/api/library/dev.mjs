@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import handler from '../api/library_runtime.mjs';
+import handler from '../api/internal/library_runtime.mjs';
 
 const port = Number(process.env.GILDOPS_LIBRARY_PORT ?? 5322);
 createServer(async (request, response) => {

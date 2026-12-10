@@ -234,7 +234,7 @@ export function TelephoneDeviceProvider({ organizationId, children }: { organiza
 
   /**
    * Joins the room `placeCall` already created and rang the customer into. `Conference` is the
-   * one parameter `voice_outbound.py` reads — everything else about who this call is stays on the
+   * one parameter `apps/api/api/webhooks/twilio/voice/outbound.py` reads — everything else about who this call is stays on the
    * `calls`/`call_participants` rows this room already names.
    */
   const connectToRoom = useCallback(

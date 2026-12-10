@@ -54,7 +54,7 @@ _load_env()
 def _routes() -> dict[str, type[BaseHTTPRequestHandler]]:
     """Path to handler, taken from what production is configured with.
 
-    A rewrite's destination is a file path (`/api/automation_tick`); the handler is the
+    A rewrite's destination is a file path (`/api/tasks/automation`); the handler is the
     class named `handler` inside it, which is the name Vercel requires. Reading it this way
     means a route that works here is a route that exists there.
     """

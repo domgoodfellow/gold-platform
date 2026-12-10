@@ -1,6 +1,6 @@
 """The carrier reporting what happened to a text message it was asked to deliver.
 
-Same shape as `voice_status.py`: signed, idempotent by construction (`record_message_status`
+Same shape as `api/webhooks/twilio/voice/status.py`: signed, idempotent by construction (`record_message_status`
 finds the row by the carrier's own external id, which a retried callback names identically), and
 a retry or an unknown message answers exactly the same as a genuinely new one.
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler
 
-from api.voice_status import form_params, public_url
+from app.providers.twilio.callbacks import form_params, public_url
 from app.core.config import load_voice_settings
 from app.core.db import record_message_status
 from app.providers.twilio.sms import failure_reason, normalize_status

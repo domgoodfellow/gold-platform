@@ -54,7 +54,7 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
     ],
     records: { label: 'Deliveries', path: 'automations/runs?stream=deliveries' },
     requiresModule: 'automations',
-    source: ['apps/api/api/automation_tick.py', 'supabase/migrations/20260831000003_messages.sql'],
+    source: ['apps/api/api/tasks/automation.py', 'supabase/migrations/20260831000003_messages.sql'],
   },
   {
     key: 'timed-workflow-checks',
@@ -67,7 +67,7 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
     records: { label: 'Runs', path: 'automations/runs' },
     requiresModule: 'automations',
     source: [
-      'apps/api/api/automation_tick.py',
+      'apps/api/api/tasks/automation.py',
       'supabase/migrations/20260831000004_scheduler.sql',
       'supabase/migrations/20260831000005_external_readings.sql',
       'supabase/migrations/20260831000006_counters.sql',
@@ -82,7 +82,7 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
     controls: [{ label: 'Connections', path: 'settings/connections' }],
     records: { label: 'Runs', path: 'automations/runs' },
     requiresModule: 'integrations',
-    source: ['apps/api/api/automation_tick.py', 'supabase/migrations/20261022000068_integration_tools_follow_up.sql'],
+    source: ['apps/api/api/tasks/automation.py', 'supabase/migrations/20261022000068_integration_tools_follow_up.sql'],
   },
   {
     key: 'source-synchronization',
@@ -93,7 +93,7 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
     controls: [{ label: 'Sources', path: 'library/sources' }],
     records: null,
     requiresModule: 'integrations',
-    source: ['apps/api/api/integration_sync_tick.py', 'supabase/migrations/20261022000069_open_source_integration_library.sql'],
+    source: ['apps/api/api/tasks/integration_sync.py', 'supabase/migrations/20261022000069_open_source_integration_library.sql'],
   },
   {
     key: 'service-update-emails',
@@ -105,7 +105,7 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
     controls: [{ label: 'Customers', path: 'crm/contacts' }],
     records: null,
     source: [
-      'apps/api/api/customer_notification_tick.py',
+      'apps/api/api/tasks/customer_notifications.py',
       'supabase/migrations/20261022000078_customer_delivery_notifications.sql',
     ],
   },

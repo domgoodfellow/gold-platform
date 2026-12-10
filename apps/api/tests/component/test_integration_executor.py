@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-import api.ai_ask as ai_ask
+import api.commands.ai.ask as ai_ask
 
 from app.ai import Tool, ToolCall, Turn, delivered
 from app.ai.external import ExternalTools, external_tools_for
@@ -759,7 +759,7 @@ def test_a_tool_label_cannot_carry_markup_into_the_prompt():
 
 
 class TestTheAskEndpoint:
-    """`api/ai_ask.py` names the conversation from the request body and hands decided results to the
+    """`api/commands/ai/ask.py` names the conversation from the request body and hands decided results to the
     agent's next turn as quoted context."""
 
     def test_a_decided_request_reaches_the_next_turn_and_the_conversation_is_the_requests(self, monkeypatch):
@@ -852,7 +852,7 @@ def test_upkeep_reports_what_it_removed(monkeypatch):
 
 
 def test_the_tick_runs_tools_and_upkeep_and_survives_a_runtime_that_fails(monkeypatch):
-    import api.automation_tick as tick
+    import api.tasks.automation as tick
 
     handler = tick.handler.__new__(tick.handler)
     monkeypatch.setattr(tick, "load_integration_settings", lambda: None)

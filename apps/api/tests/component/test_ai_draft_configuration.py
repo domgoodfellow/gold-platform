@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import api.ai_draft_configuration as draft
+import api.commands.ai.draft_configuration as draft
 from app.ai import ModelUsage
 from app.ai.loop import Answer, ProposedAction
 
