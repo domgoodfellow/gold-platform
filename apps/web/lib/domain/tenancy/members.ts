@@ -30,6 +30,8 @@ export type MemberDependencies = {
   phoneNumbers: number;
   callRoutes: number;
   conversations: number;
+  /** Website conversations they have claimed; handed back to the queue when they stop being active. */
+  websiteConversations: number;
   supportCases: number;
   tasks: number;
   opportunities: number;
@@ -236,6 +238,7 @@ export async function memberDependencies(db: Db, input: { membershipId: string }
     phoneNumbers: n('phone_numbers'),
     callRoutes: n('call_routes'),
     conversations: n('conversations'),
+    websiteConversations: n('website_conversations'),
     supportCases: n('support_cases'),
     tasks: n('tasks'),
     opportunities: n('opportunities'),

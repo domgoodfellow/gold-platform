@@ -326,6 +326,46 @@ describe('numbers follow membership', () => {
   });
 });
 
+describe('website conversations follow membership', () => {
+  async function thread(claimedBy: string): Promise<string> {
+    const { rows } = await pg.query<{ id: string }>(
+      `insert into public.communication_threads (organization_id, channel, state, claimed_by) values ($1, 'web', 'claimed', $2) returning id`,
+      [organizationId, claimedBy],
+    );
+    return rows[0].id;
+  }
+  async function threadState(id: string) {
+    const { rows } = await pg.query<{ state: string; claimed_by: string | null }>('select state, claimed_by::text from public.communication_threads where id = $1', [id]);
+    return rows[0];
+  }
+
+  it('hands a departing member’s claims back to the queue, leaves everyone else’s, and lets another member claim them', async () => {
+    const theirs = await thread(worker.userId);
+    const ownersOwn = await thread(owner.userId);
+    expect(await memberDependencies(owner.db, { membershipId: workerMembership })).toMatchObject({ websiteConversations: 1 });
+
+    await changeMembershipStatus(owner.db, { membershipId: workerMembership, status: 'suspended' });
+    try {
+      expect(await threadState(theirs)).toEqual({ state: 'handoff_requested', claimed_by: null });
+      expect(await threadState(ownersOwn)).toEqual({ state: 'claimed', claimed_by: owner.userId });
+      expect(await memberDependencies(owner.db, { membershipId: workerMembership })).toMatchObject({ websiteConversations: 0 });
+      const event = await pg.query<{ payload: Record<string, unknown> }>(
+        `select payload from public.events where entity_id = $1 and action = 'membership.suspended' order by occurred_at desc limit 1`,
+        [workerMembership],
+      );
+      expect(event.rows[0].payload).toMatchObject({ handed_back_website_conversations: 1 });
+
+      const { error } = await partner.db.rpc('handle_website_conversation', { p_organization_id: organizationId, p_thread_id: theirs, p_action: 'claim' });
+      expect(error).toBeNull();
+      expect(await threadState(theirs)).toEqual({ state: 'claimed', claimed_by: partner.userId });
+    } finally {
+      await changeMembershipStatus(owner.db, { membershipId: workerMembership, status: 'active' });
+    }
+    // Restoring the member does not take the conversation back from whoever picked it up.
+    expect(await threadState(theirs)).toEqual({ state: 'claimed', claimed_by: partner.userId });
+  });
+});
+
 describe('platform authority is a separate question', () => {
   it('suspending a staff member’s membership leaves their platform permissions alone', async () => {
     await pg.query(`insert into public.platform_staff (user_id, name, capabilities) values ($1, 'Lifecycle staff', array['platform.organizations'])`, [worker.userId]);

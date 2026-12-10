@@ -30,7 +30,7 @@ function member(id: string, name: string, status: Membership['status'], role: Ro
   };
 }
 
-const none: MemberDependencies = { phoneNumbers: 0, callRoutes: 0, conversations: 0, supportCases: 0, tasks: 0, opportunities: 0, campaigns: 0, resources: 0 };
+const none: MemberDependencies = { phoneNumbers: 0, callRoutes: 0, conversations: 0, websiteConversations: 0, supportCases: 0, tasks: 0, opportunities: 0, campaigns: 0, resources: 0 };
 
 const members = [
   member('me', 'Me', 'active', admin, 'user-me'),
@@ -48,7 +48,7 @@ function table(overrides: Partial<Parameters<typeof MembersTable>[0]> = {}) {
       assignableRoleIds={new Set([caller.id, admin.id])}
       mayManage
       currentUserId="user-me"
-      dependencies={new Map([['sam', { ...none, tasks: 2, phoneNumbers: 1 }], ['kit', none]])}
+      dependencies={new Map([['sam', { ...none, tasks: 2, phoneNumbers: 1, websiteConversations: 2 }], ['kit', none]])}
       {...overrides}
     />,
   );
@@ -96,6 +96,7 @@ describe('suspending and removing are confirmed with what still names the person
     expect(dialog).toHaveTextContent('They lose access straight away and keep their role, Caller,');
     expect(dialog).toHaveTextContent('Still assigned to them: 2 open tasks.');
     expect(dialog).toHaveTextContent('1 phone number is released from them. The numbers stay with the business.');
+    expect(dialog).toHaveTextContent('2 website conversations they claimed go back to Human requested.');
     expect(actions.changeMemberStatusAction).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Suspend member' }));
     await waitFor(() => expect(actions.changeMemberStatusAction).toHaveBeenCalled());

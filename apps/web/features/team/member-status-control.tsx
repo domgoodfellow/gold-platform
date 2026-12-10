@@ -35,12 +35,15 @@ export function dependencyLines(dependencies: MemberDependencies): string[] {
 function Consequences({ dependencies }: { dependencies: MemberDependencies | null }) {
   if (!dependencies) return null;
   const lines = dependencyLines(dependencies);
-  if (lines.length === 0 && dependencies.phoneNumbers === 0) return null;
+  if (lines.length === 0 && dependencies.phoneNumbers === 0 && dependencies.websiteConversations === 0) return null;
   return (
     <span className="mt-2 block">
       {lines.length > 0 ? <>Still assigned to them: {lines.join(', ')}.</> : null}
       {dependencies.phoneNumbers > 0 ? (
         <span className="block">{plural(dependencies.phoneNumbers, 'phone number is', 'phone numbers are')} released from them. The numbers stay with the business.</span>
+      ) : null}
+      {dependencies.websiteConversations > 0 ? (
+        <span className="block">{plural(dependencies.websiteConversations, 'website conversation they claimed goes', 'website conversations they claimed go')} back to Human requested.</span>
       ) : null}
     </span>
   );

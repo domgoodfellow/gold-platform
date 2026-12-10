@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { loadDemoContext, OWNER_STORAGE_STATE, COLLEAGUE_STORAGE_STATE } from './helpers';
 import { chooseOption } from './select-field';
 import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
-import { listMembers } from '../../lib/domain/tenancy/members';
+import { addMember, listMembers } from '../../lib/domain/tenancy/members';
 import { updateRoleCapabilities } from '../../lib/domain/tenancy/roles';
 import { inviteMember, listPendingInvitations, revokeInvitation } from '../../lib/domain/tenancy/invitations';
 
@@ -113,6 +113,60 @@ test.describe('canonical Settings routes', () => {
       await page.getByLabel('Industry').fill(previousIndustry);
       await page.getByRole('button', { name: 'Save changes', exact: true }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Business profile saved' })).toBeVisible();
+    });
+  }
+
+  for (const viewport of [{ width: 1440, height: 1000 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+    test(`a member is suspended, restored and removed from Members at ${viewport.width}px`, async ({ page }, testInfo) => {
+      await page.setViewportSize(viewport);
+      const { organizationId, ownerEmail } = loadDemoContext();
+      const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+      const owner = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+      const login = await owner.auth.signInWithPassword({ email: ownerEmail, password: DEMO_PASSWORD });
+      if (login.error) throw login.error;
+      const email = `lifecycle-${viewport.width}-${Date.now()}@example.test`;
+      const created = await admin.auth.admin.createUser({ email, password: `pw-${Date.now()}-lifecycle`, email_confirm: true });
+      if (created.error) throw created.error;
+      const ownerRole = (await listMembers(owner, { organizationId })).find((member) => member.userId === login.data.user.id)!.role;
+      const name = `Leaving ${viewport.width}`;
+      await addMember(owner, { organizationId, email, displayName: name, roleId: ownerRole.id });
+
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.goto(`/organizations/${organizationId}/settings/access/members`);
+      const button = (label: string) => page.getByRole('button', { name: `${label} ${name}`, exact: true }).filter({ visible: true });
+      const confirm = async (label: string, confirmLabel: string, toast: string) => {
+        await button(label).click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog).toContainText(name);
+        await dialog.getByRole('button', { name: confirmLabel, exact: true }).click();
+        await expect(page.getByText(toast, { exact: true })).toBeVisible();
+      };
+
+      await confirm('Suspend', 'Suspend member', 'Member suspended');
+      // The row changes in place: no reload.
+      await expect(button('Restore')).toBeVisible();
+      await expect(button('Suspend')).toHaveCount(0);
+      await page.screenshot({ path: testInfo.outputPath(`members-suspended-${viewport.width}.png`), fullPage: true });
+
+      await confirm('Restore', 'Restore member', 'Member restored');
+      await expect(button('Suspend')).toBeVisible();
+
+      await confirm('Remove', 'Remove member', 'Member removed');
+      await expect(button('Restore')).toHaveCount(0);
+      await expect(button('Suspend')).toHaveCount(0);
+      await expect(button('Remove')).toHaveCount(0);
+      await expect(page.getByText(name, { exact: true }).filter({ visible: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`members-removed-${viewport.width}.png`), fullPage: true });
+
+      // Still there after a reload, and the change is in Access history.
+      await page.reload();
+      await expect(page.getByText(name, { exact: true }).filter({ visible: true })).toBeVisible();
+      await expect(button('Remove')).toHaveCount(0);
+      await page.goto(`/organizations/${organizationId}/settings/access/history`);
+      await expect(page.getByText(`Removed ${name}`, { exact: true }).filter({ visible: true })).toBeVisible();
+      expect(errors).toEqual([]);
     });
   }
 
