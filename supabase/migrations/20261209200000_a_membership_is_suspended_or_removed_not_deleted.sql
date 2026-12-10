@@ -262,6 +262,8 @@ create trigger memberships_keep_role_manager
   after update of status, role_id on public.memberships
   for each row execute function app.check_membership_keeps_role_manager();
 
+revoke all on function app.check_membership_keeps_role_manager() from public, anon, authenticated;
+
 -- assign_role keeps its contract; the invariant is now the trigger's, and a removed member has
 -- no role to change (they are re-admitted by adding or inviting them again).
 create or replace function public.assign_role(p_membership_id uuid, p_role_id uuid)
@@ -957,6 +959,11 @@ begin
   if tg_op = 'UPDATE' and (to_jsonb(old) ->> v_column)::uuid is not distinct from v_new then
     return new;
   end if;
+  -- A membership of another organization, or none at all, is the foreign key's to refuse, with
+  -- the answer callers already give for it.
+  if not exists (select 1 from public.memberships m where m.organization_id = new.organization_id and m.id = v_new) then
+    return new;
+  end if;
   if not exists (
     select 1
       from public.memberships m
@@ -1013,19 +1020,25 @@ create trigger resources_membership_eligible
 -- Each of these functions asks about a membership in one place among many unrelated lines.
 -- Rather than restate whole bodies, each is changed exactly where it asks, against its live
 -- definition; the migration stops if the expected text is not there exactly once.
+-- Line endings are not part of the match: a function body keeps whatever line endings the file
+-- that created it had, which differs between checkouts.
 create function pg_temp.amend_function(p_function regprocedure, p_old text, p_new text)
 returns void
 language plpgsql
 as $fn$
 declare
   v_definition text := pg_get_functiondef(p_function);
+  -- The old text, matched literally, with each line break matching \n or \r\n.
+  v_pattern text := replace(
+    regexp_replace(replace(p_old, E'\r\n', E'\n'), '([.^$*+?()\[\]{}|\\])', '\\\1', 'g'),
+    E'\n', E'\r?\n');
   v_count integer;
 begin
-  v_count := (length(v_definition) - length(replace(v_definition, p_old, ''))) / length(p_old);
+  select count(*) into v_count from regexp_matches(v_definition, v_pattern, 'g');
   if v_count <> 1 then
     raise exception 'expected the text to amend once in %, found it % times', p_function, v_count;
   end if;
-  execute replace(v_definition, p_old, p_new);
+  execute regexp_replace(v_definition, v_pattern, replace(replace(p_new, E'\r\n', E'\n'), '\', '\\'));
 end;
 $fn$;
 
