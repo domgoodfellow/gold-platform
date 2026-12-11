@@ -86,7 +86,7 @@ export function NavigationSettings({ preference, appearance, Navigation }: { pre
       {error ? <FormError>{error}</FormError> : null}
       <FormActions>
         <Button type="button" disabled={!dirty} loading={pending} onClick={save}>Save navigation</Button>
-        <Button type="button" tone="secondary" disabled={!dirty || pending} onClick={() => { setAccountDefault(savedDefault); setBrowser(savedBrowser); setError(undefined); }}>Discard changes</Button>
+        <Button type="button" tone="secondary" disabled={!dirty || pending} onClick={() => { setAccountDefault(savedDefault); setBrowser(savedBrowser); setError(undefined); }}>Discard navigation changes</Button>
       </FormActions>
       <PersonalSetup
         key={guided ? 'open' : 'closed'}

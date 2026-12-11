@@ -495,7 +495,7 @@ h1, h2, h3, h4 {
 :scope :is([data-slot=card], [data-slot=operational-panel], [data-slot=table-frame]) :where([data-slot=card], [data-slot=operational-panel], [data-slot=metric-tile]) {
   box-shadow: none;
 }
-:scope :where([data-slot=button], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger], [data-slot=selectable-card], [data-slot=toolbar], [data-slot=field-group]) {
+:scope :where([data-slot=button], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger], [data-slot=selectable-card], [data-slot=radio-card], [data-slot=toolbar], [data-slot=field-group]) {
   border-radius: var(--visual-radius);
 }
 /* Buttons take the preset's control depth; text-like buttons (ghost, link) and disabled ones stay flat.
@@ -503,7 +503,7 @@ h1, h2, h3, h4 {
 :scope :where([data-slot=button]):not([data-variant=ghost], [data-variant=link], :disabled, [aria-disabled=true]) {
   box-shadow: var(--visual-control-elevation);
 }
-:scope :where([data-slot=button], [data-slot=selectable-card]):active:not(:disabled) {
+:scope :where([data-slot=button], [data-slot=selectable-card], [data-slot=radio-card]):active:not(:disabled) {
   box-shadow: inset 0 0 0 100vmax var(--pressed);
 }
 /* Tinted destructive controls must meet text contrast in both actual schemes. */
@@ -580,7 +580,7 @@ h1, h2, h3, h4 {
 /* Comfortable touch targets take priority over compact density on small screens. */
 @media (max-width: 40rem) {
   @scope ([data-visual-system]) to ([data-visual-scope], [data-public-design]) {
-  :is(:scope, :scope[data-density]) :where([data-slot=button], [data-slot=selectable-card], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger], [data-slot=tabs-trigger]) { min-height: 2.75rem; }
+  :is(:scope, :scope[data-density]) :where([data-slot=button], [data-slot=selectable-card], [data-slot=radio-card], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger], [data-slot=tabs-trigger]) { min-height: 2.75rem; }
   }
   @scope ([data-visual-scope][data-density]) to ([data-visual-scope], [data-public-design]) {
   :scope[data-density] :where([data-slot=button][data-size=default], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger]) { min-height: 2.75rem; }

@@ -10,7 +10,7 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Button } from '@/components/controls/button';
 import { TextInput } from '@/components/controls/inputs';
 import { FormField, FormActions, FormError } from '@/components/controls/form';
-import { SelectableCard } from '@/components/controls/selectable-card';
+import { RadioCard, SelectableCard } from '@/components/controls/selectable-card';
 import { Card } from '@/components/surfaces/card';
 import { Toolbar } from '@/components/display/data';
 import { OperationalPanel, StatePill } from '@/components/operational/primitives';
@@ -18,7 +18,7 @@ import { NavigationList } from '@/components/navigation/navigation-list';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { cx, FOCUS_RING_WITHIN } from '@/components/class-names';
+import { cx } from '@/components/class-names';
 import { updateAppearanceAction } from '@/features/account/actions';
 import { SelectField } from '@/components/controls/select-field';
 import { APPLICATION_PREVIEW_FRAME, HEADER_HEIGHT_STYLE, SIDEBAR_HEADER_HEIGHT } from '@/components/layout/workspace-geometry';
@@ -97,19 +97,9 @@ export function AppearanceControls({ draft, change, idPrefix = 'appearance' }: {
       <div className="@container space-y-6">
         <fieldset className="min-w-0"><legend className="mb-2 text-sm font-medium">Visual style</legend>
           <div className="grid gap-2 @xs:grid-cols-2 @2xl:grid-cols-4">
-            {PRESET_CHOICES.map(({ value, label }) => {
-              const selected = draft.preset === value;
-              return <label key={label} data-slot="preset-choice" className={cx(
-                'flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-medium',
-                FOCUS_RING_WITHIN,
-                'has-disabled:cursor-not-allowed has-disabled:opacity-60',
-                selected ? 'border-foreground bg-selected' : 'border-border hover:bg-hover',
-              )}>
-                <input type="radio" name={name} value={value ?? ''} checked={selected} onChange={() => change('preset', value)} className="sr-only" />
-                <span className="min-w-0">{label}</span>
-                {selected && <Check aria-hidden className="size-4 shrink-0" />}
-              </label>;
-            })}
+            {PRESET_CHOICES.map(({ value, label }) => (
+              <RadioCard key={label} name={name} value={value ?? ''} checked={draft.preset === value} onChange={() => change('preset', value)} label={label} data-preset-choice={value ?? 'default'} className="min-h-11 justify-center" />
+            ))}
           </div>
         </fieldset>
         <div className="grid gap-4 @md:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5">

@@ -14,7 +14,7 @@ import { grantPlanProduct } from '../../lib/domain/catalogue/plans';
 import { assignPhoneNumber } from '../../lib/domain/reception/numbers';
 import { currentMembershipId } from '../../lib/domain/reception/inbox';
 import { assignFixturePlan, createFixturePlan } from '../support/plans';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 /**
  * Rendered evidence for the Dialer console: a business with no calling account and nothing
@@ -52,8 +52,7 @@ test('Dialer console keeps its operating composition empty, populated, focused a
   const admin = createClient<Database>(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, options);
   const db = createClient<Database>(url, process.env.SUPABASE_ANON_KEY!, options);
   const email = `dialer-console-${randomUUID()}@example.test`, password = randomUUID();
-  const made = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  await settlePersonalSetup(admin, made.data.user?.id);
+  const made = await createFixtureAccount(admin, { email, password, email_confirm: true });
   if (made.error) throw made.error;
   const pg = new Client(connection); await pg.connect();
   const organizations: string[] = [];

@@ -11,16 +11,19 @@ import { projectedItems, shellHomeItem, topLevelSections, workspaceNavigation, t
  *
  * Three scopes:
  * - Operations: the six operating workspaces as groups in one persistent sidebar.
- * - Studio: an entered creation context gathering Studio, AI and Automations, whose routes and
- *   runtime owners are unchanged.
+ * - Creation: Automations and AI as groups of their own, beneath them, then Studio, an entered
+ *   context for its own Experiences and editors (ADR-063 point 8).
  * - Administration: the existing separate context, unchanged.
+ *
+ * Every workspace sits under the same workspace, with the same name and Dashboard, as in the
+ * contextual layout, and the workspace switcher lists the same workspaces in both.
  */
 
 /** The operating workspaces that share one sidebar, in the order they are drawn. */
 export const OPERATIONS_WORKSPACES: readonly WorkspaceKey[] = ['crm', 'communications', 'marketing', 'support', 'field', 'finance'];
 
-/** Workspaces whose authoring tools Studio gathers. Each keeps its own routes, records and engine. */
-export const STUDIO_WORKSPACES: readonly WorkspaceKey[] = ['studio', 'ai', 'automations'];
+/** The authoring workspaces drawn as groups beneath the operating ones, before Studio's entry. */
+export const CREATION_WORKSPACES: readonly WorkspaceKey[] = ['automations', 'ai'];
 
 export type UnifiedNavigation = {
   /** The entered context (Studio or Administration), or null for the operations sidebar. */
@@ -40,11 +43,11 @@ function within(prefix: string, item: NavItem): NavItem {
 }
 
 /**
- * One operating workspace as a group. Its heading links to the workspace Dashboard (so Dashboard is
+ * One workspace as a group. Its heading links to the workspace Dashboard (so Dashboard is
  * not repeated as a child); a member who may only configure the workspace gets a heading with no
  * page of its own. Its pages, then its Settings, then any staff link, follow beneath it.
  */
-function operationsGroup(row: NavItem): NavItem {
+function workspaceGroup(row: NavItem, section: 'operations' | 'creation'): NavItem {
   const pages = row.destinations ?? [];
   const dashboard = pages.some((page) => page.key === 'workspace-dashboard');
   const children = [
@@ -56,62 +59,43 @@ function operationsGroup(row: NavItem): NavItem {
     key: row.key,
     label: row.label,
     href: row.href,
-    section: 'operations',
+    section,
     ...(dashboard ? { exact: true } : { group: true }),
     ...(children.length ? { children } : {}),
-  };
-}
-
-/** A creation group headed by its owning workspace's Dashboard, e.g. AI's agents or Automations' workflows. */
-function creationGroup(row: NavItem, children: readonly NavItem[]): NavItem {
-  const dashboard = row.destinations?.some((page) => page.key === 'workspace-dashboard');
-  return {
-    key: row.key,
-    label: row.label,
-    href: row.href,
-    section: 'creation',
-    ...(dashboard ? { exact: true } : { group: true }),
-    ...(children.length ? { children: [...children] } : {}),
   };
 }
 
 const pagesOf = (row: NavItem | undefined) => (row?.destinations ?? []).filter((page) => page.key !== 'workspace-dashboard');
 
 /**
- * Studio's creation context: Overview, Experiences (Website, Customer portal, Forms, Templates), the
- * AI workspace's agent tools, the Automations workspace's workflow tools, GildOps' Interface design
- * for staff, and Studio's links to shared Settings. Each entry is the projection's own row.
+ * Studio's own context: Overview, Experiences (Website, Customer portal, Forms, Templates), GildOps'
+ * Interface design for staff, and Studio's links to shared Settings. Each entry is the projection's
+ * own row. AI and Automations are workspaces of their own, reached from the sidebar and from this
+ * context's heading like every other workspace.
  */
 export function studioContext(sections: readonly ShellSection[], organizationId: string): ContextNavigation | null {
   const studio = workspaceRow(sections, 'studio');
-  const ai = workspaceRow(sections, 'ai');
-  const automations = workspaceRow(sections, 'automations');
-  const anchor = studio ?? ai ?? automations;
-  if (!anchor) return null;
+  if (!studio) return null;
 
   const items: NavItem[] = [];
-  const overview = studio?.destinations?.find((page) => page.key === 'workspace-dashboard');
+  const overview = studio.destinations?.find((page) => page.key === 'workspace-dashboard');
   if (overview) items.push({ ...overview, label: 'Overview' });
   const experiences = pagesOf(studio);
   if (experiences.length) items.push({ key: 'studio-experiences', label: 'Experiences', href: experiences[0].href, section: 'creation', group: true, children: experiences });
-  if (ai) items.push(creationGroup(ai, [...(ai.configureDoors ?? []), ...pagesOf(ai), ...(ai.administration ? [ai.administration] : [])]));
-  if (automations) items.push(creationGroup(automations, pagesOf(automations)));
-  if (studio?.design) items.push(studio.design);
-  if (studio?.configuration) items.push(studio.configuration);
+  if (studio.design) items.push(studio.design);
+  if (studio.configuration) items.push(studio.configuration);
 
   return {
-    workspace: { ...anchor, key: 'workspace-studio', label: studio?.label ?? anchor.label },
+    workspace: studio,
     backHref: areaHref(organizationId, 'home'),
-    sections: [{ key: 'workspaces', label: studio?.label ?? anchor.label, items }],
+    sections: [{ key: 'workspaces', label: studio.label, items }],
   };
 }
 
-/** The Studio row of the operations sidebar: one way into the creation context. */
+/** The Studio row of the sidebar: one way into its context, at Studio's own Dashboard. */
 function studioEntry(sections: readonly ShellSection[]): NavItem | undefined {
-  const anchor = STUDIO_WORKSPACES.map((key) => workspaceRow(sections, key)).find(Boolean);
-  if (!anchor) return undefined;
   const studio = workspaceRow(sections, 'studio');
-  return { key: 'workspace-studio', label: studio?.label ?? anchor.label, href: anchor.href, section: 'creation' };
+  return studio ? { key: studio.key, label: studio.label, href: studio.href, section: 'creation' } : undefined;
 }
 
 /** What the sidebar draws in the unified layout at `pathname`. */
@@ -123,13 +107,14 @@ export function unifiedNavigation(sections: readonly ShellSection[], pathname: s
   // Administration stays its own entered context, with its existing guard and registry.
   if (entered && platformSubpath(path) !== null) return { context: entered, sections: entered.sections, owner: entered.workspace.key };
 
-  const enteredKey = entered?.workspace.key.replace(/^workspace-/, '') as WorkspaceKey | undefined;
-  if (organizationId && enteredKey && STUDIO_WORKSPACES.includes(enteredKey)) {
+  if (organizationId && entered?.workspace.key === 'workspace-studio') {
     const studio = studioContext(sections, organizationId);
     if (studio) return { context: studio, sections: studio.sections, owner: 'workspace-studio' };
   }
 
-  const groups = OPERATIONS_WORKSPACES.map((key) => workspaceRow(sections, key)).filter((row): row is NavItem => Boolean(row)).map(operationsGroup);
+  const rows = (keys: readonly WorkspaceKey[]) => keys.map((key) => workspaceRow(sections, key)).filter((row): row is NavItem => Boolean(row));
+  const groups = rows(OPERATIONS_WORKSPACES).map((row) => workspaceGroup(row, 'operations'));
+  const creation = rows(CREATION_WORKSPACES).map((row) => workspaceGroup(row, 'creation'));
   const studio = studioEntry(sections);
   const settings: NavItem | undefined = organizationId ? { key: 'settings', label: areaLabel('settings'), href: areaHref(organizationId, 'settings'), section: 'creation' } : undefined;
   const administration = topLevelSections(sections).filter((section) => section.key === 'administration');
@@ -138,16 +123,9 @@ export function unifiedNavigation(sections: readonly ShellSection[], pathname: s
     context: null,
     sections: [
       ...(groups.length ? [{ key: 'operations' as const, label: null, items: groups }] : []),
-      { key: 'creation' as const, label: null, items: [studio, settings].filter((item): item is NavItem => Boolean(item)) },
+      { key: 'creation' as const, label: null, items: [...creation, studio, settings].filter((item): item is NavItem => Boolean(item)) },
       ...administration,
     ].filter((section) => section.items.length > 0),
     owner: entered?.workspace.key ?? null,
   };
-}
-
-/** The workspaces the unified layout offers at its top level, in its own order: the operating groups, then Studio. */
-export function unifiedDirectory(sections: readonly ShellSection[]): NavItem[] {
-  const groups = OPERATIONS_WORKSPACES.map((key) => workspaceRow(sections, key)).filter((row): row is NavItem => Boolean(row));
-  const studio = studioEntry(sections);
-  return [...groups, ...(studio ? [studio] : [])].map(({ key, label, href, section }) => ({ key, label, href, section }));
 }

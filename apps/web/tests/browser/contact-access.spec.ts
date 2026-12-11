@@ -11,7 +11,7 @@ import { createTask } from '../../lib/domain/tasks/tasks';
 import { createRole, updateRoleCapabilities } from '../../lib/domain/tenancy/roles';
 import { addMember } from '../../lib/domain/tenancy/members';
 import { setModuleEnabled } from '../../lib/domain/tenancy/modules';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true });
 
@@ -30,8 +30,7 @@ test('contact permissions: each role sees and does only what it holds, and delet
   const admin = createClient<Database>(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, options);
   const person = async (label: string) => {
     const email = `access-${label}-${randomUUID()}@example.test`, password = randomUUID();
-    const made = await admin.auth.admin.createUser({ email, password, email_confirm: true }); if (made.error) throw made.error;
-    await settlePersonalSetup(admin, made.data.user?.id);
+    const made = await createFixtureAccount(admin, { email, password, email_confirm: true }); if (made.error) throw made.error;
     const db = createClient<Database>(url, process.env.SUPABASE_ANON_KEY!, options);
     const login = await db.auth.signInWithPassword({ email, password }); if (login.error) throw login.error;
     return { email, password, db, id: made.data.user.id };

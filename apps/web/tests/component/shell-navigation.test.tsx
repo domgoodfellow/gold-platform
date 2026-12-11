@@ -434,17 +434,27 @@ describe('unified operations navigation (ADR-056)', () => {
   it('keeps every group heading reachable on the collapsed rail', () => {
     route.pathname = `${base}/home`;
     render(view(false));
-    for (const label of ['CRM', 'Communications', 'Marketing', 'Support', 'Work', 'Finance', 'Studio', 'Settings']) expect(nav().getByRole('link', { name: label })).toBeInTheDocument();
+    for (const label of ['CRM', 'Communications', 'Marketing', 'Support', 'Work', 'Finance', 'Automations', 'AI', 'Studio', 'Settings']) expect(nav().getByRole('link', { name: label })).toBeInTheDocument();
   });
 
-  it('enters Studio as a separate creation context and leaves through Home', async () => {
+  it('opens AI and Automations as workspaces of their own, beside the operating groups', async () => {
     route.pathname = `${base}/ai/agents/123`;
     render(view());
-    expect(nav().getByLabelText('Studio').closest('[data-workspace-heading]')).not.toBeNull();
-    expect(nav().getByRole('link', { name: 'Overview' })).toHaveAttribute('href', `${base}/studio`);
+    expect(nav().getByRole('link', { name: 'AI' })).toHaveAttribute('href', `${base}/ai`);
     expect(nav().getByRole('link', { name: 'Agents' })).toHaveAttribute('aria-current', 'page');
+    expect(nav().queryByRole('link', { name: 'Overview' })).toBeNull();
     await userEvent.click(nav().getByRole('button', { name: 'Expand Automations' }));
     expect(nav().getByRole('link', { name: 'Workflows' })).toHaveAttribute('href', `${base}/automations/workflows`);
+    expect(nav().getByRole('link', { name: 'CRM' })).toHaveAttribute('href', `${base}/crm`);
+  });
+
+  it('enters Studio as its own context for its editors and leaves through Home', () => {
+    route.pathname = `${base}/studio/forms/123`;
+    render(view());
+    expect(nav().getByLabelText('Studio, switch workspace').closest('[data-workspace-heading]')).not.toBeNull();
+    expect(nav().getByRole('link', { name: 'Overview' })).toHaveAttribute('href', `${base}/studio`);
+    expect(nav().getByRole('link', { name: 'Forms' })).toHaveAttribute('aria-current', 'page');
+    expect(nav().queryByRole('link', { name: 'Agents' })).toBeNull();
     expect(nav().queryByRole('link', { name: 'Contacts' })).toBeNull();
     expect(nav().getByRole('link', { name: 'Home' })).toHaveAttribute('href', `${base}/home`);
   });

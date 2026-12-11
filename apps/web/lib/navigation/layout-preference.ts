@@ -8,8 +8,9 @@ import type { ShellSection } from '@/lib/navigation/shell';
  *
  * - `contextual`: focus on one workspace. Entering a workspace shows its pages, and its heading
  *   switches to another workspace's Dashboard.
- * - `unified`: keep workspaces visible. The operating workspaces are groups in one sidebar, the
- *   current one expanded; Studio gathers creation (ADR-056).
+ * - `unified`: keep workspaces visible. The operating workspaces, then Automations and AI, are
+ *   groups in one sidebar, the current one expanded; Studio is entered for its own editors (ADR-056,
+ *   ADR-063 point 8).
  */
 export const NAVIGATION_LAYOUTS = ['contextual', 'unified'] as const;
 export type NavigationLayout = (typeof NAVIGATION_LAYOUTS)[number];

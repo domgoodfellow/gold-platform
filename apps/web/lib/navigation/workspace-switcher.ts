@@ -1,28 +1,23 @@
 import { projectShell, topLevelSections, workspaceNavigation, type NavItem, type ShellSection } from '@/lib/navigation/shell';
 import { AREAS } from '@/lib/navigation/workspaces';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
-import { unifiedDirectory, unifiedNavigation } from '@/lib/navigation/unified-layout';
+import { unifiedNavigation } from '@/lib/navigation/unified-layout';
 import type { NavigationLayout } from '@/lib/navigation/layout-preference';
 
 /**
  * The workspaces a person can switch to directly from wherever they are: the sidebar heading, the
  * collapsed rail and the phone's location menu all draw this one list. Each entry is the projection's
- * own workspace row, so its address is the workspace's Dashboard (or, for a member who may only
+ * own workspace row, in the projection's order and in either layout, so its address is the workspace's Dashboard (or, for a member who may only
  * configure it, its first settings page) and nothing here is offered that the directory at Home
  * does not already offer the same person.
  */
 export type WorkspaceSwitcher = { items: NavItem[]; current: string | null };
 
 export function workspaceSwitcher(sections: readonly ShellSection[], pathname: string, layout: NavigationLayout): WorkspaceSwitcher {
-  if (layout === 'unified') {
-    const owner = unifiedNavigation(sections, pathname).owner;
-    const items = unifiedDirectory(sections);
-    return { items, current: items.some((item) => item.key === owner) ? owner : null };
-  }
-  const items = (topLevelSections(sections).find((section) => section.key === 'workspaces')?.items ?? [])
-    .map(({ key, label, href, section }) => ({ key, label, href, section }));
-  const entered = workspaceNavigation(sections, pathname)?.workspace.key ?? null;
-  return { items, current: items.some((item) => item.key === entered) ? entered : null };
+  // One list for both layouts: the same workspaces, names, order and Dashboards (ADR-063 point 8).
+  const items = workspaceRows(sections).map(({ key, label, href, section }) => ({ key, label, href, section }));
+  const owner = layout === 'unified' ? unifiedNavigation(sections, pathname).owner : workspaceNavigation(sections, pathname)?.workspace.key ?? null;
+  return { items, current: items.some((item) => item.key === owner) ? owner : null };
 }
 
 /**

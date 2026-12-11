@@ -6,7 +6,7 @@ import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
 import { addMember, listMembers } from '../../lib/domain/tenancy/members';
 import { updateRoleCapabilities } from '../../lib/domain/tenancy/roles';
 import { inviteMember, listPendingInvitations, revokeInvitation } from '../../lib/domain/tenancy/invitations';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 test.describe('canonical Settings routes', () => {
   test.setTimeout(90_000);
@@ -126,8 +126,7 @@ test.describe('canonical Settings routes', () => {
       const login = await owner.auth.signInWithPassword({ email: ownerEmail, password: DEMO_PASSWORD });
       if (login.error) throw login.error;
       const email = `lifecycle-${viewport.width}-${Date.now()}@example.test`;
-      const created = await admin.auth.admin.createUser({ email, password: `pw-${Date.now()}-lifecycle`, email_confirm: true });
-      await settlePersonalSetup(admin, created.data.user?.id);
+      const created = await createFixtureAccount(admin, { email, password: `pw-${Date.now()}-lifecycle`, email_confirm: true });
       if (created.error) throw created.error;
       const ownerRole = (await listMembers(owner, { organizationId })).find((member) => member.userId === login.data.user.id)!.role;
       const name = `Leaving ${viewport.width}`;

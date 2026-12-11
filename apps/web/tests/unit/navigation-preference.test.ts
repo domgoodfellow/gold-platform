@@ -54,10 +54,12 @@ describe('direct workspace switching', () => {
     expect(workspaceSwitcher(sections, `${base}/home`, 'contextual').current).toBeNull();
   });
 
-  it('offers, in the visible layout, its own top level: the operating workspaces, then Studio', () => {
+  it('offers, in the visible layout, the same workspaces as the focused one, AI and Automations included (ADR-063 point 8)', () => {
     const switcher = workspaceSwitcher(project(), `${base}/ai`, 'unified');
-    expect(switcher.items.map((item) => item.key)).toEqual(['workspace-crm', 'workspace-communications', 'workspace-marketing', 'workspace-support', 'workspace-field', 'workspace-finance', 'workspace-studio']);
-    expect(switcher.current).toBe('workspace-studio');
+    expect(switcher.items.map((item) => item.key)).toEqual(['workspace-crm', 'workspace-communications', 'workspace-marketing', 'workspace-support', 'workspace-field', 'workspace-finance', 'workspace-automations', 'workspace-ai', 'workspace-studio']);
+    expect(switcher.items).toEqual(workspaceSwitcher(project(), `${base}/ai`, 'contextual').items);
+    // AI is its own workspace in the visible layout too, not Studio's.
+    expect(switcher.current).toBe('workspace-ai');
   });
 
   it('never offers a workspace the projection withholds, in either layout', () => {

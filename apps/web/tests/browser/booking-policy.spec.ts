@@ -20,7 +20,7 @@ import { scheduleWorkItem } from '../../lib/domain/scheduling/schedule';
 import { foundBusiness } from '../support/founding';
 import { chooseOption, selectFieldValue } from './select-field';
 import { recordFixtureTerm } from '../support/plans';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 /**
  * Booking policy in a real browser: what a visitor is offered under notice, same-day, horizon and
@@ -120,8 +120,7 @@ test.beforeAll(async () => {
   const admin = createClient(SUPABASE_URL, SERVICE, { auth: { autoRefreshToken: false, persistSession: false } });
   const email = `policy-${randomUUID().slice(0, 8)}@example.test`;
   const password = `pw-${randomUUID()}`;
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  await settlePersonalSetup(admin, created.data.user?.id);
+  const created = await createFixtureAccount(admin, { email, password, email_confirm: true });
   if (created.error) throw created.error;
   const owner = createClient(SUPABASE_URL, ANON, { auth: { autoRefreshToken: false, persistSession: false } });
   const signIn = await owner.auth.signInWithPassword({ email, password });

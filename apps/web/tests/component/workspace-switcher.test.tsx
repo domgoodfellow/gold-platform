@@ -76,6 +76,22 @@ describe('switching workspace from the focused layout', () => {
     expect(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Finance' })).toHaveAttribute('href', areaHref(org, 'finance'));
   });
 
+  it('offers the same workspaces, names and Dashboards from either layout', async () => {
+    const offered = async (layout: 'contextual' | 'unified', path: string, heading: string) => {
+      route.pathname = `${base}/${path}`;
+      sidebar(true, layout);
+      await userEvent.click(nav().getByRole('button', { name: heading }));
+      const items = within(screen.getByRole('menu')).getAllByRole('menuitem').map((item) => [item.textContent, item.getAttribute('href')]);
+      cleanup();
+      return items;
+    };
+    const focused = await offered('contextual', 'crm/contacts', 'CRM, switch workspace');
+    expect(focused.map(([label]) => label)).toEqual(['CRM', 'Communications', 'Marketing', 'Support', 'Work', 'Finance', 'Automations', 'AI', 'Studio']);
+    expect(await offered('unified', 'studio', 'Studio, switch workspace')).toEqual(focused);
+    expect(focused).toContainEqual(['AI', areaHref(org, 'ai')]);
+    expect(focused).toContainEqual(['Automations', areaHref(org, 'automations')]);
+  });
+
   it('offers switching in the phone location menu, apart from the workspace\'s own pages', async () => {
     route.pathname = `${base}/crm/contacts`;
     const projection = sections();
@@ -116,7 +132,10 @@ describe('choosing a layout from samples', () => {
     expect(group.querySelectorAll('[data-layout-sample]')).toHaveLength(2);
     expect(within(group).queryAllByRole('link')).toHaveLength(0);
     expect(within(group).queryAllByRole('navigation')).toHaveLength(0);
-    group.querySelectorAll('[data-layout-sample]').forEach((sample) => expect(sample).toHaveAttribute('inert'));
+    group.querySelectorAll('[data-layout-sample]').forEach((sample) => {
+      expect(sample.closest('[data-slot=radio-card-preview]')).toHaveAttribute('inert');
+      expect(sample.closest('[data-slot=radio-card-preview]')).toHaveAttribute('aria-hidden', 'true');
+    });
     await userEvent.click(within(group).getByRole('radio', { name: 'Keep workspaces visible' }));
     expect(onChange).toHaveBeenCalledWith('unified');
   });

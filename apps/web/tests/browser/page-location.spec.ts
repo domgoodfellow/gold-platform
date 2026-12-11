@@ -17,7 +17,7 @@ import { setModuleEnabled } from '../../lib/domain/tenancy/modules';
 import { grantPlanProduct } from '../../lib/domain/catalogue/plans';
 import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
 import { assignFixturePlan, createFixturePlan } from '../support/plans';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 /**
  * Rendered evidence for the page-location pilot (ADR-047, Slice 1B): the CRM Customers collection
@@ -57,11 +57,9 @@ test.beforeAll(async () => {
   const db = createClient<Database>(url, process.env.SUPABASE_ANON_KEY!, options);
   const email = `page-location-${randomUUID()}@example.test`, password = randomUUID();
   const otherEmail = `page-location-other-${randomUUID()}@example.test`;
-  const made = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  await settlePersonalSetup(admin, made.data.user?.id);
+  const made = await createFixtureAccount(admin, { email, password, email_confirm: true });
   const otherPassword = randomUUID();
-  const otherMade = await admin.auth.admin.createUser({ email: otherEmail, password: otherPassword, email_confirm: true });
-  await settlePersonalSetup(admin, otherMade.data.user?.id);
+  const otherMade = await createFixtureAccount(admin, { email: otherEmail, password: otherPassword, email_confirm: true });
   if (made.error) throw made.error;
   if (otherMade.error) throw otherMade.error;
   const pg = new Client(connection); await pg.connect();

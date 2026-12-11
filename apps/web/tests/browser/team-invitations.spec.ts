@@ -11,7 +11,7 @@ import { provisionOrganization } from '../../lib/domain/platform/provision';
 import { createRole } from '../../lib/domain/tenancy/roles';
 import { readyEmailSender } from '../support/email-sender';
 import { chooseOption } from './select-field';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 /**
  * Team invitations and Email sending settings, in the rendered application (Phase 3B).
@@ -72,8 +72,7 @@ async function stopMock(): Promise<void> { if (mock) await new Promise<void>((re
 
 async function newAccount(label: string): Promise<Account> {
   const email = `${label}-${randomUUID().slice(0, 8)}@example.test`; const password = `Pw-${randomUUID()}`;
-  const made = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  await settlePersonalSetup(admin, made.data.user?.id);
+  const made = await createFixtureAccount(admin, { email, password, email_confirm: true });
   if (made.error) throw made.error;
   users.push(made.data.user.id);
   return { email, password, id: made.data.user.id };

@@ -21,7 +21,7 @@ import { markCommercialProposalSent } from '../../lib/domain/customers/commercia
 import { createProposalInvite } from '../../lib/domain/customers/proposal-invites';
 import type { Database } from '../../lib/db/types';
 import { createFixturePlan, priceFixturePlan } from '../support/plans';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 test.describe('Full Batch B Portal',()=>{
  test.use({storageState:{cookies:[],origins:[]},actionTimeout:15000,navigationTimeout:30000});
  test('composes, reviews and delivers customer records without crossing identities or origins',async({page,context},testInfo)=>{
@@ -30,8 +30,7 @@ test.describe('Full Batch B Portal',()=>{
   for(const value of [url,connection])if(!['localhost','127.0.0.1'].includes(new URL(value).hostname))throw Error('Local fixtures only');
   const admin=createClient<Database>(url,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false}});
   const email=`full-b-${randomUUID()}@example.test`;const password=`pw-${randomUUID()}`;
-  const account=await admin.auth.admin.createUser({email,password,email_confirm:true});if(account.error)throw account.error;
-  await settlePersonalSetup(admin, account.data.user?.id);
+  const account=await createFixtureAccount(admin, {email,password,email_confirm:true});if(account.error)throw account.error;
   const pg=new Client(connection);await pg.connect();
   const db=createClient<Database>(url,process.env.SUPABASE_ANON_KEY!,{auth:{persistSession:false}});
   try {

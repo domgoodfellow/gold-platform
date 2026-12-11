@@ -48,6 +48,8 @@ A developer often already has the app running.
 | `configs/appearance.config.ts` | its own account fixtures | `appearance.spec.ts` at three widths |
 | `configs/smoke.config.ts`, `configs/visual.config.ts`, `configs/design.config.ts` | see below | `smoke/`, `visual/`, `design/` |
 
+A new account is due the first-run personal setup (ADR-063), which opens over the first business page it reaches. Suites create accounts with `createFixtureAccount` (`fixture-account.ts`), which behaves exactly like `auth.admin.createUser` and settles that setup as skipped, so a suite keeps its own subject. `personal-setup.spec.ts` (isolated config) creates its accounts directly and covers the setup itself: opening over a deep-linked page and keeping its address, *Use defaults* ending it across sessions, *Done* saving only the chosen layout, the visible layout's workspace headings, and the phone.
+
 ## Global setup
 
 Personal Appearance has a focused local harness using the same acceptance test category:

@@ -14,7 +14,7 @@ import { createServiceEngagement, attachEngagementDeliverable } from '../../lib/
 import { DEFAULT_PORTAL_CONTENT, portalFromTemplate } from '../../lib/domain/portal/composition';
 import { savePortalDraft, submitPortalDraft, publishPortalDraft, portalEditorState } from '../../lib/domain/portal/definitions';
 import { disclosureEditorState, releaseServiceDisclosure } from '../../lib/domain/customers/service-disclosures';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true });
 test('seller publication, independent customer identities, withdrawal and module removal', async ({ page, browser }, testInfo) => {
@@ -25,11 +25,9 @@ test('seller publication, independent customer identities, withdrawal and module
   const admin = createClient<Database>(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const client = () => createClient<Database>(url, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
   const password = `pw-${randomUUID()}`; const email = `batch-c-${randomUUID()}@example.test`;
-  const made = await admin.auth.admin.createUser({ email, password, email_confirm: true }); if (made.error) throw made.error;
-  await settlePersonalSetup(admin, made.data.user?.id);
+  const made = await createFixtureAccount(admin, { email, password, email_confirm: true }); if (made.error) throw made.error;
   const tenantEmail=`tenant-operator-${randomUUID()}@example.test`;
-  const tenantAccount=await admin.auth.admin.createUser({email:tenantEmail,password,email_confirm:true});if(tenantAccount.error)throw tenantAccount.error;
-  await settlePersonalSetup(admin, tenantAccount.data.user?.id);
+  const tenantAccount=await createFixtureAccount(admin, {email:tenantEmail,password,email_confirm:true});if(tenantAccount.error)throw tenantAccount.error;
   const tenantOperator=client();const tenantLogin=await tenantOperator.auth.signInWithPassword({email:tenantEmail,password});if(tenantLogin.error)throw tenantLogin.error;
   const operator = client(); const login = await operator.auth.signInWithPassword({ email, password }); if (login.error) throw login.error;
   const pg = new Client(connection); await pg.connect();

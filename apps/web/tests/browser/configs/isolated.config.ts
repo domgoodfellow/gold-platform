@@ -25,7 +25,7 @@ export default defineConfig({
     '**/crm-voice.spec.ts', '**/finance-dashboard-and-quotes.spec.ts', '**/finance-direct-invoice.spec.ts', '**/crm-catalog-proposal.spec.ts',
     '**/invoice-documents.spec.ts', '**/invoice-email.spec.ts', '**/finance-dashboard-charts.spec.ts', '**/finance-structure.spec.ts',
     '**/settings-work-finance-ux.spec.ts', '**/work-dashboard-and-items.spec.ts', '**/work-record-and-type-configuration.spec.ts', '**/work-dispatch-and-assignment.spec.ts',
-    '**/home-cross-workspace.spec.ts', '**/composition-baseline.spec.ts', '**/studio-home-and-work-types.spec.ts',
+    '**/home-cross-workspace.spec.ts', '**/composition-baseline.spec.ts', '**/studio-home-and-work-types.spec.ts', '**/personal-setup.spec.ts',
   ],
   grepInvert: /GildOps platform staff|Administration breadcrumbs|mobile Platform page location/,
 });

@@ -7,7 +7,7 @@ import { createRole } from '../../lib/domain/tenancy/roles';
 import { addMember } from '../../lib/domain/tenancy/members';
 import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
 import { COLLEAGUE_STORAGE_STATE, loadDemoContext, OWNER_STORAGE_STATE } from './helpers';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 /**
  * The responsive shell contract, measured in a real browser: phone uses the menu sheet; tablet
@@ -248,8 +248,7 @@ test.describe('a configuration-only member', () => {
   test.beforeAll(async () => {
     local(url);
     const { organizationId, ownerEmail } = loadDemoContext();
-    const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-    await settlePersonalSetup(admin, created.data.user?.id);
+    const created = await createFixtureAccount(admin, { email, password, email_confirm: true });
     if (created.error) throw created.error;
     accountId = created.data.user.id;
     const signed = await owner.auth.signInWithPassword({ email: ownerEmail, password: DEMO_PASSWORD });

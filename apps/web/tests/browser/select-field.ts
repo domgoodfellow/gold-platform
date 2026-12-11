@@ -8,13 +8,16 @@ import type { Locator } from '@playwright/test';
  * its visible label, `{ label }`, `{ value }` or `{ index }` — the same choices Playwright's
  * native `selectOption` took, so a journey keeps asserting the same data.
  */
+/** An expanded trigger that controls a popup. Inert content is a picture (a layout sample's open group), never the control just opened. */
+const OPEN_TRIGGER = '[aria-expanded=true][aria-controls]:not([inert], [inert] *)';
+
 export type OptionChoice = string | { label?: string | RegExp; value?: string; index?: number };
 
 export async function chooseOption(field: Locator, choice: OptionChoice) {
   const page = field.page();
   // An open Select hides everything outside its popup from role queries, so the open trigger is found by its state.
   await field.click();
-  const controls = await page.locator('[aria-expanded=true][aria-controls]').last().getAttribute('aria-controls');
+  const controls = await page.locator(OPEN_TRIGGER).last().getAttribute('aria-controls');
   const list = controls ? page.locator(`[id="${controls}"]`) : page.getByRole('listbox').last();
   const options = list.getByRole('option');
   const byValue = (value: string) => list.locator(`[role=option][data-value="${value.replace(/["\\]/g, '\\$&')}"]`).first();
@@ -42,7 +45,7 @@ async function readOptions(field: Locator, attribute: 'text' | 'value'): Promise
   const page = field.page();
   // An open Select hides everything outside its popup from role queries, so the open trigger is found by its state.
   await field.click();
-  const controls = await page.locator('[aria-expanded=true][aria-controls]').last().getAttribute('aria-controls');
+  const controls = await page.locator(OPEN_TRIGGER).last().getAttribute('aria-controls');
   const list = controls ? page.locator(`[id="${controls}"]`) : page.getByRole('listbox').last();
   const options = list.getByRole('option');
   await options.first().waitFor();

@@ -10,7 +10,7 @@ import { Client } from "pg";
 import { randomUUID } from "node:crypto";
 import { ALL_CAPABILITIES } from "../../lib/domain/tenancy/capabilities";
 import { chooseOption } from './select-field';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 test.use({ storageState: OWNER_STORAGE_STATE, actionTimeout: 15000 });
 const shots = path.resolve(__dirname, "../../test-results/ai");
@@ -187,8 +187,7 @@ test("AI agent lifecycle, workbench, channel policies and responsive destination
   if (![localUrl, connection].every(value => ["127.0.0.1", "localhost"].includes(new URL(value).hostname))) throw new Error("Local fixture database required");
   const admin = createClient(localUrl, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const email = `ai-browser-staff-${randomUUID()}@example.test`, password = randomUUID();
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  await settlePersonalSetup(admin, created.data.user?.id);
+  const created = await createFixtureAccount(admin, { email, password, email_confirm: true });
   if (created.error) throw created.error;
   const pg = new Client(connection);
   await pg.connect();

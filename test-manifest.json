@@ -926,6 +926,15 @@
         "records"
       ]
     },
+    "apps/web/tests/browser/personal-setup.spec.ts": {
+      "category": "playwright-acceptance",
+      "concerns": [
+        "navigation",
+        "personal appearance",
+        "onboarding",
+        "responsive"
+      ]
+    },
     "apps/web/tests/browser/settings-routes.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [
@@ -3354,6 +3363,7 @@
     "apps/web/tests/component/workspace-switcher.test.tsx": {"category":"component","concerns":["navigation","ui","personal appearance"]},
     "apps/web/tests/component/personal-setup.test.tsx": {"category":"component","concerns":["navigation","personal appearance","ui"]},
     "apps/web/tests/component/layout-menu.test.tsx": {"category":"component","concerns":["navigation","ui"]},
+    "apps/web/tests/component/radio-card.test.tsx": {"category":"component","concerns":["ui","accessibility"]},
     "apps/web/tests/component/appearance-editor.test.tsx": {"category":"component","concerns":["personal appearance","account ownership"]},
     "apps/web/tests/integration/database/appearance.test.ts": {"category":"database-integration","concerns":["personal appearance","account ownership"]},
     "apps/web/tests/integration/database/personal-navigation.test.ts": {"category":"database-integration","concerns":["navigation","personal appearance","account ownership","security"]},

@@ -18,7 +18,7 @@ import { createEmailIdentity } from '../../lib/domain/email/identities';
 import { notificationHistory } from '../../lib/domain/customers/service-notifications';
 import { createWebsite, siteEditorState, submitSiteRevision, publishSiteRevision } from '../../lib/domain/public-site/public-site';
 import { chooseOption } from './select-field';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true, trace: 'off' });
 test('verified recipient consent, notification delivery, retry and responsive operator controls', async ({ page, browser }, testInfo) => {
@@ -29,8 +29,7 @@ test('verified recipient consent, notification delivery, retry and responsive op
   const admin = createClient<Database>(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const client = () => createClient<Database>(url, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
   const email = `batch-e-${randomUUID()}@example.test`; const password = randomUUID();
-  const made = await admin.auth.admin.createUser({ email, password, email_confirm: true }); if (made.error) throw made.error;
-  await settlePersonalSetup(admin, made.data.user?.id);
+  const made = await createFixtureAccount(admin, { email, password, email_confirm: true }); if (made.error) throw made.error;
   const operator = client(); const login = await operator.auth.signInWithPassword({ email, password }); if (login.error) throw login.error;
   const pg = new Client(connection); await pg.connect();
   const customerContext = await browser.newContext({ ignoreHTTPSErrors: true, hasTouch: true });

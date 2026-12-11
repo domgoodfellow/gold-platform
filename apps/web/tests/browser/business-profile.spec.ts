@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
 import { loadDemoContext, OWNER_STORAGE_STATE, COLLEAGUE_STORAGE_STATE } from './helpers';
 import { chooseOption, selectFieldValue } from './select-field';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 test.use({ storageState: OWNER_STORAGE_STATE });
 
@@ -97,7 +97,9 @@ test('the account menu separates Settings, Help, Contact support and Sign out', 
   for (const name of ['Settings', 'Help & documentation', 'Contact GildOps Support', 'Sign out']) {
     await expect(page.getByRole('menuitem', { name })).toBeVisible();
   }
-  await expect(page.getByRole('menu').getByRole('separator')).toHaveCount(4);
+  // Layout in this browser (ADR-063) is its own group above Settings.
+  await expect(page.getByRole('menuitemradio', { name: 'Use my default' })).toBeVisible();
+  await expect(page.getByRole('menu').getByRole('separator')).toHaveCount(5);
   await page.getByRole('menuitem', { name: 'Help & documentation' }).click();
   await expect(page).toHaveURL(`/organizations/${organizationId}/help`);
 
@@ -157,8 +159,7 @@ test.describe('founding a business', () => {
   test('suggests the clock and currency from where the business is, lets the founder override them, and records the location', async ({ page }) => {
     const admin = createClient(process.env.SUPABASE_URL ?? '', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', { auth: { persistSession: false, autoRefreshToken: false } });
     const email = `founder-${Date.now()}@example.test`;
-    const created = await admin.auth.admin.createUser({ email, password: DEMO_PASSWORD, email_confirm: true });
-    await settlePersonalSetup(admin, created.data.user?.id);
+    const created = await createFixtureAccount(admin, { email, password: DEMO_PASSWORD, email_confirm: true });
     if (created.error) throw created.error;
 
     await page.goto('/login');

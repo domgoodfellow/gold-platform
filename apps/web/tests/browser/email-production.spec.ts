@@ -13,7 +13,7 @@ import { createRole } from '../../lib/domain/tenancy/roles';
 import { readyEmailSender, type ReadySender } from '../support/email-sender';
 import { storeFixtureProviderCredential, removeFixtureProviderAccounts } from '../support/provider-credentials';
 import { chooseOption } from './select-field';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 /**
  * Email production readiness through the real Web → API path (Phase 3C).
@@ -127,8 +127,7 @@ async function webhook(route: string, secret: string, event: unknown) {
 // --- people and pages --------------------------------------------------------------------------
 async function newAccount(label: string): Promise<Account> {
   const email = `${label}-${randomUUID().slice(0, 8)}@example.test`; const password = `Pw-${randomUUID()}`;
-  const made = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  await settlePersonalSetup(admin, made.data.user?.id);
+  const made = await createFixtureAccount(admin, { email, password, email_confirm: true });
   if (made.error) throw made.error;
   users.push(made.data.user.id);
   return { email, password, id: made.data.user.id };

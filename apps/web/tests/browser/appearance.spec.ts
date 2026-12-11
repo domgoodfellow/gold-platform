@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createClient } from '@supabase/supabase-js';
 import { chooseOption, selectFieldValue } from './select-field';
-import { settlePersonalSetup } from './personal-setup-fixture';
+import { createFixtureAccount } from './fixture-account';
 
 const url = process.env.SUPABASE_URL!;
 const email = `appearance-browser-${randomUUID()}@example.test`;
@@ -25,11 +25,9 @@ const rgb = (hex: string) => `rgb(${[1, 3, 5].map(offset => parseInt(hex.slice(o
 
 test.beforeAll(async () => {
   if (!['127.0.0.1', 'localhost'].includes(new URL(url).hostname)) throw new Error('Appearance browser fixtures are local-only.');
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
-  await settlePersonalSetup(admin, created.data.user?.id);
+  const created = await createFixtureAccount(admin, { email, password, email_confirm: true });
   if (created.error) throw created.error; id = created.data.user.id;
-  const other = await admin.auth.admin.createUser({ email: otherEmail, password, email_confirm: true });
-  await settlePersonalSetup(admin, other.data.user?.id);
+  const other = await createFixtureAccount(admin, { email: otherEmail, password, email_confirm: true });
   if (other.error) throw other.error; otherId = other.data.user.id;
   const signed = await own.auth.signInWithPassword({ email, password }); if (signed.error) throw signed.error;
   first = await foundBusiness({ ownerEmail: email, name: 'Appearance browser first', currency: 'USD' });
@@ -103,13 +101,14 @@ test('draft, durable save, opposite-system theme, account scope, public regressi
   await expect(expressive).toBeChecked();
   await expect(expressive).toBeFocused();
   await expect(preview).toHaveAttribute('data-visual-preset', 'expressive');
-  expect(await expressive.evaluate(el => getComputedStyle(el.closest('label')!).boxShadow)).not.toBe('none');
+  // Focus is the shared focus outline on the card (FOCUS_RING_WITHIN), not a shadow.
+  expect(await expressive.evaluate(el => { const card = getComputedStyle(el.closest('label')!); return `${card.outlineStyle} ${card.outlineWidth}`; })).toBe('solid 2px');
   await page.keyboard.press('ArrowLeft');
   await expect(layered).toBeChecked();
   await expect(page.getByRole('button', { name: 'Save appearance' })).toBeDisabled();
   const rows = async (locator: ReturnType<typeof page.locator>) => Object.values((await locator.evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top))))
     .reduce<Record<number, number>>((count, top) => ({ ...count, [top]: (count[top] ?? 0) + 1 }), {}));
-  const tiles = page.locator('[data-slot=preset-choice]');
+  const tiles = page.locator('[data-preset-choice]');
   await expect(tiles).toHaveCount(4);
   expect(await tiles.evaluateAll(els => els.every(el => el.getBoundingClientRect().height >= 44))).toBe(true);
   const tileRows = await rows(tiles);
