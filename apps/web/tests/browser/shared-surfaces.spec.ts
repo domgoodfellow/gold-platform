@@ -13,6 +13,7 @@ import {loadOrganizationCalendar} from '../../lib/application/calendar/organizat
 import {listOrganizationActivity} from '../../lib/domain/timeline/timeline';
 import {createContact} from '../../lib/domain/contacts/contacts';
 import {todayInZone,shiftDate} from '../../lib/domain/scheduling/window';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 test.describe('shared organization Calendar',()=>{
  test.use({storageState:OWNER_STORAGE_STATE});
@@ -119,6 +120,7 @@ test('entitled shared sources respect a real member without contact or managemen
  const owner=createClient(process.env.SUPABASE_URL!,process.env.SUPABASE_ANON_KEY!,options);
  const login=await owner.auth.signInWithPassword({email:context.ownerEmail,password:DEMO_PASSWORD});if(login.error)throw login.error;
  const email=`shared-viewer-${randomUUID()}@example.test`,password=randomUUID();const user=await admin.auth.admin.createUser({email,password,email_confirm:true});if(user.error)throw user.error;
+ await settlePersonalSetup(admin, user.data.user?.id);
  const manifestPath=path.join(process.env.E2E_FIXTURE_DIR!,'fixtures.json');const manifest=JSON.parse(readFileSync(manifestPath,'utf8'));manifest.userIds.push(user.data.user.id);writeFileSync(manifestPath,JSON.stringify(manifest,null,2));
  const roleId=await createRole(owner,{organizationId:context.organizationId,name:`Read-only shared ${Date.now()}`,capabilities:[]});await addMember(owner,{organizationId:context.organizationId,email,roleId});
  const member=createClient(process.env.SUPABASE_URL!,process.env.SUPABASE_ANON_KEY!,options);const signed=await member.auth.signInWithPassword({email,password});if(signed.error)throw signed.error;

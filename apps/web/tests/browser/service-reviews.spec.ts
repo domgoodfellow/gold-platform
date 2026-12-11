@@ -16,6 +16,7 @@ import { saveServiceDisclosure, releaseServiceDisclosure, disclosureEditorState 
 import { listServiceReviews } from '../../lib/domain/customers/service-reviews';
 import { createWebsite, siteEditorState, submitSiteRevision, publishSiteRevision } from '../../lib/domain/public-site/public-site';
 import { chooseOption } from './select-field';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true });
 test('customer approval, changes into Support, stale review and invitation boundaries', async ({ page, browser }, testInfo) => {
@@ -27,6 +28,7 @@ test('customer approval, changes into Support, stale review and invitation bound
   const client = () => createClient<Database>(url, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
   const email = `batch-d-${randomUUID()}@example.test`; const password = randomUUID();
   const made = await admin.auth.admin.createUser({ email, password, email_confirm: true }); if (made.error) throw made.error;
+  await settlePersonalSetup(admin, made.data.user?.id);
   const operator = client(); const login = await operator.auth.signInWithPassword({ email, password }); if (login.error) throw login.error;
   const pg = new Client(connection); await pg.connect();
   const customerContext = await browser.newContext({ ignoreHTTPSErrors: true, hasTouch: true });

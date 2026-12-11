@@ -15,6 +15,7 @@ import { createRole } from '../../lib/domain/tenancy/roles';
 import { addMember } from '../../lib/domain/tenancy/members';
 import { chooseOption, optionTexts, selectFieldValue } from './select-field';
 import { assignFixturePlan, createFixturePlan } from '../support/plans';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 /**
  * Rendered evidence for explicit Dashboard navigation (ADR-049): inside an entered
@@ -47,7 +48,9 @@ test.beforeAll(async () => {
   const owner = { email: `workspace-nav-${randomUUID()}@example.test`, password: randomUUID() };
   const configurer = { email: `workspace-nav-config-${randomUUID()}@example.test`, password: randomUUID() };
   const madeOwner = await admin.auth.admin.createUser({ email: owner.email, password: owner.password, email_confirm: true });
+  await settlePersonalSetup(admin, madeOwner.data.user?.id);
   const madeConfigurer = await admin.auth.admin.createUser({ email: configurer.email, password: configurer.password, email_confirm: true });
+  await settlePersonalSetup(admin, madeConfigurer.data.user?.id);
   if (madeOwner.error) throw madeOwner.error;
   if (madeConfigurer.error) throw madeConfigurer.error;
   const pg = new Client(connection); await pg.connect();

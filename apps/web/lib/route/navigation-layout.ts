@@ -1,15 +1,39 @@
+import { createHash } from 'node:crypto';
 import { cookies } from 'next/headers';
-import type { PlatformCapability } from '@/lib/domain/platform/permissions';
-import { NAVIGATION_LAYOUT_COOKIE, navigationLayoutFor, type NavigationLayout } from '@/lib/interface-design';
+import { NAVIGATION_OVERRIDE_COOKIE_PREFIX, NAVIGATION_OVERRIDE_MAX_AGE, resolveNavigationLayout, type NavigationLayout, type NavigationPreference } from '@/lib/navigation/layout-preference';
 
 /**
- * The sidebar arrangement for this request. `permissions` are the platform permissions the shell
- * resolved for **this** organization (`loadPlatformContext`): null outside GildOps' operating
- * organization, so a stored preview never applies anywhere else. Like `readShellLayout`, only
- * authenticated shells read it.
+ * The cookie that holds one account's navigation override in this browser. The name carries a
+ * one-way digest of the account id, so two accounts signed in to the same browser in turn each keep
+ * their own, and the cookie does not spell out whose it is.
  */
-export async function readNavigationLayout(permissions: ReadonlySet<PlatformCapability> | null | undefined): Promise<NavigationLayout> {
-  if (!permissions) return 'contextual';
+export function navigationOverrideCookie(accountId: string): string {
+  return `${NAVIGATION_OVERRIDE_COOKIE_PREFIX}${createHash('sha256').update(accountId).digest('hex').slice(0, 16)}`;
+}
+
+/**
+ * The navigation this request draws, read on the server so the first paint already has it: no
+ * sidebar that changes shape after load. `accountDefault` is the account's saved choice, read by
+ * the caller under its own session.
+ */
+export async function readNavigationPreference(accountId: string, accountDefault: NavigationLayout | null): Promise<NavigationPreference> {
   const store = await cookies();
-  return navigationLayoutFor(store.get(NAVIGATION_LAYOUT_COOKIE)?.value, permissions);
+  return resolveNavigationLayout(store.get(navigationOverrideCookie(accountId))?.value, accountDefault);
+}
+
+/** Sets or clears this browser's override for one account. A presentation hint: it grants nothing. */
+export async function writeNavigationOverride(accountId: string, layout: NavigationLayout | null): Promise<void> {
+  const store = await cookies();
+  const name = navigationOverrideCookie(accountId);
+  if (!layout) {
+    store.delete(name);
+    return;
+  }
+  store.set(name, layout, {
+    path: '/',
+    maxAge: NAVIGATION_OVERRIDE_MAX_AGE,
+    sameSite: 'lax',
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+  });
 }

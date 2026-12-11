@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { holdPlatformProviderTables, releasePlatformProviderTables } from '../support/exclusive';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 test('Administration account disclosure and reduced-role workspaces', async () => {
   test.setTimeout(240_000);
@@ -26,6 +27,7 @@ test('Administration account disclosure and reduced-role workspaces', async () =
     const org = (await pg.query('select operating_organization_id as id from public.platform_settings where singleton')).rows[0].id;
     if (!org) throw Error('Disposable stack has no operating organization');
     const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    await settlePersonalSetup(admin, created.data.user?.id);
     if (created.error) throw created.error;
     user = created.data.user.id;
     await pg.query('insert into public.organizations(id,name,created_by) values($1,$2,$3)', [target, 'Administration acceptance target', user]);

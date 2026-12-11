@@ -47,10 +47,19 @@ it has no organization column and is not part of `account_profiles` or `brand_se
 Migration `20261012000002_account_appearance_preferences.sql` adds closed text checks for
 appearance, preset, density, shape and motion, plus `updated_at`. Nullable overrides inherit;
 absence is the established platform default. Reads never manufacture rows, Save upserts the
-verified account, and Reset deletes its overrides. Organization defaults and Studio design
+verified account, and Reset clears its appearance overrides. Organization defaults and Studio design
 remain typed future contracts without persistence changes in Slice B.
 Migration `20261025010000_brand_palette_and_background.sql` adds a nullable, checked
 `background` (none, gradient, grid, ambient3d) to the same table; null keeps the neutral surface.
+Migration `20261211120000_personal_navigation_and_first_run.sql` (ADR-063) adds a nullable,
+checked `navigation_layout` (contextual, unified) to the same table: the account's default
+navigation layout, null meaning the application default. Saving it upserts only that column, so a
+row it creates holds the established appearance defaults. Reset clears the appearance columns and
+deletes the row only when no navigation default remains. The same migration adds
+`account_profiles.personal_setup` (due, completed, skipped) and `personal_setup_at`; existing
+profiles keep null (never offered) and only afterwards does the column default to `due`, so the
+profile `app.initialize_account_profile` creates for a new account is the one signal that the
+first-run setup is due. Existing RLS on both tables governs them; no new grants or policies.
 
 Personal Dashboard layout is presentation owned by one person in one organization, for one
 workspace. `dashboard_layout_preferences` (migration `20261025201138_dashboard_layout_preferences.sql`)

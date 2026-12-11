@@ -96,12 +96,19 @@ function admin(): SupabaseClient {
  * it has; the sign-in in `account` is what proves it is still the demo one.
  */
 async function ensureUser(email: string): Promise<void> {
-  const { error } = await admin().auth.admin.createUser({
+  const { data, error } = await admin().auth.admin.createUser({
     email,
     password: DEMO_PASSWORD,
     email_confirm: true,
   });
   if (error && error.code !== 'email_exists' && !/already been registered/i.test(error.message)) throw error;
+  // A demo persona is a working account, signed in by the acceptance suites' stored sessions, so it
+  // does not open the first-run personal setup (ADR-063). A real sign-up does; Settings › Appearance
+  // reopens it for anybody.
+  if (data?.user) {
+    const settled = await admin().from('account_profiles').update({ personal_setup: 'skipped' }).eq('user_id', data.user.id);
+    if (settled.error) throw settled.error;
+  }
 }
 
 /** An account with a password somebody can actually use, and a session on it. */

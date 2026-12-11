@@ -144,3 +144,10 @@ export function unifiedNavigation(sections: readonly ShellSection[], pathname: s
     owner: entered?.workspace.key ?? null,
   };
 }
+
+/** The workspaces the unified layout offers at its top level, in its own order: the operating groups, then Studio. */
+export function unifiedDirectory(sections: readonly ShellSection[]): NavItem[] {
+  const groups = OPERATIONS_WORKSPACES.map((key) => workspaceRow(sections, key)).filter((row): row is NavItem => Boolean(row));
+  const studio = studioEntry(sections);
+  return [...groups, ...(studio ? [studio] : [])].map(({ key, label, href, section }) => ({ key, label, href, section }));
+}

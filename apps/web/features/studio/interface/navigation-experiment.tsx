@@ -1,16 +1,16 @@
 'use client';
 
-import { useMemo, useState, useTransition, type ComponentType, type MouseEvent, type ReactNode } from 'react';
+import { useMemo, useState, useTransition, type MouseEvent, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
 import { tabListStyles, tabTriggerStyles } from '@/components/ui/tab-styles';
-import { setNavigationLayoutAction } from '@/features/studio/interface/navigation-actions';
+import { saveNavigationAction } from '@/features/account/navigation-actions';
 import { Button } from '@/components/controls/button';
 import { SelectField, type SelectOption } from '@/components/controls/select-field';
 import { Badge } from '@/components/display/data';
 import { PreviewFrame } from '@/components/display/preview-frame';
 import { useLocationNavigation } from '@/components/navigation/workspace-crumbs';
-import type { NavigationLayout } from '@/lib/interface-design';
+import { NAVIGATION_LAYOUT_LABELS, type NavigationLayout, type SidebarRenderer } from '@/lib/navigation/layout-preference';
 import type { NavItem, ShellSection } from '@/lib/navigation/shell';
 
 /**
@@ -26,10 +26,9 @@ import type { NavItem, ShellSection } from '@/lib/navigation/shell';
 export type NavigationProposal = { layout: NavigationLayout };
 export type PreviewViewport = 'desktop' | 'rail' | 'phone';
 
-/** The shell's own sidebar renderer (`OrgNav`), supplied by the route so this feature owns no shell component. */
-export type SidebarRenderer = ComponentType<{ sections: ShellSection[]; organizationId: string; layout: NavigationLayout; pathname: string; label: string }>;
+export type { SidebarRenderer };
 
-const LAYOUT_LABELS: Record<NavigationLayout, string> = { contextual: 'Current', unified: 'Unified' };
+const LAYOUT_LABELS = NAVIGATION_LAYOUT_LABELS;
 const PHONE_WIDTH = 390;
 
 /** One proposal, drawn at a simulated address. Following a link moves the simulated address instead of leaving the page. */
@@ -42,7 +41,7 @@ export function NavigationPreview({ Navigation, sections, organizationId, propos
   viewport: PreviewViewport;
   onNavigate: (href: string) => void;
 }) {
-  const label = `${LAYOUT_LABELS[proposal.layout]} navigation preview`;
+  const label = `${LAYOUT_LABELS[proposal.layout]} preview`;
   const follow = (event: MouseEvent) => {
     const link = (event.target as Element).closest('a[href]');
     if (!link) return;
@@ -105,22 +104,25 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
   );
 }
 
-/** Applies a layout to this person's own browser, or returns to the default. */
-export function ApplyNavigationLayout({ organizationId, applied }: { organizationId: string; applied: NavigationLayout }) {
+/**
+ * Sets the other layout as this browser's layout for this account: the same override Settings ›
+ * Appearance › Navigation writes, so there is one effective layout setting, not a staff-only second one.
+ */
+export function ApplyNavigationLayout({ applied }: { applied: NavigationLayout }) {
   const [pending, start] = useTransition();
   const next: NavigationLayout = applied === 'unified' ? 'contextual' : 'unified';
   return (
     <Button
       type="button"
-      tone={applied === 'unified' ? 'secondary' : 'primary'}
+      tone="secondary"
       disabled={pending}
       onClick={() => start(async () => {
-        const result = await setNavigationLayoutAction(organizationId, next);
+        const result = await saveNavigationAction({ browserOverride: next });
         if (!result.ok) toast.error(result.error);
-        else toast.success(result.layout === 'unified' ? 'Unified navigation applied to your session' : 'Current navigation restored');
+        else toast.success(`${LAYOUT_LABELS[result.preference.layout]} in this browser`);
       })}
     >
-      {applied === 'unified' ? 'Return to current navigation' : 'Use unified navigation'}
+      {`Use “${LAYOUT_LABELS[next]}” in this browser`}
     </Button>
   );
 }
@@ -148,7 +150,7 @@ export function NavigationExperiment({ Navigation, organizationId, applied }: { 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Choice label="Layouts" value={compare} onChange={setCompare} options={[{ value: 'both', label: 'Compare' }, { value: 'contextual', label: 'Current' }, { value: 'unified', label: 'Unified' }]} />
+        <Choice label="Layouts" value={compare} onChange={setCompare} options={[{ value: 'both', label: 'Compare' }, { value: 'contextual', label: LAYOUT_LABELS.contextual }, { value: 'unified', label: LAYOUT_LABELS.unified }]} />
         <Choice label="Width" value={viewport} onChange={setViewport} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'rail', label: 'Rail' }, { value: 'phone', label: 'Phone' }]} />
         <SelectField aria-label="Address" className="w-full sm:w-80" options={locations.some((option) => option.value === location) ? locations : [{ value: location, label: location }, ...locations]} value={location} onValueChange={setLocation} />
       </div>

@@ -31,6 +31,7 @@ const PRESET_CHOICES: { value?: VisualPreset; label: string }[] = [
 function equal(a: PersonalAppearancePreferences, b: PersonalAppearancePreferences) {
   return (['appearance', 'preset', 'density', 'shape', 'motion', 'background'] as const).every(key => a[key] === b[key]);
 }
+export { equal as sameAppearance };
 
 export function AppearanceEditor({ saved }: { saved: PersonalAppearancePreferences }) {
   const [baseline, setBaseline] = useState(saved);
@@ -39,9 +40,14 @@ export function AppearanceEditor({ saved }: { saved: PersonalAppearancePreferenc
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
-  const presetName = useId();
   const router = useRouter();
   const dirty = !equal(draft, baseline);
+  // A save made elsewhere (the guided setup) arrives as new `saved` values: adopted while nothing here is unsaved.
+  const [seen, setSeen] = useState(saved);
+  if (!equal(seen, saved)) {
+    setSeen(saved);
+    if (!dirty) { setBaseline(saved); setDraft(saved); }
+  }
   function change<K extends keyof PersonalAppearancePreferences>(key: K, value: PersonalAppearancePreferences[K]) {
     setDraft(current => ({ ...current, [key]: value })); setMessage(''); setError(undefined);
     if (key === 'appearance' && (value === 'light' || value === 'dark')) setPreviewScheme(value);
@@ -62,33 +68,7 @@ export function AppearanceEditor({ saved }: { saved: PersonalAppearancePreferenc
     <p className="max-w-prose text-sm text-muted">Your appearance follows your account across businesses. It changes your own interface; organization branding and published websites keep their own design.</p>
     <fieldset disabled={pending} className="min-w-0">
       <legend className="sr-only">Personal appearance settings</legend>
-      {/* Only the controls are a size container: containment on a preview ancestor would become its popover's containing block. */}
-      <div className="@container space-y-6">
-        <fieldset className="min-w-0"><legend className="mb-2 text-sm font-medium">Visual style</legend>
-          <div className="grid gap-2 @xs:grid-cols-2 @2xl:grid-cols-4">
-            {PRESET_CHOICES.map(({ value, label }) => {
-              const selected = draft.preset === value;
-              return <label key={label} data-slot="preset-choice" className={cx(
-                'flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-medium',
-                FOCUS_RING_WITHIN,
-                'has-disabled:cursor-not-allowed has-disabled:opacity-60',
-                selected ? 'border-foreground bg-selected' : 'border-border hover:bg-hover',
-              )}>
-                <input type="radio" name={presetName} value={value ?? ''} checked={selected} onChange={() => change('preset', value)} className="sr-only" />
-                <span className="min-w-0">{label}</span>
-                {selected && <Check aria-hidden className="size-4 shrink-0" />}
-              </label>;
-            })}
-          </div>
-        </fieldset>
-        <div className="grid gap-4 @md:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5">
-          <FormField id="appearance-theme" label="Theme">{props => <SelectField {...props} value={draft.appearance ?? 'system'} onValueChange={(next) => change('appearance', next as PersonalAppearancePreferences['appearance'])} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</FormField>
-          <FormField id="appearance-density" label="Density">{props => <SelectField {...props} value={draft.density ?? ''} onValueChange={(next) => change('density', (next || undefined) as PersonalAppearancePreferences['density'])} options={[{ value: '', label: 'Platform default' }, { value: 'compact', label: 'Compact' }, { value: 'comfortable', label: 'Comfortable' }]} />}</FormField>
-          <FormField id="appearance-shape" label="Shape">{props => <SelectField {...props} value={draft.shape ?? ''} onValueChange={(next) => change('shape', (next || undefined) as PersonalAppearancePreferences['shape'])} options={[{ value: '', label: 'Same as style' }, { value: 'square', label: 'Square' }, { value: 'rounded', label: 'Rounded' }, { value: 'soft', label: 'Soft' }]} />}</FormField>
-          <FormField id="appearance-motion" label="Motion">{props => <SelectField {...props} value={draft.motion ?? 'system'} onValueChange={(next) => change('motion', next as PersonalAppearancePreferences['motion'])} options={[{ value: 'system', label: 'System' }, { value: 'reduced', label: 'Reduced' }]} />}</FormField>
-          <FormField id="appearance-background" label="Background">{props => <SelectField {...props} value={draft.background ?? 'none'} onValueChange={(next) => change('background', next === 'none' ? undefined : next as BackgroundTreatment)} options={[{ value: 'none', label: 'None' }, { value: 'gradient', label: 'Ambient gradient' }, { value: 'grid', label: 'Fine grid' }, { value: 'ambient3d', label: 'Ambient 3D' }]} />}</FormField>
-        </div>
-      </div>
+      <AppearanceControls draft={draft} change={change} />
     </fieldset>
     <section aria-label="Appearance preview" className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="text-lg font-semibold">Preview</h2><div className="w-40"><FormField id="appearance-preview-scheme" label="Preview theme">{props => <SelectField {...props} value={previewScheme} onValueChange={(next) => setPreviewScheme(next as 'light' | 'dark')} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</FormField></div></div>
@@ -104,6 +84,43 @@ export function AppearanceEditor({ saved }: { saved: PersonalAppearancePreferenc
         <Button type="button" tone="text" disabled={pending} onClick={() => persist(true)}>Reset to defaults</Button></FormActions>
     </div>
   </div>;
+}
+
+/**
+ * The personal appearance choices, as one set of controls: the Appearance page and the first-run
+ * personal setup draw these same ones, so a choice means the same thing in both.
+ */
+export function AppearanceControls({ draft, change, idPrefix = 'appearance' }: { idPrefix?: string; draft: PersonalAppearancePreferences; change: <K extends keyof PersonalAppearancePreferences>(key: K, value: PersonalAppearancePreferences[K]) => void }) {
+  const name = useId();
+  return <>
+      {/* Only the controls are a size container: containment on a preview ancestor would become its popover's containing block. */}
+      <div className="@container space-y-6">
+        <fieldset className="min-w-0"><legend className="mb-2 text-sm font-medium">Visual style</legend>
+          <div className="grid gap-2 @xs:grid-cols-2 @2xl:grid-cols-4">
+            {PRESET_CHOICES.map(({ value, label }) => {
+              const selected = draft.preset === value;
+              return <label key={label} data-slot="preset-choice" className={cx(
+                'flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-medium',
+                FOCUS_RING_WITHIN,
+                'has-disabled:cursor-not-allowed has-disabled:opacity-60',
+                selected ? 'border-foreground bg-selected' : 'border-border hover:bg-hover',
+              )}>
+                <input type="radio" name={name} value={value ?? ''} checked={selected} onChange={() => change('preset', value)} className="sr-only" />
+                <span className="min-w-0">{label}</span>
+                {selected && <Check aria-hidden className="size-4 shrink-0" />}
+              </label>;
+            })}
+          </div>
+        </fieldset>
+        <div className="grid gap-4 @md:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5">
+          <FormField id={`${idPrefix}-theme`} label="Theme">{props => <SelectField {...props} value={draft.appearance ?? 'system'} onValueChange={(next) => change('appearance', next as PersonalAppearancePreferences['appearance'])} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</FormField>
+          <FormField id={`${idPrefix}-density`} label="Density">{props => <SelectField {...props} value={draft.density ?? ''} onValueChange={(next) => change('density', (next || undefined) as PersonalAppearancePreferences['density'])} options={[{ value: '', label: 'Platform default' }, { value: 'compact', label: 'Compact' }, { value: 'comfortable', label: 'Comfortable' }]} />}</FormField>
+          <FormField id={`${idPrefix}-shape`} label="Shape">{props => <SelectField {...props} value={draft.shape ?? ''} onValueChange={(next) => change('shape', (next || undefined) as PersonalAppearancePreferences['shape'])} options={[{ value: '', label: 'Same as style' }, { value: 'square', label: 'Square' }, { value: 'rounded', label: 'Rounded' }, { value: 'soft', label: 'Soft' }]} />}</FormField>
+          <FormField id={`${idPrefix}-motion`} label="Motion">{props => <SelectField {...props} value={draft.motion ?? 'system'} onValueChange={(next) => change('motion', next as PersonalAppearancePreferences['motion'])} options={[{ value: 'system', label: 'System' }, { value: 'reduced', label: 'Reduced' }]} />}</FormField>
+          <FormField id={`${idPrefix}-background`} label="Background">{props => <SelectField {...props} value={draft.background ?? 'none'} onValueChange={(next) => change('background', next === 'none' ? undefined : next as BackgroundTreatment)} options={[{ value: 'none', label: 'None' }, { value: 'gradient', label: 'Ambient gradient' }, { value: 'grid', label: 'Fine grid' }, { value: 'ambient3d', label: 'Ambient 3D' }]} />}</FormField>
+        </div>
+      </div>
+  </>;
 }
 
 /** A bounded application composition, not another shell or preference owner. Portal content

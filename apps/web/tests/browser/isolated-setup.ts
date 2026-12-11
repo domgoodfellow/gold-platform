@@ -19,6 +19,7 @@ import { createAsset } from '../../lib/domain/assets/assets';
 import { BUSINESSES, DEMO_PASSWORD, demoShape } from '../../scripts/demo/businesses';
 import { cleanupAbandonedRuns } from './isolated-cleanup';
 import { assignFixturePlan, createFixturePlan, recordFixtureTerm } from '../support/plans';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 /**
  * Disposable fixtures for the navigation specs that used to need the shared demo businesses
@@ -59,6 +60,7 @@ export default async function isolatedSetup(config: FullConfig): Promise<void> {
 
   for (const account of [owner, colleague]) {
     const made = await admin.auth.admin.createUser({ email: account.email, password: account.password, email_confirm: true });
+    await settlePersonalSetup(admin, made.data.user?.id);
     if (made.error) throw made.error;
     created.userIds.push(made.data.user.id);
     record();

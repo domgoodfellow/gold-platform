@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AREAS, areaHref } from '@/lib/navigation/workspaces';
 import { activeItemKey, projectShell, reachableItems, withAdministration, withInterfaceDesign, type NavItem, type ShellInput, type ShellSection } from '@/lib/navigation/shell';
 import { OPERATIONS_WORKSPACES, unifiedNavigation } from '@/lib/navigation/unified-layout';
-import { INTERFACE_DESIGN_CAPABILITY, interfaceDesignHref, navigationLayoutFor } from '@/lib/interface-design';
+import { interfaceDesignHref } from '@/lib/interface-design';
 import { PLATFORM_CAPABILITIES, type PlatformCapability } from '@/lib/domain/platform/permissions';
 import { ALL_CAPABILITIES, type Capability } from '@/lib/domain/tenancy/capabilities';
 
@@ -156,14 +156,6 @@ describe('GildOps-only interface design', () => {
     expect(activeItemKey(studio.sections, interfaceDesignHref(ORG))).toBe('studio-interface-navigation');
     expect(flat(unifiedNavigation(sections, `${base}/home`).sections).some((item) => item.key.startsWith('studio-interface'))).toBe(false);
     expect(flat(unifiedNavigation(project(), `${base}/studio`).sections).some((item) => item.key.startsWith('studio-interface'))).toBe(false);
-  });
-
-  it('honours a stored preview only with the interface-design permission', () => {
-    expect(navigationLayoutFor('unified', new Set([INTERFACE_DESIGN_CAPABILITY]))).toBe('unified');
-    expect(navigationLayoutFor('unified', new Set(PLATFORM_CAPABILITIES.filter((capability) => capability !== INTERFACE_DESIGN_CAPABILITY)))).toBe('contextual');
-    expect(navigationLayoutFor('unified', null)).toBe('contextual');
-    expect(navigationLayoutFor('anything', new Set(PLATFORM_CAPABILITIES))).toBe('contextual');
-    expect(navigationLayoutFor(undefined, new Set(PLATFORM_CAPABILITIES))).toBe('contextual');
   });
 
   it('keeps Administration a separate entered context of the same shell, with its existing registry', () => {

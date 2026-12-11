@@ -23,20 +23,14 @@ import {
 } from "./tooltip"
 import { MenuIcon, PanelLeftIcon, XIcon } from "lucide-react"
 
-import { SIDEBAR_COOKIE_NAME, SIDEBAR_VIEWPORT_COOKIE_NAME, type SidebarViewport } from "./sidebar-preferences"
+import { DESKTOP_MIN_WIDTH, SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME, TABLET_MIN_WIDTH, recordViewportClass, viewportForWidth, type SidebarViewport } from "./sidebar-preferences"
 
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 const SIDEBAR_WIDTH = "18rem"
 const SIDEBAR_WIDTH_MOBILE = "20rem"
 const SIDEBAR_WIDTH_ICON = "3.5rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
-const TABLET_MIN_WIDTH = 768
-const DESKTOP_MIN_WIDTH = 1280
-
 function readViewport(): SidebarViewport {
-  const width = window.innerWidth
-  if (width < TABLET_MIN_WIDTH) return "phone"
-  return width < DESKTOP_MIN_WIDTH ? "tablet" : "desktop"
+  return viewportForWidth(window.innerWidth)
 }
 
 function subscribeToViewport(onChange: () => void) {
@@ -142,7 +136,7 @@ function SidebarProvider({
 
   // Record the viewport class so a reload renders the right layout on the server, without a flash.
   React.useEffect(() => {
-    document.cookie = `${SIDEBAR_VIEWPORT_COOKIE_NAME}=${viewport}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; samesite=lax`
+    recordViewportClass(viewport)
   }, [viewport])
 
   // Helper to toggle the sidebar.

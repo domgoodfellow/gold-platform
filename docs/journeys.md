@@ -109,9 +109,15 @@ GildOps runs on its own operating organization (`{gold}`), with the same shell a
 
 **Gaps:** none recorded for selling GildOps since ADR-057's completion (2026-11-22).
 
-## Navigation preview (GildOps staff)
+## Moving between workspaces and choosing a layout
 
-Studio → Interface design → Navigation (`/organizations/{gold}/studio/interface/navigation`) is reachable only in GildOps' operating organization by staff holding the interface-design platform permission (`platform.developer`, ADR-062); anyone else gets not-found. It draws the current and unified layouts (ADR-056) from the shell's authorized projection at desktop, rail and phone widths, at a chosen address; links in a preview move that address instead of leaving the page. Use unified navigation applies the layout to this browser (a 30-day cookie the shell honours only after re-checking that permission). The header's Unified navigation control or Return to current navigation restores the default in one action. Routes, records and permissions are unchanged either way.
+| Journey | Path | Status |
+| --- | --- | --- |
+| Move from CRM › Contacts to Finance › Invoices, focused layout | Sidebar heading "CRM" → Finance (opens Finance Dashboard) → Invoices. Rail: the heading glyph → Finance. Phone: location control → Workspaces → Finance → location control → Invoices | **Built** (ADR-063). Home stays one click away for the organization overview. |
+| Same, visible layout | Sidebar Finance (opens its Dashboard) or its chevron → Invoices. Phone: Menu → Finance; or location control → Workspaces → Finance | **Built** (ADR-056, ADR-063). |
+| Choose a layout | First sign-in of a new account: personal setup (Navigation, Appearance; Use defaults or Done) over the page they arrived at. Any time: Settings › Appearance › Navigation (My default layout, Layout in this browser, Open guided setup), or the account menu's Layout in this browser on the current page | **Built** (ADR-063). Existing accounts are never sent through the setup. |
+
+Studio → Interface design → Navigation (`/organizations/{gold}/studio/interface/navigation`) is reachable only in GildOps' operating organization by staff holding the interface-design platform permission (`platform.developer`, ADR-062); anyone else gets not-found. It compares both layouts from the shell's authorized projection at desktop, rail and phone widths, at a chosen address; links in a preview move that address instead of leaving the page. Its action sets the other layout as the person's layout in this browser, the same setting Settings writes. Routes, records and permissions are unchanged either way.
 
 ## Gaps
 

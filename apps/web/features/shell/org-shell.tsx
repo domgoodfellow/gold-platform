@@ -36,6 +36,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useWorkspaceRail } from '@/components/panels/workspace-right-rail';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import Link from 'next/link';
@@ -49,7 +50,9 @@ import {
   Tags,
   Building2,
   CalendarDays,
+  Check,
   ChevronRight,
+  ChevronsUpDown,
   Banknote,
   CircleDollarSign,
   FileText,
@@ -108,8 +111,11 @@ import {
   type ShellSection,
 } from '@/lib/navigation/shell';
 import { unifiedNavigation } from '@/lib/navigation/unified-layout';
-import type { NavigationLayout } from '@/lib/interface-design';
-import { NavigationPreviewControl } from '@/features/studio/interface/navigation-preview-control';
+import { workspaceSwitcher, type WorkspaceSwitcher } from '@/lib/navigation/workspace-switcher';
+import type { NavigationLayout, NavigationPreference } from '@/lib/navigation/layout-preference';
+import { PersonalSetup } from '@/features/account/personal-setup';
+import { LayoutMenuItems } from '@/features/account/layout-menu';
+import type { PersonalAppearancePreferences } from '@/lib/design-system';
 import { SetupStatusControl } from '@/features/setup/setup-status';
 import type { SetupStatus } from '@/lib/application/setup/status';
 
@@ -398,18 +404,65 @@ function PrimaryNavigation({ organizationId, home, calendar, library, active }: 
 }
 
 /**
- * Workspace identity remains visible in the rail without competing with the selected page.
+ * The entered context's identity, and the one control that leaves it for another workspace: it
+ * names where the person is (a heading, never a selected page) and opens the workspace list, where
+ * choosing one opens that workspace's Dashboard. The collapsed rail draws the same control as its
+ * glyph, with the same name. With nowhere else to go it is the plain heading it always was.
  */
-function WorkspaceHeading({ workspace, label }: { workspace: NavItem; label: string }) {
+function WorkspaceHeading({ workspace, label, switcher }: { workspace: NavItem; label: string; switcher?: WorkspaceSwitcher }) {
   const Icon = NAV_ICONS[workspace.key];
+  const sidebar = useSidebar();
+  const choices = switcher?.items.filter((item) => item.key !== workspace.key) ?? [];
+  if (!switcher || choices.length === 0) {
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton asChild tooltip={label} className="font-semibold hover:bg-transparent">
+          <h2 aria-label={label}>
+            {Icon ? <Icon aria-hidden data-workspace-icon /> : null}
+            <span>{label}</span>
+          </h2>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+  }
+  const rail = !sidebar.isMobile && sidebar.state === 'collapsed';
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild tooltip={label} className="font-semibold hover:bg-transparent">
-        <h2 aria-label={label}>
-          {Icon ? <Icon aria-hidden data-workspace-icon /> : null}
-          <span>{label}</span>
-        </h2>
-      </SidebarMenuButton>
+      <h2 aria-label={label}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              tooltip={`${label} · Switch workspace`}
+              aria-label={`${label}, switch workspace`}
+              data-workspace-switcher
+              className="font-semibold max-md:min-h-11 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+            >
+              {Icon ? <Icon aria-hidden data-workspace-icon /> : null}
+              <span>{label}</span>
+              <ChevronsUpDown aria-hidden className="ml-auto size-3.5 shrink-0 text-muted" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side={rail ? 'right' : 'bottom'}
+            align="start"
+            className="max-h-[min(70dvh,32rem)] w-(--radix-dropdown-menu-trigger-width) min-w-56 overflow-y-auto"
+          >
+            {switcher.items.map((item) => {
+              const ItemIcon = NAV_ICONS[item.key];
+              const current = item.key === switcher.current;
+              return (
+                <DropdownMenuItem key={item.key} asChild>
+                  <Link href={item.href} aria-current={current ? 'true' : undefined} className={cx('min-h-10 md:min-h-8', current && 'font-medium')}>
+                    {ItemIcon ? <ItemIcon aria-hidden /> : null}
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    {current ? <Check aria-hidden className="size-4" /> : null}
+                  </Link>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </h2>
     </SidebarMenuItem>
   );
 }
@@ -441,13 +494,14 @@ export function OrgNav({ sections, organizationId, layout = 'contextual', pathna
     .map((section) => ({ ...section, label: section.key === 'home' ? 'Workspaces' : section.label, items: section.items.filter((item) => !['home', 'calendar', 'library'].includes(item.key)) }))
     .filter((section) => section.items.length);
   const active = activeItemKey([...sections.filter((section) => section.key === 'home'), ...navigation], pathname);
+  const switcher = context ? workspaceSwitcher(sections, pathname, layout) : undefined;
   const { setOpenMobile } = useSidebar();
 
   const group = (section: ShellSection) => (
     <SidebarGroup key={section.key} className={!context && (section.key === 'administration' || section.key === 'creation') ? 'border-t border-sidebar-border' : undefined}>
       {section.label && context ? (
         <SidebarMenu data-workspace-heading className="mb-2 border-b border-sidebar-border pb-2">
-          <WorkspaceHeading workspace={context.workspace} label={section.label} />
+          <WorkspaceHeading workspace={context.workspace} label={section.label} switcher={switcher} />
         </SidebarMenu>
       ) : section.label ? <SidebarGroupLabel>{section.label}</SidebarGroupLabel> : null}
       <SidebarGroupContent>
@@ -508,12 +562,12 @@ export function OrgSidebar({
   setupPending,
   organizationId,
   onNewBusiness,
-  navigationLayout = 'contextual',
+  navigation,
   ...props
 }: {
   organizationId: string;
-  /** The server-authorized sidebar arrangement (ADR-056). */
-  navigationLayout?: NavigationLayout;
+  /** This person's resolved layout (ADR-063): which arrangement draws, and the account menu's in-place choice. */
+  navigation?: NavigationPreference;
   displayName?: string;
   /** True while the business is in SETUP: the switcher says so, quietly, beneath its name. */
   setupPending?: boolean;
@@ -530,6 +584,7 @@ export function OrgSidebar({
   email: string;
   signOutAction: () => Promise<void>;
 } & React.ComponentProps<typeof Sidebar>) {
+  const navigationLayout: NavigationLayout = navigation?.layout ?? 'contextual';
   return (
     <Sidebar collapsible="icon" mobileSide="right" {...props}>
       <SidebarHeader className={cx(SIDEBAR_HEADER_HEIGHT, 'justify-center border-b border-sidebar-border pr-12 md:pr-2')}>
@@ -544,7 +599,7 @@ export function OrgSidebar({
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
         <MobileAgentEntry />
-        <AccountMenu email={email} signOutAction={signOutAction} displayName={displayName} role={current.kind === 'business' ? current.role : undefined} />
+        <AccountMenu email={email} signOutAction={signOutAction} displayName={displayName} role={current.kind === 'business' ? current.role : undefined} personal={navigation ? <LayoutMenuItems navigation={navigation} /> : undefined} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
@@ -632,10 +687,14 @@ export function LockedOrgSidebar({
 export function OrganizationFrame({
   organizationId, name, role, mark, organizations, sections, utilities, settings, settingsSearch,
   locked, email, signOutAction, agent, children, displayName = '', setupPending = false, setupStatus = null, locationAccess, hostedData = false, headerConnections, organizationActivity,
-  navigationLayout = 'contextual',
+  navigation, personalSetupDue = false, appearance = null,
 }: {
-  /** Resolved on the server from the stored preview and this person's interface-design permission. */
-  navigationLayout?: NavigationLayout;
+  /** This person's layout, resolved on the server: browser override, account default, application default. */
+  navigation?: NavigationPreference;
+  /** True only for an account whose first-run personal setup is explicitly due. */
+  personalSetupDue?: boolean;
+  /** The account's saved appearance, the starting point of the personal setup's appearance step. */
+  appearance?: PersonalAppearancePreferences | null;
   displayName?: string;
   /** A development server reading the hosted project (`developmentSupabaseTarget`). Never true in production. */
   hostedData?: boolean;
@@ -662,6 +721,7 @@ export function OrganizationFrame({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const navigationLayout: NavigationLayout = navigation?.layout ?? 'contextual';
   const settingsContext = inSettingsContext(pathname, organizationId) && settings.length > 0;
   const enteredWorkspace = workspaceNavigation(sections, pathname)?.workspace;
   const workspace = WORKSPACES.find(candidate => `workspace-${candidate.key}` === enteredWorkspace?.key);
@@ -688,8 +748,8 @@ export function OrganizationFrame({
   // destinations in primary navigation, with contextual Dashboard links.
   return (
     <CommandCenterProvider key={organizationId} organizationId={organizationId} displayName={displayName}><WorkspaceShell
-      locationNavigation={{ organizationId, sections: recovery ? [] : settingsContext ? settings : sections, configurationHrefs: recovery ? [] : settingsSearch.map((item) => item.href), ...(recovery || !locationAccess ? {} : { access: locationAccess }) }}
-      sidebar={recovery ? <LockedOrgSidebar organizationId={organizationId} role={role} administration={administration} {...shared} /> : <OrgSidebar {...shared} organizationId={organizationId} displayName={displayName} setupPending={setupPending} onNewBusiness={mayCreate ? () => setCreating(true) : undefined} current={current} sections={sections} navigationLayout={navigationLayout} settings={settingsContext ? { organizationId, sections: settings, search: settingsSearch } : null} />}
+      locationNavigation={{ organizationId, sections: recovery ? [] : settingsContext ? settings : sections, configurationHrefs: recovery ? [] : settingsSearch.map((item) => item.href), ...(recovery || !locationAccess ? {} : { access: locationAccess }), ...(recovery || settingsContext ? {} : { workspaces: workspaceSwitcher(sections, pathname, navigationLayout) }) }}
+      sidebar={recovery ? <LockedOrgSidebar organizationId={organizationId} role={role} administration={administration} {...shared} /> : <OrgSidebar {...shared} organizationId={organizationId} displayName={displayName} setupPending={setupPending} onNewBusiness={mayCreate ? () => setCreating(true) : undefined} current={current} sections={sections} navigation={navigation} settings={settingsContext ? { organizationId, sections: settings, search: settingsSearch } : null} />}
       header={
         <WorkspaceHeader
           navigationTrigger="always"
@@ -699,7 +759,6 @@ export function OrganizationFrame({
           utilityControls={headerConnections ? { connections: <HeaderConnectionsControl key={organizationId} organizationId={organizationId} initial={headerConnections} workspace={workspace && enteredWorkspace ? { key: workspace.key, label: enteredWorkspace.label } : undefined} /> } : undefined}
           beforeActions={<>
             {hostedData ? <Badge tone="danger" className="shrink-0 font-semibold">HOSTED DATA</Badge> : null}
-            {!recovery && navigationLayout === 'unified' ? <NavigationPreviewControl organizationId={organizationId} /> : null}
             {!recovery ? <CommandPalette /> : null}
             {!recovery && setupStatus && showsSetupStatus(pathname, organizationId) ? <SetupStatusControl organizationId={organizationId} initial={setupStatus} /> : null}
           </>}
@@ -709,6 +768,12 @@ export function OrganizationFrame({
       organizationActivity={!recovery && !inPlatformScope(pathname) ? organizationActivity : undefined}
     >
       {children}
+      {/* The first-run personal setup opens over the page the person arrived at, so a deep link or an
+          invitation's destination is kept through finishing or skipping it. Never over recovery, the
+          business's own Setup or Administration, which keep their own order. */}
+      {personalSetupDue && !recovery && showsSetupStatus(pathname, organizationId) ? (
+        <PersonalSetup mode="first-run" Navigation={OrgNav} sections={sections} organizationId={organizationId} navigation={navigation} appearance={appearance ?? {}} />
+      ) : null}
       {mayCreate ? (
         <Dialog open={creating} onOpenChange={setCreating}>
           <DialogContent className="max-h-[90dvh] overflow-y-auto">

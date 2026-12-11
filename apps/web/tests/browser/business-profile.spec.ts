@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
 import { loadDemoContext, OWNER_STORAGE_STATE, COLLEAGUE_STORAGE_STATE } from './helpers';
 import { chooseOption, selectFieldValue } from './select-field';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 test.use({ storageState: OWNER_STORAGE_STATE });
 
@@ -157,6 +158,7 @@ test.describe('founding a business', () => {
     const admin = createClient(process.env.SUPABASE_URL ?? '', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', { auth: { persistSession: false, autoRefreshToken: false } });
     const email = `founder-${Date.now()}@example.test`;
     const created = await admin.auth.admin.createUser({ email, password: DEMO_PASSWORD, email_confirm: true });
+    await settlePersonalSetup(admin, created.data.user?.id);
     if (created.error) throw created.error;
 
     await page.goto('/login');

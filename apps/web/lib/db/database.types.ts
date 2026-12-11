@@ -40,6 +40,7 @@ export type Database = {
           background: string | null
           density: string | null
           motion: string | null
+          navigation_layout: string | null
           preset: string | null
           shape: string | null
           updated_at: string
@@ -50,6 +51,7 @@ export type Database = {
           background?: string | null
           density?: string | null
           motion?: string | null
+          navigation_layout?: string | null
           preset?: string | null
           shape?: string | null
           updated_at?: string
@@ -60,6 +62,7 @@ export type Database = {
           background?: string | null
           density?: string | null
           motion?: string | null
+          navigation_layout?: string | null
           preset?: string | null
           shape?: string | null
           updated_at?: string
@@ -79,6 +82,8 @@ export type Database = {
           family_name: string
           given_name: string
           locale: string
+          personal_setup: string | null
+          personal_setup_at: string | null
           phone_e164: string | null
           postal_code: string | null
           preferred_name: string
@@ -97,6 +102,8 @@ export type Database = {
           family_name?: string
           given_name?: string
           locale?: string
+          personal_setup?: string | null
+          personal_setup_at?: string | null
           phone_e164?: string | null
           postal_code?: string | null
           preferred_name?: string
@@ -115,6 +122,8 @@ export type Database = {
           family_name?: string
           given_name?: string
           locale?: string
+          personal_setup?: string | null
+          personal_setup_at?: string | null
           phone_e164?: string | null
           postal_code?: string | null
           preferred_name?: string

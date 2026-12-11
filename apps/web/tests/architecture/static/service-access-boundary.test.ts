@@ -70,7 +70,6 @@ const actionFiles = [
   'features/settings/plan-actions.ts',
   'features/setup/actions.ts',
   'features/studio/forms/actions.ts',
-  'features/studio/interface/navigation-actions.ts',
   'features/studio/portal/actions.ts',
   'features/studio/website/actions.ts',
   'features/support/actions.ts',

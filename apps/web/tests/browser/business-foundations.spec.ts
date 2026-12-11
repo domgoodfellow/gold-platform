@@ -11,12 +11,14 @@ import {setModuleEnabled} from '../../lib/domain/tenancy/modules';
 import {launchOrganization} from '../../lib/domain/tenancy/lifecycle';
 import {bootstrapOperatingOrganization} from '../../lib/domain/platform/operating-organization';
 import { recordFixtureTerm } from '../support/plans';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 async function fixture(browser:Browser,platform=false){
  const url=process.env.SUPABASE_URL!;if(!['127.0.0.1','localhost'].includes(new URL(url).hostname))throw Error('Local fixtures only');
  const admin=createClient(url,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false}});
  const email=`foundations-${randomUUID()}@example.test`;const password=randomUUID();
  const created=await admin.auth.admin.createUser({email,password,email_confirm:true});if(created.error)throw created.error;
+ await settlePersonalSetup(admin, created.data.user?.id);
  const pg=new Client(process.env.SUPABASE_DB_URL);await pg.connect();let operating:string|undefined;
  try{if(platform){await pg.query('insert into public.platform_staff(user_id,name) values($1,$2)',[created.data.user.id,'Browser fixture']);operating=(await pg.query('select operating_organization_id as id from public.platform_settings limit 1')).rows[0]?.id;
    // Administration is part of GildOps' own organization, so its staff are members there too.

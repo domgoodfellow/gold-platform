@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft, Check, ChevronDown } from 'lucide-react';
 import { useIsMobile } from '@/components/ui/use-mobile';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Button, ButtonLink } from '../controls/button';
 import { pageNavigation, reachableItems, type LocationNavigation, type PageNavigation } from '@/lib/navigation/shell';
 import {
@@ -147,12 +147,12 @@ export function WorkspaceCrumbSlot() {
 
 export function MobilePageLocation({ current, navigation }: { current: ReactNode; navigation: PageNavigation }) {
   const [open, setOpen] = useState(false);
-  const interactive = navigation.groups.reduce((count, group) => count + group.items.length + (group.href ? 1 : 0), 0) > 1;
+  const interactive = navigation.groups.reduce((count, group) => count + group.items.length + (group.href ? 1 : 0), 0) + (navigation.workspaces?.items.length ?? 0) > 1;
   return <nav aria-label="Page location" className="flex min-w-0 items-center gap-1 md:hidden">
     {navigation.parentHref ? <ButtonLink href={navigation.parentHref} tone="ghost" aria-label="Back to parent" className="size-10 shrink-0 p-0"><ArrowLeft aria-hidden size={18} /></ButtonLink> : null}
     {interactive ? <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button tone="ghost" className="h-10 min-w-0 shrink justify-start gap-1 px-2" aria-label="Navigate within current section">
+        <Button tone="ghost" className="h-10 min-w-0 shrink justify-start gap-1 px-2" aria-label={navigation.workspaces ? 'Navigate within current section or switch workspace' : 'Navigate within current section'}>
           <span aria-current="page" className="truncate">{current}</span><ChevronDown aria-hidden size={16} className="shrink-0" />
         </Button>
       </DropdownMenuTrigger>
@@ -175,6 +175,19 @@ export function MobilePageLocation({ current, navigation }: { current: ReactNode
             </Link>
           </DropdownMenuItem>)}
         </Fragment>)}
+        {navigation.workspaces ? <DropdownMenuGroup aria-label="Workspaces">
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+          {navigation.workspaces.items.map((item) => {
+            const current = item.key === navigation.workspaces?.current;
+            return <DropdownMenuItem key={item.key} asChild>
+              <Link href={item.href} aria-current={current ? 'true' : undefined} className={cx('min-h-10 min-w-0', current && 'font-medium')}>
+                <span className="min-w-0 flex-1 whitespace-normal break-words">{item.label}</span>
+                {current ? <Check aria-hidden size={16} /> : null}
+              </Link>
+            </DropdownMenuItem>;
+          })}
+        </DropdownMenuGroup> : null}
       </DropdownMenuContent>
     </DropdownMenu> : <span aria-current="page" className="min-w-0 truncate px-2 text-sm">{current}</span>}
   </nav>;

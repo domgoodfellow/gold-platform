@@ -20,6 +20,7 @@ import { createWorkItem } from '../../lib/domain/work-items/work-items';
 import { createResource } from '../../lib/domain/resources/resources';
 import { scheduleWorkItem } from '../../lib/domain/scheduling/schedule';
 import { todayInZone, zonedTimeToInstant } from '../../lib/domain/scheduling/window';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 const shots = path.resolve(__dirname, '../../test-results/home');
 async function capture(page: Page, name: string, section?: string) {
@@ -48,6 +49,7 @@ test('Global Home operational queues, owning actions, Agent and responsive surfa
   const ownerEmail = `home-browser-owner-${randomUUID()}@example.test`;
   const fixtureAdmin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const fixtureOwner = await fixtureAdmin.auth.admin.createUser({ email: ownerEmail, password: DEMO_PASSWORD, email_confirm: true });
+  await settlePersonalSetup(fixtureAdmin, fixtureOwner.data.user?.id);
   if (fixtureOwner.error) throw fixtureOwner.error;
   const db = createClient(url, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false } }) as Db;
   const signed = await db.auth.signInWithPassword({ email: ownerEmail, password: DEMO_PASSWORD });
@@ -256,6 +258,7 @@ test('Global Home operational queues, owning actions, Agent and responsive surfa
     const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
     const email = `home-browser-reader-${randomUUID()}@example.test`;
     const created = await admin.auth.admin.createUser({ email, password: DEMO_PASSWORD, email_confirm: true }); if (created.error) throw created.error;
+    await settlePersonalSetup(admin, created.data.user?.id);
     const role = await createRole(db, { organizationId, name: 'Home browser reader', capabilities: [] });
     await addMember(db, { organizationId, email, roleId: role });
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, viewport: { width: 1440, height: 1050 } }), restricted = await context.newPage();

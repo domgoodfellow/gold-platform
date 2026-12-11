@@ -1138,27 +1138,35 @@ describe('GildOps interface design stays behind platform authority (ADR-056)', (
     expect(page).not.toMatch(/requireOrganization\(|organization\.manage|capabilities\.includes/);
   });
 
-  it('requires the permission before storing the preview, and lets anybody leave it', () => {
-    const action = source('features/studio/interface/navigation-actions.ts');
-    const call = action.indexOf('await requirePlatformCapability(INTERFACE_DESIGN_CAPABILITY)');
-    expect(call).toBeGreaterThan(-1);
-    expect(action.indexOf('await requireOrganization(organizationId)')).toBeLessThan(action.indexOf('store.delete(NAVIGATION_LAYOUT_COOKIE)'));
-    expect(action.indexOf('store.delete(NAVIGATION_LAYOUT_COOKIE)')).toBeLessThan(call);
-    expect(call).toBeLessThan(action.indexOf("store.set(NAVIGATION_LAYOUT_COOKIE, 'unified'"));
-    expect(action).toContain('operating !== organizationId');
-  });
-
-  it('honours the stored preview and adds the Studio entry only for staff authorized in this organization', () => {
+  it('adds the Studio entry only for staff authorized in this organization', () => {
     const model = source('lib/application/shell/organization-shell.ts');
     expect(model).toContain('platform?.permissions.has(INTERFACE_DESIGN_CAPABILITY) ? withInterfaceDesign(administered, organizationId) : administered');
     expect(model).toContain('platformPermissions: platform?.permissions ?? null');
-    expect(source('features/shell/organization-shell.tsx')).toContain("locked ? 'contextual' : await readNavigationLayout(platformPermissions)");
-    expect(source('lib/route/navigation-layout.ts')).toContain('navigationLayoutFor(store.get(NAVIGATION_LAYOUT_COOKIE)?.value, permissions)');
     expect(source('lib/interface-design.ts')).toMatch(/INTERFACE_DESIGN_CAPABILITY: PlatformCapability = 'platform\./);
   });
 
   it('registers no tenant area for it, so no role or plan can reach it', () => {
     expect(AREAS.some((area) => (area.route ?? area.segment).startsWith('studio/interface'))).toBe(false);
     expect(CONFIG_TARGETS.some((target) => target.path.startsWith('studio/interface'))).toBe(false);
+  });
+});
+
+describe('the navigation layout is one personal preference (ADR-063)', () => {
+  const source = (path: string) => readFileSync(`${WEB_ROOT}/${path}`, 'utf8');
+
+  it('resolves this browser\'s override for the account, then the account default, for everybody, never from platform authority', () => {
+    const shell = source('features/shell/organization-shell.tsx');
+    expect(shell).toContain('readNavigationPreference(preferences.accountId, preferences.navigationLayout)');
+    expect(shell).not.toMatch(/readNavigationLayout|navigationLayoutFor/);
+    expect(source('lib/route/navigation-layout.ts')).toContain('store.get(navigationOverrideCookie(accountId))?.value, accountDefault');
+    expect(source('lib/route/navigation-layout.ts')).not.toMatch(/PlatformCapability|INTERFACE_DESIGN/);
+  });
+
+  it('has one writer: Settings and the Studio comparison both set the same per-account browser override', () => {
+    const action = source('features/account/navigation-actions.ts');
+    expect(action).toContain('await writeNavigationOverride(current.accountId, input.browserOverride)');
+    expect(source('features/studio/interface/navigation-experiment.tsx')).toContain("saveNavigationAction({ browserOverride: next })");
+    expect(() => source('features/studio/interface/navigation-actions.ts')).toThrow();
+    expect(() => source('features/studio/interface/navigation-preview-control.tsx')).toThrow();
   });
 });

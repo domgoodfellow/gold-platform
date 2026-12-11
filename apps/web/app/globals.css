@@ -498,13 +498,6 @@ h1, h2, h3, h4 {
 :scope :where([data-slot=button], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger], [data-slot=selectable-card], [data-slot=toolbar], [data-slot=field-group]) {
   border-radius: var(--visual-radius);
 }
-:scope[data-density] :where([data-slot=button][data-size=default], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger]) {
-  min-height: var(--control-height);
-}
-:scope[data-density] :where([data-slot=card], [data-slot=field-group]) {
-  --card-spacing: var(--visual-spacing);
-  gap: var(--visual-spacing);
-}
 /* Buttons take the preset's control depth; text-like buttons (ghost, link) and disabled ones stay flat.
    The pressed feedback below outranks it, so activation still reads as pressed. */
 :scope :where([data-slot=button]):not([data-variant=ghost], [data-variant=link], :disabled, [aria-disabled=true]) {
@@ -544,13 +537,6 @@ h1, h2, h3, h4 {
   border-radius: var(--visual-radius);
 }
 :scope :where([data-slot=board-card]) { box-shadow: var(--visual-elevation); }
-:scope[data-density] :where([data-slot=entity-row]) { padding-block: calc(var(--visual-spacing) * .75); }
-:scope[data-density] :where([data-slot=board-card]) { padding: calc(var(--visual-spacing) * .75); }
-/* Metric tiles follow Display density as cards do: the default gutters (1rem across, .75rem down,
-   .75rem gap) at comfortable, and tighter ones at compact. */
-:scope[data-density] :where([data-slot=metric-tile]) { padding: calc(var(--visual-spacing) * .75) var(--visual-spacing); gap: calc(var(--visual-spacing) * .75); }
-:scope[data-density] :where([data-slot=configuration-editor] li) { padding-block: calc(var(--visual-spacing) * .75); }
-:scope[data-density] :where([data-slot=table-cell]) { padding-block: calc(var(--visual-spacing) * .5); }
 :scope :where([data-slot=popover-content], [data-slot=dropdown-menu-content], [data-slot=select-content], [data-slot=combobox-content], [data-slot=dialog-content]) {
   border-radius: var(--visual-radius);
   box-shadow: var(--visual-overlay-shadow);
@@ -560,6 +546,25 @@ h1, h2, h3, h4 {
   padding-inline: .75rem;
 }
 :scope :where([aria-busy=true]) { cursor: progress; }
+}
+/* Density is spacing and control height only. It applies on its own, with or without a preset or
+   shape: choosing a density never switches on the preset layer's corners, depth or type size above,
+   so an account that only chose a density keeps the look it had. */
+@scope ([data-visual-scope][data-density]) to ([data-visual-scope], [data-public-design]) {
+:scope[data-density] :where([data-slot=button][data-size=default], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger]) {
+  min-height: var(--control-height);
+}
+:scope[data-density] :where([data-slot=card], [data-slot=field-group]) {
+  --card-spacing: var(--visual-spacing);
+  gap: var(--visual-spacing);
+}
+:scope[data-density] :where([data-slot=entity-row]) { padding-block: calc(var(--visual-spacing) * .75); }
+:scope[data-density] :where([data-slot=board-card]) { padding: calc(var(--visual-spacing) * .75); }
+/* Metric tiles follow Display density as cards do: the default gutters (1rem across, .75rem down,
+   .75rem gap) at comfortable, and tighter ones at compact. */
+:scope[data-density] :where([data-slot=metric-tile]) { padding: calc(var(--visual-spacing) * .75) var(--visual-spacing); gap: calc(var(--visual-spacing) * .75); }
+:scope[data-density] :where([data-slot=configuration-editor] li) { padding-block: calc(var(--visual-spacing) * .75); }
+:scope[data-density] :where([data-slot=table-cell]) { padding-block: calc(var(--visual-spacing) * .5); }
 }
 @scope ([data-motion=reduced]) to ([data-visual-scope], [data-public-design]) {
 :scope, :scope * {
@@ -576,6 +581,9 @@ h1, h2, h3, h4 {
 @media (max-width: 40rem) {
   @scope ([data-visual-system]) to ([data-visual-scope], [data-public-design]) {
   :is(:scope, :scope[data-density]) :where([data-slot=button], [data-slot=selectable-card], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger], [data-slot=tabs-trigger]) { min-height: 2.75rem; }
+  }
+  @scope ([data-visual-scope][data-density]) to ([data-visual-scope], [data-public-design]) {
+  :scope[data-density] :where([data-slot=button][data-size=default], [data-slot=input], [data-slot=select-trigger], [data-slot=combobox-trigger]) { min-height: 2.75rem; }
   }
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BookOpen, ChevronRight, ChevronUp, LifeBuoy, LogOut, Settings } from 'lucide-react';
@@ -36,9 +37,11 @@ type AccountMenuProps = {
   signOutAction: () => Promise<void>;
   /** A locked organization keeps one Settings destination, Plan & usage, as its recovery route. */
   locked?: boolean;
+  /** Personal choices the owning shell supplies as menu items (the organization shell's layout choice), drawn before Settings. */
+  personal?: ReactNode;
 };
 
-function AccountMenuContent({ email, signOutAction, locked = false, displayName }: AccountMenuProps) {
+function AccountMenuContent({ email, signOutAction, locked = false, displayName, personal }: AccountMenuProps) {
   // The business being left, so Settings, Help and Contact open for the right one. Read from the path
   // rather than passed in: this menu is shared by shells that have no organization at all.
   const pathname = usePathname();
@@ -57,6 +60,7 @@ function AccountMenuContent({ email, signOutAction, locked = false, displayName 
         </div>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
+      {personal}
       <DropdownMenuItem asChild><Link href={settingsHref}><Settings />Settings</Link></DropdownMenuItem>
       {from ? (
         <>
@@ -79,7 +83,7 @@ function AccountMenuContent({ email, signOutAction, locked = false, displayName 
  * to the right, beside the icon rail; expanded, it opens above its own trigger, attached to the
  * footer it sits in, rather than floating off to the side of a full-width row.
  */
-export function AccountMenu({ email, signOutAction, locked, displayName, role }: AccountMenuProps) {
+export function AccountMenu({ email, signOutAction, locked, displayName, role, personal }: AccountMenuProps) {
   const { isMobile, state } = useSidebar();
   const side = isMobile ? 'bottom' : state === 'collapsed' ? 'right' : 'top';
 
@@ -116,7 +120,7 @@ export function AccountMenu({ email, signOutAction, locked, displayName, role }:
             sideOffset={8}
             className={cx('min-w-56', side === 'top' && 'w-(--radix-dropdown-menu-trigger-width)')}
           >
-            <AccountMenuContent email={email} signOutAction={signOutAction} locked={locked} displayName={displayName} role={role} />
+            <AccountMenuContent email={email} signOutAction={signOutAction} locked={locked} displayName={displayName} role={role} personal={personal} />
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

@@ -3,7 +3,7 @@
 **Date:** 2026-10-22
 **Status:** Accepted (owner-approved GuildOps V1 work order)
 **Supersedes:** ADR-047 point 1 only
-**Superseded in part by:** ADR-056 (2026-11-19) — in the unified layout an operating group's heading is its Dashboard link and Dashboard is not repeated as a child; Studio's landing is named Overview. This record still governs the default contextual layout.
+**Superseded in part by:** ADR-056 (2026-11-19) — in the unified layout an operating group's heading is its Dashboard link and Dashboard is not repeated as a child; Studio's landing is named Overview. This record still governs the default contextual layout. ADR-063 (2026-12-11) — the contextual heading also opens the workspace switcher (a menu, never a link or selected page).
 
 **Owner correction, 2026-12-01:** The ordered Administration workstream replaces the Platform
 Overview exception with a common, permission-filtered Administration Dashboard. Its route remains

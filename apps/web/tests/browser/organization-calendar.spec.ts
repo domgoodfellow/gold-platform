@@ -17,6 +17,7 @@ import { todayInZone, zonedDayRange } from '../../lib/domain/scheduling/window';
 import { setModuleEnabled } from '../../lib/domain/tenancy/modules';
 import { chooseOption } from './select-field';
 import { recordFixtureTerm } from '../support/plans';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true, trace: 'off' });
 test('shared Calendar has primary navigation, time blocks, attributed event editing and workspace filters', async ({ page }, testInfo) => {
@@ -32,8 +33,10 @@ test('shared Calendar has primary navigation, time blocks, attributed event edit
   const ownerEmail = `calendar-owner-${randomUUID()}@example.test`;
   const password = `pw-${randomUUID()}`;
   const staffAccount = await admin.auth.admin.createUser({ email: staffEmail, password, email_confirm: true });
+  await settlePersonalSetup(admin, staffAccount.data.user?.id);
   if (staffAccount.error) throw staffAccount.error;
   const ownerAccount = await admin.auth.admin.createUser({ email: ownerEmail, password, email_confirm: true });
+  await settlePersonalSetup(admin, ownerAccount.data.user?.id);
   if (ownerAccount.error) throw ownerAccount.error;
   const authority = new Client(connection);
   await authority.connect();

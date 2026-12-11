@@ -13,6 +13,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { RecordViewportClass } from '@/components/ui/record-viewport-class';
 
 /** The responsive sidebar contract: phone sheet, tablet icon rail with a temporary overlay, desktop dock. */
 
@@ -161,6 +162,16 @@ describe('desktop (1280px and above)', () => {
     setWidth(1440);
     render(<Shell />);
     expect(cookie('sidebar_viewport')).toBe('desktop');
+  });
+
+  it('records the viewport class from the sign-in screens, before any sidebar has drawn', () => {
+    setWidth(1024);
+    render(<RecordViewportClass />);
+    expect(cookie('sidebar_viewport')).toBe('tablet');
+    cleanup();
+    setWidth(390);
+    render(<RecordViewportClass />);
+    expect(cookie('sidebar_viewport')).toBe('phone');
   });
 });
 

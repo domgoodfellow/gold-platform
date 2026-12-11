@@ -7,6 +7,7 @@ import { addMember } from '../../lib/domain/tenancy/members';
 import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
 import { test, expect } from '@playwright/test';
 import { COLLEAGUE_STORAGE_STATE, loadDemoContext, OWNER_STORAGE_STATE, platformUrl, STAFF_STORAGE_STATE } from './helpers';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 /**
  * The one adaptive shell, in a browser. What each person sees is a projection of the
@@ -301,6 +302,7 @@ test.describe('configuration-only permissions in the rendered application', () =
     if (!['localhost', '127.0.0.1'].includes(new URL(url).hostname)) throw new Error('Navigation fixtures are local-only.');
     const { organizationId, ownerEmail } = loadDemoContext();
     const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    await settlePersonalSetup(admin, created.data.user?.id);
     if (created.error) throw created.error;
     accountId = created.data.user.id;
     const signed = await owner.auth.signInWithPassword({ email: ownerEmail, password: DEMO_PASSWORD });

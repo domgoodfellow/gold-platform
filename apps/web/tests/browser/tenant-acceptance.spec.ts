@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { config as loadEnv } from 'dotenv';
 import path from 'node:path';
 import { foundBusiness } from '../support/founding';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 /**
  * Two separately provisioned businesses with two separate owners, through the real sign-in screen
@@ -20,6 +21,7 @@ async function owner(label: string) {
   const email = `${label}-${randomUUID().slice(0, 8)}@example.test`;
   const password = `Pw-${randomUUID()}`;
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  await settlePersonalSetup(admin, created.data.user?.id);
   if (created.error) throw created.error;
   const organizationId = await foundBusiness({ ownerEmail: email, name: `${label} ${randomUUID().slice(0, 4)}`, currency: 'CAD', timezone: label.startsWith('cs') ? 'America/Toronto' : 'America/Edmonton' });
   return { email, password, organizationId };

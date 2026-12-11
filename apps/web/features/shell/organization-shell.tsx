@@ -16,7 +16,10 @@ import { AccountAppearance } from '@/features/appearance/account-appearance';
 import { BusinessVocabulary } from '@/lib/context/business-vocabulary';
 import { serializeLocationAccess } from '@/lib/route/page-location';
 import { readShellLayout } from '@/lib/route/shell-layout';
-import { readNavigationLayout } from '@/lib/route/navigation-layout';
+import { readNavigationPreference } from '@/lib/route/navigation-layout';
+import { DEFAULT_NAVIGATION_PREFERENCE } from '@/lib/navigation/layout-preference';
+import { getAccountPreferences } from '@/lib/domain/identity/appearance';
+import { readPersonalSetup } from '@/lib/domain/identity/personal-setup';
 import { ShellLayoutProvider } from '@/components/layout/shell-layout-context';
 import { readSetupStatus } from '@/lib/application/setup/status';
 
@@ -44,9 +47,12 @@ export async function OrganizationShell({
   });
   // Setup is onboarding status: a header control and a switcher line while in SETUP, never shell navigation.
   const setupPending = !locked && organization.operationalState === 'setup';
-  const [profile, setupStatus] = await Promise.all([
+  const [profile, setupStatus, preferences, personalSetup] = await Promise.all([
     getPersonalProfile(db).catch(() => null),
     setupPending ? readSetupStatus(db, organization) : null,
+    // Appearance and the navigation default in one read, so the first paint already has both.
+    getAccountPreferences(db).catch(() => null),
+    locked ? null : readPersonalSetup(db).catch(() => null),
   ]);
   const displayName = profile ? profileName(profile) : '';
   // The shell loads a bounded list of titles and one transcript — the most recent conversation.
@@ -105,12 +111,14 @@ export async function OrganizationShell({
   );
 
   const shellLayout = await readShellLayout();
-  // The unified sidebar is a staff preview (ADR-056): honoured only with interface-design authority here.
-  const navigationLayout = locked ? 'contextual' : await readNavigationLayout(platformPermissions);
+  // This person's own layout: this browser's override for the account, its saved default, the
+  // application default. Resolved here, before the first paint, so the sidebar never changes shape
+  // after load. Both layouts draw the same authorized `sections`; the choice widens nothing.
+  const navigation = locked || !preferences ? DEFAULT_NAVIGATION_PREFERENCE : await readNavigationPreference(preferences.accountId, preferences.navigationLayout);
 
   return (
     // `data-brand` sits here rather than on `<html>` — a brand belongs to one business, and this shell is the only thing that knows which.
-    <AccountAppearance brand={brand}>
+    <AccountAppearance brand={brand} selection={preferences?.appearance}>
       <ShellLayoutProvider value={shellLayout}>
       <BusinessVocabulary profile={businessProfile}>
       <OrganizationFrame organizationActivity={<OrganizationActivity organizationId={organizationId} timezone={organization.timezone}/>}
@@ -124,7 +132,9 @@ export async function OrganizationShell({
         mark={mark}
         organizations={switchable}
         sections={sections}
-        navigationLayout={navigationLayout}
+        navigation={navigation}
+        personalSetupDue={personalSetup === 'due'}
+        appearance={preferences?.appearance ?? null}
         locationAccess={serializeLocationAccess(locked ? {} : configGate, platformPermissions ?? new Set())}
         utilities={utilities}
         headerConnections={headerConnections}

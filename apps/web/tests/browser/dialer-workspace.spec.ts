@@ -9,6 +9,7 @@ import { provisionOrganization } from '../../lib/domain/platform/provision';
 import { createCustomer } from '../../lib/domain/customers/customers';
 import { createFollowUp, changeFollowUpStatus } from '../../lib/domain/follow-ups/follow-ups';
 import { setModuleEnabled } from '../../lib/domain/tenancy/modules';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true });
 
@@ -23,6 +24,7 @@ test('Dialer lists the tenant’s open Call tasks and the global pop-out survive
   const db = createClient<Database>(url, process.env.SUPABASE_ANON_KEY!, options);
   const email = `dialer-${randomUUID()}@example.test`, password = randomUUID();
   const made = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  await settlePersonalSetup(admin, made.data.user?.id);
   if (made.error) throw made.error;
   const pg = new Client(connection); await pg.connect();
   const organizations: string[] = [];

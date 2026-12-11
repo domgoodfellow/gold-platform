@@ -18,6 +18,22 @@ export type SidebarViewport = "phone" | "tablet" | "desktop"
 
 export type SidebarPreferences = { open: boolean; viewport: SidebarViewport }
 
+export const TABLET_MIN_WIDTH = 768
+export const DESKTOP_MIN_WIDTH = 1280
+/** How long both preferences are kept: a year. */
+export const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+
+/** The viewport class for a window width, by the breakpoints above. */
+export function viewportForWidth(width: number): SidebarViewport {
+  if (width < TABLET_MIN_WIDTH) return "phone"
+  return width < DESKTOP_MIN_WIDTH ? "tablet" : "desktop"
+}
+
+/** Records this browser's viewport class for the server's next render of a shell. Browser only. */
+export function recordViewportClass(viewport: SidebarViewport = viewportForWidth(window.innerWidth)) {
+  document.cookie = `${SIDEBAR_VIEWPORT_COOKIE_NAME}=${viewport}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; samesite=lax`
+}
+
 /** Reads raw cookie values; anything missing or unrecognised falls back to an expanded desktop. */
 export function sidebarPreferences(open: string | undefined, viewport: string | undefined): SidebarPreferences {
   return {

@@ -484,6 +484,8 @@ export type LocationNavigation = {
   configurationHrefs?: readonly string[];
   /** The shell's own entitlement and permission facts, for `resolveLocation`'s ancestor links. */
   access?: SerializedLocationAccess;
+  /** The workspaces this person can switch to directly (`workspaceSwitcher`), in the layout they see. */
+  workspaces?: { items: NavItem[]; current: string | null };
 };
 
 export type PageNavigation = {
@@ -491,6 +493,8 @@ export type PageNavigation = {
   activeKey: string | null;
   /** Optional linked grouping for non-workspace contexts. Workspace identity stays plain text. */
   groups: { label: string | null; href?: string; current?: boolean; items: NavItem[] }[];
+  /** Other workspaces, offered apart from this one's pages: choosing one opens its Dashboard. */
+  workspaces?: { items: NavItem[]; current: string | null };
 };
 
 /** Page-published ancestors and the authorized shell projection share one semantic location. */
@@ -540,5 +544,7 @@ export function pageNavigation(navigation: LocationNavigation | undefined, pathn
     };
     for (const section of scoped) append(section.items, section.label, section.href);
   }
-  return { parentHref, activeKey, groups };
+  // Switching is offered from inside a workspace, where the page's own menu otherwise stops at its siblings.
+  const switchable = workspace && navigation.workspaces?.items.some((item) => item.key !== workspace.workspace.key) ? navigation.workspaces : undefined;
+  return { parentHref, activeKey, groups, ...(switchable ? { workspaces: switchable } : {}) };
 }

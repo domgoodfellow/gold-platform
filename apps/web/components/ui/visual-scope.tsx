@@ -16,7 +16,8 @@ export function VisualPortalScope({ container, children }: { container: HTMLElem
 /** Opt-in boundary; portal children inherit the same tokens and forced color scheme. */
 export function VisualScope({ selection, children, ...props }: Omit<ComponentProps<'div'>, 'style'> & { selection: PersonalAppearancePreferences }) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
-  const active = Boolean(selection.preset || selection.density || selection.shape);
+  // The governed layer (corners, depth, type size) follows a preset or shape. Density alone changes spacing only.
+  const active = Boolean(selection.preset || selection.shape);
   return <AppearanceContext.Provider value={selection}><PortalContainer.Provider value={container}>
     <div {...props} ref={setContainer} data-visual-scope="" data-visual-system={active ? '' : undefined}
       data-appearance={selection.appearance === 'light' || selection.appearance === 'dark' ? selection.appearance : undefined}

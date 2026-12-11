@@ -4,6 +4,7 @@ import { MarketingShell } from '@/components/marketing/marketing-shell';
 import { getPublishedGoldHomepage } from '@/lib/domain/public-site/cached';
 import { getPublicDb } from '@/lib/db/public';
 import { PLATFORM_NAME } from '@/lib/brand';
+import { RecordViewportClass } from '@/components/ui/record-viewport-class';
 
 /** Reads GildOps' published homepage for the header and footer, as `(gildops-site)/layout.tsx` does. */
 export const dynamic = 'force-dynamic';
@@ -37,6 +38,7 @@ export default async function AuthLayout({ children }: LayoutProps<'/'>) {
 
   return (
     <div data-brand>
+      <RecordViewportClass />
       {site ? <BrandStyle brand={site.brand} /> : null}
       <MarketingShell
         name={PLATFORM_NAME}

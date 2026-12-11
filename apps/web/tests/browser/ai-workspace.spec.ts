@@ -10,6 +10,7 @@ import { Client } from "pg";
 import { randomUUID } from "node:crypto";
 import { ALL_CAPABILITIES } from "../../lib/domain/tenancy/capabilities";
 import { chooseOption } from './select-field';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 test.use({ storageState: OWNER_STORAGE_STATE, actionTimeout: 15000 });
 const shots = path.resolve(__dirname, "../../test-results/ai");
@@ -187,6 +188,7 @@ test("AI agent lifecycle, workbench, channel policies and responsive destination
   const admin = createClient(localUrl, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const email = `ai-browser-staff-${randomUUID()}@example.test`, password = randomUUID();
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  await settlePersonalSetup(admin, created.data.user?.id);
   if (created.error) throw created.error;
   const pg = new Client(connection);
   await pg.connect();
@@ -234,11 +236,11 @@ test("published website fallback hands off to Communications and receives a staf
     let sites = (await db.rpc("ai_published_sites", { p_organization_id: organizationId })).data ?? [];
     if (!sites.length) {
       const templates = await listSiteTemplates(db as never);
-      await createWebsite(db as never, { organizationId, templateKey: templates[0]?.key }).catch(() => undefined);
-      const editor = await siteEditorState(db as never, organizationId);
+      await createWebsite(db, { organizationId, templateKey: templates[0]?.key }).catch(() => undefined);
+      const editor = await siteEditorState(db, organizationId);
       if (editor?.working) {
-        await submitSiteRevision(db as never, organizationId, editor.working.id);
-        await publishSiteRevision(db as never, organizationId, editor.working.id);
+        await submitSiteRevision(db, organizationId, editor.working.id);
+        await publishSiteRevision(db, organizationId, editor.working.id);
       }
       sites = (await db.rpc("ai_published_sites", { p_organization_id: organizationId })).data ?? [];
     }

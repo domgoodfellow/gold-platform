@@ -1,0 +1,89 @@
+import { describe, expect, it, vi } from 'vitest';
+import { AREAS, areaHref } from '@/lib/navigation/workspaces';
+import { pageNavigation, projectShell } from '@/lib/navigation/shell';
+import { DEFAULT_NAVIGATION_LAYOUT, isNavigationLayout, resolveNavigationLayout } from '@/lib/navigation/layout-preference';
+import { layoutSampleAddress, workspaceSwitcher } from '@/lib/navigation/workspace-switcher';
+import { ALL_CAPABILITIES, type Capability } from '@/lib/domain/tenancy/capabilities';
+
+vi.mock('next/headers', () => ({ cookies: vi.fn() }));
+const { navigationOverrideCookie } = await import('@/lib/route/navigation-layout');
+
+/** ADR-063: one person's layout, resolved browser override → account default → application default. */
+const ORG = '11111111-1111-4111-8111-111111111111';
+const base = `/organizations/${ORG}`;
+const project = (capabilities: readonly Capability[] = ALL_CAPABILITIES) => projectShell({
+  organizationId: ORG,
+  enabledModules: new Set(['reception', 'billing', 'automations', 'assets']),
+  featureAvailability: new Set(AREAS.flatMap((area) => area.featureKeys ?? [])),
+  capabilities: new Set(capabilities),
+  schedulableWork: true,
+});
+
+describe('navigation layout resolution', () => {
+  it('prefers this browser\'s override, then the account default, then the application default', () => {
+    expect(resolveNavigationLayout('unified', 'contextual')).toEqual({ layout: 'unified', accountDefault: 'contextual', browserOverride: 'unified' });
+    expect(resolveNavigationLayout(undefined, 'unified')).toEqual({ layout: 'unified', accountDefault: 'unified', browserOverride: null });
+    expect(resolveNavigationLayout(undefined, null)).toEqual({ layout: DEFAULT_NAVIGATION_LAYOUT, accountDefault: null, browserOverride: null });
+    expect(DEFAULT_NAVIGATION_LAYOUT).toBe('contextual');
+  });
+
+  it('treats stale or tampered values as absent, never as an error', () => {
+    expect(resolveNavigationLayout('sideways', 'unified').layout).toBe('unified');
+    expect(resolveNavigationLayout('', 'nonsense')).toEqual({ layout: 'contextual', accountDefault: null, browserOverride: null });
+    for (const value of [undefined, null, 1, 'UNIFIED', {}]) expect(isNavigationLayout(value)).toBe(false);
+  });
+
+  it('keeps one browser override per account, under a name that does not spell out the account', () => {
+    const a = navigationOverrideCookie('aaaaaaaa-0000-4000-8000-000000000001');
+    const b = navigationOverrideCookie('aaaaaaaa-0000-4000-8000-000000000002');
+    expect(a).not.toBe(b);
+    expect(a).toBe(navigationOverrideCookie('aaaaaaaa-0000-4000-8000-000000000001'));
+    expect(a).toMatch(/^gildops_navigation_[0-9a-f]{16}$/);
+    expect(a).not.toContain('aaaaaaaa');
+  });
+});
+
+describe('direct workspace switching', () => {
+  it('offers, in the focused layout, exactly the directory Home offers, with the entered workspace current', () => {
+    const sections = project();
+    const switcher = workspaceSwitcher(sections, `${base}/crm/contacts`, 'contextual');
+    const directory = sections.find((section) => section.key === 'workspaces')!.items.filter((item) => !item.contextOnly);
+    expect(switcher.items.map((item) => [item.key, item.href])).toEqual(directory.map((item) => [item.key, item.href]));
+    expect(switcher.current).toBe('workspace-crm');
+    expect(switcher.items.find((item) => item.key === 'workspace-finance')?.href).toBe(areaHref(ORG, 'finance'));
+    expect(workspaceSwitcher(sections, `${base}/home`, 'contextual').current).toBeNull();
+  });
+
+  it('offers, in the visible layout, its own top level: the operating workspaces, then Studio', () => {
+    const switcher = workspaceSwitcher(project(), `${base}/ai`, 'unified');
+    expect(switcher.items.map((item) => item.key)).toEqual(['workspace-crm', 'workspace-communications', 'workspace-marketing', 'workspace-support', 'workspace-field', 'workspace-finance', 'workspace-studio']);
+    expect(switcher.current).toBe('workspace-studio');
+  });
+
+  it('never offers a workspace the projection withholds, in either layout', () => {
+    const full = project().find((section) => section.key === 'workspaces')!.items.map((item) => item.key);
+    const restricted = project(['customer.read']);
+    const granted = restricted.find((section) => section.key === 'workspaces')!.items;
+    expect(granted.length).toBeLessThan(full.length);
+    for (const layout of ['contextual', 'unified'] as const) {
+      for (const item of workspaceSwitcher(restricted, `${base}/crm/contacts`, layout).items) {
+        // Every entry is a row this member's projection holds, at that row's own address.
+        expect(granted.some((row) => row.href === item.href)).toBe(true);
+      }
+    }
+  });
+
+  it('adds switching to the phone location menu only inside a workspace, apart from its pages', () => {
+    const sections = project();
+    const workspaces = workspaceSwitcher(sections, `${base}/crm/contacts`, 'contextual');
+    const inside = pageNavigation({ organizationId: ORG, sections, workspaces }, `${base}/crm/contacts`, []);
+    expect(inside.workspaces?.items.map((item) => item.key)).toContain('workspace-finance');
+    expect(inside.groups.flatMap((group) => group.items).some((item) => item.key === 'workspace-finance')).toBe(false);
+    expect(pageNavigation({ organizationId: ORG, sections, workspaces }, `${base}/home`, []).workspaces).toBeUndefined();
+  });
+
+  it('draws layout samples at the same page of the person\'s first operating workspace', () => {
+    expect(layoutSampleAddress(project())).toBe(areaHref(ORG, 'customers'));
+    expect(layoutSampleAddress([])).toBeNull();
+  });
+});

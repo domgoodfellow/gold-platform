@@ -32,6 +32,15 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-11
+
+- Every operator chooses how navigation is arranged: *Focus on one workspace* (the established layout) or *Keep workspaces visible* (the unified layout, until now a GildOps staff preview). The choice is the account's default across businesses, and a browser can keep its own layout for that account, with Use my default to return; the account menu changes it on the page in view. Both draw the same permitted workspaces and pages. In the focused layout the workspace heading now switches workspace directly: CRM ▾ → Finance opens the Finance Dashboard, from the sidebar, the collapsed rail or the phone's location menu, without going through Home.
+- New accounts get a short, skippable personal setup on their first visit to a business: both navigation layouts drawn from their own workspaces, then the appearance controls, with Use defaults. It opens over the page they arrived at, so an invitation or a link is kept. Settings › Appearance has a Navigation section and reopens the setup. Existing accounts are not asked.
+- Choosing a density no longer changes corners, shadows or text size on an account with no saved visual style; it changes spacing and control height only. Resetting appearance no longer clears the navigation choice.
+- On a tablet, the first workspace page after signing in now draws the icon rail straight away instead of an expanded sidebar that collapses once the page has loaded.
+
+---
+
 ## 2026-12-10
 
 - Provider and integration logos now cover the newer App Library families, Vercel, Supabase, Cloudflare, Google Business Profile and Microsoft Outlook/Calendar and Excel. App Library uses the same local SVG marks as Connections instead of loading vendor logos from an external CDN.

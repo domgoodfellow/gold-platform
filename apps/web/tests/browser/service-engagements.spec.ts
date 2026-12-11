@@ -13,6 +13,7 @@ import { markCommercialProposalSent, acceptCommercialProposal } from '../../lib/
 import { createProposalInvite, claimProposalInvite } from '../../lib/domain/customers/proposal-invites';
 import type { Database } from '../../lib/db/types';
 import { chooseOption } from './select-field';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 test.describe('Batch A CRM managed services', () => {
   test.use({ storageState: { cookies: [], origins: [] }, hasTouch: true });
@@ -28,8 +29,10 @@ test.describe('Batch A CRM managed services', () => {
     const ownerEmail = `services-owner-${randomUUID()}@example.test`;
     const password = `pw-${randomUUID()}`;
     const staffAccount = await admin.auth.admin.createUser({ email: staffEmail, password, email_confirm: true });
+    await settlePersonalSetup(admin, staffAccount.data.user?.id);
     if(staffAccount.error) throw staffAccount.error;
     const ownerAccount = await admin.auth.admin.createUser({ email: ownerEmail, password, email_confirm: true });
+    await settlePersonalSetup(admin, ownerAccount.data.user?.id);
     if(ownerAccount.error) throw ownerAccount.error;
     const authority = new Client(connection); await authority.connect();
     try { await authority.query('insert into platform_staff(user_id,name) values($1,$2)',[staffAccount.data.user.id,'Browser test operator']); }

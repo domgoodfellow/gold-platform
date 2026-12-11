@@ -20,6 +20,7 @@ import { scheduleWorkItem } from '../../lib/domain/scheduling/schedule';
 import { foundBusiness } from '../support/founding';
 import { chooseOption, selectFieldValue } from './select-field';
 import { recordFixtureTerm } from '../support/plans';
+import { settlePersonalSetup } from './personal-setup-fixture';
 
 /**
  * Booking policy in a real browser: what a visitor is offered under notice, same-day, horizon and
@@ -73,9 +74,9 @@ const card = (page: Page) => page.locator('section').filter({ has: page.getByRol
 const times = async (page: Page) =>
   (await card(page).getByRole('button', { name: /^\d{1,2}:\d{2}$/ }).allTextContents()).map((text) => text.trim());
 
-const policyOf = async (): Promise<BookingPolicy> => (await getEffectiveBookingPolicy(shop.owner as never, { organizationId: shop.organizationId, typeId: shop.typeId }))!;
+const policyOf = async (): Promise<BookingPolicy> => (await getEffectiveBookingPolicy(shop.owner, { organizationId: shop.organizationId, typeId: shop.typeId }))!;
 const setPolicy = async (patch: Partial<BookingPolicy>) =>
-  setTypeBookingPolicy(shop.owner as never, { typeId: shop.typeId, policy: { ...(await policyOf()), ...patch } });
+  setTypeBookingPolicy(shop.owner, { typeId: shop.typeId, policy: { ...(await policyOf()), ...patch } });
 
 async function asStranger(browser: Browser, viewport?: { width: number; height: number }) {
   const context = await browser.newContext({ ...STRANGER, viewport });
@@ -120,6 +121,7 @@ test.beforeAll(async () => {
   const email = `policy-${randomUUID().slice(0, 8)}@example.test`;
   const password = `pw-${randomUUID()}`;
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  await settlePersonalSetup(admin, created.data.user?.id);
   if (created.error) throw created.error;
   const owner = createClient(SUPABASE_URL, ANON, { auth: { autoRefreshToken: false, persistSession: false } });
   const signIn = await owner.auth.signInWithPassword({ email, password });
@@ -297,8 +299,8 @@ test('a customer reschedules their own booking: the same booking, a new time, an
   await shot(page, 'customer-confirmation-desktop');
 
   // Staff hold Van 1 at 14:00 on the same day; the move needs Van 2.
-  const staffJob = await createWorkItem(shop.owner as never, { organizationId: shop.organizationId, title: 'Staff job', statusId: shop.bookedId, resourceIds: [shop.van1] });
-  await scheduleWorkItem(shop.owner as never, { workItemId: staffJob, startsAt: `${day(3)}T14:00:00.000Z`, endsAt: `${day(3)}T15:00:00.000Z` });
+  const staffJob = await createWorkItem(shop.owner, { organizationId: shop.organizationId, title: 'Staff job', statusId: shop.bookedId, resourceIds: [shop.van1] });
+  await scheduleWorkItem(shop.owner, { workItemId: staffJob, startsAt: `${day(3)}T14:00:00.000Z`, endsAt: `${day(3)}T15:00:00.000Z` });
 
   await page.getByRole('link', { name: 'Reschedule' }).click();
   await expect(page.getByRole('heading', { name: 'Choose a new time' })).toBeVisible();
