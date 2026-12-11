@@ -13,11 +13,8 @@ import { GENERATED_APP_MARKS, GENERATED_MARKS } from '@/features/administration/
  * identity to the other's app the moment two suites share a key, which they already do.
  *
  * **Falls back to the parent connector's own identity, then to a generic glyph.** An app this
- * platform has not curated a mark for (Outlook, Excel — see the extraction script's own coverage
- * notes) is still recognizably "part of Microsoft 365" or "part of Google Workspace" rather than an
- * unrelated puzzle piece, which is the honest degrade: showing the suite's own mark for an
- * uncurated app is a real fact (this app belongs to that suite), never a guess at what the app's
- * own logo looks like.
+ * platform has not curated a distinct mark for uses its suite's identity. This also covers
+ * suite APIs that have no separate product logo.
  */
 export function ConnectorAppIcon({
   connectorKey,

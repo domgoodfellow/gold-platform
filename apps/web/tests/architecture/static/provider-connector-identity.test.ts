@@ -7,6 +7,7 @@ import { BrandMark } from '@/components/display/brand-mark';
 import { ConnectorIcon, isBuiltInConnector } from '@/features/integrations/catalogue/connector-icon';
 import { ConnectorAppIcon } from '@/features/integrations/catalogue/connector-app-icons';
 import { GENERATED_APP_MARKS, GENERATED_MARKS } from '@/features/administration/brand/marks.generated';
+import { importedApplications } from '@/lib/domain/integrations/app-library';
 import { ProviderIcon } from '@/features/administration/providers/provider-icon';
 
 /**
@@ -91,12 +92,11 @@ describe('ConnectorIcon: a built-in mark is authoritative, an upload only ever m
 describe('ConnectorAppIcon: resolved by connectorKey + appKey together, never by appKey alone', () => {
   it('renders something for a known app, a parent-connector fallback, and a fully unknown one — never a broken image', () => {
     const known = renderToStaticMarkup(createElement(ConnectorAppIcon, { connectorKey: 'google_workspace', appKey: 'gmail', label: 'Gmail' }));
-    const parentOnly = renderToStaticMarkup(createElement(ConnectorAppIcon, { connectorKey: 'microsoft_365', appKey: 'outlook', label: 'Outlook' }));
+    const parentOnly = renderToStaticMarkup(createElement(ConnectorAppIcon, { connectorKey: 'microsoft_365', appKey: 'uncurated_app', label: 'Other Microsoft app' }));
     const unknown = renderToStaticMarkup(createElement(ConnectorAppIcon, { appKey: 'not_a_real_app', label: 'Mystery' }));
     for (const html of [known, parentOnly, unknown]) expect(html).not.toContain('<img');
     expect(known).toContain('<svg');
-    // No mark of its own (outlook has none in either source package), but still the suite's real
-    // identity rather than a puzzle piece.
+    // An uncurated app still uses its suite's real identity.
     expect(parentOnly).toContain('<svg');
   });
 
@@ -116,11 +116,9 @@ describe('ConnectorAppIcon: resolved by connectorKey + appKey together, never by
 
     // Google's own calendar mark renders for the Google Workspace app...
     expect(googleHtml).toContain(googleCalendar.body);
-    // ...and Microsoft 365's calendar app never renders Google's mark — it has none of its own
-    // curated (checked directly), so it falls back to the microsoft_365 parent mark instead.
+    // Microsoft Calendar uses Outlook's product mark, never Google's Calendar mark.
     expect(microsoftHtml).not.toContain(googleCalendar.body);
-    expect(GENERATED_APP_MARKS['microsoft_365:calendar']).toBeUndefined();
-    expect(microsoftHtml).toContain(GENERATED_MARKS.microsoft_365.body);
+    expect(microsoftHtml).toContain(GENERATED_APP_MARKS['microsoft_365:calendar'].body);
   });
 });
 
@@ -228,5 +226,34 @@ describe('ChatGPT/GPT distribution direction stays out of the component layer to
       const source = read(file);
       expect(source, file).not.toMatch(/create gpt|gpt store|deploy gem/i);
     }
+  });
+});
+
+describe('catalogue logo coverage', () => {
+  it('every imported application family has a local mark', () => {
+    for (const key of new Set(importedApplications.map((app) => app.connector_key))) {
+      expect(GENERATED_MARKS[key], key).toBeTruthy();
+    }
+  });
+
+  it('renders the additional infrastructure, connector and suite-app marks', () => {
+    for (const key of ['vercel', 'supabase']) {
+      const html = renderToStaticMarkup(createElement(ProviderIcon, { providerKey: key, label: key }));
+      expect(html).toContain(GENERATED_MARKS[key].body);
+    }
+    for (const key of ['cloudflare', 'google_business_profile', 'mcp_server']) {
+      const html = renderToStaticMarkup(createElement(ConnectorIcon, { connector: { key, name: key }, logoUrl: null }));
+      expect(html).toContain(GENERATED_MARKS[key].body);
+    }
+    for (const appKey of ['outlook', 'excel']) {
+      const html = renderToStaticMarkup(createElement(ConnectorAppIcon, { connectorKey: 'microsoft_365', appKey, label: appKey }));
+      expect(html).toContain(GENERATED_APP_MARKS[`microsoft_365:${appKey}`].body);
+    }
+  });
+
+  it('App Library uses the same local connector identity as Connections', () => {
+    const source = read('features/integrations/catalogue/app-library.tsx');
+    expect(source).toContain('<ConnectorIcon connector={entry} logoUrl={null} variant="symbol" />');
+    expect(source).not.toContain('src={entry.icon}');
   });
 });

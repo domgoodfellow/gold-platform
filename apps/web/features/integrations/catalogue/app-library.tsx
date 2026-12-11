@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { TextInput } from '@/components/controls/inputs';
 import { Badge } from '@/components/display/data';
-import { BrandMark } from '@/components/display/brand-mark';
+import { ConnectorIcon } from './connector-icon';
 import { Card, CardSection } from '@/components/surfaces/card';
 import { EmptyState } from '@/components/surfaces/section';
 import { APP_CATEGORIES, APP_WORKSPACES, type LibraryEntry } from '@/lib/domain/integrations/app-library';
@@ -26,7 +26,7 @@ export function AppLibrary({ organizationId, entries, connected, mayManage, q, c
     <p className="mt-4 text-sm text-muted">{total} application {total===1?'family':'families'}.</p>
     {entries.length===0 ? <EmptyState className="mt-4">No application matches these filters.</EmptyState> : <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {entries.map(entry=><Card as="article" variant="outlined" key={entry.key} className="flex min-w-0 flex-col gap-3">
-        <div className="flex items-center gap-3"><BrandMark label={entry.name} src={entry.icon} /><h3 className="font-medium">{entry.name}</h3></div>
+        <div className="flex items-center gap-3"><ConnectorIcon connector={entry} logoUrl={null} variant="symbol" /><h3 className="font-medium">{entry.name}</h3></div>
         {/* ui-copy-allow: each app's own catalogue description, record data a person chooses between */}
         <p className="text-sm text-muted">{entry.description}</p>
         {entry.applications.length>1 ? <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Products">{entry.applications.map(a=><li key={a.key}>{a.name}</li>)}</ul> : null}

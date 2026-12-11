@@ -65,3 +65,6 @@ apps/web/test-results/
 apps/web/blob-report/
 
 .artifacts/
+
+# Local audit captures, inventories and scratch scripts.
+/audits/

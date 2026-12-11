@@ -379,6 +379,18 @@ Administration (`platform.providers`); connector registrations to Administration
 (`platform.developer`, ADR-062); tenant Connections to the organization's Settings and `integration.manage`.
 Existing shared marks express brand identity, not authority or account identity.
 
+Provider, connector, suite-app and App Library logos use checked-in SVG marks from
+`apps/web/features/administration/brand/marks.generated.ts`; the App Library does not fetch
+vendor logos from its imported metadata's CDN URLs. Regenerate from `apps/web` with
+`node scripts/brand-icons/extract.mjs`. The generator reads the installed Iconify Logos and
+Simple Icons collections plus pinned supplemental marks with source and per-icon license
+metadata in `scripts/brand-icons/supplemental.json`. Outlook Calendar uses the Outlook mark.
+Suite APIs without a distinct curated product mark use their parent suite; generic providers
+(OpenAI-compatible hosted model and external voice agent), CSV files and custom connectors
+retain their existing fallback or authorized uploaded identity. Logo coverage does not imply
+an implemented adapter, configured account or successful delivery.
+
+
 ### Provider
 
 A **Provider** is an external supplier of a technical capability.
