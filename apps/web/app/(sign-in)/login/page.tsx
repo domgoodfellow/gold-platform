@@ -5,10 +5,12 @@ import { AuthDivider, AuthHeading, AuthSecondaryAction } from '@/features/sign-i
 import { CredentialsForm, DemoAccountButtons } from '@/features/sign-in/credentials-form';
 import { GoogleAuthButton } from '@/features/sign-in/google-auth-button';
 import { logInAction } from '@/features/sign-in/login-actions';
+import { RETURN_PARAM, safeReturnPath, withReturnPath } from '@/lib/route/return-path';
 
 export const metadata = { title: 'Log in · GildOps' };
 
-export default async function LogInPage() {
+export default async function LogInPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const returnPath = safeReturnPath((await searchParams)[RETURN_PARAM]);
   const invitation = await pendingInvitation();
   return (
     <>
@@ -24,14 +26,15 @@ export default async function LogInPage() {
         passwordAutoComplete="current-password"
         recoveryHref="/forgot-password"
         defaultEmail={invitation?.email}
+        returnPath={returnPath}
       />
 
       <AuthDivider />
-      <GoogleAuthButton />
+      <GoogleAuthButton returnPath={returnPath} />
 
-      <DemoSignIn />
+      <DemoSignIn returnPath={returnPath} />
 
-      <AuthSecondaryAction prompt="Don’t have an account?" href="/sign-up">
+      <AuthSecondaryAction prompt="Don’t have an account?" href={withReturnPath('/sign-up', returnPath)}>
         Create an account
       </AuthSecondaryAction>
     </>
@@ -45,7 +48,7 @@ export default async function LogInPage() {
  * constant null in a production build, so this returns before anything is drawn there; against
  * a hosted project it also returns, because demo accounts only exist locally.
  */
-function DemoSignIn() {
+function DemoSignIn({ returnPath }: { returnPath: string | null }) {
   if (developmentSupabaseTarget() !== 'local') return null;
 
   const personas = [
@@ -55,5 +58,5 @@ function DemoSignIn() {
       { label: `Staff · ${business.name}`, email: business.member.email },
     ]),
   ];
-  return <DemoAccountButtons action={logInAction} accounts={personas} password={DEMO_PASSWORD} />;
+  return <DemoAccountButtons action={logInAction} accounts={personas} password={DEMO_PASSWORD} returnPath={returnPath} />;
 }

@@ -1,4 +1,5 @@
 import { Button } from '@/components/controls/button';
+import { RETURN_PARAM } from '@/lib/route/return-path';
 import { signInWithGoogleAction } from './oauth-actions';
 
 function GoogleMark() {
@@ -29,9 +30,10 @@ function GoogleMark() {
   );
 }
 
-export function GoogleAuthButton() {
+export function GoogleAuthButton({ returnPath }: { returnPath?: string | null }) {
   return (
     <form action={signInWithGoogleAction}>
+      {returnPath ? <input type="hidden" name={RETURN_PARAM} value={returnPath} /> : null}
       <Button type="submit" tone="secondary" className="w-full gap-2">
         <GoogleMark />
         Continue with Google

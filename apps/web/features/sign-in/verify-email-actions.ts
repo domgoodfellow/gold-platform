@@ -6,6 +6,7 @@ import { DomainError } from '@/lib/domain/errors';
 import { verifySignupEmail, requestSignupVerification } from '@/lib/domain/identity/verification';
 import { readVerificationEmail, clearVerificationEmail } from '@/lib/route/verification-email';
 import { resolvePostAuthDestination } from '@/lib/route/landing';
+import { takePendingReturn } from '@/lib/route/pending-return';
 
 export type VerificationState = { error: string | null; message?: string };
 export async function verifyEmailAction(_state: VerificationState, form: FormData): Promise<VerificationState> {
@@ -15,7 +16,7 @@ export async function verifyEmailAction(_state: VerificationState, form: FormDat
   try { await verifySignupEmail(db, { email, code: String(form.get('code') ?? '') }); }
   catch (error) { if (error instanceof DomainError) return { error: error.message }; throw error; }
   await clearVerificationEmail();
-  redirect(await resolvePostAuthDestination(db));
+  redirect(await resolvePostAuthDestination(db, await takePendingReturn()));
 }
 export async function resendEmailAction(): Promise<VerificationState> {
   const email = await readVerificationEmail();

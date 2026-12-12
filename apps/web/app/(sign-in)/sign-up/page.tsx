@@ -3,10 +3,12 @@ import { AuthDivider, AuthHeading, AuthSecondaryAction } from '@/features/sign-i
 import { CredentialsForm } from '@/features/sign-in/credentials-form';
 import { GoogleAuthButton } from '@/features/sign-in/google-auth-button';
 import { signUpAction } from '@/features/sign-in/sign-up-actions';
+import { RETURN_PARAM, safeReturnPath, withReturnPath } from '@/lib/route/return-path';
 
 export const metadata = { title: 'Create an account · GildOps' };
 
-export default async function SignUpPage() {
+export default async function SignUpPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const returnPath = safeReturnPath((await searchParams)[RETURN_PARAM]);
   const invitation = await pendingInvitation();
   return (
     <>
@@ -25,12 +27,13 @@ export default async function SignUpPage() {
         collectProfile
         confirmPassword
         defaultEmail={invitation?.email}
+        returnPath={returnPath}
       />
 
       <AuthDivider />
-      <GoogleAuthButton />
+      <GoogleAuthButton returnPath={returnPath} />
 
-      <AuthSecondaryAction prompt="Already have an account?" href="/login">
+      <AuthSecondaryAction prompt="Already have an account?" href={withReturnPath('/login', returnPath)}>
         Log in
       </AuthSecondaryAction>
     </>

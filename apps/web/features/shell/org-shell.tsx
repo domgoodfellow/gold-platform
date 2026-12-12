@@ -13,6 +13,7 @@ import { SIDEBAR_HEADER_HEIGHT } from '@/components/layout/workspace-geometry';
 import { WorkspaceShell } from '@/components/layout/workspace-shell';
 import { AccountMenu } from '@/components/navigation/account-menu';
 import { SettingsNav } from '@/components/navigation/settings-nav';
+import { NavigationLink } from '@/components/navigation/navigation-sample';
 import { inSettingsContext, type SettingsSearchItem } from '@/lib/navigation/settings';
 import type { SerializedLocationAccess } from '@/lib/route/page-location';
 import { lastAppPathKey } from '@/lib/route/app-return';
@@ -229,9 +230,9 @@ function NavSubRow({ item, active }: { item: NavItem; active: string | null }) {
   const tall = item.section !== 'home' && item.section !== 'library' && 'h-auto min-h-11 md:min-h-7';
   const link = (
     <SidebarMenuSubButton asChild isActive={current} className={cx(item.children && 'flex-1', tall)}>
-      <Link href={item.href} aria-current={current ? 'page' : undefined}>
+      <NavigationLink href={item.href} aria-current={current ? 'page' : undefined}>
         <span>{item.label}</span>
-      </Link>
+      </NavigationLink>
     </SidebarMenuSubButton>
   );
 
@@ -313,10 +314,10 @@ function NavRow({ item, active, owns = false }: { item: NavItem; active: string 
 
   const link = (
     <SidebarMenuButton asChild isActive={current || railSelected} tooltip={item.label} className={item.children ? 'max-md:min-h-11' : undefined}>
-      <Link href={item.href} aria-current={current ? 'page' : undefined}>
+      <NavigationLink href={item.href} aria-current={current ? 'page' : undefined}>
         {Icon ? <Icon aria-hidden /> : null}
         <span>{item.label}</span>
-      </Link>
+      </NavigationLink>
     </SidebarMenuButton>
   );
 
@@ -452,11 +453,11 @@ function WorkspaceHeading({ workspace, label, switcher }: { workspace: NavItem; 
               const current = item.key === switcher.current;
               return (
                 <DropdownMenuItem key={item.key} asChild>
-                  <Link href={item.href} aria-current={current ? 'true' : undefined} className={cx('min-h-10 md:min-h-8', current && 'font-medium')}>
+                  <NavigationLink href={item.href} aria-current={current ? 'true' : undefined} className={cx('min-h-10 md:min-h-8', current && 'font-medium')}>
                     {ItemIcon ? <ItemIcon aria-hidden /> : null}
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {current ? <Check aria-hidden className="size-4" /> : null}
-                  </Link>
+                  </NavigationLink>
                 </DropdownMenuItem>
               );
             })}

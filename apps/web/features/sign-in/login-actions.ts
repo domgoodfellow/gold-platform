@@ -6,6 +6,8 @@ import { getDb } from '@/lib/db/server';
 import { DomainError } from '@/lib/domain/errors';
 import { signInWithPassword } from '@/lib/domain/identity/credentials';
 import { resolvePostAuthDestination } from '@/lib/route/landing';
+import { clearPendingReturn, storePendingReturn } from '@/lib/route/pending-return';
+import { RETURN_PARAM, safeReturnPath } from '@/lib/route/return-path';
 import type { CredentialsState } from './credentials-form';
 
 export async function logInAction(
@@ -13,6 +15,7 @@ export async function logInAction(
   formData: FormData,
 ): Promise<CredentialsState> {
   const db = await getDb();
+  const requested = safeReturnPath(formData.get(RETURN_PARAM));
 
   try {
     await signInWithPassword(db, {
@@ -22,6 +25,7 @@ export async function logInAction(
   } catch (error) {
     if (error instanceof DomainError && error.code === 'identity.email_unverified') {
       await storeVerificationEmail(String(formData.get('email') ?? ''));
+      await storePendingReturn(requested);
       redirect('/verify-email');
     }
     if (error instanceof DomainError) {
@@ -33,5 +37,8 @@ export async function logInAction(
   // Outside the try: redirect() signals by throwing, and catching it here would swallow
   // the navigation. One centralized rule (`resolvePostAuthDestination`) decides where every
   // successful sign-in lands, password and OAuth alike — see lib/route/landing.ts.
-  redirect(await resolvePostAuthDestination(db));
+  // This attempt carries its own return address; one left by an abandoned Google or verification
+  // leg must not outlive it.
+  await clearPendingReturn();
+  redirect(await resolvePostAuthDestination(db, requested));
 }

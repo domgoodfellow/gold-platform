@@ -4,6 +4,7 @@ import { FormError, FormField } from '@/components/controls/form';
 import { FieldLabel, Hint, TextInput } from '@/components/controls/inputs';
 import { Button } from '@/components/controls/button';
 import Link from 'next/link';
+import { RETURN_PARAM } from '@/lib/route/return-path';
 import { useActionState, type ReactNode } from 'react';
 
 /** `done` is for an action with nothing to navigate to afterwards — asking for a recovery link. */
@@ -29,6 +30,8 @@ type Props = {
   recoveryHref?: string;
   /** The address an invitation was sent to, offered as the email to use. Still editable. */
   defaultEmail?: string;
+  /** The page this sign-in returns to (`return-path.ts`); the action checks it again. */
+  returnPath?: string | null;
 };
 
 /**
@@ -53,6 +56,7 @@ export function CredentialsForm({
   successMessage,
   recoveryHref,
   defaultEmail,
+  returnPath,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, INITIAL);
 
@@ -61,6 +65,7 @@ export function CredentialsForm({
 
   return (
     <form action={formAction} className="mt-6 flex flex-col gap-4">
+      {returnPath ? <input type="hidden" name={RETURN_PARAM} value={returnPath} /> : null}
       {collectProfile ? <>
         <FormField id="givenName" label="Given name">
           {(field) => <TextInput {...field} name="givenName" autoComplete="given-name" maxLength={100} />}
@@ -128,15 +133,18 @@ export function DemoAccountButtons({
   action,
   accounts,
   password,
+  returnPath,
 }: {
   action: Props['action'];
   accounts: { label: string; email: string }[];
   password: string;
+  returnPath?: string | null;
 }) {
   const [state, formAction, pending] = useActionState(action, INITIAL);
   return (
     <form action={formAction} aria-label="Demo accounts" className="mt-6 flex flex-col gap-2">
       <input type="hidden" name="password" value={password} />
+      {returnPath ? <input type="hidden" name={RETURN_PARAM} value={returnPath} /> : null}
       {accounts.map((account) => (
         <Button
           key={account.email}

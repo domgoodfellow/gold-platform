@@ -148,7 +148,11 @@ test('draft, durable save, opposite-system theme, account scope, public regressi
   await expect(shell).toHaveAttribute('data-appearance', 'light');
   await expect(shell).toHaveAttribute('data-visual-preset', 'layered');
   // Settings groups are shared cards, so the chosen shape reaches them without a page-local override.
-  expect(await page.locator('main [data-slot="card"]').first().evaluate(el => getComputedStyle(el).borderTopLeftRadius)).toBe('4px');
+  // The page streams in behind the business's loading placeholders, which are cards too; read a
+  // settings card, not a placeholder that is about to be replaced (a removed element computes "").
+  const settingsCard = page.locator('main [data-slot="card"]:not([role=status] *)').first();
+  await expect(settingsCard).toBeVisible();
+  await expect.poll(() => settingsCard.evaluate(el => getComputedStyle(el).borderTopLeftRadius)).toBe('4px');
   const palette = brandPalette({ accent: '#ffffcc', headingFont: 'sans', bodyFont: 'sans' });
   expect(await shell.evaluate(el => getComputedStyle(el).getPropertyValue('--accent-text').trim())).toBe(`light-dark(${palette.accentTextLight},${palette.accentTextDark})`);
   await page.goto(`/organizations/${second}/studio/website`);
@@ -190,7 +194,7 @@ test('draft, durable save, opposite-system theme, account scope, public regressi
     await otherPage.goto('/settings/account/appearance');
     await expect(otherPage.getByRole('heading', { name: 'Appearance', exact: true })).toBeVisible();
     await expect(selectFieldValue(otherPage.getByLabel('Theme', { exact: true }))).toHaveValue('system');
-    await expect(otherPage.getByRole('link', { name: 'Appearance', exact: true })).toBeVisible();
+    await expect(otherPage.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: 'Appearance', exact: true })).toBeVisible();
     await expect(otherPage.locator('[data-account-appearance]')).not.toHaveAttribute('data-visual-preset');
   } finally { await fresh.close(); }
   const publicResponse = await page.goto('/portal/unavailable');

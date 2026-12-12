@@ -10,11 +10,10 @@ import { getDb } from '@/lib/db/server';
  * So the exchange happens here, and the screen that follows is an ordinary page with a session
  * already in place.
  *
- * **It redirects to one literal and takes no destination from the request.** `proxy.ts` refuses a
- * `?next=` parameter on the grounds that a stored destination has to be checked against a closed
- * set on the way in and on the way out; the same argument applies with more force here, where the
- * request arrives holding a credential. A link that could name where it lands is an open
- * redirector with a session attached.
+ * **It redirects to one literal and takes no destination from the request.** Sign-in's return
+ * address (`lib/route/return-path.ts`) is checked against a closed set on the way in and on the
+ * way out; recovery takes none at all, because the request arrives holding a credential. A link
+ * that could name where it lands is an open redirector with a session attached.
  *
  * A missing or spent code is not an error page: it sends somebody to the screen that asks for a
  * new link, which is the only thing they can usefully do next.

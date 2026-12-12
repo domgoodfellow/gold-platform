@@ -8,13 +8,13 @@ import { RadioCard } from '@/components/controls/selectable-card';
 afterEach(cleanup);
 
 /** A choice of three, one with a picture holding real controls: the shape of the layout samples. */
-function Choice() {
+function Choice({ unavailable, disabled = false }: { unavailable?: string; disabled?: boolean } = {}) {
   const [value, setValue] = useState('a');
   return (
-    <fieldset>
+    <fieldset disabled={disabled}>
       <legend>Layout</legend>
       {(['a', 'b', 'c'] as const).map((key) => (
-        <RadioCard key={key} name="layout" value={key} checked={value === key} onChange={() => setValue(key)} label={`Option ${key.toUpperCase()}`}
+        <RadioCard key={key} name="layout" value={key} checked={value === key} onChange={() => setValue(key)} label={`Option ${key.toUpperCase()}`} disabled={key === unavailable}
           preview={key === 'b' ? <nav aria-label="Sample"><a href="/crm">CRM</a><button type="button">Switch</button><input aria-label="Search" /></nav> : undefined} />
       ))}
     </fieldset>
@@ -53,6 +53,24 @@ describe('a radio card', () => {
     expect(screen.getByRole('radio', { name: 'Option C' })).toBeChecked();
     await user.keyboard('{ArrowLeft}{ArrowLeft}');
     expect(screen.getByRole('radio', { name: 'Option A' })).toBeChecked();
+  });
+
+  it('skips a disabled option with the arrow keys and refuses a click on it', async () => {
+    render(<Choice unavailable="b" />);
+    const user = userEvent.setup();
+    const optionB = screen.getByRole('radio', { name: 'Option B' });
+    expect(optionB).toBeDisabled();
+    expect(optionB.closest('[data-slot=radio-card]')!.className).toContain('has-disabled:opacity-60');
+    await user.click(screen.getByText('Option B'));
+    expect(screen.getByRole('radio', { name: 'Option A' })).toBeChecked();
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Option C' })).toBeChecked();
+  });
+
+  it('disables every option when its fieldset is disabled', () => {
+    render(<Choice disabled />);
+    for (const name of ['Option A', 'Option B', 'Option C']) expect(screen.getByRole('radio', { name })).toBeDisabled();
   });
 
   it('keeps the preview out of reach: inert, hidden, nothing focusable or named inside', () => {

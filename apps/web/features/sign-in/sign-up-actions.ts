@@ -7,6 +7,8 @@ import { DomainError } from '@/lib/domain/errors';
 import { registerWithPassword } from '@/lib/domain/identity/credentials';
 import { requestOrigin } from '@/lib/route/origin';
 import { resolvePostAuthDestination } from '@/lib/route/landing';
+import { clearPendingReturn, storePendingReturn } from '@/lib/route/pending-return';
+import { RETURN_PARAM, safeReturnPath } from '@/lib/route/return-path';
 import type { CredentialsState } from './credentials-form';
 
 export async function signUpAction(
@@ -14,6 +16,7 @@ export async function signUpAction(
   formData: FormData,
 ): Promise<CredentialsState> {
   const db = await getDb();
+  const requested = safeReturnPath(formData.get(RETURN_PARAM));
 
   let verificationRequired: boolean;
   try {
@@ -35,7 +38,9 @@ export async function signUpAction(
 
   if (verificationRequired) {
     await storeVerificationEmail(String(formData.get('email') ?? ''));
+    await storePendingReturn(requested);
     redirect('/verify-email');
   }
-  redirect(await resolvePostAuthDestination(db));
+  await clearPendingReturn();
+  redirect(await resolvePostAuthDestination(db, requested));
 }

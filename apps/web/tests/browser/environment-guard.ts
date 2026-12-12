@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import path from 'node:path';
-import { config as loadEnv } from 'dotenv';
+import { loadTestStack } from '../support/test-stack';
 import { E2E_INSTANCE_HEADER, forbiddenSecretNames, type E2eInstanceIdentity } from '../../lib/testing/e2e-instance';
 
 /**
@@ -66,9 +65,12 @@ function askTarget(base: string, token: string): { status: number; identity: E2e
   }
 }
 
-/** Loads .env.test the way the setups do (existing values win), then refuses an unsafe runner or target. */
+/**
+ * Resolves the run's stack (`tests/support/test-stack.ts`: wholly from this run, or wholly from
+ * .env.test), then refuses an unsafe runner or target.
+ */
 export function assertLocalE2eEnvironment(): void {
-  loadEnv({ path: path.join(__dirname, '..', '..', '..', '..', '.env.test'), quiet: true });
+  loadTestStack('browser tests');
   let problems = e2eEnvironmentProblems(process.env);
   if (!problems.length) {
     const { status, identity } = askTarget(process.env.E2E_BASE_URL ?? 'http://localhost:3000', process.env.E2E_INSTANCE_TOKEN!);

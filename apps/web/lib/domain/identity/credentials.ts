@@ -86,9 +86,9 @@ export async function registerWithPassword(
  * reason rather than out of carelessness.
  *
  * `redirectTo` is decided by the caller and never by the person filling the form. It is a fixed
- * literal at the one call site, for the reason `proxy.ts` refuses a `?next=` parameter: a
- * destination that travels with a request has to be checked against a closed set on the way in
- * and on the way out, and nothing here needs one.
+ * literal at the one call site. A destination that travels with a request has to be checked
+ * against a closed set on the way in and on the way out (`lib/route/return-path.ts` does that for
+ * sign-in), and recovery needs none.
  */
 export async function requestPasswordReset(
   db: Db,

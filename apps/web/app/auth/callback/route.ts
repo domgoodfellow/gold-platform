@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getDb } from '@/lib/db/server';
 import { resolvePostAuthDestination } from '@/lib/route/landing';
+import { takePendingReturn } from '@/lib/route/pending-return';
 
 /**
  * Where a Google sign-in lands after Supabase brokers the exchange.
@@ -25,5 +26,5 @@ export async function GET(request: NextRequest) {
   const { error } = await db.auth.exchangeCodeForSession(code);
   if (error) return to('/login');
 
-  return to(await resolvePostAuthDestination(db));
+  return to(await resolvePostAuthDestination(db, await takePendingReturn()));
 }

@@ -9,7 +9,7 @@ import { signOut } from '@/lib/domain/identity/credentials';
 
 /**
  * Signed out, "Log in"/"Create an account" go through here rather than a plain link, so the
- * token survives the detour — set in a closed, `httpOnly` cookie, never a `?next=` URL
+ * token survives the detour — set in a closed, `httpOnly` cookie, never in the sign-in address
  * (`lib/route/pending-invite.ts`). Whichever of `logInAction`/`signUpAction`/the OAuth callback
  * actually finishes signing them in is what reads it back and sends them here again.
  */

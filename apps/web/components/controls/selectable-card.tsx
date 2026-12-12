@@ -18,13 +18,15 @@ type DataAttributes = { [key: `data-${string}`]: string | undefined };
  * what the choice gives: inert and hidden from assistive technology, never focused or followed, so
  * it may be drawn by real components (a sample sidebar) without adding controls to the page.
  */
-export function RadioCard({ name, value, checked, onChange, label, preview, className, ...data }: {
+export function RadioCard({ name, value, checked, onChange, label, preview, disabled = false, className, ...data }: {
   name: string;
   value: string;
   checked: boolean;
   onChange: () => void;
   label: ReactNode;
   preview?: ReactNode;
+  /** This option alone; a whole choice is disabled by its fieldset. Either way the card dims and the radio leaves the arrow-key order. */
+  disabled?: boolean;
   className?: string;
 } & DataAttributes) {
   const labelId = useId();
@@ -36,7 +38,7 @@ export function RadioCard({ name, value, checked, onChange, label, preview, clas
       checked ? 'border-foreground bg-selected' : 'border-border hover:bg-hover',
       className,
     )}>
-      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} aria-labelledby={labelId} className="sr-only" />
+      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} disabled={disabled} aria-labelledby={labelId} className="sr-only" />
       <span className="flex min-h-7 items-center justify-between gap-2 px-1">
         <span id={labelId} className="min-w-0">{label}</span>
         {checked ? <Check aria-hidden className="size-4 shrink-0" /> : null}

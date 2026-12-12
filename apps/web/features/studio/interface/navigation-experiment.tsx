@@ -10,6 +10,7 @@ import { SelectField, type SelectOption } from '@/components/controls/select-fie
 import { Badge } from '@/components/display/data';
 import { PreviewFrame } from '@/components/display/preview-frame';
 import { useLocationNavigation } from '@/components/navigation/workspace-crumbs';
+import { NavigationSampleScope } from '@/components/navigation/navigation-sample';
 import { NAVIGATION_LAYOUT_LABELS, type NavigationLayout, type SidebarRenderer } from '@/lib/navigation/layout-preference';
 import type { NavItem, ShellSection } from '@/lib/navigation/shell';
 
@@ -49,7 +50,7 @@ export function NavigationPreview({ Navigation, sections, organizationId, propos
     event.stopPropagation();
     onNavigate(link.getAttribute('href')!);
   };
-  const nav = <Navigation sections={sections} organizationId={organizationId} layout={proposal.layout} pathname={location} label={label} />;
+  const nav = <NavigationSampleScope><Navigation sections={sections} organizationId={organizationId} layout={proposal.layout} pathname={location} label={label} /></NavigationSampleScope>;
 
   if (viewport === 'phone') {
     // An isolated viewport, so the sidebar's own phone breakpoints apply as they do in the Menu sheet.

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getDb } from '@/lib/db/server';
 import { resolvePostAuthDestination } from '@/lib/route/landing';
+import { clearPendingReturn } from '@/lib/route/pending-return';
 
 /** Email links terminate on the product host. No user-supplied redirect destinations. */
 export async function GET(request: NextRequest) {
@@ -13,5 +14,6 @@ export async function GET(request: NextRequest) {
   if (error) return to(type === 'email_change' ? '/settings/account?emailChange=failed' : '/forgot-password');
   if (type === 'recovery') return to('/reset-password');
   if (type === 'email_change') return to('/settings/account?emailChange=confirmed');
+  await clearPendingReturn();
   return to(await resolvePostAuthDestination(db));
 }

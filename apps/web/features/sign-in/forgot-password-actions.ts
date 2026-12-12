@@ -26,7 +26,7 @@ export async function forgotPasswordAction(
       // **A fixed destination built from this request's own host, never from the form.** The
       // route it names is the only one that exchanges a recovery code, and it redirects to one
       // literal — so there is no parameter anywhere in this flow that decides where somebody
-      // lands, which is `proxy.ts`'s reasoning about `?next=` applied to the same problem.
+      // lands.
       redirectTo: `${await requestOrigin()}/auth/recover`,
     });
   } catch (error) {

@@ -1522,6 +1522,7 @@
     },
     "apps/web/tests/component/sidebar-rail-tooltip.test.tsx": {"category": "component", "concerns": ["navigation", "ui", "accessibility"], "note": "Collapsed rail names items in tooltips, and a hover recorded while expanded does not open a tooltip on collapse (it covered the header sidebar toggle at tablet width)."},
     "apps/web/tests/unit/e2e-environment-guard.test.ts": {"category": "unit", "concerns": ["testing", "security"], "note": "Browser harness guard: the runner refuses non-local Supabase, database or app URLs, provider secrets and a missing instance token; the target must answer /api/e2e/instance for that token with this run's local Supabase and no provider secrets, and the route answers nothing in production or to a wrong token. `developmentSupabaseTarget` (HOSTED DATA badge, demo sign-in) is local only for a loopback Supabase under next dev, hosted for anything else, and null outside next dev."},
+    "apps/web/tests/unit/test-stack.test.ts": {"category": "unit", "concerns": ["testing", "security"], "note": "One stack per test run (tests/support/test-stack.ts): the stack comes wholly from the run or wholly from .env.test; a partly named stack, a disagreeing DATABASE_URL, a hosted address, or GOLD_TEST_STACK=disposable naming nothing or the working stack is refused before any connection."},
     "apps/web/tests/architecture/static/migration-versions.test.ts": {"category": "architecture-static", "concerns": ["data", "migrations"], "note": "Migration naming contract: unique increasing YYYYMMDDHHMMSS UTC versions, none in the future, with the 40 renumbered 2026-10-22 versions recorded as exact historical exceptions (docs/data.md)."},
     "apps/web/tests/component/info-popover.test.tsx": {"category": "component", "concerns": ["ui", "accessibility"], "note": "Shared InfoPopover: named trigger with expanded state, opens on click and keyboard, Escape closes and returns focus, 44px phone touch target."},
     "apps/web/tests/architecture/static/ui-copy.test.ts": {"category": "architecture-static", "concerns": ["ui", "content"], "note": "UI copy check (scripts/check-ui-copy.mjs): operator surfaces carry no eyebrow above a heading, no default subtitle, no CardDescription and no per-row info icon; pins what the heuristics flag and keep. A content-discipline gate approved by the UI copy discipline work order (docs/testing.md)."},
@@ -2927,6 +2928,13 @@
         "lifecycle"
       ]
     },
+    "apps/web/tests/unit/return-path.test.ts": {
+      "category": "unit",
+      "concerns": [
+        "routing",
+        "security"
+      ]
+    },
     "apps/web/tests/unit/location-search.test.ts": {
       "category": "unit",
       "concerns": [
@@ -3364,6 +3372,7 @@
     "apps/web/tests/component/personal-setup.test.tsx": {"category":"component","concerns":["navigation","personal appearance","ui"]},
     "apps/web/tests/component/layout-menu.test.tsx": {"category":"component","concerns":["navigation","ui"]},
     "apps/web/tests/component/radio-card.test.tsx": {"category":"component","concerns":["ui","accessibility"]},
+    "apps/web/tests/component/navigation-sample.test.tsx": {"category":"component","concerns":["navigation","ui"]},
     "apps/web/tests/component/appearance-editor.test.tsx": {"category":"component","concerns":["personal appearance","account ownership"]},
     "apps/web/tests/integration/database/appearance.test.ts": {"category":"database-integration","concerns":["personal appearance","account ownership"]},
     "apps/web/tests/integration/database/personal-navigation.test.ts": {"category":"database-integration","concerns":["navigation","personal appearance","account ownership","security"]},

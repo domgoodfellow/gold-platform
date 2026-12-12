@@ -2,6 +2,7 @@
 
 import { useId } from 'react';
 import { RadioCard } from '@/components/controls/selectable-card';
+import { NavigationSampleScope } from '@/components/navigation/navigation-sample';
 import type { ShellSection } from '@/lib/navigation/shell';
 import { NAVIGATION_LAYOUTS, NAVIGATION_LAYOUT_LABELS, type NavigationLayout, type SidebarRenderer } from '@/lib/navigation/layout-preference';
 import { hasWorkspaceSample, layoutSampleAddress, sampleShellSections, SAMPLE_ORGANIZATION_ID } from '@/lib/navigation/workspace-switcher';
@@ -11,7 +12,8 @@ import { hasWorkspaceSample, layoutSampleAddress, sampleShellSections, SAMPLE_OR
  * renderer at the same address, so both samples have the same workspace, labels and selected page and
  * differ only in arrangement: the person's own projection inside a business, a sample business with
  * every workspace outside one (personal Settings). The sample is the card's preview: a picture that
- * takes no focus and follows no link, while the radio is the control.
+ * takes no focus, follows no link and prefetches nothing (`NavigationSampleScope`), while the radio is
+ * the control. It is the real renderer rather than a schematic so it cannot drift from the navigation.
  */
 export function NavigationLayoutChoice({ legend, value, onChange, Navigation, sections, organizationId, disabled = false }: {
   legend: string;
@@ -35,7 +37,9 @@ export function NavigationLayoutChoice({ legend, value, onChange, Navigation, se
           <RadioCard key={layout} name={name} value={layout} checked={value === layout} onChange={() => onChange(layout)} label={NAVIGATION_LAYOUT_LABELS[layout]} data-layout-choice={layout}
             preview={sample ? (
               <div data-layout-sample={layout} className="group h-72 bg-sidebar text-sidebar-foreground" data-state="expanded" data-collapsible="">
-                <sample.Navigation sections={sample.sections} organizationId={sample.organizationId} layout={layout} pathname={sample.address} label={`${NAVIGATION_LAYOUT_LABELS[layout]} sample`} />
+                <NavigationSampleScope>
+                  <sample.Navigation sections={sample.sections} organizationId={sample.organizationId} layout={layout} pathname={sample.address} label={`${NAVIGATION_LAYOUT_LABELS[layout]} sample`} />
+                </NavigationSampleScope>
               </div>
             ) : undefined} />
         ))}

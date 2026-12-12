@@ -39,6 +39,9 @@ Entries describe the product or operational change, not every file touched.
 - The navigation layout and visual style choices are one shared choice card: a radio with the selected fill and focus outline, moved with the arrow keys, whose layout picture can be seen but never focused or followed.
 - Choosing a density no longer changes corners, shadows or text size on an account with no saved visual style; it changes spacing and control height only. Resetting appearance no longer clears the navigation choice.
 - On a tablet, the first workspace page after signing in now draws the icon rail straight away instead of an expanded sidebar that collapses once the page has loaded.
+- Opening a link to a business page or personal Settings while signed out now returns there after sign-in, with its record, view and filters. This covers password, Google, and sign-up with email verification. Personal setup, when due, opens over that page. Only operator paths are accepted, a business's pages only for its members, and the page's own access rules still apply; an invitation still comes first, and a sign-in with no link lands on Home as before.
+- Navigation layout samples no longer prefetch their links, and a single choice card can now be disabled.
+- Test runs refuse a partly named database stack before connecting, so a run aimed at a disposable stack can no longer fall back to the working database for some settings; `GOLD_TEST_STACK=disposable` also refuses the working stack outright.
 
 ---
 

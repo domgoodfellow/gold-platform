@@ -34,10 +34,11 @@ describe('the credential screens share one composition', () => {
     const login = read('app/(sign-in)/login/page.tsx');
     expect(login.indexOf('<AuthDivider')).toBeGreaterThan(login.indexOf('<CredentialsForm'));
     expect(login.indexOf('<GoogleAuthButton')).toBeGreaterThan(login.indexOf('<AuthDivider'));
-    expect(login).toMatch(/href="\/sign-up"/);
+    // The secondary action keeps the page the person asked for (`return-path.ts`).
+    expect(login).toMatch(/href=\{withReturnPath\('\/sign-up', returnPath\)\}/);
     expect(read('features/sign-in/google-auth-button.tsx')).toMatch(/Continue with Google/);
     expect(read('app/(sign-in)/sign-up/page.tsx')).toMatch(/<GoogleAuthButton/);
-    expect(read('app/(sign-in)/sign-up/page.tsx')).toMatch(/href="\/login"/);
+    expect(read('app/(sign-in)/sign-up/page.tsx')).toMatch(/href=\{withReturnPath\('\/login', returnPath\)\}/);
   });
 
   it('keeps the autocomplete hints a password manager reads', () => {

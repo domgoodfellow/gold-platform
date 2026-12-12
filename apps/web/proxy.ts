@@ -6,6 +6,7 @@ import { bindingForRequestHost } from '@/lib/route/hostname';
 import { LAST_ORGANIZATION_COOKIE, LAST_ORGANIZATION_COOKIE_OPTIONS } from '@/lib/route/last-organization';
 import { organizationIdFromPath } from '@/lib/route/platform-context';
 import { isServablePageSlug } from '@/lib/domain/public-site/paths';
+import { redirectTarget } from '@/lib/route/return-path';
 
 /**
  * The routing rules themselves — the closed public-path set and `decideRedirect` — live in
@@ -62,11 +63,20 @@ export async function proxy(request: NextRequest) {
   // checked again server-side and again by RLS; if this block were deleted the system
   // would be uglier and still correct. Next 16 renamed this convention from `middleware`
   // to `proxy`; the security reasoning is unchanged by the rename.
+  // A signed-out visit keeps the page it asked for as `/login?next=…`, and a signed-in visit to
+  // `/login?next=…` goes straight there (`return-path.ts`); both are checked, closed paths.
   const target = decideRedirect(identity, pathname);
   if (target) {
+    const destination = new URL(redirectTarget({
+      target,
+      signedIn: identity.kind === 'account',
+      method: request.method,
+      pathname,
+      search: request.nextUrl.search,
+    }), request.nextUrl);
     const url = request.nextUrl.clone();
-    url.pathname = target;
-    url.search = '';
+    url.pathname = destination.pathname;
+    url.search = destination.search;
     return NextResponse.redirect(url);
   }
 

@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { LAST_ORGANIZATION_COOKIE } from '@/lib/route/last-organization';
 import { consumePendingInviteDestination } from '@/lib/route/pending-invite';
 import { readChosenPlan } from '@/lib/route/chosen-plan';
+import { requestedDestination } from '@/lib/route/return-path';
 import type { Db } from '@/lib/db/types';
 import type { OperationalState } from '@/lib/domain/tenancy/lifecycle';
 import { awaitsFirstReview, currentConfigurationProposal } from '@/lib/domain/configuration/proposals';
@@ -81,14 +82,26 @@ export async function readLastOrganizationId(): Promise<string | null> {
   return (await cookies()).get(LAST_ORGANIZATION_COOKIE)?.value ?? null;
 }
 
-/** Where a sign-in lands. The remembered business is read here and, on `/organizations`, by the page. */
-export async function resolvePostAuthDestination(db: Db): Promise<string> {
+/**
+ * Where a sign-in lands. Every successful sign-in — password, Google, email verification, an
+ * invitation email link — ends here, so the order is decided once:
+ *
+ * 1. an invitation being accepted;
+ * 2. a plan chosen on Pricing, which founds a new business;
+ * 3. the page the person asked for before signing in (`return-path.ts`), when it is personal
+ *    Settings or a business they belong to — never more access, since the page checks it again;
+ * 4. their business: the operating organization, else the one last worked in, else the first;
+ *    or founding a first business when they have none.
+ */
+export async function resolvePostAuthDestination(db: Db, requested?: string | null): Promise<string> {
   const invite = await consumePendingInviteDestination();
   if (invite) return invite;
   // A plan chosen on Pricing founds a new business, even for someone who already runs one.
   if (await readChosenPlan()) return '/organizations';
 
   const [organizations, preferredOrganization] = await Promise.all([listMyOrganizations(db), callerOperatingOrganization(db)]);
+  const returnPath = requestedDestination(requested, organizations);
+  if (returnPath) return returnPath;
   return entryDestination(
     db,
     resolveOrganizationsLanding({

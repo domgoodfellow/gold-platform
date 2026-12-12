@@ -11,7 +11,10 @@ type AccountAttributes = Parameters<SupabaseClient['auth']['admin']['createUser'
  * with it still due.
  *
  * The profile is written through the local database connection (`SUPABASE_DB_URL`): no API role,
- * the service role included, may write another account's profile.
+ * the service role included, may write another account's profile. Before writing, it proves that
+ * connection is the database behind the API the account was just created through, so a run whose
+ * database address points at another stack (`tests/support/test-stack.ts`) stops with nothing
+ * written there.
  */
 export async function createFixtureAccount(admin: SupabaseClient, attributes: AccountAttributes) {
   const created = await admin.auth.admin.createUser({ email_confirm: true, ...attributes });
@@ -21,6 +24,8 @@ export async function createFixtureAccount(admin: SupabaseClient, attributes: Ac
   const pg = new Client(connection);
   await pg.connect();
   try {
+    const behind = await pg.query('select 1 from auth.users where id = $1', [created.data.user.id]);
+    if (behind.rowCount !== 1) throw new Error('SUPABASE_DB_URL is not the database behind SUPABASE_URL: the account just created through the API is not in it. Nothing was written.');
     const settled = await pg.query("update public.account_profiles set personal_setup = 'skipped', personal_setup_at = now() where user_id = $1", [created.data.user.id]);
     if (settled.rowCount !== 1) throw new Error(`No profile for fixture account ${created.data.user.id}.`);
   } finally {

@@ -1,9 +1,9 @@
 import { cookies } from 'next/headers';
 
 /**
- * Carries one organization invitation token across a sign-in or sign-up detour, without a
- * generic `?next=` redirector — `proxy.ts`'s own comment refuses one, and this is the narrow
- * case that actually needs the behaviour a `next=` param would otherwise give.
+ * Carries one organization invitation token across a sign-in or sign-up detour. The token is a
+ * credential, so it travels in this cookie and never in the sign-in address the way an ordinary
+ * return address does (`return-path.ts`); an invitation outranks that address when both exist.
  *
  * The destination this ever produces is a closed template this file writes itself
  * (`/organizations/accept-invite/<token>`), never a URL taken from the cookie or from a caller —

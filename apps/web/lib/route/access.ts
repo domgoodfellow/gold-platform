@@ -4,10 +4,10 @@ import type { SessionCheck } from '@/lib/domain/identity/session';
  * Routes reachable without a session. Everything else redirects to the log-in screen.
  *
  * This is a closed set, checked by exact match or path prefix — not a pattern a request
- * can talk its way into. The redirect target below is likewise a fixed literal: there is
- * deliberately no `?next=` parameter, because a stored destination would have to resolve
- * against a closed set on read as well as on write, and nothing needs one yet
- * (`docs/security.md`: never build an open redirector).
+ * can talk its way into. The redirect target below is likewise a fixed literal; the page that was
+ * asked for rides along as `?next=` only through `return-path.ts`, which checks it against a
+ * closed set of operator paths when it is written and again when sign-in reads it
+ * (`docs/security.md`, Return after sign-in: never an open redirector).
  *
  * Pulled out of `proxy.ts` itself (which otherwise pulls in `next/server`) so this stays plain
  * TypeScript with no Next.js runtime import — `session-identity.test.ts` calls `decideRedirect`
