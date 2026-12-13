@@ -53,6 +53,17 @@ describe('Home semantic projections', () => {
     expect(health).toHaveLength(3);
     expect(health.some(item => item.source === 'CRM')).toBe(false);
   });
+  it('deduplicates setup issues by where they are set up, not by their wording', () => {
+    const results: HomeResult[] = [{ source: 'Finance', state: 'ready', data: emptySource('Finance') }];
+    const feature = (featureKey: string, setupHref: string, reason: string) => ({ featureKey, setupHref, reason, entitled: true, activation: 'active' as const, readiness: 'setup_required' as const });
+    assignSetupHealth(results, [
+      feature('price_book', '/organizations/a/finance/catalog', 'Nothing is priced yet'),
+      feature('quote_creation', '/organizations/a/finance/catalog', 'Quotes need prices'),
+      feature('card_payments', '/organizations/a/settings/payments', 'Nothing is priced yet'),
+    ], new Set(['organization.manage', 'price.manage']));
+    const health = results[0].state === 'ready' ? results[0].data.health : [];
+    expect(health.map(item => item.href).sort()).toEqual(['/organizations/a/finance/catalog', '/organizations/a/settings/payments']);
+  });
   it('does not offer setup destinations that the actor cannot configure', () => {
     const results: HomeResult[] = [{ source: 'Finance', state: 'ready', data: emptySource('Finance') }];
     assignSetupHealth(results, [{ featureKey: 'price_book', setupHref: '/organizations/a/finance/catalog', reason: 'No prices', entitled: true, activation: 'active', readiness: 'setup_required' }], new Set());

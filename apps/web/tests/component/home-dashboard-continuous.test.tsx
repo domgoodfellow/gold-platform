@@ -9,13 +9,13 @@ import type { NavigationLayout } from '@/lib/navigation/layout-preference';
 
 /**
  * Preview branch: in the continuous layout Home is the organization Dashboard, with one card per
- * workspace. A figure a card shows leaves the overview row; a figure no card shows stays there; the
- * cards cannot be hidden. The other layouts keep Home exactly as before.
+ * workspace. A figure a shown card holds leaves the overview row; a figure no shown card holds stays
+ * there, so hiding a card brings its figures back. The other layouts keep Home exactly as before.
  */
 const shell = vi.hoisted(() => ({ layout: 'contextual' as NavigationLayout, sections: [] as ShellSection[] }));
 vi.mock('next/link', () => ({ default: ({ children, ...props }: { children: ReactNode }) => <a {...props}>{children}</a> }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/organizations/org/home', useSearchParams: () => new URLSearchParams() }));
-vi.mock('@/components/panels/workspace-right-rail', () => ({ useWorkspaceRail: () => ({ toggleAgent: vi.fn() }) }));
+vi.mock('@/components/panels/workspace-right-rail', () => ({ useWorkspaceRail: () => ({ toggleAgent: vi.fn() }), useOptionalWorkspaceRail: () => null }));
 vi.mock('@/features/home/command-center', () => ({
   QuickActions: () => <button type="button">Quick actions</button>,
   useHomeCommands: () => ({ publish: vi.fn(), openSearch: vi.fn(), displayName: 'Ada Lovelace' }),
@@ -83,14 +83,49 @@ describe('the organization Dashboard in the continuous layout', () => {
     expect(overviewRow()).toBeNull();
   });
 
-  it('offers no way to hide a workspace card, so no figure can be customized away', async () => {
+  it('hides and restores a card with the grid editor, its figures returning to the overview row while it is hidden', async () => {
     const user = userEvent.setup();
     render(<HomeDashboard data={data()} />);
-    await user.click(screen.getByRole('button', { name: 'Customize' }));
-    const panels = screen.getByRole('group', { name: 'Panels shown on Dashboard' });
-    expect(within(panels).queryByRole('checkbox', { name: /CRM/ })).toBeNull();
-    expect(within(panels).getByRole('checkbox', { name: 'Recent activity' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Customize Dashboard' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Refresh Dashboard$/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Customize dashboard' }));
+    // Needs attention is never hideable; a card is.
+    expect(within(screen.getByRole('group', { name: 'Arrange Needs attention' })).queryByRole('button', { name: /Hide/ })).toBeNull();
+    await user.click(within(screen.getByRole('group', { name: 'Arrange CRM' })).getByRole('button', { name: 'Hide CRM' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.queryByRole('region', { name: 'CRM' })).toBeNull();
+    expect(within(overviewRow()!).getByRole('link', { name: /Open opportunities/ })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Needs attention' })).toBeInTheDocument();
+    // Saved in this browser: drawn the same way again.
+    cleanup();
+    render(<HomeDashboard data={data()} />);
+    expect(screen.queryByRole('region', { name: 'CRM' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Customize dashboard' }));
+    await user.click(screen.getByRole('button', { name: 'Show CRM' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByRole('region', { name: 'CRM' })).toBeInTheDocument();
+    expect(within(overviewRow()!).queryByRole('link', { name: /Open opportunities/ })).toBeNull();
+  });
+
+  it('resets to the default arrangement, and a later save is not refused as a conflict', async () => {
+    const user = userEvent.setup();
+    render(<HomeDashboard data={data()} />);
+    await user.click(screen.getByRole('button', { name: 'Customize dashboard' }));
+    await user.click(screen.getByRole('button', { name: 'Hide CRM' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await user.click(screen.getByRole('button', { name: 'Customize dashboard' }));
+    await user.click(screen.getByRole('button', { name: 'Reset to default' }));
+    expect(screen.getByRole('region', { name: 'CRM' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Customize dashboard' }));
+    await user.click(screen.getByRole('button', { name: 'Hide CRM' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'CRM' })).toBeNull();
+  });
+
+  it('never offers a card for a workspace this person does not have, whatever is stored', () => {
+    localStorage.setItem('gildops:home:layout:v1:org:member', JSON.stringify({ revision: 3, customized: true, layout: { version: 1, widgets: [{ id: 'area:workspace-finance', span: 4, height: 'standard' }] } }));
+    render(<HomeDashboard data={data()} />);
+    expect(screen.queryByRole('region', { name: 'Finance' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'CRM' })).toBeInTheDocument();
   });
 });

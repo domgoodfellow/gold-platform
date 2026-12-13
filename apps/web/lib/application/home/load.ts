@@ -102,6 +102,8 @@ export function assignSetupHealth(results: HomeResult[], features: readonly Pick
     }
   }
   for (const result of results) if (result.state === 'ready') {
-    result.data.health = [...new Map(result.data.health.map(h => [`${h.source}:${h.detail.trim().toLowerCase()}`, h])).values()];
+    // Equivalent issues share a stable identity, not a wording: features needing the same setup are one
+    // setup issue (its destination), and every other health entry is its read's own key.
+    result.data.health = [...new Map(result.data.health.map(h => [h.key.startsWith('feature:') ? `setup:${h.href}` : h.key, h])).values()];
   }
 }

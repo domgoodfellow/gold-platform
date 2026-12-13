@@ -323,7 +323,13 @@ export async function readAiHome(c: ReadContext): Promise<HomeSourceData> {
   if (!c.capabilities.has('organization.manage')) return d;
   const deployments = await c.db.from('ai_assistant_deployments').select('id,assistant_id,surface,version_id,enabled,display_name,updated_at', { count: 'exact' }).eq('organization_id', c.organizationId).eq('enabled', true).order('updated_at', { ascending: false }).order('id').limit(LIMIT);
   const ds = checked(deployments);
-  if (!ds.length) d.health.push({ key: 'deployments-empty', source: 'AI', state: 'No agent is answering', detail: 'Switch an agent on for a channel to start.', href: `${base}/deployments`, warning: false });
+  if (!ds.length) {
+    // Which first step is missing decides the card's action: an agent to create, or one to switch on.
+    const agents = exact(await c.db.from('ai_assistants').select('id', { count: 'exact', head: true }).eq('organization_id', c.organizationId));
+    d.health.push(agents
+      ? { key: 'deployments-empty', source: 'AI', state: 'No agent is answering', detail: 'Switch an agent on for a channel to start.', href: `${base}/deployments`, warning: false }
+      : { key: 'agents-empty', source: 'AI', state: 'No agents yet', detail: 'Create an agent, then switch it on for a channel.', href: `${base}/agents?create=1`, warning: false });
+  }
   const states = ds.length ? checked(await c.db.from('ai_assistants').select('id,status').eq('organization_id', c.organizationId).in('id', ds.map(r => r.assistant_id))) : [];
   for (const dep of ds) {
     const readiness = deploymentReadiness(dep, states.find(a => a.id === dep.assistant_id), c.assistantEntitled, !!process.env.ASSISTANT_API_URL && (dep.surface !== 'website_chat' || !!process.env.PUBLIC_CHAT_API_SECRET));

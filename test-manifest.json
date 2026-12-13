@@ -3332,6 +3332,7 @@
       ],
       "note": "The Work Dashboard makes a stage-less type ready in place (starter stages or a named stage) and shows others what is missing with no control."
     },
+    "apps/web/tests/component/ai-new-agent.test.tsx": {"category":"component","concerns":["ai","home"]},
     "apps/web/tests/component/library-knowledge.test.tsx": {"category":"component","concerns":["library","ai","navigation"]},
     "apps/web/tests/component/library-menu.test.tsx": {
       "category": "component",

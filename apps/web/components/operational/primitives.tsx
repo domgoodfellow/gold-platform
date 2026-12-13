@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
+  ChevronRight,
   CircleAlert,
   Inbox,
   Lock,
@@ -197,6 +198,7 @@ export function OperationalPanel({
   meta,
   href,
   hrefLabel = "View all",
+  titleHref,
   action,
   flush = false,
   body,
@@ -213,6 +215,8 @@ export function OperationalPanel({
   meta?: ReactNode;
   href?: string;
   hrefLabel?: string;
+  /** Makes the title itself the panel's way in (a Dashboard card to its detail view), instead of a separate link beside it. */
+  titleHref?: string;
   action?: ReactNode;
   flush?: boolean;
   body?: "inset" | "edge-to-edge" | "none";
@@ -240,7 +244,14 @@ export function OperationalPanel({
       >
         <div className="flex min-w-0 items-center gap-2">
           {Icon ? <Icon aria-hidden className="size-4 shrink-0 text-muted" /> : null}
-          <h2 className="truncate text-sm font-semibold tracking-tight">{title}</h2>
+          <h2 className="truncate text-sm font-semibold tracking-tight">
+            {titleHref ? (
+              <Link href={titleHref} className={cx("group/title inline-flex max-w-full items-center gap-1 rounded hover:underline underline-offset-4", FOCUS_RING)}>
+                <span className="truncate">{title}</span>
+                <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted transition-transform group-hover/title:translate-x-0.5" />
+              </Link>
+            ) : title}
+          </h2>
           {count !== undefined && (
             <span
               className={cx(

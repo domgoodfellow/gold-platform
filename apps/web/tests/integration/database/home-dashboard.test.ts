@@ -4,7 +4,8 @@ import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '@/lib/db/types';
 import { foundBusiness } from '@/tests/support/founding';
-import { seedHomeFixture } from '@/tests/support/home-fixture';
+import { grantHomeVerificationPlan, seedHomeFixture } from '@/tests/support/home-fixture';
+import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { loadHome } from '@/lib/application/home/load';
 import { getOrganization } from '@/lib/domain/tenancy/organizations';
 import { createRole } from '@/lib/domain/tenancy/roles';
@@ -146,6 +147,24 @@ describe('Global Home against canonical local data and RLS', () => {
     expect(rows.find(s => s.source === 'Finance')!.categories[0].total).toBe(1);
     expect(rows.find(s => s.source === 'Communications')!.categories.find(c => c.key === 'missed-call')!.total).toBe(0);
     expect(rows.find(s => s.source === 'Studio')!.attention.some(row => row.category === 'form-draft')).toBe(false);
+  });
+  it('tells a business with no agent from one whose agents answer nowhere yet, for a manager only', async () => {
+    const organizationId = await foundBusiness({ ownerEmail: owner.email, name: 'Home first agent', currency: 'CAD', timezone: 'America/Toronto' });
+    await grantHomeVerificationPlan(organizationId);
+    await setModuleEnabled(owner.db, { organizationId, key: 'assistant', enabled: true });
+    const fresh = async () => sources(await loadHome(owner.db, (await getOrganization(owner.db, organizationId))!, {})).find(s => s.source === 'AI')!;
+    const empty = await fresh();
+    expect(empty.health.find(h => h.key === 'agents-empty')?.href).toBe(`/organizations/${organizationId}/ai/agents?create=1`);
+    expect(empty.health.some(h => h.key === 'deployments-empty')).toBe(false);
+    const nullId = null as unknown as string;
+    const assistant = await owner.db.rpc('save_ai_assistant', { p_organization_id: organizationId, p_id: nullId, p_name: 'Draft Agent', p_instructions: 'Answer from the website.', p_configuration: { policy: 'read_only', tools: [] } });
+    expect(assistant.error).toBeNull();
+    const drafted = await fresh();
+    expect(drafted.health.find(h => h.key === 'deployments-empty')?.href).toBe(`/organizations/${organizationId}/ai/deployments`);
+    expect(drafted.health.some(h => h.key === 'agents-empty')).toBe(false);
+    // A member who may not manage agents is told neither.
+    const kernel = sources(await home(reader.db)).find(s => s.source === 'AI');
+    expect(kernel?.health.some(h => h.key === 'agents-empty' || h.key === 'deployments-empty') ?? false).toBe(false);
   });
   it('reports enabled Agent configuration without asserting live provider operation', async () => {
     const p_organization_id = fixture.organizationId;

@@ -42,16 +42,26 @@ import { SelectField } from '@/components/controls/select-field';
 export function NewAgent({
   organizationId,
   canManage,
+  openFromAddress = false,
 }: {
   organizationId: string;
   canManage: boolean;
+  /** Opens at once for `?create=1` (a Dashboard card's Create agent), for one who may create. */
+  openFromAddress?: boolean;
 }) {
-  const [open, setOpen] = useState(false),
+  const search = useSearchParams();
+  const requested = openFromAddress && canManage && search.get("create") === "1";
+  const [open, setOpen] = useState(requested),
     [error, setError] = useState(""),
     [pending, start] = useTransition();
   const router = useRouter();
+  const change = (next: boolean) => {
+    setOpen(next);
+    // Closing forgets the request, so Back or a refresh does not open it again.
+    if (!next && requested) router.replace(`/organizations/${organizationId}/ai/agents`, { scroll: false });
+  };
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer open={open} onOpenChange={change}>
       <PageDrawerTrigger asChild>
         <Button disabled={!canManage}>
           <Plus size={15} />
@@ -133,7 +143,7 @@ export function NewAgent({
             <Button
               type="button"
               tone="secondary"
-              onClick={() => setOpen(false)}
+              onClick={() => change(false)}
             >
               Cancel
             </Button>
@@ -436,7 +446,7 @@ export function AiWorkspace({
         title={title}
         meta={!view || view === "activity" ? <SelectField aria-label="Date range" value={String(data.days)} onValueChange={(next) => filter("days", next)} options={[{ value: '30', label: 'Last 30 days' }, { value: '7', label: 'Last 7 days' }]} /> : undefined}
         actions={<>
-          <NewAgent organizationId={organizationId} canManage={canManage} />
+          <NewAgent organizationId={organizationId} canManage={canManage} openFromAddress={view === "agents"} />
           {canManage ? <ButtonLink tone="secondary" href={`${base}/agents`}>
             <Play aria-hidden />
             Test agent
