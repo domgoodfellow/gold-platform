@@ -46,6 +46,17 @@ describe('shared operational components', () => {
     expect(screen.getByRole('link', { name: /View all/ })).toHaveAttribute('href', '/all');
   });
 
+  it('OperationalPanel keeps its heading divider and body by default; body="none" draws the heading alone', () => {
+    const { container, rerender } = render(<OperationalPanel title="Work" href="/work" hrefLabel="Overview">body</OperationalPanel>);
+    const heading = () => screen.getByRole('heading', { name: 'Work' }).parentElement!.parentElement!;
+    expect(heading().className).toContain('border-b');
+    expect(container.querySelector('[data-slot="operational-panel-body"]')).toHaveAttribute('data-presentation', 'inset');
+    rerender(<OperationalPanel title="Work" href="/work" hrefLabel="Overview" body="none" />);
+    expect(heading().className).not.toContain('border-b');
+    expect(container.querySelector('[data-slot="operational-panel-body"]')).toBeNull();
+    expect(screen.getByRole('link', { name: /Overview/ })).toHaveAttribute('href', '/work');
+  });
+
   it('ViewNav marks the current view with aria-current and more than colour', () => {
     render(<ViewNav label="Views" items={[{ key: 'a', label: 'One', href: '/a', current: true }, { key: 'b', label: 'Two', href: '/b', current: false }]} />);
     const current = screen.getByRole('link', { name: 'One' });

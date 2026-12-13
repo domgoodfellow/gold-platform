@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ProviderOperationHistory } from './providers/operation-history';
 import { platformAncestry, platformHref } from '@/lib/navigation/administration';
 import { WorkspaceHome } from '@/components/patterns/workspace-home';
+import { AdministrationLandingTitle } from './landing-title';
 import { EmptyState, SectionHeader } from '@/components/surfaces/section';
 import { Card } from '@/components/surfaces/card';
 import { Badge } from '@/components/display/data';
@@ -16,7 +17,7 @@ export function PlatformOverview({ goldId,summary,providers,destinations,operati
   const failures = summary ? summary.failures.operational+summary.failures.providerReconciliation : null;
   const accountFindings = providers?.accounts.filter(account=>account.status==='active' && account.verificationState!=='verified') ?? [];
   const bindingFailures = providers?.failedBindings ?? null;
-  return <WorkspaceHome title="Dashboard" crumbs={platformAncestry(goldId,'overview')}>
+  return <WorkspaceHome title={<AdministrationLandingTitle />} crumbs={platformAncestry(goldId,'overview')}>
     {summary||providers?<WidgetGrid role="region" aria-label="Operational summary">
       {summary ? <>
         <Widget title="Organizations" value={summary.organizations.total}

@@ -3391,6 +3391,13 @@
     "apps/web/tests/integration/database/portal-composition.test.ts": {"category":"database-integration","concerns":["portal","studio","security"]},
     "apps/web/tests/unit/portal-composition.test.ts": {"category":"unit","concerns":["portal","studio"]},
     "apps/web/tests/component/portal-workbench.test.tsx": {"category":"component","concerns":["portal","studio","accessibility"]},
-    "apps/web/tests/browser/portal-composition.spec.ts": {"category":"playwright-acceptance","concerns":["portal","studio","security","accessibility"]}
+    "apps/web/tests/browser/portal-composition.spec.ts": {"category":"playwright-acceptance","concerns":["portal","studio","security","accessibility"]},
+    "apps/web/tests/unit/continuous-navigation.test.ts": {"category":"unit","concerns":["navigation","security"]},
+    "apps/web/tests/component/continuous-navigation.test.tsx": {"category":"component","concerns":["navigation","ui","accessibility"]},
+    "apps/web/tests/unit/business-area-summaries.test.ts": {"category":"unit","concerns":["navigation","ui","security"]},
+    "apps/web/tests/component/business-area-card.test.tsx": {"category":"component","concerns":["home","ui","accessibility"]},
+    "apps/web/tests/component/contact-inspector.test.tsx": {"category":"component","concerns":["crm","ui","accessibility"]},
+    "apps/web/tests/component/home-dashboard-continuous.test.tsx": {"category":"component","concerns":["home","ui","navigation"]},
+    "apps/web/tests/component/administration-landing-title.test.tsx": {"category":"component","concerns":["navigation","ui"]}
   }
 }

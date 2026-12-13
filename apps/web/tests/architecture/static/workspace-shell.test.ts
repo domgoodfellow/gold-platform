@@ -732,8 +732,11 @@ describe('the sidebar draws the selected application context', () => {
   it('draws Administration as projected sections, never a pinned block of its own', () => {
     expect(orgShell).not.toContain('ADMINISTRATION_SECTIONS');
     // The unified layout (ADR-056) arranges the same projected sections; Administration stays one of them.
-    expect(orgShell).toContain('const navigation = unified?.sections ?? context?.sections ?? topLevel');
+    expect(orgShell).toContain('const navigation = flowing ? [] : unified?.sections ?? context?.sections ?? topLevel');
     expect(orgShell).toContain('{navigation.map(group)}');
+    // The continuous layout (preview) draws Administration from the projection's own section too.
+    expect(orgShell).toContain('flowing.administration.map((item) => <NavRow');
+    expect(readFileSync(`${WEB}/lib/navigation/continuous-layout.ts`, 'utf8')).toContain("topLevelSections(sections).find((section) => section.key === 'administration')");
     expect(orgShell).not.toMatch(/absolute|fixed bottom|top-\[/);
   });
 

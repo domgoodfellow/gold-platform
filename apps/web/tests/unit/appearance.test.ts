@@ -49,6 +49,8 @@ describe('account appearance domain', () => {
     for (const key of ['appearance', 'preset', 'density', 'shape', 'motion', 'background']) expect(written).not.toHaveProperty(key);
     expect(await saveNavigationDefault(db as unknown as Db, null)).toBeNull();
     await expect(saveNavigationDefault(db as unknown as Db, 'sideways')).rejects.toMatchObject({ code: 'identity.navigation_invalid' });
+    // The preview's continuous layout is a per-browser choice; the account default column refuses it.
+    await expect(saveNavigationDefault(db as unknown as Db, 'continuous')).rejects.toMatchObject({ code: 'identity.navigation_invalid' });
   });
   it('reads appearance and the navigation default together, ignoring an unknown layout', async () => {
     const saved = database({ data: { appearance: 'dark', preset: null, density: 'compact', shape: null, motion: null, background: null, navigation_layout: 'unified' }, error: null });

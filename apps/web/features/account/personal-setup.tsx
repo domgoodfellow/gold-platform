@@ -12,7 +12,7 @@ import { finishPersonalSetupAction } from '@/features/account/navigation-actions
 import { NavigationLayoutChoice } from '@/features/account/navigation-layout-choice';
 import type { PersonalAppearancePreferences } from '@/lib/design-system';
 import type { ShellSection } from '@/lib/navigation/shell';
-import { DEFAULT_NAVIGATION_PREFERENCE, type NavigationLayout, type NavigationPreference, type SidebarRenderer } from '@/lib/navigation/layout-preference';
+import { ACCOUNT_DEFAULT_LAYOUTS, DEFAULT_NAVIGATION_PREFERENCE, isAccountDefaultLayout, type AccountDefaultLayout, type NavigationPreference, type SidebarRenderer } from '@/lib/navigation/layout-preference';
 
 const STEPS = ['Navigation', 'Appearance'];
 /** Closing the first-run setup without choosing puts it off for this tab only; it is offered again next session. */
@@ -54,9 +54,10 @@ export function PersonalSetup({ mode, open: controlledOpen, onOpenChange, Naviga
   const later = useSyncExternalStore(subscribeNever, readLater, () => true);
   const [dismissed, setDismissed] = useState(false);
   const open = mode === 'replay' ? Boolean(controlledOpen) : !later && !dismissed;
-  const initialLayout = navigation.accountDefault ?? navigation.layout;
+  // The setup saves an account default, so it offers only the layouts an account may save.
+  const initialLayout: AccountDefaultLayout = navigation.accountDefault ?? (isAccountDefaultLayout(navigation.layout) ? navigation.layout : 'contextual');
   const [step, setStep] = useState(0);
-  const [layout, setLayout] = useState<NavigationLayout>(initialLayout);
+  const [layout, setLayout] = useState<AccountDefaultLayout>(initialLayout);
   const [draft, setDraft] = useState<PersonalAppearancePreferences>(appearance);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
@@ -105,7 +106,7 @@ export function PersonalSetup({ mode, open: controlledOpen, onOpenChange, Naviga
         <StepHeader title="Personal setup" steps={STEPS} current={step} />
         <DialogBody>
           {step === 0 ? (
-            <NavigationLayoutChoice legend="Navigation layout" value={layout} onChange={(next) => { setLayout(next); setError(undefined); }} Navigation={Navigation} sections={sections} organizationId={organizationId} disabled={pending} />
+            <NavigationLayoutChoice legend="Navigation layout" value={layout} layouts={ACCOUNT_DEFAULT_LAYOUTS} onChange={(next) => { setLayout(next); setError(undefined); }} Navigation={Navigation} sections={sections} organizationId={organizationId} disabled={pending} />
           ) : (
             <fieldset disabled={pending} className="min-w-0">
               <legend className="sr-only">Appearance</legend>

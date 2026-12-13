@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { RadioCard } from '@/components/controls/selectable-card';
 import { NavigationSampleScope } from '@/components/navigation/navigation-sample';
 import type { ShellSection } from '@/lib/navigation/shell';
-import { NAVIGATION_LAYOUTS, NAVIGATION_LAYOUT_LABELS, type NavigationLayout, type SidebarRenderer } from '@/lib/navigation/layout-preference';
+import { ACCOUNT_DEFAULT_LAYOUTS, NAVIGATION_LAYOUT_LABELS, type NavigationLayout, type SidebarRenderer } from '@/lib/navigation/layout-preference';
 import { hasWorkspaceSample, layoutSampleAddress, sampleShellSections, SAMPLE_ORGANIZATION_ID } from '@/lib/navigation/workspace-switcher';
 
 /**
@@ -15,10 +15,12 @@ import { hasWorkspaceSample, layoutSampleAddress, sampleShellSections, SAMPLE_OR
  * takes no focus, follows no link and prefetches nothing (`NavigationSampleScope`), while the radio is
  * the control. It is the real renderer rather than a schematic so it cannot drift from the navigation.
  */
-export function NavigationLayoutChoice({ legend, value, onChange, Navigation, sections, organizationId, disabled = false }: {
+export function NavigationLayoutChoice<Layout extends NavigationLayout = NavigationLayout>({ legend, value, onChange, Navigation, sections, organizationId, disabled = false, layouts = ACCOUNT_DEFAULT_LAYOUTS as unknown as readonly Layout[] }: {
   legend: string;
-  value: NavigationLayout;
-  onChange: (layout: NavigationLayout) => void;
+  value: Layout;
+  onChange: (layout: Layout) => void;
+  /** The layouts offered: by default those an account may save as its default. */
+  layouts?: readonly Layout[];
   Navigation?: SidebarRenderer;
   sections?: readonly ShellSection[];
   organizationId?: string | null;
@@ -33,7 +35,7 @@ export function NavigationLayoutChoice({ legend, value, onChange, Navigation, se
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
       <div className="grid gap-3 sm:grid-cols-2">
-        {NAVIGATION_LAYOUTS.map((layout) => (
+        {layouts.map((layout) => (
           <RadioCard key={layout} name={name} value={layout} checked={value === layout} onChange={() => onChange(layout)} label={NAVIGATION_LAYOUT_LABELS[layout]} data-layout-choice={layout}
             preview={sample ? (
               <div data-layout-sample={layout} className="group h-72 bg-sidebar text-sidebar-foreground" data-state="expanded" data-collapsible="">

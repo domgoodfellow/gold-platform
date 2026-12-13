@@ -5,7 +5,7 @@ import { getDb } from '@/lib/db/server';
 import { DomainError } from '@/lib/domain/errors';
 import { getAccountPreferences, saveAppearance, saveNavigationDefault } from '@/lib/domain/identity/appearance';
 import { recordPersonalSetup, type PersonalSetupOutcome } from '@/lib/domain/identity/personal-setup';
-import { isNavigationLayout, resolveNavigationLayout, type NavigationLayout, type NavigationPreference } from '@/lib/navigation/layout-preference';
+import { isNavigationLayout, resolveNavigationLayout, type AccountDefaultLayout, type NavigationLayout, type NavigationPreference } from '@/lib/navigation/layout-preference';
 import { readNavigationPreference, writeNavigationOverride } from '@/lib/route/navigation-layout';
 
 export type NavigationSettingsResult = { ok: true; preference: NavigationPreference } | { ok: false; error: string };
@@ -16,7 +16,7 @@ export type NavigationSettingsResult = { ok: true; preference: NavigationPrefere
  * touches the other, and neither touches appearance. Null clears: the default falls back to the
  * application's, the override to the account's default.
  */
-export async function saveNavigationAction(input: { accountDefault?: NavigationLayout | null; browserOverride?: NavigationLayout | null }): Promise<NavigationSettingsResult> {
+export async function saveNavigationAction(input: { accountDefault?: AccountDefaultLayout | null; browserOverride?: NavigationLayout | null }): Promise<NavigationSettingsResult> {
   try {
     const db = await getDb();
     const current = await getAccountPreferences(db);
@@ -43,7 +43,7 @@ export async function saveNavigationAction(input: { accountDefault?: NavigationL
  * account keeps following the application default. The setup is recorded as done only after every
  * choice saved, so a failure leaves it offered and the person's selections in place for a retry.
  */
-export async function finishPersonalSetupAction(input: { outcome: PersonalSetupOutcome; navigation?: NavigationLayout; appearance?: unknown }): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function finishPersonalSetupAction(input: { outcome: PersonalSetupOutcome; navigation?: AccountDefaultLayout; appearance?: unknown }): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const db = await getDb();
     if (input.appearance !== undefined) await saveAppearance(db, input.appearance);

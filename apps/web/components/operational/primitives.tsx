@@ -182,7 +182,8 @@ export function CompactEmptyState({ children, action, kind = "empty" }: { childr
  * The standard section: a titled container with an optional count, destination link and action.
  * `body="inset"` owns all four gutters (compact 12px, standard 16px). Ordinary content must
  * not repeat that outer padding. `body="edge-to-edge"` is for tables/full-width rows which
- * own their cell spacing. `flush` remains a compatibility alias for edge-to-edge. `density` changes
+ * own their cell spacing. `body="none"` draws the heading alone, without its divider or a body, for a
+ * panel whose heading and destination link are all it has. `flush` remains a compatibility alias for edge-to-edge. `density` changes
  * spacing only, never the heading size, so adjacent panels read as one family. `fill` makes the
  * panel take its container's height with the heading fixed and only the body scrolling, for a
  * console region that must keep its shape whatever it holds.
@@ -214,15 +215,15 @@ export function OperationalPanel({
   hrefLabel?: string;
   action?: ReactNode;
   flush?: boolean;
-  body?: "inset" | "edge-to-edge";
+  body?: "inset" | "edge-to-edge" | "none";
   density?: "compact" | "standard";
   fill?: boolean;
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
 }) {
   const compact = density === "compact";
   const presentation = body ?? (flush ? "edge-to-edge" : "inset");
-  const padding = presentation === "edge-to-edge" ? undefined : compact ? "p-3" : "p-4";
+  const padding = presentation === "inset" ? (compact ? "p-3" : "p-4") : undefined;
   return (
     <section
       aria-label={title}
@@ -232,7 +233,8 @@ export function OperationalPanel({
     >
       <div
         className={cx(
-          "flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border",
+          "flex shrink-0 flex-wrap items-center justify-between gap-2",
+          presentation !== "none" && "border-b border-border",
           compact ? "min-h-10 px-3 py-1.5" : "min-h-12 px-4 py-2.5",
         )}
       >
@@ -263,7 +265,7 @@ export function OperationalPanel({
           ) : null}
         </div>
       </div>
-      <div data-slot="operational-panel-body" data-presentation={presentation} data-density={density} className={fill ? cx("flex min-h-0 flex-1 flex-col overflow-y-auto", padding) : padding}>{children}</div>
+      {presentation === "none" ? null : <div data-slot="operational-panel-body" data-presentation={presentation} data-density={density} className={fill ? cx("flex min-h-0 flex-1 flex-col overflow-y-auto", padding) : padding}>{children}</div>}
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { saveNavigationAction } from '@/features/account/navigation-actions';
-import { NAVIGATION_LAYOUT_LABELS, isNavigationLayout, type NavigationPreference } from '@/lib/navigation/layout-preference';
+import { NAVIGATION_LAYOUTS, NAVIGATION_LAYOUT_LABELS, isNavigationLayout, type NavigationPreference } from '@/lib/navigation/layout-preference';
 
 const FOLLOW_DEFAULT = 'default';
 
@@ -34,8 +34,9 @@ export function LayoutMenuItems({ navigation }: { navigation: NavigationPreferen
         })}
       >
         <DropdownMenuRadioItem value={FOLLOW_DEFAULT} disabled={pending} onSelect={(event) => event.preventDefault()}>Use my default</DropdownMenuRadioItem>
-        <DropdownMenuRadioItem value="contextual" disabled={pending} onSelect={(event) => event.preventDefault()}>{NAVIGATION_LAYOUT_LABELS.contextual}</DropdownMenuRadioItem>
-        <DropdownMenuRadioItem value="unified" disabled={pending} onSelect={(event) => event.preventDefault()}>{NAVIGATION_LAYOUT_LABELS.unified}</DropdownMenuRadioItem>
+        {NAVIGATION_LAYOUTS.map((layout) => (
+          <DropdownMenuRadioItem key={layout} value={layout} disabled={pending} onSelect={(event) => event.preventDefault()}>{NAVIGATION_LAYOUT_LABELS[layout]}</DropdownMenuRadioItem>
+        ))}
       </DropdownMenuRadioGroup>
       <DropdownMenuSeparator />
     </>

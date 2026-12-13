@@ -38,6 +38,8 @@ import { callListAvailable } from '@/lib/application/communications/call-list';
 import { AddToListMenu } from '@/features/communications/voice/add-to-list-menu';
 import { ContactSelection, ContactSelectionBar } from '@/features/crm/customers/contact-selection';
 import { Card } from '@/components/surfaces/card';
+import { ContactInspector, ContactInspectorFocusReturn } from '@/features/crm/customers/contact-inspector';
+import { loadInspectedContact } from '@/lib/application/crm/contact-inspector';
 
 export const dynamic = 'force-dynamic';
 
@@ -120,6 +122,10 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
   const directoryView = { ...view, optional: undefined };
 
   const hrefFor = (target: number) => directoryHref(organizationId, view, { page: String(target) });
+  // One contact beside the directory (`?contact=`): the directory's own address is where closing returns.
+  const here = directoryHref(organizationId, view, page > 1 ? { page: String(page) } : {});
+  const previewHref = (contactId: string) => `${here}${here.includes('?') ? '&' : '?'}contact=${contactId}`;
+  const inspected = await loadInspectedContact(db, { organizationId, contactId: single(query.contact), stages: visibleStages, voice: salesEnabled });
   const lastPage = Math.max(1, Math.ceil(customers.total / CONTACT_PAGE_SIZE));
 
   return (
@@ -198,6 +204,7 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
             optional={view.optional}
             empty={filtered ? 'No contacts match these filters.' : 'No contacts yet.'}
             selectable={mayAddToList}
+            previewHref={previewHref}
           />
           </ContactSelection>
           </div>
@@ -210,6 +217,8 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
           ) : null}
           </>
         )}
+        <ContactInspectorFocusReturn />
+        {inspected ? <ContactInspector key={inspected.contact.id} organizationId={organizationId} inspected={inspected} closeHref={here} mayCall={salesEnabled && organization.capabilities.includes('call.place')} timezone={organization.timezone} /> : null}
       </ContactIntakeProvider>
     </AppPage>
   );

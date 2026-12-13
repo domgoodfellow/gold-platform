@@ -2,29 +2,45 @@ import type { ComponentType } from 'react';
 import type { ShellSection } from '@/lib/navigation/shell';
 
 /**
- * The two arrangements of the organization sidebar, and how one person's choice between them is
- * resolved. Both draw the same authorized projection (`projectShell`), with the same addresses,
- * labels and selected state; neither changes what anybody may open.
+ * The arrangements of the organization sidebar, and how one person's choice between them is
+ * resolved. All draw the same authorized projection (`projectShell`), with the same addresses,
+ * labels and selected state; none changes what anybody may open.
  *
  * - `contextual`: focus on one workspace. Entering a workspace shows its pages, and its heading
  *   switches to another workspace's Dashboard.
  * - `unified`: keep workspaces visible. The operating workspaces, then Automations and AI, are
  *   groups in one sidebar, the current one expanded; Studio is entered for its own editors (ADR-056,
  *   ADR-063 point 8).
+ * - `continuous` (preview branch only): every workspace's pages sit permanently under a plain
+ *   heading, with no workspace to enter or leave; the organization Dashboard gathers the workspaces'
+ *   summaries (`lib/navigation/continuous-layout.ts`).
  */
-export const NAVIGATION_LAYOUTS = ['contextual', 'unified'] as const;
+export const NAVIGATION_LAYOUTS = ['contextual', 'unified', 'continuous'] as const;
 export type NavigationLayout = (typeof NAVIGATION_LAYOUTS)[number];
 
-/** What an account with no choice of its own sees: the established layout, with direct workspace switching. */
-export const DEFAULT_NAVIGATION_LAYOUT: NavigationLayout = 'contextual';
+/**
+ * The layouts an account may save as its default. The database accepts only these
+ * (`account_appearance_preferences.navigation_layout`); the preview's `continuous` layout is chosen
+ * per browser and is this branch's application default, so trying it never writes an account row.
+ */
+export const ACCOUNT_DEFAULT_LAYOUTS = ['contextual', 'unified'] as const satisfies readonly NavigationLayout[];
+export type AccountDefaultLayout = (typeof ACCOUNT_DEFAULT_LAYOUTS)[number];
+
+/** What an account with no choice of its own sees. The preview branch draws the continuous layout. */
+export const DEFAULT_NAVIGATION_LAYOUT: NavigationLayout = 'continuous';
 
 export const NAVIGATION_LAYOUT_LABELS: Record<NavigationLayout, string> = {
   contextual: 'Focus on one workspace',
   unified: 'Keep workspaces visible',
+  continuous: 'Show every destination',
 };
 
 export function isNavigationLayout(value: unknown): value is NavigationLayout {
   return typeof value === 'string' && (NAVIGATION_LAYOUTS as readonly string[]).includes(value);
+}
+
+export function isAccountDefaultLayout(value: unknown): value is AccountDefaultLayout {
+  return typeof value === 'string' && (ACCOUNT_DEFAULT_LAYOUTS as readonly string[]).includes(value);
 }
 
 /**
@@ -36,14 +52,14 @@ export type NavigationPreference = {
   /** The layout drawn. */
   layout: NavigationLayout;
   /** The account's saved default, or null where it has none. */
-  accountDefault: NavigationLayout | null;
+  accountDefault: AccountDefaultLayout | null;
   /** This browser's override for this account, or null where it follows the default. */
   browserOverride: NavigationLayout | null;
 };
 
 export function resolveNavigationLayout(browserOverride: unknown, accountDefault: unknown): NavigationPreference {
   const override = isNavigationLayout(browserOverride) ? browserOverride : null;
-  const saved = isNavigationLayout(accountDefault) ? accountDefault : null;
+  const saved = isAccountDefaultLayout(accountDefault) ? accountDefault : null;
   return { layout: override ?? saved ?? DEFAULT_NAVIGATION_LAYOUT, accountDefault: saved, browserOverride: override };
 }
 

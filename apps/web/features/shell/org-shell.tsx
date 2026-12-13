@@ -42,7 +42,7 @@ import { useWorkspaceRail } from '@/components/panels/workspace-right-rail';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/controls/confirm-submit';
 import { CreateBusinessForm } from '@/features/tenancy/create-business-form';
 import {
@@ -112,6 +112,7 @@ import {
   type ShellSection,
 } from '@/lib/navigation/shell';
 import { unifiedNavigation } from '@/lib/navigation/unified-layout';
+import { continuousHome, continuousNavigation, type ContinuousGroup } from '@/lib/navigation/continuous-layout';
 import { workspaceSwitcher, type WorkspaceSwitcher } from '@/lib/navigation/workspace-switcher';
 import type { NavigationLayout, NavigationPreference } from '@/lib/navigation/layout-preference';
 import { PersonalSetup } from '@/features/account/personal-setup';
@@ -121,6 +122,15 @@ import { SetupStatusControl } from '@/features/setup/setup-status';
 import type { SetupStatus } from '@/lib/application/setup/status';
 
 /** Renderers share the selected projection and decide no destination eligibility. */
+
+/**
+ * The layout the shell resolved for this person, for the few pages whose presentation follows it
+ * (the organization Dashboard in the continuous layout). Presentation only: it grants nothing.
+ */
+const NavigationLayoutContext = createContext<NavigationLayout>('contextual');
+export function useNavigationLayout(): NavigationLayout {
+  return useContext(NavigationLayoutContext);
+}
 
 /**
  * One icon per area, keyed by segment rather than declared on `Area` itself â€” icon choice is how
@@ -212,6 +222,11 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   'platform-link-ai-runtime': Server,
 };
 
+/** The key a row's icon is drawn from: a row a layout made unique to its group (`{group}/{key}`) keeps its own key's icon. */
+function iconKey(key: string): string {
+  return key in NAV_ICONS ? key : key.slice(key.lastIndexOf('/') + 1);
+}
+
 /**
  * A page nested inside a row that is itself nested inside a row. The same link-and-disclosure
  * shape as `NavRow`, in `SidebarMenuSub`'s vocabulary instead of `SidebarMenu`'s, and recursive
@@ -293,7 +308,7 @@ function NavSubRow({ item, active }: { item: NavItem; active: string | null }) {
  * A leaf is a link. A row with pages is a link and a disclosure, open while the person is inside it.
  */
 function NavRow({ item, active, owns = false }: { item: NavItem; active: string | null; owns?: boolean }) {
-  const Icon = NAV_ICONS[item.key];
+  const Icon = NAV_ICONS[iconKey(item.key)];
   const current = item.key === active;
   // `owns`: the address belongs to this group even where none of its rows is selected (a task, a record).
   const inside = owns || itemContains(item, active);
@@ -354,7 +369,7 @@ function NavRow({ item, active, owns = false }: { item: NavItem; active: string 
  * with the group already expanded.
  */
 function NavGroupRow({ item, active, open, setOpen }: { item: NavItem; active: string | null; open: boolean; setOpen: (open: boolean) => void }) {
-  const Icon = NAV_ICONS[item.key];
+  const Icon = NAV_ICONS[iconKey(item.key)];
   const sidebar = useSidebar();
   return (
     <Collapsible asChild open={open} onOpenChange={setOpen}>
@@ -469,6 +484,29 @@ function WorkspaceHeading({ workspace, label, switcher }: { workspace: NavItem; 
 }
 
 /**
+ * One workspace in the continuous layout: a plain heading naming the workspace, then its pages. The
+ * heading is a label over its list, never a control: no link, chevron, hover or selected state. On
+ * the collapsed rail the heading has no room, so a rule separates one workspace's glyphs from the next.
+ */
+function ContinuousGroupSection({ group, active }: { group: ContinuousGroup; active: string | null }) {
+  const id = `${useId()}-heading`;
+  return (
+    <SidebarGroup role="group" aria-labelledby={id} data-continuous-group={group.key} className="py-1 group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-sidebar-border">
+      <SidebarGroupLabel asChild>
+        <h2 id={id}>{group.label}</h2>
+      </SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {group.items.map((item) => (
+            <NavRow key={item.key} item={item} active={active} />
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
+/**
  * Every breakpoint draws the same resolved sections: the primary controls, then either the business's
  * workspace directory or, once somebody has entered a workspace or Administration, that context's own
  * destinations. Leaving a context is Home's job, so no separate "back" row is drawn.
@@ -485,18 +523,30 @@ export function OrgNav({ sections, organizationId, layout = 'contextual', pathna
 }) {
   const routed = usePathname();
   const pathname = shown ?? routed;
+  const continuous = layout === 'continuous' ? continuousNavigation(sections, pathname) : null;
   const unified = layout === 'unified' ? unifiedNavigation(sections, pathname) : null;
-  const context = unified ? unified.context : workspaceNavigation(sections, pathname);
+  const context = continuous ? continuous.context : unified ? unified.context : workspaceNavigation(sections, pathname);
   const topLevel = topLevelSections(sections);
-  const home = shellHomeItem(sections);
+  const home = continuous ? continuousHome(sections) : shellHomeItem(sections);
   const calendar = topLevel.flatMap(section => section.items).find(item => item.key === 'calendar');
   const library = topLevel.flatMap((section) => section.items).find((item) => item.key === 'library');
-  const navigation = unified?.sections ?? context?.sections ?? topLevel
+  const flowing = continuous && !context ? continuous : null;
+  const navigation = flowing ? [] : unified?.sections ?? context?.sections ?? topLevel
     .map((section) => ({ ...section, label: section.key === 'home' ? 'Workspaces' : section.label, items: section.items.filter((item) => !['home', 'calendar', 'library'].includes(item.key)) }))
     .filter((section) => section.items.length);
-  const active = activeItemKey([...sections.filter((section) => section.key === 'home'), ...navigation], pathname);
+  const active = flowing
+    ? flowing.overview ? home?.key ?? null : activeItemKey([...sections.filter((section) => section.key === 'home'), ...flowing.groups.map((group) => ({ key: 'workspaces' as const, label: null, items: group.items })), { key: 'administration', label: null, items: flowing.administration }], pathname)
+    : activeItemKey([...sections.filter((section) => section.key === 'home'), ...navigation], pathname);
   const switcher = context ? workspaceSwitcher(sections, pathname, layout) : undefined;
   const { setOpenMobile } = useSidebar();
+  // Arriving at a page far down the continuous list brings its row into view once; afterwards the
+  // list keeps wherever the person scrolled it. Samples (an explicit address) never scroll anything.
+  const navRef = useRef<HTMLElement>(null);
+  const followsRoute = shown === undefined;
+  useEffect(() => {
+    if (layout !== 'continuous' || !followsRoute) return;
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+  }, [layout, followsRoute]);
 
   const group = (section: ShellSection) => (
     <SidebarGroup key={section.key} className={!context && (section.key === 'administration' || section.key === 'creation') ? 'border-t border-sidebar-border' : undefined}>
@@ -515,11 +565,19 @@ export function OrgNav({ sections, organizationId, layout = 'contextual', pathna
     </SidebarGroup>
   );
   return (
-    <nav aria-label={label} className="flex flex-1 flex-col" onClick={(event) => {
+    <nav ref={navRef} aria-label={label} data-navigation-layout={layout} className="flex flex-1 flex-col" onClick={(event) => {
       if ((event.target as Element).closest('a[href]')) setOpenMobile(false);
     }}>
       <PrimaryNavigation organizationId={organizationId} home={home} calendar={calendar} library={library} active={active} />
       {navigation.map(group)}
+      {flowing ? <>
+        {flowing.groups.map((workspace) => <ContinuousGroupSection key={workspace.key} group={workspace} active={active} />)}
+        {flowing.administration.length ? (
+          <SidebarGroup className="border-t border-sidebar-border">
+            <SidebarMenu>{flowing.administration.map((item) => <NavRow key={item.key} item={{ ...item, destinations: undefined }} active={active} />)}</SidebarMenu>
+          </SidebarGroup>
+        ) : null}
+      </> : null}
     </nav>
   );
 }
@@ -591,7 +649,8 @@ export function OrgSidebar({
       <SidebarHeader className={cx(SIDEBAR_HEADER_HEIGHT, 'justify-center border-b border-sidebar-border pr-12 md:pr-2')}>
         <ContextSwitcher mark={mark} current={current} organizations={organizations} setupPending={setupPending} onNewBusiness={onNewBusiness} />
       </SidebarHeader>
-      <SidebarContent>
+      {/* The continuous list is long: it scrolls on its own, on the collapsed rail too, between the fixed header and account footer. */}
+      <SidebarContent className={navigationLayout === 'continuous' && !settings ? 'group-data-[collapsible=icon]:overflow-auto' : undefined}>
         {settings ? (
           <SettingsNav organizationId={settings.organizationId} organizationName={name} sections={settings.sections} search={settings.search} returnHrefs={sections.flatMap((section) => section.items.flatMap((item) => [item.href, ...(item.activeHrefs ?? []), ...(item.destinations ?? []).map((destination) => destination.href)]))} />
         ) : (
@@ -768,7 +827,7 @@ export function OrganizationFrame({
       agent={agent}
       organizationActivity={!recovery && !inPlatformScope(pathname) ? organizationActivity : undefined}
     >
-      {children}
+      <NavigationLayoutContext.Provider value={navigationLayout}>{children}</NavigationLayoutContext.Provider>
       {/* The first-run personal setup opens over the page the person arrived at, so a deep link or an
           invitation's destination is kept through finishing or skipping it. Never over recovery, the
           business's own Setup or Administration, which keep their own order. */}

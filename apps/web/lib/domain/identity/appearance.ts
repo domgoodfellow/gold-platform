@@ -1,7 +1,7 @@
 import { BACKGROUND_TREATMENTS, type PersonalAppearancePreferences } from '@/lib/design-system';
 import type { Db } from '@/lib/db/types';
 import { DomainError } from '@/lib/domain/errors';
-import { isNavigationLayout, type NavigationLayout } from '@/lib/navigation/layout-preference';
+import { isAccountDefaultLayout, type AccountDefaultLayout } from '@/lib/navigation/layout-preference';
 
 export const DEFAULT_APPEARANCE: PersonalAppearancePreferences = {};
 const choices = {
@@ -39,7 +39,7 @@ export async function getAppearance(db: Db): Promise<PersonalAppearancePreferenc
 }
 
 /** The account's personal interface preferences in one read: what the shell needs before its first paint. */
-export type AccountPreferences = { accountId: string; appearance: PersonalAppearancePreferences; navigationLayout: NavigationLayout | null };
+export type AccountPreferences = { accountId: string; appearance: PersonalAppearancePreferences; navigationLayout: AccountDefaultLayout | null };
 
 export async function getAccountPreferences(db: Db): Promise<AccountPreferences> {
   const id = await accountId(db);
@@ -47,7 +47,7 @@ export async function getAccountPreferences(db: Db): Promise<AccountPreferences>
   if (error) throw new DomainError('Unable to load your appearance. Try again.', 'identity.appearance_read_failed');
   if (!data) return { accountId: id, appearance: DEFAULT_APPEARANCE, navigationLayout: null };
   const { navigation_layout: navigation, ...appearance } = data;
-  return { accountId: id, appearance: validateAppearance(appearance), navigationLayout: isNavigationLayout(navigation) ? navigation : null };
+  return { accountId: id, appearance: validateAppearance(appearance), navigationLayout: isAccountDefaultLayout(navigation) ? navigation : null };
 }
 
 /**
@@ -55,9 +55,9 @@ export async function getAccountPreferences(db: Db): Promise<AccountPreferences>
  * appearance the account saved is untouched, and an account with no appearance row gains one whose
  * appearance columns are the established defaults, so nothing about how it looks changes.
  */
-export async function saveNavigationDefault(db: Db, input: unknown): Promise<NavigationLayout | null> {
+export async function saveNavigationDefault(db: Db, input: unknown): Promise<AccountDefaultLayout | null> {
   const id = await accountId(db);
-  if (input !== null && !isNavigationLayout(input)) throw new DomainError('Choose a supported navigation layout.', 'identity.navigation_invalid');
+  if (input !== null && !isAccountDefaultLayout(input)) throw new DomainError('Choose a supported navigation layout.', 'identity.navigation_invalid');
   const { error } = await db.from('account_appearance_preferences').upsert({ user_id: id, navigation_layout: input, updated_at: new Date().toISOString() }).select('user_id').single();
   if (error) throw new DomainError('Unable to save your navigation. Your choice remains unsaved.', 'identity.navigation_write_failed');
   return input;

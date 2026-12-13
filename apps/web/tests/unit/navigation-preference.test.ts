@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AREAS, areaHref } from '@/lib/navigation/workspaces';
 import { pageNavigation, projectShell } from '@/lib/navigation/shell';
-import { DEFAULT_NAVIGATION_LAYOUT, isNavigationLayout, resolveNavigationLayout } from '@/lib/navigation/layout-preference';
+import { DEFAULT_NAVIGATION_LAYOUT, isAccountDefaultLayout, isNavigationLayout, resolveNavigationLayout } from '@/lib/navigation/layout-preference';
 import { layoutSampleAddress, workspaceSwitcher } from '@/lib/navigation/workspace-switcher';
 import { ALL_CAPABILITIES, type Capability } from '@/lib/domain/tenancy/capabilities';
 
@@ -24,12 +24,21 @@ describe('navigation layout resolution', () => {
     expect(resolveNavigationLayout('unified', 'contextual')).toEqual({ layout: 'unified', accountDefault: 'contextual', browserOverride: 'unified' });
     expect(resolveNavigationLayout(undefined, 'unified')).toEqual({ layout: 'unified', accountDefault: 'unified', browserOverride: null });
     expect(resolveNavigationLayout(undefined, null)).toEqual({ layout: DEFAULT_NAVIGATION_LAYOUT, accountDefault: null, browserOverride: null });
-    expect(DEFAULT_NAVIGATION_LAYOUT).toBe('contextual');
+    // The preview branch draws the continuous layout for an account with no choice of its own.
+    expect(DEFAULT_NAVIGATION_LAYOUT).toBe('continuous');
+  });
+
+  it('offers the continuous layout per browser only: an account default stays one the database accepts', () => {
+    expect(resolveNavigationLayout('continuous', 'unified')).toEqual({ layout: 'continuous', accountDefault: 'unified', browserOverride: 'continuous' });
+    expect(resolveNavigationLayout(undefined, 'continuous')).toEqual({ layout: DEFAULT_NAVIGATION_LAYOUT, accountDefault: null, browserOverride: null });
+    expect(isNavigationLayout('continuous')).toBe(true);
+    expect(isAccountDefaultLayout('continuous')).toBe(false);
+    expect(['contextual', 'unified'].every(isAccountDefaultLayout)).toBe(true);
   });
 
   it('treats stale or tampered values as absent, never as an error', () => {
     expect(resolveNavigationLayout('sideways', 'unified').layout).toBe('unified');
-    expect(resolveNavigationLayout('', 'nonsense')).toEqual({ layout: 'contextual', accountDefault: null, browserOverride: null });
+    expect(resolveNavigationLayout('', 'nonsense')).toEqual({ layout: DEFAULT_NAVIGATION_LAYOUT, accountDefault: null, browserOverride: null });
     for (const value of [undefined, null, 1, 'UNIFIED', {}]) expect(isNavigationLayout(value)).toBe(false);
   });
 

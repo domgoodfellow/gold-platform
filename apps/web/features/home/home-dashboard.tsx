@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Activity, CalendarClock, ChevronDown, Circle, CircleAlert, Eye, ListTodo, RefreshCw, Settings2, TrendingUp, type LucideIcon } from 'lucide-react';
 import { QuickActions, useHomeCommands } from './command-center';
@@ -20,6 +20,10 @@ import { useWorkspaceRail } from '@/components/panels/workspace-right-rail';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import { DismissButton, useDismissal } from '@/components/feedback/dismissible';
 import type { HomeAttentionItem, HomeAttentionKind, HomeData, HomeObligation, HomeQuery, HomeSourceData } from '@/lib/application/home/contracts';
+import { businessAreaSummaries } from '@/lib/application/home/business-area-summaries';
+import { useLocationNavigation } from '@/components/navigation/workspace-crumbs';
+import { useNavigationLayout } from '@/features/shell/org-shell';
+import { areaWidgetDefinition, areaWidgetId, BusinessAreaCard } from './business-area-card';
 export type { HomeData } from '@/lib/application/home/contracts';
 
 function timestamp(value: string, timezone: string, timeOnly = false) {
@@ -84,11 +88,11 @@ function usePreferences(key: string) {
  * popover anchored to Customize rather than a full-height drawer. Each change applies at once and is
  * saved in this browser; Escape or clicking away closes it and returns focus to Customize.
  */
-export function CustomizeHome({ hidden, toggle, available = ['performance', 'activity'] }: { hidden: string[]; toggle: (panel: string) => void; available?: string[] }) {
+export function CustomizeHome({ hidden, toggle, available = ['performance', 'activity'], page = 'Home' }: { hidden: string[]; toggle: (panel: string) => void; available?: string[]; page?: string }) {
   return <Popover><PopoverTrigger asChild><Button tone="secondary" size="small"><Settings2 aria-hidden className="size-4" />Customize</Button></PopoverTrigger>
     <PopoverContent align="end" aria-labelledby="customize-home-title" className="grid gap-3">
-      <div><h2 id="customize-home-title" className="text-sm font-semibold">Customize Home</h2><p className="mt-1 text-xs text-muted">Saved in this browser.</p></div>
-      <fieldset className="grid gap-2"><legend className="sr-only">Panels shown on Home</legend>{[['performance', 'Business performance'], ['activity', 'Recent activity']].filter(([key]) => available.includes(key)).map(([key, label]) => <label key={key} className="flex min-h-11 items-center gap-3 rounded border border-border px-3 text-sm"><input type="checkbox" checked={!hidden.includes(key)} onChange={() => toggle(key)} />{label}</label>)}</fieldset>
+      <div><h2 id="customize-home-title" className="text-sm font-semibold">Customize {page}</h2><p className="mt-1 text-xs text-muted">Saved in this browser.</p></div>
+      <fieldset className="grid gap-2"><legend className="sr-only">Panels shown on {page}</legend>{[['performance', 'Business performance'], ['activity', 'Recent activity']].filter(([key]) => available.includes(key)).map(([key, label]) => <label key={key} className="flex min-h-11 items-center gap-3 rounded border border-border px-3 text-sm"><input type="checkbox" checked={!hidden.includes(key)} onChange={() => toggle(key)} />{label}</label>)}</fieldset>
     </PopoverContent></Popover>;
 }
 
@@ -96,14 +100,15 @@ const attentionFilters: { label: string; scope: HomeQuery['scope']; attention: H
   { label: 'All', scope: 'organization', attention: 'all' }, { label: 'Mine', scope: 'mine', attention: 'all' },
   { label: 'Urgent', scope: 'organization', attention: 'urgent' }, { label: 'Overdue', scope: 'organization', attention: 'overdue' },
 ];
-const HOME_WIDGETS = [
+const LEADING_WIDGETS = [
   { id: 'attention', label: 'Needs attention', spans: [12], defaultSpan: 12, heights: ['standard'], defaultHeight: 'standard', hideable: false, fullOnTablet: true },
   { id: 'priorities', label: 'My priorities', spans: [12], defaultSpan: 12, heights: ['standard'], defaultHeight: 'standard', hideable: false },
+] as const satisfies readonly WidgetDefinition[];
+const TRAILING_WIDGETS = [
   { id: 'obligations', label: 'Today and upcoming', spans: [6,12], defaultSpan: 6, heights: ['standard'], defaultHeight: 'standard', hideable: false },
   { id: 'performance', label: 'Business performance', spans: [6,12], defaultSpan: 6, heights: ['standard'], defaultHeight: 'standard', hideable: true },
   { id: 'activity', label: 'Recent activity', spans: [6,12], defaultSpan: 6, heights: ['standard'], defaultHeight: 'standard', hideable: true },
 ] as const satisfies readonly WidgetDefinition[];
-const HOME_LAYOUT = { layout: defaultLayout(HOME_WIDGETS), revision: 0, customized: false };
 const subscribeTimezone = () => () => {};
 // Overview figures that read "now" whatever the period; the rest of performance follows the period control.
 const ignoresPeriod = (key: string) => key === 'customers' || key.startsWith('Outstanding invoices');
@@ -116,6 +121,14 @@ export function HomeDashboard({ data }: { data: HomeData }) {
   const browserTimezone = useSyncExternalStore(subscribeTimezone, () => Intl.DateTimeFormat().resolvedOptions().timeZone, () => data.timezone);
   const preferences = usePreferences(`gildops:home:v1:${data.organizationId}:${data.membershipId}`);
   const { sources, attention, mine, today, upcoming, activity, categories, performance, upcomingLabel, boundedChecks } = homePresentation(data);
+  // In the continuous layout this page is the organization Dashboard: one card per workspace, between
+  // what needs attention and what is due, built from the reads above and the sidebar's own projection.
+  const continuous = useNavigationLayout() === 'continuous';
+  const page = continuous ? 'Dashboard' : 'Home';
+  const shell = useLocationNavigation();
+  const areas = useMemo(() => continuous ? businessAreaSummaries(data, shell?.sections ?? []) : [], [continuous, data, shell?.sections]);
+  const registry = useMemo(() => [...LEADING_WIDGETS, ...areas.map(areaWidgetDefinition), ...TRAILING_WIDGETS], [areas]);
+  const homeLayout = useMemo(() => ({ layout: defaultLayout(registry), revision: 0, customized: false }), [registry]);
   const unavailable = data.results.filter(result => result.state === 'unavailable');
   // Closable until a different set of sources fails to load.
   const outage = useDismissal(`home-unavailable:${data.organizationId}`, unavailable.map(result => result.source).sort().join(','));
@@ -130,9 +143,11 @@ export function HomeDashboard({ data }: { data: HomeData }) {
   const activityFailed = sources.filter(source => source.health.some(health => health.key.endsWith(':activity-unavailable')));
   // Business performance appears only for period figures or for Finance being unknown, never as an empty frame.
   const availableOptional = [...(periodPerformance.length || financeUnavailable ? ['performance'] : []), ...(activity.length || activityFailed.length ? ['activity'] : [])];
-  const readable = new Set(['attention', ...(mine.length ? ['priorities'] : []), ...(today.length || upcoming.length || sources.some(source => source.obligationTotals && (source.obligationTotals.today || source.obligationTotals.upcoming)) || unavailable.some(result => ['CRM','Work','Support'].includes(result.source)) ? ['obligations'] : []), ...availableOptional.filter(key => !preferences.hidden.includes(key))]);
+  const readable = new Set(['attention', ...(mine.length ? ['priorities'] : []), ...areas.map(areaWidgetId), ...(today.length || upcoming.length || sources.some(source => source.obligationTotals && (source.obligationTotals.today || source.obligationTotals.upcoming)) || unavailable.some(result => ['CRM','Work','Support'].includes(result.source)) ? ['obligations'] : []), ...availableOptional.filter(key => !preferences.hidden.includes(key))]);
   const periodLabel = data.query.when === 'today' ? 'Today' : data.query.when === 'week' ? 'Last 7 days' : 'This month';
-  const overview = [...data.kpis, ...currentPerformance];
+  // A figure an area card already shows is not repeated in the overview row; one no card shows stays there.
+  const carried = new Set(areas.flatMap(area => area.figures.map(figure => figure.key)));
+  const overview = [...data.kpis, ...currentPerformance].filter(metric => !carried.has(metric.key));
   // Home panels take the height of what they hold; only the payment chart reserves a plot height.
   const widgets: Record<string, DashboardWidgetContent> = {
     attention: { kind: 'node', sizing: 'content', node: <OperationalPanel density="compact" title="Needs attention" icon={CircleAlert} action={<ViewNav label="Attention filters" size="small" items={attentionFilters.map(filter => ({ key: filter.label, label: filter.label, href: href({ scope: filter.scope, attention: filter.attention }), current: data.query.scope === filter.scope && data.query.attention === filter.attention }))}/>}>
@@ -152,6 +167,7 @@ export function HomeDashboard({ data }: { data: HomeData }) {
       {periodPerformance.length ? <div className="grid min-w-0 grid-cols-2 gap-3">{periodPerformance.map(metric=><div key={metric.key} className="grid" title={metric.definition}><MetricTile label={metric.label} value={metric.value} href={metric.href}/></div>)}</div> : null}
       <PaymentTrend trends={sources.flatMap(source=>source.trends)} period={periodLabel}/>
     </OperationalPanel> },
+    ...Object.fromEntries(areas.map(area => [areaWidgetId(area), { kind: 'node', sizing: 'content', node: <BusinessAreaCard area={area}/> } satisfies DashboardWidgetContent])),
     activity: {kind:'node', sizing: 'content', node:<OperationalPanel density="compact" title="Recent activity" icon={Activity}>
       {activityFailed.length ? <p role="status" className="text-xs text-muted">Recent activity couldn&apos;t load for {activityFailed.map(source=>source.source).join(', ')}.</p> : null}
       <ul className="divide-y divide-border">{activity.map(item=><li key={item.key}><Link href={item.href} className="flex flex-wrap items-start justify-between gap-2 py-2.5 hover:bg-hover"><div className="min-w-0"><p className="break-words text-sm">{item.title}</p><p className="mt-1 text-xs text-muted">{item.source}</p></div><time className="text-xs text-muted" dateTime={item.at}>{timestamp(item.at,data.timezone)}</time></Link></li>)}</ul>
@@ -160,16 +176,16 @@ export function HomeDashboard({ data }: { data: HomeData }) {
   const meta = <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
     <span><time dateTime={data.date}>{new Intl.DateTimeFormat('en-CA',{dateStyle:'full',timeZone:'UTC'}).format(new Date(`${data.date}T12:00:00Z`))}</time>{browserTimezone!==data.timezone?` | ${data.timezone}`:''}</span>
     <span aria-hidden>·</span>
-    <Button tone="ghost" size="tiny" aria-label={`Updated ${updated}. Refresh Home`} disabled={refreshing} onClick={()=>refresh(()=>router.refresh())} className="-mx-1 gap-1 px-1 font-normal text-muted">
+    <Button tone="ghost" size="tiny" aria-label={`Updated ${updated}. Refresh ${page}`} disabled={refreshing} onClick={()=>refresh(()=>router.refresh())} className="-mx-1 gap-1 px-1 font-normal text-muted">
       <time dateTime={data.refreshedAt}>Updated {updated}</time><RefreshCw aria-hidden className={cx('size-3',refreshing&&'animate-spin')}/>
     </Button>
   </span>;
   return <AppPage data-dashboard-page className="@container/home" aria-busy={refreshing}>
-    <PageHeader title={greeting} breadcrumbLabel="Home" meta={meta} actions={<>{availableOptional.length ? <CustomizeHome hidden={preferences.hidden} toggle={preferences.toggle} available={availableOptional}/> : null}<QuickActions actions={data.quickActions}/></>}/>
+    <PageHeader title={greeting} breadcrumbLabel={page} meta={meta} actions={<>{availableOptional.length ? <CustomizeHome hidden={preferences.hidden} toggle={preferences.toggle} available={availableOptional} page={page}/> : null}<QuickActions actions={data.quickActions}/></>}/>
     {preferences.error ? <p role="alert" className="text-sm text-danger">{preferences.error}</p> : null}
     {unavailable.length && !outage.dismissed ? <div role="alert" className="flex items-start justify-between gap-2 rounded-lg border border-border bg-warning/10 px-4 py-3 text-xs"><div><p className="font-medium">Some sources are temporarily unavailable</p><p className="mt-1">{unavailable.map(result=>result.source).join(', ')} could not load. Refresh to try again.</p></div><DismissButton label="Close notice" onClick={outage.dismiss} className="-my-2 -mr-3" /></div> : null}
     {/* Every overview figure is current, independent of the reporting period; each tile is as wide as its label and figure. */}
     {overview.length ? <section aria-label="Business overview" data-home-overview className="flex flex-wrap gap-3">{overview.map(metric=><div key={metric.key} className="flex" title={metric.definition}><MetricTile layout="inline" label={metric.label} value={metric.value} href={metric.href}/></div>)}</section> : null}
-    <DashboardLayoutGrid registry={HOME_WIDGETS} saved={HOME_LAYOUT} readable={[...readable]} widgets={widgets} label="Organization Home"/>
+    <DashboardLayoutGrid key={registry.length} registry={registry} saved={homeLayout} readable={[...readable]} widgets={widgets} label={`Organization ${page}`}/>
   </AppPage>;
 }

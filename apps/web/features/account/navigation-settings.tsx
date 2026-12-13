@@ -11,7 +11,10 @@ import { saveNavigationAction } from '@/features/account/navigation-actions';
 import { NavigationLayoutChoice } from '@/features/account/navigation-layout-choice';
 import { PersonalSetup } from '@/features/account/personal-setup';
 import type { PersonalAppearancePreferences } from '@/lib/design-system';
-import { DEFAULT_NAVIGATION_LAYOUT, NAVIGATION_LAYOUT_LABELS, isNavigationLayout, type NavigationLayout, type NavigationPreference, type SidebarRenderer } from '@/lib/navigation/layout-preference';
+import { ACCOUNT_DEFAULT_LAYOUTS, NAVIGATION_LAYOUTS, NAVIGATION_LAYOUT_LABELS, isAccountDefaultLayout, isNavigationLayout, type AccountDefaultLayout, type NavigationPreference, type SidebarRenderer } from '@/lib/navigation/layout-preference';
+
+/** What the account-default choice shows for an account that has saved none: the established layout. */
+const ACCOUNT_FALLBACK: AccountDefaultLayout = 'contextual';
 
 const FOLLOW_DEFAULT = 'default';
 
@@ -25,12 +28,12 @@ export function NavigationSettings({ preference, appearance, Navigation }: { pre
   const projection = useLocationNavigation();
   const router = useRouter();
   const [saved, setSaved] = useState(preference);
-  const [accountDefault, setAccountDefault] = useState<NavigationLayout>(preference.accountDefault ?? DEFAULT_NAVIGATION_LAYOUT);
+  const [accountDefault, setAccountDefault] = useState<AccountDefaultLayout>(preference.accountDefault ?? ACCOUNT_FALLBACK);
   const [browser, setBrowser] = useState<string>(preference.browserOverride ?? FOLLOW_DEFAULT);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const [guided, setGuided] = useState(false);
-  const savedDefault = saved.accountDefault ?? DEFAULT_NAVIGATION_LAYOUT;
+  const savedDefault = saved.accountDefault ?? ACCOUNT_FALLBACK;
   const savedBrowser = saved.browserOverride ?? FOLLOW_DEFAULT;
   const dirty = accountDefault !== savedDefault || browser !== savedBrowser;
 
@@ -60,7 +63,8 @@ export function NavigationSettings({ preference, appearance, Navigation }: { pre
       <NavigationLayoutChoice
         legend="My default layout"
         value={accountDefault}
-        onChange={(next) => { setAccountDefault(next); setError(undefined); }}
+        layouts={ACCOUNT_DEFAULT_LAYOUTS}
+        onChange={(next) => { if (isAccountDefaultLayout(next)) setAccountDefault(next); setError(undefined); }}
         Navigation={Navigation}
         sections={projection?.sections}
         organizationId={projection?.organizationId}
@@ -76,8 +80,7 @@ export function NavigationSettings({ preference, appearance, Navigation }: { pre
               onValueChange={(next) => { setBrowser(next); setError(undefined); }}
               options={[
                 { value: FOLLOW_DEFAULT, label: 'Use my default' },
-                { value: 'contextual', label: NAVIGATION_LAYOUT_LABELS.contextual },
-                { value: 'unified', label: NAVIGATION_LAYOUT_LABELS.unified },
+                ...NAVIGATION_LAYOUTS.map((layout) => ({ value: layout, label: NAVIGATION_LAYOUT_LABELS[layout] })),
               ]}
             />
           )}
