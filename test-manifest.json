@@ -3394,6 +3394,7 @@
     "apps/web/tests/browser/portal-composition.spec.ts": {"category":"playwright-acceptance","concerns":["portal","studio","security","accessibility"]},
     "apps/web/tests/unit/continuous-navigation.test.ts": {"category":"unit","concerns":["navigation","security"]},
     "apps/web/tests/component/continuous-navigation.test.tsx": {"category":"component","concerns":["navigation","ui","accessibility"]},
+    "apps/web/tests/unit/navigation-icons.test.ts": {"category":"unit","concerns":["navigation","ui","accessibility"]},
     "apps/web/tests/unit/business-area-summaries.test.ts": {"category":"unit","concerns":["navigation","ui","security"]},
     "apps/web/tests/component/business-area-card.test.tsx": {"category":"component","concerns":["home","ui","accessibility"]},
     "apps/web/tests/component/contact-inspector.test.tsx": {"category":"component","concerns":["crm","ui","accessibility"]},

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { CircleAlert } from 'lucide-react';
 import { OperationalPanel } from '@/components/operational/primitives';
 import { cx, FOCUS_RING } from '@/components/class-names';
-import { NAV_ICONS } from '@/features/shell/org-shell';
+import { navIcon } from '@/components/navigation/navigation-icons';
 import type { BusinessAreaSummary } from '@/lib/application/home/business-area-summaries';
 import type { WidgetDefinition } from '@/lib/dashboard-layout';
 
@@ -26,7 +26,7 @@ const ROW = 'flex min-h-9 gap-3 rounded px-1 -mx-1 text-sm hover:bg-hover md:min
  * is shown as 0.
  */
 export function BusinessAreaCard({ area }: { area: BusinessAreaSummary }) {
-  const Icon = NAV_ICONS[area.key];
+  const Icon = navIcon(area.key);
   const showsStatus = Boolean(area.status && !area.exceptions.length);
   const summarized = area.state === 'unavailable' || area.figures.length > 0 || area.exceptions.length > 0 || showsStatus;
   // A workspace whose overview is all this person may open there: its heading and Overview link, never an empty frame.

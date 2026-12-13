@@ -45,60 +45,8 @@ import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/controls/confirm-submit';
 import { CreateBusinessForm } from '@/features/tenancy/create-business-form';
-import {
-  BarChart3,
-  Bot,
-  Tags,
-  Building2,
-  CalendarDays,
-  Check,
-  ChevronRight,
-  ChevronsUpDown,
-  Banknote,
-  CircleDollarSign,
-  FileText,
-  ClipboardList,
-  CreditCard,
-  Filter,
-  Globe,
-  Hash,
-  History,
-  Home,
-  Gauge,
-  GitBranch,
-  ContactRound,
-  Headset,
-  Layers,
-  Library,
-  MapPin,
-  Megaphone,
-  Inbox,
-  LayoutTemplate,
-  ListChecks,
-  MessageSquare,
-  MessagesSquare,
-  PanelTop,
-  PanelsTopLeft,
-  Package,
-  Phone,
-  ShieldCheck,
-  Plug,
-  Receipt,
-  Repeat,
-  Scale,
-  TrendingUp,
-  Server,
-  Settings,
-  Timer,
-  TriangleAlert,
-  UserCog,
-  Users,
-  Workflow,
-  Wrench,
-  Zap,
-  type LucideIcon,
-  Code,
-} from 'lucide-react';
+import { Bot, Check, ChevronRight, ChevronsUpDown, Settings } from 'lucide-react';
+import { AREA_ICONS, NAV_ICONS, navIconKey } from '@/components/navigation/navigation-icons';
 import {
   activeItemKey,
   shellHomeItem,
@@ -132,100 +80,11 @@ export function useNavigationLayout(): NavigationLayout {
   return useContext(NavigationLayoutContext);
 }
 
-/**
- * One icon per area, keyed by segment rather than declared on `Area` itself â€” icon choice is how
- * the shell draws the IA, not part of what the IA is (`navigation.ts` stays segments, labels,
- * groups, modules). `navigation.test.ts` asserts every sidebar `AREAS` entry has one here, so a new
- * area without an icon fails at the gate rather than rendering blank in the rail.
- */
-export const AREA_ICONS: Record<string, LucideIcon> = {
-  calendar: CalendarDays,
-  home: Home,
-  library: Library,
-  marketing: Megaphone,
-  support: Headset,
-  'support-cases': ClipboardList,
-  'support-queue-workbench': ListChecks,
-  'support-service-levels-view': Timer,
-  'support-reports': BarChart3,
-  'marketing-campaigns': Megaphone,
-  'marketing-audiences': Users,
-  'marketing-leads': Inbox,
-  'marketing-performance': BarChart3,
-  'ai-activity': History,
-  'ai-evaluations': ListChecks,
-  ai: Bot,
-  work: ClipboardList,
-  field: Wrench,
-  sales: Users,
-  pipeline: Filter,
-  'opportunity-pipeline': GitBranch,
-  comms: MessagesSquare,
-  calls: Phone,
-  'comms-inbox': MessageSquare,
-  'finance-catalog': Tags,
-  'finance-subscriptions': Repeat,
-  'finance-costs': Scale,
-  'finance-economics': TrendingUp,
-  'finance-quotes': FileText,
-  'finance-invoices': Receipt,
-  'finance-payments': Banknote,
-  'finance-reports': BarChart3,
-  'comms-numbers': Hash,
-  'automation-rules': Workflow,
-  'automation-messages': MessageSquare,
-  'automation-activity': History,
-  'studio-website': PanelTop,
-  'studio-forms': ListChecks,
-  'studio-portal': Users,
-  'studio-templates': LayoutTemplate,
-  schedule: CalendarDays,
-  customers: ContactRound,
-  locations: MapPin,
-  assets: Package,
-  resources: Layers,
-  insights: BarChart3,
-  finance: CircleDollarSign,
-  automations: Zap,
-  studio: Globe,
-  settings: Settings,
-};
+/** How a selected row is marked: the continuous layout uses the accent treatment, the others keep theirs. */
+const RowSelectionContext = createContext<'neutral' | 'accent'>('neutral');
 
-/** Every item the projection can produce: the areas and the Administration destinations. */
-export const NAV_ICONS: Record<string, LucideIcon> = {
-  ...AREA_ICONS,
-  'workspace-dashboard': Gauge,
-  'workspace-configuration': Settings,
-  // Studio's creation context in the unified layout (ADR-056).
-  'studio-experiences': LayoutTemplate,
-  'studio-interface': PanelsTopLeft,
-  // Workspace destinations share their icons across sidebar, rail and phone Menu.
-  'workspace-crm': Users,
-  'workspace-communications': MessagesSquare,
-  'workspace-marketing': Megaphone,
-  'workspace-support': Headset,
-  'workspace-ai': Bot,
-  'workspace-finance': CircleDollarSign,
-  'workspace-automations': Zap,
-  'workspace-field': Wrench,
-  'workspace-studio': Globe,
-  team: UserCog,
-  connections: Plug,
-  plan: CreditCard,
-  administration: ShieldCheck,
-  'platform-overview': Gauge,
-  'platform-organizations': Building2,
-  'platform-templates': LayoutTemplate,
-  'platform-group-infrastructure': Server,
-  'platform-group-reliability': TriangleAlert,
-  'platform-group-developer': Code,
-  'platform-link-ai-runtime': Server,
-};
-
-/** The key a row's icon is drawn from: a row a layout made unique to its group (`{group}/{key}`) keeps its own key's icon. */
-function iconKey(key: string): string {
-  return key in NAV_ICONS ? key : key.slice(key.lastIndexOf('/') + 1);
-}
+/** The shared navigation icon map (`components/navigation/navigation-icons.ts`), re-exported for the shell's callers. */
+export { AREA_ICONS, NAV_ICONS };
 
 /**
  * A page nested inside a row that is itself nested inside a row. The same link-and-disclosure
@@ -308,7 +167,7 @@ function NavSubRow({ item, active }: { item: NavItem; active: string | null }) {
  * A leaf is a link. A row with pages is a link and a disclosure, open while the person is inside it.
  */
 function NavRow({ item, active, owns = false }: { item: NavItem; active: string | null; owns?: boolean }) {
-  const Icon = NAV_ICONS[iconKey(item.key)];
+  const Icon = NAV_ICONS[navIconKey(item.key)];
   const current = item.key === active;
   // `owns`: the address belongs to this group even where none of its rows is selected (a task, a record).
   const inside = owns || itemContains(item, active);
@@ -325,10 +184,11 @@ function NavRow({ item, active, owns = false }: { item: NavItem; active: string 
     if (inside) setOpen(true);
   }
 
+  const selection = useContext(RowSelectionContext);
   if (item.group && item.children) return <NavGroupRow item={item} active={active} open={open} setOpen={setOpen} />;
 
   const link = (
-    <SidebarMenuButton asChild isActive={current || railSelected} tooltip={item.label} className={item.children ? 'max-md:min-h-11' : undefined}>
+    <SidebarMenuButton asChild isActive={current || railSelected} selection={selection} tooltip={item.label} className={item.children ? 'max-md:min-h-11' : undefined}>
       <NavigationLink href={item.href} aria-current={current ? 'page' : undefined}>
         {Icon ? <Icon aria-hidden /> : null}
         <span>{item.label}</span>
@@ -369,7 +229,7 @@ function NavRow({ item, active, owns = false }: { item: NavItem; active: string 
  * with the group already expanded.
  */
 function NavGroupRow({ item, active, open, setOpen }: { item: NavItem; active: string | null; open: boolean; setOpen: (open: boolean) => void }) {
-  const Icon = NAV_ICONS[iconKey(item.key)];
+  const Icon = NAV_ICONS[navIconKey(item.key)];
   const sidebar = useSidebar();
   return (
     <Collapsible asChild open={open} onOpenChange={setOpen}>
@@ -490,9 +350,10 @@ function WorkspaceHeading({ workspace, label, switcher }: { workspace: NavItem; 
  */
 function ContinuousGroupSection({ group, active }: { group: ContinuousGroup; active: string | null }) {
   const id = `${useId()}-heading`;
+  // The space above a heading follows the personal density's page gap (16px by default).
   return (
-    <SidebarGroup role="group" aria-labelledby={id} data-continuous-group={group.key} className="py-1 group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-sidebar-border">
-      <SidebarGroupLabel asChild>
+    <SidebarGroup role="group" aria-labelledby={id} data-continuous-group={group.key} className="pt-[var(--page-gap,1rem)] pb-0 group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-sidebar-border group-data-[collapsible=icon]:pt-2">
+      <SidebarGroupLabel asChild variant="section">
         <h2 id={id}>{group.label}</h2>
       </SidebarGroupLabel>
       <SidebarGroupContent>
@@ -565,6 +426,7 @@ export function OrgNav({ sections, organizationId, layout = 'contextual', pathna
     </SidebarGroup>
   );
   return (
+    <RowSelectionContext.Provider value={layout === 'continuous' ? 'accent' : 'neutral'}>
     <nav ref={navRef} aria-label={label} data-navigation-layout={layout} className="flex flex-1 flex-col" onClick={(event) => {
       if ((event.target as Element).closest('a[href]')) setOpenMobile(false);
     }}>
@@ -579,6 +441,7 @@ export function OrgNav({ sections, organizationId, layout = 'contextual', pathna
         ) : null}
       </> : null}
     </nav>
+    </RowSelectionContext.Provider>
   );
 }
 
