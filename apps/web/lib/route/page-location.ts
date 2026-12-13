@@ -1,3 +1,4 @@
+import type { NavigationLayout } from '@/lib/navigation/layout-preference';
 import {
   AREAS,
   CONFIG_TARGETS,
@@ -35,6 +36,9 @@ import type { Capability } from '@/lib/domain/tenancy/capabilities';
  * sidebar shows it (`inNavigation`, only when a projection is supplied) and where it sits (`parent`).
  * A link is a courtesy; every page still enforces its own authority.
  */
+
+/** The organization Dashboard's name in the continuous layout, where Home is the Dashboard (ADR-064). */
+const DASHBOARD_LABEL = 'Dashboard';
 
 export type LocationScope = 'organization' | 'settings' | 'personal' | 'platform';
 export type LocationKind = 'home' | 'workspace' | 'destination' | 'configuration' | 'target' | 'record' | 'view' | 'create' | 'state' | 'group';
@@ -330,6 +334,11 @@ export type LocationInput = {
   navigation?: readonly ShellSection[];
   /** The organization a personal Settings page was opened from, when there is one. */
   organizationId?: string | null;
+  /**
+   * The person's navigation layout. In the continuous layout (ADR-064) a workspace's own landing is a
+   * detail view of the organization Dashboard: `Dashboard › CRM`, never a second, unnamed Dashboard.
+   */
+  layout?: NavigationLayout;
 };
 
 export type LocationCrumb = { id: string; kind: LocationKind; label: string; href?: string; state?: 'loading' | 'unknown' };
@@ -537,6 +546,14 @@ export function resolveLocation(input: LocationInput): PageLocation {
     if (record?.state === 'ready' && step.kind === 'record') recordName = record.label;
     const pending = record?.state === 'loading' || record?.state === 'unknown' ? record.state : undefined;
     if (last) {
+      if (step.kind === 'workspace' && input.layout === 'continuous') {
+        // A Dashboard detail view: up to the organization Dashboard, named for its business area.
+        const home = NODE_BY_ID.get('area:home')!;
+        const href = opens(home, access, root.organizationId) ? hrefOf(home, root, {}) : undefined;
+        trail.push({ id: home.id, kind: home.kind, label: DASHBOARD_LABEL, ...(href ? { href } : {}) });
+        current = { id: step.id, kind: step.kind, label: labelOf(step, input.vocabulary), state: 'ready' };
+        break;
+      }
       if (step.kind === 'workspace' && step.workspace === 'communications') {
         trail.push({ id: `${step.id}:identity`, kind: 'group', label: labelOf(step, input.vocabulary) });
       }

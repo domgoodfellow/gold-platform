@@ -70,6 +70,7 @@ export function WorkspaceCrumbsProvider({ children, navigation }: { children: Re
       records: current?.records,
       ...(current?.notFound ? { state: 'not-found' as const } : {}),
       navigation: navigation?.sections,
+      layout: navigation?.layout,
     });
     return resolved.status === 'resolved' ? resolved : null;
   }, [pathname, navigation, vocabulary, current]);

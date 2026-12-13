@@ -392,6 +392,17 @@ describe('responsive page-location projection', () => {
     expect(location.parentHref).toBe(`${base}/assets`);
     expect(location.groups.flatMap((group) => group.items).some((item) => item.href.endsWith('/record-id'))).toBe(false);
   });
+  it('in the continuous layout, links the workspace heading to its Dashboard detail view and offers no workspace switching (ADR-064)', () => {
+    const continuous = { ...navigation, layout: 'continuous' as const, workspaces: { items: project().flatMap((section) => section.items).filter((item) => item.key.startsWith('workspace-')), current: 'workspace-field' } };
+    const location = pageNavigation(continuous, `${base}/schedule`, []);
+    expect(location.groups[0]).toMatchObject({ label: 'Work', href: `${base}/field`, current: false });
+    expect(location.groups[0].items.some((item) => item.key === 'workspace-dashboard')).toBe(false);
+    expect(location.groups[0].items.some((item) => item.href === `${base}/work`)).toBe(true);
+    expect(location.workspaces).toBeUndefined();
+    expect(pageNavigation(continuous, `${base}/field`, []).groups[0].current).toBe(true);
+    // The other layouts keep the workspace's own Dashboard row and switching.
+    expect(pageNavigation({ ...continuous, layout: 'contextual' }, `${base}/schedule`, []).workspaces).toBeDefined();
+  });
   it('uses only authorized ancestors and rejects foreign context and external URLs', () => {
     const foreign = '/organizations/22222222-2222-4222-8222-222222222222/home';
     expect(pageNavigation(navigation, `${base}/field`, [foreign, 'https://example.test', '//example.test']).parentHref).toBe(`${base}/home`);

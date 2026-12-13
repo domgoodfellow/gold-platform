@@ -35,10 +35,10 @@ const gate = {
 };
 const navigation = { organizationId: org, sections: projectShell({ organizationId: org, ...gate }), access: serializeLocationAccess(gate) };
 
-function Shell({ children, profile = null, withAccess = true }: { children?: ReactNode; profile?: BusinessProfile | null; withAccess?: boolean }) {
+function Shell({ children, profile = null, withAccess = true, layout }: { children?: ReactNode; profile?: BusinessProfile | null; withAccess?: boolean; layout?: 'contextual' | 'unified' | 'continuous' }) {
   return (
     <BusinessVocabulary profile={profile}>
-      <WorkspaceCrumbsProvider navigation={withAccess ? navigation : { organizationId: org, sections: navigation.sections }}>
+      <WorkspaceCrumbsProvider navigation={withAccess ? { ...navigation, ...(layout ? { layout } : {}) } : { organizationId: org, sections: navigation.sections }}>
         <header data-testid="bar"><WorkspaceCrumbSlot /></header>
         <main>{children}</main>
       </WorkspaceCrumbsProvider>
@@ -47,6 +47,23 @@ function Shell({ children, profile = null, withAccess = true }: { children?: Rea
 }
 const bar = () => within(screen.getByTestId('bar'));
 const trail = () => within(bar().getByRole('navigation', { name: 'breadcrumb' })).getAllByRole('listitem').map((item) => item.textContent);
+
+describe('a workspace landing in the continuous layout (ADR-064)', () => {
+  it('reads Dashboard › CRM: a detail view of the organization Dashboard with one hidden heading', () => {
+    route.pathname = `${base}/crm`;
+    render(<Shell layout="continuous"><CollectionHeader location={{}} /></Shell>);
+    expect(trail()).toEqual(['Dashboard', 'CRM']);
+    expect(bar().getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', `${base}/home`);
+    expect(bar().getByRole('link', { name: 'Back to parent' })).toHaveAttribute('href', `${base}/home`);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((heading) => heading.textContent)).toEqual(['CRM']);
+  });
+
+  it('stays the workspace’s own Dashboard in the other layouts', () => {
+    route.pathname = `${base}/crm`;
+    render(<Shell layout="contextual"><CollectionHeader location={{}} /></Shell>);
+    expect(trail()).toEqual(['Dashboard']);
+  });
+});
 
 describe('the Contacts collection', () => {
   it('shows CRM › Contacts with one hidden heading and a linked workspace', () => {

@@ -27,6 +27,7 @@ import {
   platformOrganizationView,
   type PlatformDestination,
 } from '@/lib/navigation/administration';
+import type { NavigationLayout } from '@/lib/navigation/layout-preference';
 import type { PlatformCapability } from '@/lib/domain/platform/permissions';
 import type { SerializedLocationAccess } from '@/lib/route/page-location';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
@@ -92,7 +93,7 @@ export type ShellSection = {
   key: ShellSectionKey;
   /** `null` draws no heading — Home names itself. */
   label: string | null;
-  /** Optional linked heading for non-workspace contexts. Workspace identity is plain text. */
+  /** Optional linked heading for non-workspace contexts, and in the continuous layout a workspace's Dashboard detail view. */
   href?: string;
   items: NavItem[];
 };
@@ -466,6 +467,8 @@ export type LocationNavigation = {
   access?: SerializedLocationAccess;
   /** The workspaces this person can switch to directly (`workspaceSwitcher`), in the layout they see. */
   workspaces?: { items: NavItem[]; current: string | null };
+  /** The layout this person sees, so the location reads the same way the sidebar does (ADR-064). */
+  layout?: NavigationLayout;
 };
 
 export type PageNavigation = {
@@ -492,7 +495,12 @@ export function pageNavigation(navigation: LocationNavigation | undefined, pathn
   const configuredWorkspace = configurationRoot ? configTargetForHref(configurationRoot)?.workspace : undefined;
   const configurationWorkspace = configuredWorkspace ? projectedItems(sections).find((item) => item.key === `workspace-${configuredWorkspace}`) : undefined;
   const workspace = workspaceNavigation(sections, path) ?? (configurationWorkspace ? workspaceNavigation(sections, configurationWorkspace.href) : null);
-  const scoped = workspace?.sections ?? sections;
+  // In the continuous layout a workspace is a heading over its pages, and its landing is a Dashboard
+  // detail view (ADR-064): the heading links there and no second row named Dashboard is offered.
+  const continuous = navigation.layout === 'continuous' && workspace !== null;
+  const scoped = workspace && continuous
+    ? workspace.sections.map((section) => ({ ...section, href: workspace.workspace.href, items: section.items.filter((item) => item.key !== 'workspace-dashboard') }))
+    : workspace?.sections ?? sections;
   const scopeItems = projectedItems(scoped);
   const activeKey = activeItemKey(scoped, path);
   const active = scopeItems.find((item) => item.key === activeKey);
@@ -517,7 +525,7 @@ export function pageNavigation(navigation: LocationNavigation | undefined, pathn
   if (workspace || sections.some((section) => section.key.startsWith('settings-'))) {
     const append = (items: NavItem[], label: string | null, href?: string) => {
       const leaves = items.filter((item) => inScope(item.href) && !item.children).map((item) => ({ ...item, children: undefined }));
-      // Non-workspace linked groups may retain their own destination; workspaces use Dashboard items.
+      // Linked groups retain their own destination; in the contextual layouts workspaces use Dashboard items.
       const heading = href && inScope(href) ? { href, current: cleanPath(href) === path } : {};
       if (leaves.length || 'href' in heading) groups.push({ label, ...heading, items: leaves });
       for (const item of items) if (item.children) append(item.children, item.label);
@@ -525,6 +533,7 @@ export function pageNavigation(navigation: LocationNavigation | undefined, pathn
     for (const section of scoped) append(section.items, section.label, section.href);
   }
   // Switching is offered from inside a workspace, where the page's own menu otherwise stops at its siblings.
-  const switchable = workspace && navigation.workspaces?.items.some((item) => item.key !== workspace.workspace.key) ? navigation.workspaces : undefined;
+  // The continuous sidebar already shows every workspace, so there is no workspace to switch into.
+  const switchable = workspace && !continuous && navigation.workspaces?.items.some((item) => item.key !== workspace.workspace.key) ? navigation.workspaces : undefined;
   return { parentHref, activeKey, groups, ...(switchable ? { workspaces: switchable } : {}) };
 }
