@@ -175,10 +175,9 @@ export function AiWorkspace({
     (
       {
         agents: "Agents",
-        deployments: "Channel deployments",
-        knowledge: "Knowledge",
-        tools: "Tools & permissions",
-        activity: "Agent activity",
+        deployments: "Where agents answer",
+        tools: "Tools",
+        activity: "Interactions",
         evaluations: "Evaluations",
       } as Record<string, string>
     )[view] ?? "AI";
@@ -626,27 +625,6 @@ export function AiWorkspace({
             )}
           </OperationalPanel>
         </>
-      )}
-      {view === "knowledge" && (
-        <OperationalPanel title="Published website knowledge">
-          {data.sites
-            .filter((s) => s.current_published_revision_id)
-            .map((s) => (
-              <div
-                key={s.id}
-                className="flex items-center justify-between border-b border-border py-3 text-sm"
-              >
-                <span>{`Website ${s.id.slice(0, 8)}`}</span>
-                <Badge>Published</Badge>
-              </div>
-            ))}
-          {!data.sites.some((s) => s.current_published_revision_id) && (
-            <PanelState>No published websites available.</PanelState>
-          )}
-          <ButtonLink tone="secondary" href={`${base}/agents`}>
-            Choose an agent
-          </ButtonLink>
-        </OperationalPanel>
       )}
       {view === "tools" && (
         <OperationalPanel title="Governed tool catalogue">

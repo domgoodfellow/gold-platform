@@ -256,7 +256,10 @@ describe('configuration with known ownership', () => {
 
   it('marks configuration whose ownership is still under review', () => {
     expect(at(`${ORG}/support/configuration/queues`).open).toContain('B-D5');
-    expect(at(`${ORG}/ai/agents/a1`, { records: { agentId: { state: 'ready', label: 'Receptionist' } } }).open).toContain('U-5');
+    // AI's ownership is settled by ADR-064: an agent is a record of the Agents destination.
+    const agent = at(`${ORG}/ai/agents/a1`, { records: { agentId: { state: 'ready', label: 'Receptionist' } } });
+    expect(agent.open).not.toContain('U-5');
+    expect(agent.trail.map((crumb) => crumb.id)).toEqual(['workspace:ai', 'area:ai-agents']);
   });
 });
 

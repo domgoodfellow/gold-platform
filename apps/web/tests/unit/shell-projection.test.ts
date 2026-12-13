@@ -629,7 +629,10 @@ describe('entered-workspace destinations by role', () => {
     return context?.sections[0].items.filter((item) => !item.children && !item.key.startsWith('platform-')).map((item) => item.key);
   };
   it('gives a read-only AI member only the member pages, and keeps agent configuration out of its pages', () => {
-    expect(destinations([], 'ai')).toEqual(['workspace-dashboard', 'ai-activity', 'ai-evaluations']);
+    expect(destinations([], 'ai')).toEqual(['workspace-dashboard', 'ai-evaluations', 'ai-activity']);
+    // Agents, Where agents answer and Tools are destinations for those who manage the business (ADR-064).
+    expect(destinations(['organization.manage'], 'ai')).toEqual(['workspace-dashboard', 'ai-agents', 'ai-deployments', 'ai-tools', 'ai-evaluations', 'ai-activity']);
+    expect(activeItemKey(workspaceNavigation(project(), `${base}/ai/agents/a1`)!.sections, `${base}/ai/agents/a1`)).toBe('ai-agents');
     expect(activeItemKey(workspaceNavigation(project(), `${base}/ai/evaluations`)!.sections, `${base}/ai/evaluations`)).toBe('ai-evaluations');
   });
   it('keeps calling-only and messaging-only Communications distinct', () => {
@@ -695,7 +698,9 @@ describe('contextual configuration of an existing destination', () => {
   });
   it('lets another workspace keep a link to the same editor and keeps standalone editors as a branch', () => {
     expect(row('communications').configuration?.children?.map(item => item.key)).toContain('schedule-configuration');
-    expect(row('ai').configuration?.children?.map(item => item.key)).toEqual(['ai-agents', 'ai-deployments', 'ai-knowledge', 'ai-tools']);
+    expect(row('communications').configuration?.group).toBe(true);
+    // AI's former Settings are its destinations now (ADR-064), so it draws no Settings branch.
+    expect(row('ai').configuration).toBeUndefined();
     expect(row('crm').configuration).toBeUndefined();
     expect(row('support').configuration).toBeUndefined();
     expect(row('finance').configuration).toBeUndefined();

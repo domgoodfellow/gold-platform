@@ -143,9 +143,9 @@ describe('Studio, the creation context', () => {
     expect(activeItemKey(navigation.sections, `${base}/${path}`)).toBe(active);
     const ai = group(navigation.sections, 'workspace-ai')!;
     expect(ai).toMatchObject({ label: 'AI', href: `${base}/ai`, exact: true });
-    // The same pages, in the same places, as the focused layout's AI: agent tools stay under AI's Settings.
-    expect(ai.children!.map((child) => child.label)).toEqual(['Agent activity', 'Evaluations', 'Settings']);
-    expect(flat([{ key: 'creation', label: null, items: [ai] }]).filter((item) => !item.children).map((item) => item.href)).toEqual(expect.arrayContaining(['ai/agents', 'ai/deployments', 'ai/knowledge', 'ai/tools'].map((page) => `${base}/${page}`)));
+    // The same pages, in the same places, as the focused layout's AI (ADR-064): its destinations, no Settings branch, no Knowledge.
+    expect(ai.children!.map((child) => child.label)).toEqual(['Agents', 'Where agents answer', 'Tools', 'Evaluations', 'Interactions']);
+    expect(flat([{ key: 'creation', label: null, items: [ai] }]).map((item) => item.href)).not.toContain(`${base}/ai/knowledge`);
     const automations = group(navigation.sections, 'workspace-automations')!;
     expect(automations).toMatchObject({ label: 'Automations', href: `${base}/automations`, exact: true });
     expect(automations.children!.map((child) => child.href)).toEqual(['automations/workflows', 'automations/messages', 'automations/runs'].map((page) => `${base}/${page}`));
@@ -156,7 +156,7 @@ describe('Studio, the creation context', () => {
     expect(unifiedNavigation(member, `${base}/studio`).context!.sections[0].items.map((item) => item.key)).toEqual(['workspace-dashboard']);
     const operations = unifiedNavigation(member, `${base}/ai/activity`);
     expect(operations.context).toBeNull();
-    expect(group(operations.sections, 'workspace-ai')!.children!.map((child) => child.key)).toEqual(['workspace-ai/ai-activity', 'workspace-ai/ai-evaluations']);
+    expect(group(operations.sections, 'workspace-ai')!.children!.map((child) => child.key)).toEqual(['workspace-ai/ai-evaluations', 'workspace-ai/ai-activity']);
     expect(group(operations.sections, 'workspace-automations')).toBeUndefined();
     expect(flat(unifiedNavigation(member, `${base}/studio`).sections).some((item) => item.key.startsWith('studio-interface'))).toBe(false);
   });

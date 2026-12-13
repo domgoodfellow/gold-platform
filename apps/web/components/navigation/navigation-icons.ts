@@ -38,6 +38,7 @@ import {
   PanelTop,
   PanelsTopLeft,
   Phone,
+  RadioTower,
   Plug,
   Receipt,
   Repeat,
@@ -121,6 +122,9 @@ export const AREA_ICONS: Record<string, LucideIcon> = {
   'automation-messages': Mail,
   // AI
   ai: Bot,
+  'ai-agents': Bot,
+  'ai-deployments': RadioTower,
+  'ai-tools': Wrench,
   'ai-activity': History,
   'ai-evaluations': ClipboardCheck,
   // Studio

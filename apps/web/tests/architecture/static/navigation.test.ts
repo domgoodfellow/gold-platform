@@ -186,15 +186,19 @@ describe('the operator shell navigation', () => {
 
   it.each(['ai'])('%s offers its guarded Home and member pages, and keeps agent configuration behind its configuration targets', (key) => {
     expect(WORKSPACES.find((workspace) => workspace.key === key)?.home).toBe(key);
-    // Activity and Evaluations are read by any member; Agents, Channel deployments, Knowledge and Tools
-    // are `organization.manage` configuration, so a read-only member is never sent to them.
+    // Evaluations and Interactions are read by any member. Agents, Where agents answer and Tools are
+    // destinations (ADR-064) that keep their `organization.manage` gate and agent-tools entitlement,
+    // so a read-only member is never sent to them. Knowledge is Library's, not an AI destination.
     expect(AREAS.filter((area) => area.workspace === key && area.sidebar !== false).map((area) => [area.segment, area.route ?? area.segment, area.label])).toEqual([
-      ['ai', 'ai', areaLabel(key)], ['ai-activity', 'ai/activity', 'Agent activity'], ['ai-evaluations', 'ai/evaluations', 'Evaluations'],
+      ['ai', 'ai', areaLabel(key)], ['ai-agents', 'ai/agents', 'Agents'], ['ai-deployments', 'ai/deployments', 'Where agents answer'], ['ai-tools', 'ai/tools', 'Tools'],
+      ['ai-evaluations', 'ai/evaluations', 'Evaluations'], ['ai-activity', 'ai/activity', 'Interactions'],
     ]);
-    for (const view of ['agents', 'deployments', 'knowledge', 'tools']) {
-      expect(AREAS.some((area) => area.route === `ai/${view}`), view).toBe(false);
-      expect(CONFIG_TARGETS.find((target) => target.key === `ai-${view}`)?.permission, view).toEqual(['organization.manage']);
+    for (const view of ['agents', 'deployments', 'tools']) {
+      expect(AREAS.find((area) => area.route === `ai/${view}`)?.relevantCapabilities, view).toEqual(['organization.manage']);
+      expect(CONFIG_TARGETS.find((target) => target.key === `ai-${view}`), view).toMatchObject({ treatment: 'operating', permission: ['organization.manage'] });
     }
+    expect(AREAS.some((area) => area.route === 'ai/knowledge')).toBe(false);
+    expect(CONFIG_TARGETS.some((target) => target.key === 'ai-knowledge')).toBe(false);
     const views = readFileSync(`${ROUTES}/${key}/[view]/page.tsx`, 'utf8');
     expect(views).toContain('requireConfigurationTarget(organizationId, `ai-${view}`)');
     expect(views).toContain('"activity"');
@@ -373,7 +377,7 @@ describe('the operator shell navigation', () => {
       'library',
       'sales', 'customers', 'opportunity-pipeline',
       'comms', 'calls', 'comms-inbox',
-      'marketing', 'marketing-campaigns', 'marketing-audiences', 'marketing-leads', 'marketing-performance', 'support', 'support-cases', 'support-queue-workbench', 'support-service-levels-view', 'support-reports', 'ai', 'ai-activity', 'ai-evaluations',
+      'marketing', 'marketing-campaigns', 'marketing-audiences', 'marketing-leads', 'marketing-performance', 'support', 'support-cases', 'support-queue-workbench', 'support-service-levels-view', 'support-reports', 'ai', 'ai-agents', 'ai-deployments', 'ai-tools', 'ai-evaluations', 'ai-activity',
       'finance', 'finance-catalog', 'finance-subscriptions', 'finance-quotes', 'finance-invoices', 'finance-payments', 'finance-costs', 'finance-economics', 'finance-reports',
       'automations', 'automation-rules', 'automation-messages', 'automation-activity',
       'field', 'work', 'schedule', 'resources', 'locations', 'assets',

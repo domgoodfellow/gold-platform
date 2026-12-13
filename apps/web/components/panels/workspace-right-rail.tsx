@@ -107,12 +107,22 @@ const SUPPORT_MODE_LABELS: Record<SupportMode, { label: string; icon: LucideIcon
   configure: { label: 'Settings', icon: Settings },
 };
 
+/**
+ * A contextual narrowing of global Activity, opened from a record or a business area (ADR-064,
+ * preview). `label` names it in the panel; the rest is passed to the Activity read, which validates it.
+ */
+export type ActivityFilter = { label: string; entity?: { type: string; id: string }; area?: string };
+
 type RailContextValue = {
   layout: RailLayout;
   organizationActivity?: ReactNode;
   activityOpen: boolean;
   showActivity: boolean;
   activityPanelId: string;
+  /** The current narrowing of global Activity; null for everything this person may see. */
+  activityFilter: ActivityFilter | null;
+  /** Opens global Activity narrowed to `filter`, or cleared when it is null; the header control opens it unfiltered. */
+  openActivity: (filter: ActivityFilter | null) => void;
   toggleActivity: () => void;
   closeActivity: () => void;
   agentOpen: boolean;
@@ -152,6 +162,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
   const [pageStack, setPageStack] = useState<string[]>([]);
   const [latest, setLatest] = useState<Panel>('page');
   const [activityOpen, setActivityOpen] = useState(false);
+  const [activityFilter, setActivityFilter] = useState<ActivityFilter | null>(null);
   const [secondary, setSecondary] = useState<'page' | 'activity'>('page');
   const activityPanelId = useId();
   const activityReturnFocus = useRef<HTMLElement | null>(null);
@@ -165,10 +176,18 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
       return;
     }
     activityReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setActivityFilter(null);
     setActivityOpen(true);
     setSecondary('activity');
     setLatest('activity');
   }, [activityOpen, agentOpen, latest, pageStack.length, secondary, closeActivity]);
+  const openActivity = useCallback((filter: ActivityFilter | null) => {
+    if (!activityOpen) activityReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setActivityFilter(filter);
+    setActivityOpen(true);
+    setSecondary('activity');
+    setLatest('activity');
+  }, [activityOpen]);
   const agentReturnFocus = useRef<HTMLElement | null>(null);
   const openAgent = useCallback((returnFocus?: HTMLElement | null) => {
     agentReturnFocus.current = returnFocus ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -222,7 +241,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
 
   const value = useMemo<RailContextValue>(
     () => ({
-      organizationActivity, activityOpen, showActivity, activityPanelId, toggleActivity, closeActivity,
+      organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, openActivity, toggleActivity, closeActivity,
       layout,
       agentOpen,
       toggleAgent,
@@ -247,7 +266,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
       showPage,
     }),
     [
-      organizationActivity, activityOpen, showActivity, activityPanelId, toggleActivity, closeActivity,
+      organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, openActivity, toggleActivity, closeActivity,
       layout,
       agentOpen,
       toggleAgent,
@@ -277,6 +296,11 @@ export function useWorkspaceRail() {
   const context = useContext(RailContext);
   if (!context) throw new Error('useWorkspaceRail must be used within WorkspaceRailProvider');
   return context;
+}
+
+/** The rail where there is one: content that also renders outside the shell (a preview, a test) reads it without requiring it. */
+export function useOptionalWorkspaceRail() {
+  return useContext(RailContext);
 }
 
 /** Registers what the Agent panel shows. Set once, near the shell root — see `AgentRailContent`. */

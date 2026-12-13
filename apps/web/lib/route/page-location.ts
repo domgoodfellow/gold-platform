@@ -82,7 +82,7 @@ const SETTINGS_LABELS: Readonly<Record<string, string>> = { 'custom-fields': 'Cu
 /** Outstanding ownership decisions, carried on the location until Batch 3 settles them. */
 const OPEN_TARGETS: Readonly<Record<string, string>> = {
   'phone-numbers': 'U-3', 'support-queues': 'B-D5', 'support-service-levels': 'B-D5',
-  'ai-agents': 'U-5', 'ai-deployments': 'U-5', 'ai-knowledge': 'U-5', 'ai-tools': 'U-5', 'custom-fields': 'U-7', secrets: 'U-7',
+  'custom-fields': 'U-7', secrets: 'U-7',
 };
 
 /** Business nouns are keyed by entity; these destinations are named by one. Never matched by displayed word (A2). */
@@ -123,7 +123,7 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   // Automations, AI, Studio
   { id: 'create:workflow', scope: 'organization', kind: 'create', pattern: 'automations/workflows/new', parent: 'area:automation-rules', label: 'New workflow' },
   { id: 'record:rule', scope: 'organization', kind: 'record', pattern: 'automations/workflows/[ruleId]', parent: 'area:automation-rules', record: 'ruleId' },
-  { id: 'record:agent', scope: 'organization', kind: 'record', pattern: 'ai/agents/[agentId]', parent: 'target:ai-agents', record: 'agentId' },
+  { id: 'record:agent', scope: 'organization', kind: 'record', pattern: 'ai/agents/[agentId]', parent: 'area:ai-agents', record: 'agentId' },
   { id: 'record:form', scope: 'organization', kind: 'record', pattern: 'studio/forms/[formId]', parent: 'area:studio-forms', record: 'formId' },
   { id: 'view:form-responses', scope: 'organization', kind: 'view', pattern: 'studio/forms/[formId]/submissions', parent: 'record:form', label: 'Responses' },
   // GildOps' own interface-design tools (ADR-056): a plain-text grouping level, then the page. The page guards itself.

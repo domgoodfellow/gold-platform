@@ -5,6 +5,7 @@ import { LibraryNav } from '@/features/library/library-nav';
 import { libraryHref, type LibrarySectionKey } from '@/lib/route/library';
 import { areaLabel } from '@/lib/navigation/workspaces';
 import { Card } from '@/components/surfaces/card';
+import type { ReactNode } from 'react';
 
 /**
  * The shared frame every Library section page renders: the crumb back to Library, the section
@@ -20,17 +21,20 @@ export function LibrarySectionPage({
   label,
   description,
   empty,
+  children,
 }: {
   organizationId: string;
   active: Exclude<LibrarySectionKey, 'home'>;
   label: string;
   description: string;
   empty: string;
+  /** What the section holds, when it holds something this person may see; otherwise the empty state draws. */
+  children?: ReactNode;
 }) {
   return (
     <AppPage>
       <CollectionHeader title={label} crumbs={[{ label: areaLabel('library'), href: libraryHref(organizationId, 'files') }]} meta={<LibraryNav organizationId={organizationId} active={active} />} />
-      <Card><EmptyState title={empty} description={description} /></Card>
+      {children ?? <Card><EmptyState title={empty} description={description} /></Card>}
     </AppPage>
   );
 }

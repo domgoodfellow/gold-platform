@@ -392,10 +392,18 @@ export const AREAS: readonly Area[] = [
   { segment: 'support-service-levels-view', label: 'Service levels', group: 'workspaces', workspace: 'support', route: 'support/service-levels', relevantCapabilities: ['support.read'] },
   { segment: 'support-reports', label: 'Reports', group: 'workspaces', workspace: 'support', route: 'support/reports', relevantCapabilities: ['support.read'] },
   { segment: 'ai', label: 'AI', group: 'workspaces', workspace: 'ai' },
-  // AI's member pages. Agents, Channel deployments, Knowledge and Tools are configuration (`CONFIG_TARGETS` ai-*,
-  // `organization.manage`), so they stay in AI's Configuration branch rather than becoming destinations.
-  { segment: 'ai-activity', label: 'Agent activity', group: 'workspaces', workspace: 'ai', route: 'ai/activity' },
+  // AI's operating destinations (ADR-064, preview). Agents is where an agent is created, configured,
+  // tested and reviewed; Where agents answer places agents on channels; Tools governs what they may call.
+  // Each changes how the business answers, so each keeps the `organization.manage` gate and the
+  // `agent_tools` entitlement its configuration target had. Knowledge is not an AI destination:
+  // Library lists the sources and an agent's own Knowledge section assigns them.
+  { segment: 'ai-agents', label: 'Agents', group: 'workspaces', workspace: 'ai', route: 'ai/agents', relevantCapabilities: ['organization.manage'], featureKeys: ['agent_tools'] },
+  { segment: 'ai-deployments', label: 'Where agents answer', group: 'workspaces', workspace: 'ai', route: 'ai/deployments', relevantCapabilities: ['organization.manage'], featureKeys: ['agent_tools'] },
+  { segment: 'ai-tools', label: 'Tools', group: 'workspaces', workspace: 'ai', route: 'ai/tools', relevantCapabilities: ['organization.manage'], featureKeys: ['agent_tools'] },
   { segment: 'ai-evaluations', label: 'Evaluations', group: 'workspaces', workspace: 'ai', route: 'ai/evaluations' },
+  // A member's own recorded agent interactions, each inspectable (question, answer, tool evidence,
+  // proposed action): an execution record global Activity does not hold, so it keeps its own page.
+  { segment: 'ai-activity', label: 'Interactions', group: 'workspaces', workspace: 'ai', route: 'ai/activity' },
   // Finance: how this business prices, bills, gets paid and understands what its work earns —
   // customer to business, and nothing a business pays GildOps (that is Settings → Plan & usage).
   // Home is kernel, like Sales and Field's own. Catalog & Pricing (the operating price book),
@@ -525,7 +533,8 @@ export const CONFIG_TARGETS: readonly ConfigTarget[] = [
   { key: 'locations', treatment: 'operating', scope: 'organization', workspace: 'field', path: 'locations', entitledBy: 'locations', permission: ['location.create'] },
   { key: 'website', treatment: 'operating', scope: 'organization', workspace: 'studio', path: 'studio/website', permission: ['organization.manage'] },
   { key: 'automation-rules', treatment: 'operating', scope: 'organization', workspace: 'automations', path: 'automations/workflows', entitledBy: 'automations', permission: ['automation.manage'] },
-  { key: 'ai-agents', scope: 'organization', workspace: 'ai', path: 'ai/agents', featureKeys: ['agent_tools'], permission: ['organization.manage'] },
+  // An operating destination of AI (ADR-064): the target keeps the Settings directory's link and the route's gate.
+  { key: 'ai-agents', treatment: 'operating', scope: 'organization', workspace: 'ai', path: 'ai/agents', featureKeys: ['agent_tools'], permission: ['organization.manage'] },
   // Work types configure Work items, and scheduling hours configure Schedule: each is reached from the
   // page it configures (its Configure control), never from a Configuration row of its own.
   { key: 'work-configuration', scope: 'organization', workspace: 'field', path: 'work/configuration', permission: ['field.manage'], destination: 'work' },
@@ -565,9 +574,8 @@ export const CONFIG_TARGETS: readonly ConfigTarget[] = [
   { key: 'support-queues', scope: 'organization', workspace: 'support', path: 'support/configuration/queues', permission: ['support.configure'], requiresAll: ['support.read'], directory: false, destination: 'support-queue-workbench' },
   { key: 'support-service-levels', scope: 'organization', workspace: 'support', path: 'support/configuration/service-levels', permission: ['support.configure'], requiresAll: ['support.read'], directory: false, destination: 'support-service-levels-view' },
   { key: 'automation-messages', treatment: 'operating', scope: 'organization', workspace: 'automations', path: 'automations/messages', entitledBy: 'automations', permission: ['automation.manage'], directory: false },
-  { key: 'ai-deployments', scope: 'organization', workspace: 'ai', path: 'ai/deployments', featureKeys: ['agent_tools'], permission: ['organization.manage'], directory: false },
-  { key: 'ai-knowledge', scope: 'organization', workspace: 'ai', path: 'ai/knowledge', featureKeys: ['agent_tools'], permission: ['organization.manage'], directory: false },
-  { key: 'ai-tools', scope: 'organization', workspace: 'ai', path: 'ai/tools', featureKeys: ['agent_tools'], permission: ['organization.manage'], directory: false },
+  { key: 'ai-deployments', treatment: 'operating', scope: 'organization', workspace: 'ai', path: 'ai/deployments', featureKeys: ['agent_tools'], permission: ['organization.manage'], directory: false },
+  { key: 'ai-tools', treatment: 'operating', scope: 'organization', workspace: 'ai', path: 'ai/tools', featureKeys: ['agent_tools'], permission: ['organization.manage'], directory: false },
   // Setup is kernel. Launching is `organization.manage`; asking for a drafted setup is
   // `configuration.propose`; either makes the lifecycle worth entering. No module gate: the
   // optional drafting section decides for itself whether to draw.
@@ -840,12 +848,7 @@ export const WORKSPACE_CONFIGURE: Partial<Record<WorkspaceKey, readonly Workspac
   ],
   // Finance registers no doors: the price book is its Catalog & Pricing page, trading currency belongs to
   // Organization Settings → General and payment collection to Settings → Customer payments. No Configuration row, Configure control or landing.
-  ai: [
-    { target: 'ai-agents', label: 'Agents' },
-    { target: 'ai-deployments', label: 'Where agents answer' },
-    { target: 'ai-knowledge', label: 'Knowledge' },
-    { target: 'ai-tools', label: 'Tools & permissions' },
-  ],
+  // AI registers none either (ADR-064): Agents, Deployments and Tools are its destinations, and Knowledge is Library's.
   studio: [
     { target: 'website', label: 'Website' },
     { target: 'forms', label: 'Forms' },
