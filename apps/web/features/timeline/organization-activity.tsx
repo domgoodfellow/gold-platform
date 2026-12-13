@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/controls/button';
+import { Toolbar } from '@/components/display/data';
 import { useOptionalWorkspaceRail } from '@/components/panels/workspace-right-rail';
 import { ActivityList } from './activity-list';
 import { loadOrganizationActivityAction, type ActivityResult } from './organization-activity-actions';
@@ -37,12 +38,12 @@ export function OrganizationActivity({ organizationId, timezone }: { organizatio
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-4">
       {filter ? (
-        <div data-activity-filter className="mb-3 flex items-center justify-between gap-2 rounded-[var(--visual-radius,0.625rem)] border border-border px-3 py-1.5 text-sm">
+        <Toolbar variant="outlined" data-activity-filter className="mb-3 flex-nowrap gap-2 py-1.5 text-sm">
           <span className="min-w-0 truncate"><span className="text-muted">Showing </span>{filter.label}</span>
           <Button type="button" tone="ghost" size="small" aria-label={`Clear filter: ${filter.label}`} onClick={() => { setLimit(20); rail?.openActivity(null); }} className="-mr-2 size-8 shrink-0 p-0">
             <X aria-hidden size={16} />
           </Button>
-        </div>
+        </Toolbar>
       ) : null}
       {!current ? (
         <p role="status" className="text-sm text-muted">Loading activity...</p>
