@@ -18,6 +18,7 @@ import {
   type Module,
 } from '@/lib/navigation/workspaces';
 import { PLATFORM_DESTINATIONS } from '@/lib/navigation/administration';
+import { INTERFACE_DESIGN_CAPABILITY } from '@/lib/interface-design';
 import { SETTINGS_SECTIONS } from '@/features/settings/settings-map';
 import { AREA_ICONS, NAV_ICONS } from '@/features/shell/org-shell';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
@@ -1138,9 +1139,15 @@ describe('GildOps interface design stays behind platform authority (ADR-056, ADR
   const source = (path: string) => readFileSync(`${WEB_ROOT}/${path}`, 'utf8');
 
   it('guards Navigation design, and its former Studio address, with the Platform area guard, never a tenant capability', () => {
-    for (const path of ['app/organizations/[organizationId]/administration/developer/navigation/page.tsx', 'app/organizations/[organizationId]/studio/interface/navigation/page.tsx']) {
+    // An Administration page names the permission its registry entry requires, which is the interface-design one.
+    expect(INTERFACE_DESIGN_CAPABILITY).toBe('platform.developer');
+    const guards = {
+      'app/organizations/[organizationId]/administration/developer/navigation/page.tsx': "requirePlatformArea(organizationId, 'platform.developer')",
+      'app/organizations/[organizationId]/studio/interface/navigation/page.tsx': 'requirePlatformArea(organizationId, INTERFACE_DESIGN_CAPABILITY)',
+    };
+    for (const [path, guard] of Object.entries(guards)) {
       const page = source(path);
-      expect(page, path).toContain('requirePlatformArea(organizationId, INTERFACE_DESIGN_CAPABILITY)');
+      expect(page, path).toContain(guard);
       expect(page, path).not.toMatch(/requireOrganization\(|organization\.manage|capabilities\.includes/);
     }
     // The former address only redirects, and only after the guard, so nobody else learns where it went.

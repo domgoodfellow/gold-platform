@@ -1,7 +1,6 @@
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { NavigationExperimentView } from '@/features/administration/navigation-design/navigation-experiment-view';
-import { INTERFACE_DESIGN_CAPABILITY } from '@/lib/interface-design';
 import { platformAncestry } from '@/lib/navigation/administration';
 import { readNavigationPreference } from '@/lib/route/navigation-layout';
 import { platformParams, requirePlatformArea } from '@/lib/route/platform';
@@ -19,7 +18,8 @@ export const dynamic = 'force-dynamic';
  */
 export default async function NavigationDesignPage({ params }: PageProps<'/organizations/[organizationId]/administration/developer/navigation'>) {
   const { organizationId } = await platformParams(params);
-  await requirePlatformArea(organizationId, INTERFACE_DESIGN_CAPABILITY);
+  // Like every Administration page, it names the permission its registry entry requires (`INTERFACE_DESIGN_CAPABILITY`).
+  await requirePlatformArea(organizationId, 'platform.developer');
   const { accountId, navigationLayout } = await getAccountPreferences(await getDb());
   const applied = (await readNavigationPreference(accountId, navigationLayout)).layout;
   return (
