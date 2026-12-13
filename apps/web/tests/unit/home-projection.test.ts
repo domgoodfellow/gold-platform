@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { homePeriod, homeQuery, prioritize, emptySource, type HomeAttentionItem, type HomeResult } from '@/lib/application/home/contracts';
 import { assignSetupHealth, isolateSource } from '@/lib/application/home/load';
-import { attentionItem, readStudioHome, type ReadContext } from '@/lib/application/home/reads';
+import { aiFirstStep, attentionItem, readStudioHome, type ReadContext } from '@/lib/application/home/reads';
 import { calendarDate } from '@/lib/domain/scheduling/window';
 import { counted } from '@/lib/domain/counted';
 import { parseCallParams, callFilterFromParams } from '@/features/communications/voice/call-filters';
@@ -97,5 +97,12 @@ describe('Home attention classification', () => {
     // Beyond the bounded preview the number awaiting review is unknown, so no total is claimed.
     const bounded = await readStudioHome(context({ rpc: async () => ({ data: { ...summary, workingTotal: 9 }, error: null }) }));
     expect(bounded.categories).toEqual([]);
+  });
+});
+
+describe('AI first step', () => {
+  it('asks for an agent when there is none, and for a channel once there is one', () => {
+    expect(aiFirstStep('org', 0)).toMatchObject({ key: 'agents-empty', href: '/organizations/org/ai/agents?create=1', warning: false });
+    expect(aiFirstStep('org', 2)).toMatchObject({ key: 'deployments-empty', href: '/organizations/org/ai/deployments', warning: false });
   });
 });
