@@ -78,7 +78,17 @@ Primary navigation is Home, Search, Calendar and Library at every organization d
 
 Library is shared infrastructure, separate from the Workspace list.
 
-Library is one control in the primary sidebar group. It is a trigger, not a link: it opens an anchored popover whose entries come from `LIBRARY_SECTIONS` and link to each section's route, with the current section marked. `/organizations/{id}/library` redirects to Files. Each section page keeps its tab strip, so the sections stay one click apart. "Library" is a plain-text ancestor, since `/library` only redirects. Target (ADR-047, not yet implemented): a section without working behaviour is hidden from the popover and tab strip in production until it has some, and its route remains. Knowledge lists every source an agent can answer from (today, published Studio websites) with the agents that use each, linking to each agent's Knowledge section, for a member who may manage agents; anyone else sees its empty state. Media, Templates, Collections and Trash are still listed without working behaviour.
+Library is one control in the primary sidebar group. It is a trigger, not a link: it opens an anchored popover whose entries come from `LIBRARY_SECTIONS` and link to each section's route, with the current section marked. `/organizations/{id}/library` redirects to Files. Each section page keeps its tab strip, so the sections stay one click apart. "Library" is a plain-text ancestor, since `/library` only redirects. Target (ADR-047, not yet implemented): a section without working behaviour is hidden from the popover and tab strip in production until it has some, and its route remains. Knowledge lists every source an agent can answer from (today, published Studio websites) with the agents that use each, linking to each agent's Knowledge section, for a member who may manage agents; anyone else sees its empty state. Templates lists where each kind of template the person may open is kept, linked to its owner under the same check as the sidebar and that page (`templateOwners`, `lib/application/library/template-owners.ts`); someone who may open none sees its empty state. Library copies, edits and grants no template. Media, Collections and Trash are still listed without working behaviour.
+
+**Template ownership.** Each kind of template stays typed and owned by its workspace (`docs/domain-model.md` → Template); there is no shared template catalogue.
+
+| Template | Owner and page | Who may open it | In Library → Templates |
+| --- | --- | --- | --- |
+| Message templates (automation email) | Automations → Message templates (`automations/messages`) | `automation.manage`, with Automations | Yes |
+| Website, page, section and form templates | Studio → Templates (`studio/templates`) | `organization.manage` | Yes |
+| Checklist steps by work type | Work → Work types (`work/configuration`) | `field.manage` | Yes |
+| Starting templates (whole-business setups) | Administration → Starting templates (`administration/templates`) | GildOps staff, `platform.catalogue` | No: GildOps' own, not the business's |
+| Role presets | Settings → Roles & permissions, while editing a role (built into GildOps) | Whoever may edit roles | No: suggested permissions, not the business's content |
 
 Its navigation may expose real Library capabilities such as:
 
