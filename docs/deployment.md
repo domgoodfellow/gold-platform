@@ -26,7 +26,7 @@ In Vercel, open **Goodfellow Studio ? gold-api ? Settings ? Environment Variable
 
 In **gold-web**, set server-only `GOLD_API_URL` to `https://api-eta-three-81.vercel.app`. It does not receive the API signing secrets or vendor client secrets.
 
-Google requests read-only Calendar, Drive, Sheets, Gmail and Contacts scopes. Microsoft Graph requires `Files.ReadWrite` even for reading Excel ranges; this deployment still rejects connector writes. Existing connections must reconnect to authorize the expanded read surface. Provider consent/verification requirements still apply to external users.
+Google requests read-only Calendar, Drive, Sheets, Gmail and Contacts scopes, plus `calendar.events` so a calendar set to Publish only or Two-way can be written (ADR-065); Connections made before that scope was added must reconnect before such a calendar can be configured. Microsoft Graph requires `Files.ReadWrite` even for reading Excel ranges; this deployment still rejects connector writes. Existing connections must reconnect to authorize the expanded read surface. Provider consent/verification requirements still apply to external users.
 
 For the first API-key test, use Stripe Dashboard ? sandbox ? API keys ? create a restricted test key with **Customers: Read** (used by connection verification), plus read access for any Invoices, PaymentIntents, Payouts or Charges you plan to query. Enter the `rk_test_?` value in **GildOps ? App Library ? Stripe ? Verify and connect**. It belongs to the organization's Vault-backed connection, not `STRIPE_WEBHOOK_SECRET` or a web environment variable. No Activepieces account is needed.
 

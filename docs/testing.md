@@ -85,6 +85,31 @@ The ordinary demo setup is not a substitute: its empty-database guard and plan/c
 
 `test_resource_sync.py` checks provider paging, deletion markers, stable keys and Graph cursor egress offline. `integration-library-sync.test.ts` checks live local Postgres tenant isolation, machine-only admission, synchronization leases and snapshot reconciliation. These checks do not prove a live OAuth flow, source synchronization, accounting connection or deployment configuration. Authorized vendor sandbox accounts are required for that acceptance evidence.
 
+### Google Calendar write-back acceptance
+
+Local evidence (ADR-065):
+
+- `test_calendar_write_back.py` (offline contract) covers Google's side of every write: the requested scopes, the event id sent on creation, 409 turned into an update, `If-Match` and 412, 404/410, cancellation, which failures are retried, request and response mapping, and credentials kept out of messages.
+- `calendar-sync-and-permissions.test.ts` (database integration, disposable stack) covers the permissions and the synchronization rules against real RLS. It checks a limited custom role, revoked permissions, another business, the assistant as acting principal, each mode and conflict policy, echo detection, a repeated page, deletion in Google, retry and backoff, the lease, and that signed-in users cannot reach the machine-only functions.
+
+None of this is live evidence.
+
+Live acceptance needs, and has not yet had:
+
+- a Google OAuth client allowed to request `calendar.events`;
+- a Google account with a dedicated test calendar;
+- an isolated test business;
+- an API running with the OAuth, state and JWT settings in `docs/deployment.md`.
+
+Record each step below as `real provider`, `not tested` or `blocked`:
+
+1. Connect Google in the test business. Confirm that the test calendar appears with its access level, and that nothing synchronizes before a mode is chosen.
+2. **Import only.** Make an event in Google, run synchronization, and see it read-only on Calendar under Connected calendars.
+3. **Publish only.** Create, move, cancel and make all-day an event in GildOps, and see each change in Google. Edit it in Google and see GildOps' version restored on the next run. Delete it in Google and see it marked deleted in Google.
+4. **Two-way.** Edit and cancel in both directions. Change the same event in both places under each conflict policy. Run synchronization twice and confirm that nothing changes the second time.
+5. **Failures.** Revoke the app's access in Google and confirm that sends stop with an error. Then reconnect and use Send again. Block the network to Google and confirm retries with increasing delays.
+6. **Permissions.** With a second account holding only `calendar.read`, confirm that Calendar is read-only for that person. Confirm that a person with create but not assign cannot assign, and that a person without `calendar.configure` cannot change a calendar's mode.
+
 This document defines the **canonical testing and verification strategy for GildOps**.
 
 It answers:

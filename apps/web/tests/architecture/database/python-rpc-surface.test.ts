@@ -56,6 +56,8 @@ function calledFromPython(): string[] {
     // communications/voice_agent.py's helper. Missing until Phase 3C, which is how six voice
     // functions were called without contract entries.
     /\bcommand\(\s*settings,\s*'([a-z_0-9]+)'/g,
+    // core/db.py's Bank of Canada helper, called as the exchange_rate_importer machine role.
+    /\b_exchange_rate_call\(\s*settings,\s*"([a-z_0-9]+)"/g,
   ];
   for (const file of pythonFiles(join(API, 'app'))) {
     const source = readFileSync(file, 'utf8');

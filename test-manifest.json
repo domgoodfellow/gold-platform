@@ -242,7 +242,9 @@
     "apps/web/tests/component/contact-removal.test.tsx": {"category": "component", "concerns": ["crm", "accessibility"], "note": "Contact record actions: Archive and Restore each confirmed with what is kept, Delete permanently confirmed as irreversible, a contact that records must keep names the kinds of record and offers Archive instead of deleting, refusals shown in the dialog."},
     "apps/web/tests/component/import-review-decisions.test.tsx": {"category": "component", "concerns": ["crm", "imports", "accessibility"], "note": "Import review names each match, offers Create only where a new contact could be the same person, saves a decision on choice and restores it with the reason when refused, and holds Import while any row needs review."},
     "apps/web/tests/integration/database/calendar-events.test.ts": {"category":"database-integration","concerns":["calendar","security","tenant-isolation"]},
+    "apps/web/tests/integration/database/calendar-sync-and-permissions.test.ts": {"category":"database-integration","concerns":["calendar","integrations","synchronization","rbac","security","tenant-isolation"],"note":"ADR-065: calendar permissions, assignment, attribution, and Google write-back reconcile/claim/complete under real RLS and integration_operator. No Google request is made; live acceptance is separate."},
     "apps/web/tests/unit/calendar-time-layout.test.ts": {"category":"unit","concerns":["calendar","ui"]},
+    "apps/web/tests/component/calendar-event-sheet.test.tsx": {"category":"component","concerns":["calendar","integrations","accessibility"],"note":"Event panel feedback: created, updated and cancelled toasts only after the command succeeds; Google up to date only when the send was recorded, queued and retrying told apart; a refused save keeps the panel and what was typed; Send again and conflict resolution keep the panel open while Google still needs attention; the status block uses the shared separator."},
     "apps/web/tests/component/navigation-components.test.tsx": {"category":"component","concerns":["navigation","accessibility"]},
     "apps/web/tests/component/notification-preferences.test.tsx": {"category":"component","concerns":["portal","communications","security","accessibility"]},
     "apps/web/tests/browser/service-notifications.spec.ts": {"category":"playwright-acceptance","concerns":["crm","portal","communications","security","accessibility"]},
@@ -275,6 +277,15 @@
         "integrations",
         "security"
       ]
+    },
+    "apps/api/tests/contract/test_calendar_write_back.py": {
+      "category": "python-contract",
+      "concerns": [
+        "integrations",
+        "synchronization",
+        "calendar"
+      ],
+      "note": "ADR-065 Google Calendar adapter against a substituted network: idempotent insert, If-Match changes, failure classification, reconcile-before-commit ordering. Not live-provider evidence."
     },
     "apps/api/tests/contract/test_resource_sync.py": {
       "category": "python-contract",

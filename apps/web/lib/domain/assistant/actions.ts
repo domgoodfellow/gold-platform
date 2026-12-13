@@ -1,6 +1,8 @@
 import type { Db } from '@/lib/db/types';
 import { DomainError } from '@/lib/domain/errors';
 import { scheduleWorkItem } from '@/lib/domain/scheduling/schedule';
+import { saveCalendarEvent } from '@/lib/domain/calendar/events';
+import { WORKSPACES, type WorkspaceKey } from '@/lib/navigation/workspaces';
 
 /**
  * What an intended action may be, and what turns one into a write. The whitelist here is the
@@ -92,8 +94,43 @@ const rescheduleWorkItem: ActionExecutor = async (db, input) => {
   });
 };
 
+const validateCalendarEvent: ActionValidator = (values) => {
+  const title = requiredText(values, 'title', 'a title');
+  if (title.length > 200) {
+    throw new DomainError('That suggestion’s title is too long, so it cannot be carried out.', 'assistant.action_invalid');
+  }
+  const workspace = requiredText(values, 'workspace', 'a workspace');
+  if (!WORKSPACES.some((item) => item.key === workspace)) {
+    throw new DomainError('That suggestion does not name a workspace, so it cannot be carried out.', 'assistant.action_invalid');
+  }
+  const starts = requiredInstant(values, 'starts_at', 'start');
+  const ends = requiredInstant(values, 'ends_at', 'end');
+  if (Date.parse(ends) <= Date.parse(starts)) {
+    throw new DomainError('That suggestion ends before it starts, so it cannot be carried out.', 'assistant.action_backwards');
+  }
+};
+
+/**
+ * The person who presses the button creates the event, with their own permission; the event
+ * records that the assistant proposed it (ADR-065). Nobody is assigned: that is a separate decision.
+ */
+const createCalendarEvent: ActionExecutor = async (db, input) => {
+  validateCalendarEvent(input.arguments);
+  const notes = input.arguments.notes;
+  await saveCalendarEvent(db, {
+    organizationId: input.organizationId,
+    workspace: requiredText(input.arguments, 'workspace', 'a workspace') as WorkspaceKey,
+    title: requiredText(input.arguments, 'title', 'a title'),
+    startsAt: requiredInstant(input.arguments, 'starts_at', 'start'),
+    endsAt: requiredInstant(input.arguments, 'ends_at', 'end'),
+    notes: typeof notes === 'string' ? notes : undefined,
+    actingPrincipal: 'assistant',
+  });
+};
+
 const ACTIONS: Record<string, { validate: ActionValidator; execute: ActionExecutor }> = {
   propose_reschedule: { validate: validateReschedule, execute: rescheduleWorkItem },
+  propose_calendar_event: { validate: validateCalendarEvent, execute: createCalendarEvent },
 };
 
 /** Null rather than a throw, so the caller can record "this platform cannot do that" as an outcome — an unmatched name is ordinary, not an error. */
@@ -120,4 +157,5 @@ export function reasonActionCannotRun(
 /** Platform vocabulary — describes what the platform would do, not what the business calls anything. The model's own sentence explains why, shown alongside this. */
 export const ACTION_LABELS: Record<string, string> = {
   propose_reschedule: 'Move this job',
+  propose_calendar_event: 'Add this event',
 };

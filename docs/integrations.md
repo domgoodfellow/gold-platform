@@ -184,7 +184,17 @@ Google Drive and Calendar use change/sync tokens; OneDrive and Microsoft Calenda
 
 `resource_sync` configures or manually runs a selected resource. `/tasks/integration-sync` reconciles due selections every 15 minutes under `CRON_SECRET`; concurrent claims are refused and parameter changes are blocked during a live lease. Failures retain the cursor and expose a bounded error. A provider HTTP 410 starts a new snapshot with a fresh generation before reconciling removals. Source webhooks are not implemented.
 
-Completed worksheet snapshots feed the existing customer import mapping, preview, staging and commit flow; no CRM data is written by synchronization itself. Library Sources consumes the same canonical resource list. Ledger, booking and document ingestion are not automatic. Calendar write-back, file-byte import, worksheet export, accounting writes and subscribed event triggers require additional reviewed contracts and live acceptance tests.
+Completed worksheet snapshots feed the existing customer import mapping, preview, staging and commit flow; no CRM data is written by synchronization itself. Library Sources consumes the same canonical resource list. Ledger, booking and document ingestion are not automatic. File-byte import, worksheet export, accounting writes, Microsoft calendar write-back and subscribed event triggers require additional reviewed contracts and live acceptance tests.
+
+### Google Calendar write-back
+
+Google Calendar is the one provider with write-back, under ADR-065. A person holding `integration.manage` and `calendar.configure` sets each discovered Google calendar, on its Library source page, to Import only (the default), Publish only or Two-way. Two-way also has a conflict policy: Ask a person (the default), Where the event was created wins, or Latest change wins. Publish only and Two-way need an active Connection with the `calendar.events` scope and owner or writer access to the calendar. Nothing is synchronized until a calendar's mode is chosen.
+
+- **Inbound.** Each page from the existing calendar synchronization is applied by `reconcile_calendar_inbound` under the resource's lease, before the page is committed; a failure rereads the page. Comparing a hash of title, times, all-day and notes tells an echo of GildOps' own write from a real change in Google, so applying a page twice changes nothing. In Two-way, new single events from Google become native events with an external origin; recurring series are not imported and are counted on the Calendar.
+- **Outbound.** A saved, changed or cancelled linked event waits to send. `calendar_push` (an `/integrations/operate` operation, run just after a save and by `/tasks/integration-sync`) claims due events under a short lease and calls Google. The event's own id without hyphens is its Google id, so a repeated creation is idempotent and Google's 409 becomes an update. Updates and cancellations send `If-Match` with the last version seen; Google's 412 means it changed there, and the calendar is read again first. A missing event in Google (404/410) is recorded as deleted in Google. Unreachable or refusing providers are retried with increasing delays and become an error after eight attempts; refused permission or expired credentials stop at once. Messages never carry credentials.
+- **Leaving a mode.** Import only detaches links and leaves Google untouched. Leaving Two-way cancels the events that came from Google. Entering Two-way reads the calendar again from the start.
+
+CRM Tasks and Work are never written to Google. The assistant can propose an event; it is created only when the person confirms, under their own permissions.
 
 External systems are dependencies, not owners of the GildOps domain model.
 
@@ -1761,8 +1771,11 @@ Settings → Connections
 Platform provider infrastructure belongs under:
 
 ```text
-Platform Administration → Providers / Integrations
+Administration → Infrastructure → Providers
+Administration → Developer → Connectors
 ```
+
+Administration → Organizations → (an organization) → Connections is a read-only support view of that organization's Connections; it changes nothing.
 
 Do not expose parent provider-account credentials in tenant Settings.
 

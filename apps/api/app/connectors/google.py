@@ -1,10 +1,14 @@
 """Google Workspace: one Google sign-in, reaching Calendar and Drive.
 
-Read-only scopes only: this slice discovers what is reachable and proves the connection is
-healthy. A scope that writes arrives with the feature that needs it, and asks the person again.
+Read-only scopes, except Calendar events: GildOps publishes native events to a selected calendar
+and changes events in a two-way calendar (ADR-065), so the sign-in asks for `calendar.events`. A
+connection made before that holds only `calendar.readonly` and must reconnect before a calendar
+can be set to Publish only or Two-way; the database refuses the setting until it has.
 """
 
 from __future__ import annotations
+
+from collections.abc import Mapping
 
 import httpx
 
@@ -20,6 +24,7 @@ class GoogleWorkspace(OAuthProvider):
         "openid",
         "email",
         "https://www.googleapis.com/auth/calendar.readonly",
+        "https://www.googleapis.com/auth/calendar.events",
         "https://www.googleapis.com/auth/drive.readonly",
         "https://www.googleapis.com/auth/spreadsheets.readonly",
         "https://www.googleapis.com/auth/gmail.readonly",
@@ -84,8 +89,10 @@ class GoogleWorkspace(OAuthProvider):
                 params={**params,'pageToken':page['nextPageToken']}
             raise UpstreamRefused('Resource discovery exceeds the supported page limit. No selections were replaced.')
         for item in pages('https://www.googleapis.com/calendar/v3/users/me/calendarList',{'maxResults':'100'},'items'):
+            # The account's access decides whether GildOps may ever change events here (owner/writer).
             found.append({'resource_type':'google_calendar','external_id':item['id'],
-                'display_name':item.get('summary') or item['id'],'metadata':{'primary':bool(item.get('primary'))}})
+                'display_name':item.get('summary') or item['id'],'metadata':{'primary':bool(item.get('primary')),
+                'access_role':item.get('accessRole'),'time_zone':item.get('timeZone')}})
         found.append({'resource_type':'google_drive_folder','external_id':'root','display_name':'My Drive','metadata':{}})
         files=pages('https://www.googleapis.com/drive/v3/files',{
             'q':"(mimeType='application/vnd.google-apps.spreadsheet' or mimeType='application/vnd.google-apps.folder') and trashed=false",
@@ -94,3 +101,101 @@ class GoogleWorkspace(OAuthProvider):
             found.append({'resource_type':'google_sheet' if item.get('mimeType')=='application/vnd.google-apps.spreadsheet' else 'google_drive_folder',
                 'external_id':item['id'],'display_name':item.get('name') or item['id'],'metadata':{'web_url':item.get('webViewLink')}})
         return found
+
+    # --- Calendar write-back (ADR-065) ------------------------------------------------------
+
+    def calendar_send(self, access_token: str, item: Mapping) -> dict:
+        """Send one native event's state to its Google copy. Never raises for a vendor answer.
+
+        Returns `{"outcome": sent | changed_in_google | missing_in_google | retry | failed, ...}`.
+        An insert names the event id itself, so a retried insert finds the copy it already made
+        instead of making a second; every later change carries the last etag GildOps agreed with,
+        so a copy changed in Google since then is never silently overwritten.
+        """
+        base = f"https://www.googleapis.com/calendar/v3/calendars/{segment(item['calendar_id'], 'calendar_id')}/events"
+        event = f"{base}/{segment(item['external_id'], 'external_id')}"
+        operation = item["operation"]
+        if operation == "delete":
+            status, payload = self._calendar_call("DELETE", event, access_token, etag=item.get("etag"))
+            if status in (200, 204):
+                return {"outcome": "sent"}
+            return _classified(status, payload)
+        body = calendar_body(item)
+        if operation == "insert":
+            status, payload = self._calendar_call("POST", base, access_token, body={**body, "id": item["external_id"]})
+            if status == 409:
+                # Already made by an earlier attempt whose answer was lost: make it match, as GildOps' own.
+                status, payload = self._calendar_call("PATCH", event, access_token, body={**body, "status": "confirmed"})
+        else:
+            status, payload = self._calendar_call("PATCH", event, access_token, body=body, etag=item.get("etag"))
+        if status == 200:
+            return {"outcome": "sent", "etag": payload.get("etag"), "updated": payload.get("updated")}
+        return _classified(status, payload)
+
+    def _calendar_call(self, method: str, url: str, access_token: str, *, body: dict | None = None, etag: str | None = None):
+        headers = {"Authorization": f"Bearer {access_token}"}
+        if etag:
+            headers["If-Match"] = etag
+        try:
+            response = httpx.request(method, url, headers=headers, json=body, timeout=15.0)
+        except httpx.HTTPError as failure:
+            return 0, {"error": {"message": f"Google Calendar could not be reached: {type(failure).__name__}"}}
+        try:
+            payload = response.json() if response.content else {}
+        except ValueError:
+            payload = {}
+        return response.status_code, payload if isinstance(payload, dict) else {}
+
+
+def _classified(status: int, payload: dict) -> dict:
+    error = payload.get("error")
+    words = str((error.get("message") if isinstance(error, dict) else error) or f"status {status}")[:250]
+    reasons = {e.get("reason") for e in (error.get("errors") or [])} if isinstance(error, dict) else set()
+    if status == 412:
+        return {"outcome": "changed_in_google"}
+    if status in (404, 410):
+        return {"outcome": "missing_in_google"}
+    if status == 0 or status == 429 or status >= 500 or reasons & {"rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded"}:
+        return {"outcome": "retry", "error": words}
+    if status == 401:
+        return {"outcome": "failed", "error": "Google refused the sign-in. Reconnect this account."}
+    if status == 403 and (reasons & {"insufficientPermissions", "forbidden", "requiredAccessLevel"} or "insufficient" in words.lower()):
+        return {"outcome": "failed", "error": "Google did not allow the change. Reconnect this account and check its access to the calendar."}
+    return {"outcome": "failed", "error": f"Google refused the change: {words}"}
+
+
+def calendar_body(item: Mapping) -> dict:
+    """GildOps' fields in Google's terms. All-day events are dates in the business's time zone."""
+    body: dict = {
+        "summary": item["title"],
+        "description": item.get("notes") or "",
+        "extendedProperties": {"private": {"gildopsEventId": str(item["event_id"])}},
+    }
+    if item.get("all_day"):
+        body["start"] = {"date": str(item["start_date"]), "dateTime": None, "timeZone": None}
+        body["end"] = {"date": str(item["end_date"]), "dateTime": None, "timeZone": None}
+    else:
+        body["start"] = {"dateTime": str(item["starts_at"]), "timeZone": item.get("timezone"), "date": None}
+        body["end"] = {"dateTime": str(item["ends_at"]), "timeZone": item.get("timezone"), "date": None}
+    return body
+
+
+def calendar_event(item: Mapping) -> dict:
+    """One Google event in GildOps' terms, for reconciliation. Recurring series are marked, not expanded."""
+    start, end = item.get("start") or {}, item.get("end") or {}
+    private = (item.get("extendedProperties") or {}).get("private") or {}
+    return {
+        "external_id": str(item["id"]),
+        "deleted": item.get("status") == "cancelled",
+        "title": item.get("summary"),
+        "notes": item.get("description"),
+        "all_day": "date" in start,
+        "start_date": start.get("date"),
+        "end_date": end.get("date"),
+        "starts_at": start.get("dateTime"),
+        "ends_at": end.get("dateTime"),
+        "etag": item.get("etag"),
+        "updated": item.get("updated"),
+        "recurring": bool(item.get("recurrence") or item.get("recurringEventId")),
+        "gildops_event_id": private.get("gildopsEventId"),
+    }

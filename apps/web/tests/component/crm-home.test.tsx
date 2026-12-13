@@ -198,7 +198,7 @@ describe('CRM Dashboard calendar agenda',()=>{
   it('uses the canonical CRM-only read with open tasks and seven local dates through DST',async()=>{
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-01T04:30:00Z'));
     try {
-      vi.mocked(loadOrganizationCalendar).mockResolvedValue({events:[],notices:[],members:[],followUpsEnabled:false,tasksAvailable:false,mayManageTasks:false});
+      vi.mocked(loadOrganizationCalendar).mockResolvedValue({events:[],notices:[],members:[],followUpsEnabled:false,tasksAvailable:false,mayManageTasks:false,assignees:[],publishTargets:[],connectedCalendarNames:{}});
       render(await CrmCalendarAgenda({db:{} as Db,organizationId:'org',timezone:'America/Toronto'}));
       expect(loadOrganizationCalendar).toHaveBeenCalledWith({}, {organizationId:'org',source:'all',workspace:'crm',taskStatus:'open',within:{startsAt:'2026-11-01T04:30:00.000Z',endsAt:'2026-11-08T05:00:00.000Z'}});
     } finally {vi.useRealTimers();}

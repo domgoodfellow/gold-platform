@@ -23,6 +23,7 @@ export const ROLE_PRESETS: readonly RolePreset[] = [
       'work_item.record', 'organization.manage', 'price.manage', 'work_item.price', 'work_item.update',
       'invoice.issue', 'payment.record', 'subscription.read', 'subscription.manage', 'cost.read', 'cost.manage', 'automation.manage', 'configuration.propose', 'assistant.ask',
       'report.read', 'report.manage', 'call.place', 'call.dial_manual', 'call_list.remove', 'message.send', 'integration.manage', 'feature.manage', 'billing.manage', 'secret.manage',
+      'calendar.read', 'calendar.event.create', 'calendar.event.manage', 'calendar.event.assign', 'calendar.configure',
     ],
   },
   {
@@ -32,27 +33,28 @@ export const ROLE_PRESETS: readonly RolePreset[] = [
       'customer.read', 'customer.create', 'customer.update', 'location.create', 'resource.create', 'resource.update', 'work_item.create',
       'asset.create', 'document.create', 'work_item.transition', 'work_item.schedule', 'work_item.record',
       'work_item.price', 'work_item.update', 'invoice.issue', 'payment.record', 'assistant.ask', 'report.read', 'call.place', 'message.send',
+      'calendar.read', 'calendar.event.create', 'calendar.event.manage', 'calendar.event.assign',
     ],
   },
   {
     key: 'sales',
     label: 'Sales',
-    capabilities: ['customer.read', 'customer.create', 'customer.update', 'call.place', 'message.send', 'document.create', 'assistant.ask', 'report.read'],
+    capabilities: ['customer.read', 'customer.create', 'customer.update', 'call.place', 'message.send', 'document.create', 'assistant.ask', 'report.read', 'calendar.read', 'calendar.event.create'],
   },
   {
     key: 'support',
     label: 'Support',
-    capabilities: ['customer.read', 'customer.create', 'customer.update', 'call.place', 'message.send', 'document.create', 'work_item.create', 'assistant.ask'],
+    capabilities: ['customer.read', 'customer.create', 'customer.update', 'call.place', 'message.send', 'document.create', 'work_item.create', 'assistant.ask', 'calendar.read', 'calendar.event.create'],
   },
   {
     key: 'dispatcher',
     label: 'Dispatcher',
-    capabilities: ['customer.read', 'customer.update', 'work_item.create', 'work_item.transition', 'work_item.schedule', 'work_item.update', 'resource.create', 'resource.update'],
+    capabilities: ['customer.read', 'customer.update', 'work_item.create', 'work_item.transition', 'work_item.schedule', 'work_item.update', 'resource.create', 'resource.update', 'calendar.read', 'calendar.event.create', 'calendar.event.assign'],
   },
   {
     key: 'technician',
     label: 'Technician',
-    capabilities: ['customer.read', 'work_item.transition', 'work_item.record', 'document.create'],
+    capabilities: ['customer.read', 'work_item.transition', 'work_item.record', 'document.create', 'calendar.read', 'calendar.event.create'],
   },
-  { key: 'viewer', label: 'Viewer', capabilities: ['customer.read'] },
+  { key: 'viewer', label: 'Viewer', capabilities: ['customer.read', 'calendar.read'] },
 ];

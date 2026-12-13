@@ -23,7 +23,7 @@ describe('shared Calendar and organization Activity under real RLS',()=>{
  beforeAll(async()=>{
   [owner,member,outsider]=await Promise.all([account(),account(),account()]);
   organizationId=await foundBusiness({ownerEmail:owner.email,name:'Shared surfaces',currency:'CAD',displayName:'Shared owner'});otherOrg=await foundBusiness({ownerEmail:outsider.email,name:'Foreign activity',currency:'CAD'});
-  const roleId=await createRole(owner.db,{organizationId,name:'No contact or finance access',capabilities:[]});await addMember(owner.db,{organizationId,email:member.email,roleId});
+  const roleId=await createRole(owner.db,{organizationId,name:'Calendar only, no contact or finance access',capabilities:['calendar.read']});await addMember(owner.db,{organizationId,email:member.email,roleId});
   const customerId=await createCustomer(owner.db,{organizationId,name:secret});
   const typeId=await createWorkItemType(owner.db,{organizationId,name:'Shared work',schedulable:true});const statusId=await createWorkItemStatus(owner.db,{organizationId,typeId,name:'Booked'});
   workId=await createWorkItem(owner.db,{organizationId,title:'Authorized Work',statusId,customerId});

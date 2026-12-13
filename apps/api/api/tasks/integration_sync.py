@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler
 from app.core.config import load_integration_settings
 from app.core import db
 from app.services.integrations.synchronization import synchronize
+from app.services.integrations.calendar import push as push_calendar
 
 
 class handler(BaseHTTPRequestHandler):
@@ -19,6 +20,9 @@ class handler(BaseHTTPRequestHandler):
         for row in rows:
             try:results.append(synchronize(settings,row['resource_id']))
             except Exception:results.append({'error':'Synchronization could not complete.'})
-        raw=json.dumps({'processed':len(results)}).encode()
+        # Then what GildOps changed in calendars that publish or are two-way (ADR-065).
+        try:pushed=push_calendar(settings,limit=50)
+        except Exception:pushed={'error':'Calendar changes could not be sent.'}
+        raw=json.dumps({'processed':len(results),'calendar':pushed}).encode()
         self.send_response(200);self.send_header('content-type','application/json');self.send_header('content-length',str(len(raw)))
         self.end_headers();self.wfile.write(raw)

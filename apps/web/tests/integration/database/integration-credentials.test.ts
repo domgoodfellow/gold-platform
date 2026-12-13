@@ -137,13 +137,18 @@ describe('nothing signed in can read a credential', () => {
     // The execution slice added the record of an outcome, MCP server and tool registration, a
     // compare-and-swap rotation, retention and the two doors an automation's tools are authorized
     // through -- each a door only the runtime that did the work may use (`integration-tool-grants.test.ts` proves every one is closed to a signed-in session).
+    // Google Calendar write-back (ADR-065) added three, used under a synchronization or push lease:
+    // applying a read page, claiming due sends and recording Google's answer
+    // (`calendar-sync-and-permissions.test.ts` proves them closed to a signed-in session).
     expect(routines.rows.map((row) => row.routine_name)).toEqual([
       'authorize_automation_tool_call',
+      'claim_calendar_pushes',
       'claim_integration_actions',
       'claim_integration_library_job',
       'claim_integration_resource_sync',
       'clear_integration_credential',
       'commit_integration_resource_sync',
+      'complete_calendar_push',
       'complete_integration_execution',
       'due_integration_resource_syncs',
       'finish_integration_action',
@@ -151,6 +156,7 @@ describe('nothing signed in can read a credential', () => {
       'purge_integration_executions',
       'queue_granted_integration_library_read',
       'read_integration_credential',
+      'reconcile_calendar_inbound',
       'record_integration_health',
       'record_managed_integration_resource',
       'record_mcp_discovery',

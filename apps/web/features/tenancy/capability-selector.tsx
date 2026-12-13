@@ -17,6 +17,10 @@ const GROUPS: readonly { label: string; capabilities: readonly Capability[] }[] 
   { label: 'Opportunities', capabilities: ['opportunity.create', 'opportunity.update'] },
   { label: 'Tasks', capabilities: ['follow_up.manage'] },
   {
+    label: 'Calendar',
+    capabilities: ['calendar.read', 'calendar.event.create', 'calendar.event.manage', 'calendar.event.assign', 'calendar.configure'],
+  },
+  {
     label: 'Work',
     capabilities: [
       'work_item.create',

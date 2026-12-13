@@ -8,10 +8,11 @@ import { listTasks, type CrmTask, type TaskStatus } from '@/lib/domain/tasks/tas
 import { listMembers, type Member } from '@/lib/domain/tenancy/members';
 import { listWorkItems, type WorkItem } from '@/lib/domain/work-items/work-items';
 import { zonedDayRange, type Window } from '@/lib/domain/scheduling/window';
+import { listConnectedCalendars, listExternalCalendarEvents, type ConnectedCalendar, type ExternalCalendarEvent } from '@/lib/domain/calendar/connected-calendars';
 
-export type CalendarSource = 'all' | 'follow-ups' | 'work' | 'events';
+export type CalendarSource = 'all' | 'follow-ups' | 'work' | 'events' | 'connected';
 export function parseCalendarSource(value?: string): CalendarSource {
-  return value === 'follow-ups' || value === 'work' || value === 'events' ? value : 'all';
+  return value === 'follow-ups' || value === 'work' || value === 'events' || value === 'connected' ? value : 'all';
 }
 export type OrganizationCalendarEvent = {
   key: string;
@@ -20,7 +21,8 @@ export type OrganizationCalendarEvent = {
   endsAt?: string;
   context: string;
   status: string;
-} & ({ source: 'follow-ups'; followUp: CrmTask } | { source: 'work'; workId: string } | { source: 'calendar'; event: CalendarEvent });
+} & ({ source: 'follow-ups'; followUp: CrmTask } | { source: 'work'; workId: string } | { source: 'calendar'; event: CalendarEvent }
+  | { source: 'external'; external: ExternalCalendarEvent });
 
 export function calendarEvents(followUps: CrmTask[], work: WorkItem[]): OrganizationCalendarEvent[] {
   const events: OrganizationCalendarEvent[] = followUps.map(item => ({
@@ -53,7 +55,13 @@ export async function loadOrganizationCalendar(db: Db, input: {
   const notices: string[] = [];
   let members: Member[] = [];
   let followUpsEnabled = false;
-  const [crm, work, native] = await Promise.allSettled([
+  const mayReadCalendar = organization.capabilities.includes('calendar.read');
+  // Members are read for the event panel's Assigned to, only for someone who can write an event.
+  const mayWriteEvents = (['calendar.event.create', 'calendar.event.manage', 'calendar.event.assign'] as const).some(key => organization.capabilities.includes(key));
+  const wantsNative = input.source === 'all' || input.source === 'events';
+  // Import-only calendars have no workspace of their own, so a workspace filter leaves them out.
+  const wantsConnected = mayReadCalendar && !input.workspace && (input.source === 'all' || input.source === 'connected');
+  const [crm, work, native, connected, calendars, everyone] = await Promise.allSettled([
     (async () => {
       if ((input.source !== 'all' && input.source !== 'follow-ups') || (input.workspace && input.workspace !== 'crm')) return [];
       followUpsEnabled = features.has('follow_ups');
@@ -73,15 +81,29 @@ export async function loadOrganizationCalendar(db: Db, input: {
       if (items.exactCount === null || items.total > items.length) notices.push('Scheduled work preview may be incomplete. Choose a shorter period or open Schedule for all records.');
       return items;
     }),
-    input.source === 'all' || input.source === 'events' ? listCalendarEvents(db, { organizationId: input.organizationId, within: input.within, workspace: input.workspace }) : Promise.resolve(Object.assign([], {exactCount: 0, total: 0})),
+    wantsNative && mayReadCalendar ? listCalendarEvents(db, { organizationId: input.organizationId, within: input.within, workspace: input.workspace }) : Promise.resolve(Object.assign([], {exactCount: 0, total: 0})),
+    wantsConnected ? listExternalCalendarEvents(db, { organizationId: input.organizationId, within: input.within }) : Promise.resolve({ events: [], recurringSeries: 0 }),
+    mayReadCalendar ? listConnectedCalendars(db, input.organizationId) : Promise.resolve([] as ConnectedCalendar[]),
+    mayWriteEvents ? listMembers(db, { organizationId: input.organizationId }) : Promise.resolve(null),
   ]);
   if (native.status === 'rejected') notices.push('Calendar events are unavailable.');
   else if (native.value.exactCount === null || native.value.total > native.value.length) notices.push('Event preview is limited. Choose a shorter period to see all events.');
+  if (connected.status === 'rejected') notices.push('Connected calendars are unavailable. Other calendar sources may still be shown.');
+  else if (connected.value.recurringSeries > 0) notices.push(`${connected.value.recurringSeries} recurring series from connected calendars ${connected.value.recurringSeries === 1 ? 'is' : 'are'} not shown.`);
   if (crm.status === 'rejected') notices.push('Tasks are unavailable. Other calendar sources may still be shown.');
   if (work.status === 'rejected') notices.push('Scheduled work is unavailable. Other calendar sources may still be shown.');
   const events = calendarEvents(crm.status === 'fulfilled' ? crm.value : [], work.status === 'fulfilled' ? work.value : []);
   if (native.status === 'fulfilled') for (const event of native.value) events.push({ key: `event:${event.id}`, source: 'calendar', event, title: event.title, startsAt: event.startsAt, endsAt: event.endsAt, context: '', status: event.status });
+  if (connected.status === 'fulfilled') for (const external of connected.value.events) events.push({ key: `external:${external.resourceId}:${external.externalId}`, source: 'external', external,
+    title: external.title, startsAt: external.startsAt, endsAt: external.endsAt, context: external.calendarName, status: 'scheduled' });
   events.sort((a,b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.key.localeCompare(b.key));
+  const activeMembers = everyone.status === 'fulfilled' && everyone.value ? everyone.value : members;
   return { events,
-    notices, members, followUpsEnabled, tasksAvailable: features.has('follow_ups'), mayManageTasks: features.has('follow_ups') && organization.capabilities.includes('follow_up.manage') };
+    notices, members, followUpsEnabled, tasksAvailable: features.has('follow_ups'), mayManageTasks: features.has('follow_ups') && organization.capabilities.includes('follow_up.manage'),
+    /** Everyone an event may be assigned to, and the viewer's own membership. */
+    assignees: activeMembers.map(member => ({ id: member.id, userId: member.userId, displayName: member.displayName })),
+    /** Calendars a new event may also be kept in. */
+    publishTargets: calendars.status === 'fulfilled' ? calendars.value.filter(calendar => calendar.mode !== 'import') : [],
+    connectedCalendarNames: Object.fromEntries((calendars.status === 'fulfilled' ? calendars.value : []).map(calendar => [calendar.resourceId, calendar.name])) as Record<string, string>,
+  };
 }

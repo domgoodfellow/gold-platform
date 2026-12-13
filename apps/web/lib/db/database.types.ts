@@ -1173,44 +1173,141 @@ export type Database = {
           },
         ]
       }
+      calendar_event_links: {
+        Row: {
+          attempts: number
+          conflict: Json | null
+          created_at: string
+          event_id: string
+          external_id: string
+          last_error: string | null
+          lease_id: string | null
+          lease_until: string | null
+          next_attempt_at: string
+          organization_id: string
+          remote_etag: string | null
+          remote_updated_at: string | null
+          resource_id: string
+          state: string
+          synced_hash: string | null
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          conflict?: Json | null
+          created_at?: string
+          event_id: string
+          external_id: string
+          last_error?: string | null
+          lease_id?: string | null
+          lease_until?: string | null
+          next_attempt_at?: string
+          organization_id: string
+          remote_etag?: string | null
+          remote_updated_at?: string | null
+          resource_id: string
+          state: string
+          synced_hash?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          conflict?: Json | null
+          created_at?: string
+          event_id?: string
+          external_id?: string
+          last_error?: string | null
+          lease_id?: string | null
+          lease_until?: string | null
+          next_attempt_at?: string
+          organization_id?: string
+          remote_etag?: string | null
+          remote_updated_at?: string | null
+          resource_id?: string
+          state?: string
+          synced_hash?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_event_links_organization_id_event_id_fkey"
+            columns: ["organization_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_events"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "calendar_event_links_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "integration_resources"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       calendar_events: {
         Row: {
+          acting_principal: string
+          all_day: boolean
+          assignee_membership_id: string | null
           created_at: string
-          created_by: string
+          created_by: string | null
           ends_at: string
           id: string
           notes: string | null
           organization_id: string
+          origin: string
           starts_at: string
           status: string
           title: string
+          updated_at: string
+          updated_by: string | null
           workspace: string
         }
         Insert: {
+          acting_principal?: string
+          all_day?: boolean
+          assignee_membership_id?: string | null
           created_at?: string
-          created_by: string
+          created_by?: string | null
           ends_at: string
           id?: string
           notes?: string | null
           organization_id: string
+          origin?: string
           starts_at: string
           status?: string
           title: string
+          updated_at?: string
+          updated_by?: string | null
           workspace: string
         }
         Update: {
+          acting_principal?: string
+          all_day?: boolean
+          assignee_membership_id?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           ends_at?: string
           id?: string
           notes?: string | null
           organization_id?: string
+          origin?: string
           starts_at?: string
           status?: string
           title?: string
+          updated_at?: string
+          updated_by?: string | null
           workspace?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "calendar_events_assignee"
+            columns: ["organization_id", "assignee_membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["organization_id", "id"]
+          },
           {
             foreignKeyName: "calendar_events_organization_id_fkey"
             columns: ["organization_id"]
@@ -1224,6 +1321,44 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "platform_tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_sync_settings: {
+        Row: {
+          conflict_policy: string
+          mode: string
+          organization_id: string
+          resource_id: string
+          updated_at: string
+          updated_by: string | null
+          workspace: string | null
+        }
+        Insert: {
+          conflict_policy?: string
+          mode?: string
+          organization_id: string
+          resource_id: string
+          updated_at?: string
+          updated_by?: string | null
+          workspace?: string | null
+        }
+        Update: {
+          conflict_policy?: string
+          mode?: string
+          organization_id?: string
+          resource_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          workspace?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_sync_settings_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "integration_resources"
+            referencedColumns: ["organization_id", "id"]
           },
         ]
       }
@@ -16194,6 +16329,14 @@ export type Database = {
         Args: { p_archived: boolean; p_type_id: string }
         Returns: undefined
       }
+      assign_calendar_event: {
+        Args: {
+          p_assignee_membership_id: string
+          p_id: string
+          p_organization_id: string
+        }
+        Returns: undefined
+      }
       assign_conversation: {
         Args: {
           p_conversation_id: string
@@ -16486,6 +16629,10 @@ export type Database = {
         Args: { p_organization_id: string }
         Returns: boolean
       }
+      cancel_calendar_event: {
+        Args: { p_id: string; p_organization_id: string }
+        Returns: undefined
+      }
       cancel_subscription: {
         Args: {
           p_ends_on: string
@@ -16554,6 +16701,10 @@ export type Database = {
           p_plan_key: string
         }
         Returns: string
+      }
+      claim_calendar_pushes: {
+        Args: { p_event_id?: string; p_limit?: number }
+        Returns: Json
       }
       claim_conversation: {
         Args: { p_conversation_id: string; p_organization_id: string }
@@ -16664,6 +16815,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      complete_calendar_push: {
+        Args: {
+          p_error?: string
+          p_etag?: string
+          p_event_id: string
+          p_lease_id: string
+          p_outcome: string
+          p_pushed_hash: string
+          p_remote_updated?: string
+        }
+        Returns: undefined
+      }
       complete_integration_execution: {
         Args: {
           p_error_class?: string
@@ -16685,6 +16848,15 @@ export type Database = {
           proration_required: boolean
           written: boolean
         }[]
+      }
+      configure_calendar_sync: {
+        Args: {
+          p_conflict_policy: string
+          p_mode: string
+          p_resource_id: string
+          p_workspace: string
+        }
+        Returns: undefined
       }
       configure_crm_import_sync: {
         Args: {
@@ -17680,6 +17852,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      list_calendar_external_events: {
+        Args: { p_before: string; p_from: string; p_organization_id: string }
+        Returns: {
+          all_day: boolean
+          calendar_name: string
+          ends_at: string
+          external_id: string
+          recurring: boolean
+          resource_id: string
+          starts_at: string
+          title: string
+        }[]
+      }
       list_form_submission_page: {
         Args: {
           p_form_id: string
@@ -18489,6 +18674,10 @@ export type Database = {
           secret: string
         }[]
       }
+      reconcile_calendar_inbound: {
+        Args: { p_events: Json; p_lease_id: string; p_resource_id: string }
+        Returns: Json
+      }
       record_agreement_provider_price: {
         Args: {
           p_agreement_id: string
@@ -19235,6 +19424,10 @@ export type Database = {
           provider_service_key: string
         }[]
       }
+      resolve_calendar_conflict: {
+        Args: { p_event_id: string; p_keep: string; p_organization_id: string }
+        Returns: undefined
+      }
       resolve_operator_agent: {
         Args: { p_organization_id: string }
         Returns: Json
@@ -19296,6 +19489,10 @@ export type Database = {
         Returns: undefined
       }
       restore_membership: { Args: { p_membership_id: string }; Returns: string }
+      retry_calendar_event_push: {
+        Args: { p_event_id: string; p_organization_id: string }
+        Returns: undefined
+      }
       retry_configuration_proposal: {
         Args: { p_proposal_id: string }
         Returns: string
@@ -19381,6 +19578,22 @@ export type Database = {
           p_revision: number
         }
         Returns: number
+      }
+      save_calendar_event: {
+        Args: {
+          p_acting_principal?: string
+          p_all_day?: boolean
+          p_assignee_membership_id?: string
+          p_ends_at: string
+          p_google_resource_id?: string
+          p_id: string
+          p_notes?: string
+          p_organization_id: string
+          p_starts_at: string
+          p_title: string
+          p_workspace: string
+        }
+        Returns: string
       }
       save_commercial_draft_scenario: {
         Args: {

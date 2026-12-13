@@ -518,6 +518,8 @@ from app.services.integrations.library_operations import connect_key
 OPERATIONS['library_connect_key'] = connect_key
 from app.services.integrations.synchronization import operate as synchronize_resource
 OPERATIONS['resource_sync'] = synchronize_resource
+from app.services.integrations.synchronization import push_calendar
+OPERATIONS['calendar_push'] = push_calendar
 
 
 def operate(settings: IntegrationSettings, caller: CallerContext, *, operation: str, arguments: dict) -> dict:

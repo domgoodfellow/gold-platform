@@ -19,6 +19,11 @@ export const CAPABILITIES = [
   'opportunity.create',
   'opportunity.update',
   'follow_up.manage',
+  'calendar.read',
+  'calendar.event.create',
+  'calendar.event.manage',
+  'calendar.event.assign',
+  'calendar.configure',
   'role.manage',
   'field.manage',
   'location.create',
@@ -98,6 +103,16 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   'opportunity.create': 'Add opportunities',
   'opportunity.update': 'Edit opportunities and move their stages',
   'follow_up.manage': 'Create, edit, complete and cancel CRM tasks',
+  /** Native calendar events and the events of calendars synchronized into GildOps. CRM tasks and scheduled Work keep their own permissions wherever they appear. */
+  'calendar.read': 'View calendar events',
+  /** Creating events, and editing or cancelling the ones a person created or is assigned (ADR-065). */
+  'calendar.event.create': 'Create calendar events and change their own',
+  /** Separate from creating: correcting or cancelling someone else's event is a manager's decision. */
+  'calendar.event.manage': 'Edit and cancel anyone’s calendar events',
+  /** Its own authority, as with Support Cases: deciding who an event is for is not the same as writing it. */
+  'calendar.event.assign': 'Assign calendar events to members',
+  /** With `integration.manage`: whether a connected calendar is only read, published to or kept two-way, and who wins a conflict. */
+  'calendar.configure': 'Set up calendar synchronization',
   /** Separate from creating one — correcting a record and moving a relationship along its stages are plausibly two different people. Covers identity, classification, affiliations, fields and relationship stage. */
   'customer.update': 'Edit contacts',
   /** Archive, restore and permanent deletion. Separate from editing: correcting a record is not deciding it leaves the business. Deletion is refused while anything the business must keep refers to the contact; archive keeps it. Not the same as taking someone off the call list (`call_list.remove`). */

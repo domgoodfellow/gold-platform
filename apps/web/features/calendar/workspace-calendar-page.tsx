@@ -29,20 +29,24 @@ export async function SharedCalendarPage({params, searchParams}: {
   const calendarPath=areaHref(organizationId,'calendar');
   const filters={...(workspace?{workspace}:{}),...(source!=='all'?{source}:{})};
   const options={organizationId,timezone:organization.timezone,members:data.members,mayManage:data.mayManageTasks};
+  const capabilities=organization.capabilities;
+  const viewerMembershipId=data.assignees.find(member=>member.userId===actor.id)?.id??null;
+  const sheet={organizationId,timezone:organization.timezone,assignees:data.assignees,viewerMembershipId,mayAssign:capabilities.includes('calendar.event.assign'),
+    publishTargets:data.publishTargets.map(target=>({resourceId:target.resourceId,name:target.name,workspace:target.workspace})),calendarNames:data.connectedCalendarNames};
   // Only real conditions about what the board can show; an ordinary empty period is the empty board itself.
   const notices=[...(source==='follow-ups'&&!data.tasksAvailable?['CRM tasks are unavailable for this business.']:[]),...data.notices];
   return <AppPage fill>
     <CollectionHeader location={{}}/>
     <CalendarWorkspace basePath={calendarPath} view={view} date={date} today={today} timezone={organization.timezone} filters={filters}
-      actions={<EventSheet organizationId={organizationId} workspace={workspace} timezone={organization.timezone} startsAt={localDateTimeToInstant(`${date}T09:00`,organization.timezone)}/>}
+      actions={capabilities.includes('calendar.event.create')?<EventSheet context={sheet} workspace={workspace} startsAt={localDateTimeToInstant(`${date}T09:00`,organization.timezone)}/>:null}
       notices={notices.length?<div className="flex flex-col gap-1">{notices.map(notice=><p key={notice} role="status" className="text-sm text-muted">{notice}</p>)}</div>:null}
       filterControls={<form method="get" className="flex flex-wrap items-center gap-2" aria-label="Filter the calendar">
         <input type="hidden" name="view" value={view}/><input type="hidden" name="on" value={date}/>
         <SelectField aria-label="Calendar workspace" name="workspace" defaultValue={workspace??''} options={[{value:'',label:'All workspaces'},...WORKSPACES.map(item=>({value:item.key,label:item.label}))]}/>
-        <SelectField aria-label="Calendar sources" name="source" defaultValue={source} options={[{value:'all',label:'All sources'},{value:'events',label:'Calendar events'},{value:'follow-ups',label:'CRM tasks',disabled:!data.tasksAvailable},{value:'work',label:'Scheduled Work'}]}/>
+        <SelectField aria-label="Calendar sources" name="source" defaultValue={source} options={[{value:'all',label:'All sources'},{value:'events',label:'Calendar events'},{value:'connected',label:'Connected calendars'},{value:'follow-ups',label:'CRM tasks',disabled:!data.tasksAvailable},{value:'work',label:'Scheduled Work'}]}/>
         <Button type="submit" tone="secondary">Apply</Button>
       </form>}>
-      <OrganizationCalendar selectedDate={date} workspace={workspace} actorId={actor.id} mayManageCalendar={organization.capabilities.includes('organization.manage')} basePath={calendarPath} {...options} events={data.events} dates={dates} view={view} month={startOfMonth(date)} today={today} filters={filters}/>
+      <OrganizationCalendar selectedDate={date} workspace={workspace} viewer={{userId:actor.id,membershipId:viewerMembershipId,capabilities}} sheet={sheet} basePath={calendarPath} {...options} events={data.events} dates={dates} view={view} month={startOfMonth(date)} today={today} filters={filters}/>
     </CalendarWorkspace>
   </AppPage>;
 }

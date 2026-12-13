@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Native `calendar_events` are shared within their Organization. Membership permits reading and creating an attributed event. The creator or an actor with `organization.manage` may edit/cancel it. Column grants prevent changing Organization, creator, workspace and creation time; database constraints enforce a positive interval. RLS enforces the tenant boundary. These rights do not grant permission to edit projected CRM Follow-ups or scheduled Work, which retain their own authorization.
+Native `calendar_events` are shared within their Organization (ADR-065). `calendar.read` permits reading them. `calendar.event.create` permits creating an event and changing or cancelling one's own events and events assigned to oneself. `calendar.event.manage` permits changing or cancelling anyone's. `calendar.event.assign` permits assigning an event to someone else or removing that assignment. `calendar.configure` together with `integration.manage` permits choosing a connected calendar's synchronization mode. Signed-in users cannot write the table directly; every change goes through the calendar commands, which check these permissions in the event's own business and record the person and the acting principal (person or assistant). Platform staff authority does not substitute for them. Events from Google are written only by the `integration_operator` machine role, under the resource's synchronization lease, and carry no creator. Database constraints enforce a positive interval and consistent attribution. RLS enforces the tenant boundary. These rights do not grant permission to edit projected CRM Follow-ups or scheduled Work, which retain their own authorization.
 
 ### Organization Activity
 

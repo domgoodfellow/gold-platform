@@ -25,7 +25,8 @@ describe('native workspace calendar events under real RLS', () => {
   beforeAll(async () => {
     [owner, member, outsider] = await Promise.all([account(),account(),account()]);
     organizationId = await foundBusiness({ ownerEmail: owner.email, name: 'Calendar test', currency: 'CAD' });
-    const roleId = await createRole(owner.db, { organizationId, name: 'Member', capabilities: [] });
+    // Since ADR-065 viewing and creating events are permissions; a new role is given them explicitly.
+    const roleId = await createRole(owner.db, { organizationId, name: 'Member', capabilities: ['calendar.read', 'calendar.event.create'] });
     await addMember(owner.db, { organizationId, email: member.email, roleId });
   });
   const fields = () => ({ organizationId, workspace: 'crm' as const, title: 'Planning meeting', startsAt: '2027-01-04T09:00:00Z', endsAt: '2027-01-04T10:00:00Z' });

@@ -5,13 +5,14 @@ import type { CrmTask } from '@/lib/domain/tasks/tasks';
 import type { WorkItem } from '@/lib/domain/work-items/work-items';
 import { calendarEvents, eventsOnDate, loadOrganizationCalendar, parseCalendarSource } from '@/lib/application/calendar/organization-calendar';
 
-const reads = vi.hoisted(() => ({ available: vi.fn(), followUps: vi.fn(), work: vi.fn(), members: vi.fn(), events: vi.fn(), organization: vi.fn(), features: vi.fn() }));
+const reads = vi.hoisted(() => ({ available: vi.fn(), followUps: vi.fn(), work: vi.fn(), members: vi.fn(), events: vi.fn(), organization: vi.fn(), features: vi.fn(), calendars: vi.fn(), external: vi.fn() }));
 vi.mock('@/lib/domain/tenancy/organizations',()=>({getOrganization:reads.organization}));
 vi.mock('@/lib/domain/catalogue/organization-plans',()=>({organizationResolvedFeatureStates:reads.features,availableFeatureKeys:(enabled:boolean)=>new Set(enabled?['follow_ups']:[])}));
 vi.mock('@/lib/domain/tasks/tasks', () => ({ listTasks: reads.followUps }));
 vi.mock('@/lib/domain/work-items/work-items', () => ({ listWorkItems: reads.work }));
 vi.mock('@/lib/domain/calendar/events', () => ({ listCalendarEvents: reads.events }));
 vi.mock('@/lib/domain/tenancy/members', () => ({ listMembers: reads.members }));
+vi.mock('@/lib/domain/calendar/connected-calendars', () => ({ listConnectedCalendars: reads.calendars, listExternalCalendarEvents: reads.external }));
 
 const followUp = { id: 'same-id', title: 'Discuss proposal', dueAt: '2026-11-01T05:30:00Z', kind: 'meeting',
   status: 'open', customerName: 'Customer', opportunityTitle: 'Proposal', ownerName: 'Owner' } as CrmTask;
@@ -22,7 +23,10 @@ const db = {} as Db;
 beforeEach(() => {
   vi.resetAllMocks();
   reads.available.mockResolvedValue(true);
-  reads.organization.mockResolvedValue({capabilities:['follow_up.manage']});
+  // Seeing native events is `calendar.read` (ADR-065); this viewer cannot write events.
+  reads.organization.mockResolvedValue({capabilities:['follow_up.manage','calendar.read']});
+  reads.calendars.mockResolvedValue([]);
+  reads.external.mockResolvedValue({ events: [], recurringSeries: 0 });
   reads.features.mockImplementation(()=>reads.available());
   reads.followUps.mockResolvedValue(counted([followUp], 1));
   reads.work.mockResolvedValue(counted([work], 1));
@@ -93,6 +97,15 @@ it('refuses aggregation without actual organization membership before any source
   reads.organization.mockResolvedValue(null);
   await expect(loadOrganizationCalendar(db,input)).rejects.toMatchObject({code:'calendar.forbidden'});
   expect(reads.events).not.toHaveBeenCalled();expect(reads.followUps).not.toHaveBeenCalled();expect(reads.work).not.toHaveBeenCalled();
+});
+it('reads no native events for a role without calendar.read, and members only for someone who can write events',async()=>{
+  reads.organization.mockResolvedValue({capabilities:['follow_up.manage']});
+  await loadOrganizationCalendar(db,{...input,source:'events'});
+  expect(reads.events).not.toHaveBeenCalled();expect(reads.calendars).not.toHaveBeenCalled();expect(reads.members).not.toHaveBeenCalled();
+  reads.organization.mockResolvedValue({capabilities:['calendar.read','calendar.event.create']});
+  const result=await loadOrganizationCalendar(db,{...input,source:'events'});
+  expect(reads.members).toHaveBeenCalledWith(db,{organizationId:'org'});
+  expect(result.assignees).toEqual([]);
 });
 it('applies workspace and source filters independently without reading other sources',async()=>{
   await loadOrganizationCalendar(db,{...input,workspace:'field',source:'events'});

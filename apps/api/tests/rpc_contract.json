@@ -1312,6 +1312,63 @@
         "p_result",
         "p_observations"
       ]
+    },
+    "reconcile_calendar_inbound": {
+      "callers": [
+        "app/services/integrations/calendar.py"
+      ],
+      "sends": [
+        "p_resource_id",
+        "p_lease_id",
+        "p_events"
+      ],
+      "role": "integration_operator"
+    },
+    "claim_calendar_pushes": {
+      "callers": [
+        "app/services/integrations/calendar.py"
+      ],
+      "sends": [
+        "p_event_id",
+        "p_limit"
+      ],
+      "role": "integration_operator"
+    },
+    "complete_calendar_push": {
+      "callers": [
+        "app/services/integrations/calendar.py"
+      ],
+      "sends": [
+        "p_event_id",
+        "p_lease_id",
+        "p_outcome",
+        "p_pushed_hash",
+        "p_etag",
+        "p_remote_updated",
+        "p_error"
+      ],
+      "role": "integration_operator"
+    },
+    "latest_published_exchange_rate": {
+      "callers": [
+        "app/core/db.py"
+      ],
+      "sends": [
+        "p_base",
+        "p_quote"
+      ],
+      "role": "exchange_rate_importer"
+    },
+    "record_published_exchange_rate": {
+      "callers": [
+        "app/core/db.py"
+      ],
+      "sends": [
+        "p_base",
+        "p_rate",
+        "p_observed_on"
+      ],
+      "role": "exchange_rate_importer"
     }
   }
 }

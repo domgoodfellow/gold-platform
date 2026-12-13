@@ -4,10 +4,11 @@ import { layoutTimeBlocks } from '@/components/calendar/calendar-time-layout';
 import { eventsOnDate, type OrganizationCalendarEvent } from '@/lib/application/calendar/organization-calendar';
 import { zonedDayRange } from '@/lib/domain/scheduling/window';
 import type { WorkspaceKey } from '@/lib/navigation/workspaces';
-import { EventSheet } from './event-sheet';
+import { EventSheet, type EventSheetContext } from './event-sheet';
 
-export function CalendarTimeGrid({ events, dates, timezone, organizationId, workspace, renderEvent, focusDate }: {
-  events: OrganizationCalendarEvent[]; dates: string[]; timezone: string; organizationId: string; workspace?: WorkspaceKey; focusDate: string;
+/** `sheet` is null for a person who may not create events: the empty slots then offer nothing. */
+export function CalendarTimeGrid({ events, dates, timezone, sheet, workspace, renderEvent, focusDate }: {
+  events: OrganizationCalendarEvent[]; dates: string[]; timezone: string; sheet: EventSheetContext | null; workspace?: WorkspaceKey; focusDate: string;
   renderEvent: (event: OrganizationCalendarEvent) => ReactNode;
 }) {
   const hour = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
@@ -27,9 +28,9 @@ export function CalendarTimeGrid({ events, dates, timezone, organizationId, work
             const instant = new Date(day.from + index * 30 * 60000).toISOString();
             return <div key={instant} className="absolute inset-x-0 h-12 border-t border-border/60" style={{ top: index * 48 }}>
               {index % 2 === 0 ? <span className="pointer-events-none absolute left-1 top-0 z-10 bg-surface/90 text-[10px] text-muted">{hourMark.format(new Date(instant))}</span> : null}
-              <EventSheet organizationId={organizationId} workspace={workspace} timezone={timezone} startsAt={instant} slot>
+              {sheet ? <EventSheet context={sheet} workspace={workspace} startsAt={instant} slot>
                 <span className="sr-only">Add event {day.date} {hour.format(new Date(instant))}</span>
-              </EventSheet>
+              </EventSheet> : null}
             </div>;
           })}
           {layoutTimeBlocks(day.entries, day.from, day.before).map(block => {

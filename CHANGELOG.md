@@ -32,6 +32,16 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-13
+
+- Calendar has its own permissions: see the calendar, add events (and change one's own or those assigned to one), change anyone's, assign events, and configure connected calendars. Existing roles keep what they could do. Events can be assigned to a member, and every event records who made it, who it is assigned to, whether a person, the assistant or synchronization acted, and whether it started in GildOps or in Google. Changes appear in Activity.
+- Google calendars can now be written to. On a calendar's Library source page, a person who may configure calendars chooses Import only (the default), Publish only or Two-way, the workspace it belongs to and, for Two-way, what happens when an event changed in both places: ask a person, where it was created wins, or the latest change wins. New events can be kept in a chosen Google calendar; the event panel shows whether it is in step, waiting, in conflict or failing, with Keep this version, Keep Google's version and Send again. Repeated sends never create duplicates, and an event changed in Google is never overwritten without being read first. Existing Google connections must reconnect to allow writing. Not yet verified against a live Google account.
+- Saving, cancelling, choosing a version in a conflict and Send again now confirm with a toast that tells a change recorded in GildOps apart from one Google has received. A refused event save keeps what was typed.
+- The shared divider line now draws; it had been invisible wherever it was used, including the workspace header beside the sidebar toggle.
+- Calendar can show events from import-only Google calendars (Connected calendars filter); recurring Google series are counted, not shown. Events can be all-day. The assistant can propose an event, created only when the person confirms.
+
+---
+
 ## 2026-12-11
 
 - Every operator chooses how navigation is arranged: *Focus on one workspace* (the established layout) or *Keep workspaces visible* (the unified layout, until now a GildOps staff preview). The choice is the account's default across businesses, and a browser can keep its own layout for that account, with Use my default to return; the account menu changes it on the page in view. Both offer the same permitted workspaces, by the same names and in the same order, each opening its own Dashboard: in *Keep workspaces visible*, Automations and AI are now groups of their own beneath the operating workspaces instead of sitting inside Studio, which keeps its own Overview, Experiences and Settings. In the focused layout the workspace heading now switches workspace directly: CRM ▾ → Finance opens the Finance Dashboard, from the sidebar, the collapsed rail or the phone's location menu, without going through Home.

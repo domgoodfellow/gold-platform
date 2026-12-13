@@ -13,7 +13,7 @@ ordinary one. A name this file invents and that whitelist does not know is a rec
 refusal rather than a dispatch, which is what lets the two sides disagree safely and is why this
 list needs no version.
 
-**One entry, and it grows one per slice with a screen behind it.** A mapping over the domain
+**Two entries, and it grows one per slice with a screen behind it.** A mapping over the domain
 layer would be the abstraction with no caller this repository refuses everywhere, and here it has
 a second cost: every action is a sentence in a prompt, and a model given nine plausible ones
 chooses worse than one given the one that fits.
@@ -60,7 +60,42 @@ RESCHEDULE_WORK_ITEM = Tool(
     function="",
 )
 
-ACTIONS: tuple[Tool, ...] = (RESCHEDULE_WORK_ITEM,)
+# The shared Calendar is the screen behind this one (ADR-065). The person who presses the button is
+# the event's creator; the event records that the assistant proposed it. It names no assignee:
+# creating and assigning are two decisions, and assignment needs its own permission.
+PROPOSE_CALENDAR_EVENT = Tool(
+    name="propose_calendar_event",
+    description=(
+        "Suggest adding one event to this business's shared calendar, such as a meeting or an "
+        "appointment. This does not add it: the person you are answering sees the suggestion and "
+        "decides. It is not for jobs or CRM tasks, which have their own records.\n\n"
+        "Give the exact start and end you mean, as instants including the offset, and the "
+        "workspace the event belongs to."
+    ),
+    schema={
+        "type": "object",
+        "properties": {
+            "title": {"type": "string", "description": "What the event is, in a few words."},
+            "starts_at": {"type": "string", "description": "Start, ISO 8601 with a zone."},
+            "ends_at": {"type": "string", "description": "End, ISO 8601 with a zone."},
+            "workspace": {
+                "type": "string",
+                "enum": ["crm", "communications", "marketing", "support", "field", "finance", "automations", "ai", "studio"],
+                "description": "The workspace the event belongs to. field is Work.",
+            },
+            "notes": {"type": "string", "description": "Optional notes for the event."},
+            "because": {
+                "type": "string",
+                "description": "One sentence for the person deciding, in their own terms.",
+            },
+        },
+        "required": ["title", "starts_at", "ends_at", "workspace", "because"],
+        "additionalProperties": False,
+    },
+    function="",
+)
+
+ACTIONS: tuple[Tool, ...] = (RESCHEDULE_WORK_ITEM, PROPOSE_CALENDAR_EVENT)
 
 # A public visitor may ask for a person, but must never be handed an operational action or a
 # private-data tool.  This is still an *action proposal*, not a magic phrase interpreted by a
