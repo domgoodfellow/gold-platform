@@ -1,6 +1,6 @@
 import type { Db } from '@/lib/db/types';
 import type { Organization } from '@/lib/domain/tenancy/organizations';
-import { availableFeatureKeys, activeModuleKeys, organizationResolvedFeatureStates, type ResolvedFeatureState } from '@/lib/domain/catalogue/organization-plans';
+import { availableFeatureKeys, activeModuleKeys, organizationResolvedFeatureStates, readinessModuleKey, type ResolvedFeatureState } from '@/lib/domain/catalogue/organization-plans';
 import { currentMembershipId } from '@/lib/domain/reception/inbox';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
 import { todayInZone } from '@/lib/domain/scheduling/window';
@@ -88,7 +88,13 @@ export async function loadHome(db: Db, organization: Organization, rawQuery: Rec
 }
 
 /** Destination ownership and message deduplication belong to the read projection, not the UI. */
-export function assignSetupHealth(results: HomeResult[], features: readonly Pick<ResolvedFeatureState, 'featureKey' | 'entitled' | 'activation' | 'readiness' | 'setupHref' | 'reason'>[], capabilities: ReadonlySet<string>) {
+/** The first entry for each identity, in order. */
+function firstOf<T>(items: readonly T[], identity: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter(item => { const key = identity(item); if (seen.has(key)) return false; seen.add(key); return true; });
+}
+
+export function assignSetupHealth(results: HomeResult[], features: readonly (Pick<ResolvedFeatureState, 'featureKey' | 'entitled' | 'activation' | 'readiness' | 'setupHref' | 'reason'> & { moduleKey?: ResolvedFeatureState['moduleKey'] })[], capabilities: ReadonlySet<string>) {
   // Configuration destinations own cross-workspace setup issues, even when several features depend on them.
   for (const result of results) if (result.state === 'ready') {
     const workspace = WORKSPACES.find(w => w.label === result.source);
@@ -98,12 +104,13 @@ export function assignSetupHealth(results: HomeResult[], features: readonly Pick
       if (target ? !target.permission.some(permission => capabilities.has(permission)) : !capabilities.has('organization.manage')) continue;
       const owner = WORKSPACES.find(w => w.key === target?.workspace)?.label ?? result.source;
       const destination = results.find(r => r.source === owner);
-      if (destination?.state === 'ready') destination.data.health.push({ key: `feature:${f.featureKey}`, source: owner, state: 'Needs setup', detail: f.reason ?? 'This feature needs setting up.', href: f.setupHref, warning: true });
+      // Keyed by what blocks it: features waiting on the same module's setup (one missing calling number) are one issue.
+      if (destination?.state === 'ready') destination.data.health.push({ key: `feature:${readinessModuleKey({ featureKey: f.featureKey, moduleKey: f.moduleKey ?? null }) ?? f.featureKey}`, source: owner, state: 'Needs setup', detail: f.reason ?? 'This feature needs setting up.', href: f.setupHref, warning: true });
     }
   }
   for (const result of results) if (result.state === 'ready') {
     // Equivalent issues share a stable identity, not a wording: features needing the same setup are one
     // setup issue (its destination), and every other health entry is its read's own key.
-    result.data.health = [...new Map(result.data.health.map(h => [h.key.startsWith('feature:') ? `setup:${h.href}` : h.key, h])).values()];
+    result.data.health = firstOf(firstOf(result.data.health, h => h.key), h => h.key.startsWith('feature:') ? `setup:${h.href}` : h.key);
   }
 }

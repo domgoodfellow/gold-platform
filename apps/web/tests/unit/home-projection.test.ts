@@ -64,6 +64,13 @@ describe('Home semantic projections', () => {
     const health = results[0].state === 'ready' ? results[0].data.health : [];
     expect(health.map(item => item.href).sort()).toEqual(['/organizations/a/finance/catalog', '/organizations/a/settings/payments']);
   });
+  it('names features waiting on the same setup once, whatever page each would open', () => {
+    const results: HomeResult[] = [{ source: 'Communications', state: 'ready', data: emptySource('Communications') }];
+    const reception = (featureKey: string, page: string) => ({ featureKey, moduleKey: 'reception' as const, setupHref: `/organizations/a/comms/configuration/${page}`, reason: 'No calling number yet, so nothing can ring through.', entitled: true, activation: 'active' as const, readiness: 'setup_required' as const });
+    assignSetupHealth(results, [reception('call_dispositions', 'calling'), reception('outbound_calling', 'messaging')], new Set(['organization.manage']));
+    const health = results[0].state === 'ready' ? results[0].data.health : [];
+    expect(health.map(item => [item.key, item.href])).toEqual([['feature:reception', '/organizations/a/comms/configuration/calling']]);
+  });
   it('does not offer setup destinations that the actor cannot configure', () => {
     const results: HomeResult[] = [{ source: 'Finance', state: 'ready', data: emptySource('Finance') }];
     assignSetupHealth(results, [{ featureKey: 'price_book', setupHref: '/organizations/a/finance/catalog', reason: 'No prices', entitled: true, activation: 'active', readiness: 'setup_required' }], new Set());
