@@ -1954,7 +1954,7 @@ The application interface and Studio use these distinct presentation owners:
 | Page/workbench layout | Shared page, navigation and panel contracts; a layout preference changes arrangement, not routes or capabilities |
 | Dashboard arrangement | The existing scoped dashboard preference or browser preference for that dashboard; never another theme or navigation registry |
 | Studio | Creates and previews customer-facing websites, forms and portals through their own experience/design contracts; operator Appearance is not exported into a published customer surface |
-| Studio Interface design | Explicitly permission-gated staff tools for previewing application navigation; a browser preview does not change the application's authority model |
+| Administration Navigation design | Explicitly permission-gated staff tools for previewing application navigation; a browser preview does not change the application's authority model |
 
 Administration has no separate theme, density settings or Studio. Its dialogs and drawers portal
 inside the same visual scope as the page. Business branding, a person's operator preferences and

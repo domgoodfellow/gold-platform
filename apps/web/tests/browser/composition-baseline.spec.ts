@@ -174,7 +174,7 @@ const contractPaths = [
   'finance', 'finance/invoices', 'finance/quotes', 'finance/payments', 'finance/subscriptions', 'finance/catalog', 'finance/reports', 'finance/search', 'finance/costs', 'finance/economics', 'finance/economics/packages',
   'field', 'work', 'work/dispatch', 'work/configuration', 'work/new',
   'comms', 'comms/inbox', 'comms/configuration/calling', 'comms/configuration/email', 'comms/configuration/messaging', 'comms/configuration/numbers',
-  'studio', 'studio/forms', 'studio/templates', 'studio/website', 'studio/portal', 'studio/interface/navigation',
+  'studio', 'studio/forms', 'studio/templates', 'studio/website', 'studio/portal', 'administration/developer/navigation',
   'ai', 'automations', 'automations/workflows', 'automations/runs', 'automations/messages',
   'support', 'support/cases', 'support/queues', 'support/service-levels', 'support/reports',
   'marketing', 'marketing/campaigns', 'marketing/leads', 'marketing/audiences', 'marketing/performance',

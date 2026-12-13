@@ -6,17 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { WorkspaceCrumbsProvider } from '@/components/navigation/workspace-crumbs';
-import { ApplyNavigationLayout } from '@/features/studio/interface/navigation-experiment';
-import { NavigationExperimentView } from '@/features/studio/interface/navigation-experiment-view';
+import { NavigationExperimentView } from '@/features/administration/navigation-design/navigation-experiment-view';
 import { AREAS } from '@/lib/navigation/workspaces';
-import { projectShell, withAdministration, withInterfaceDesign } from '@/lib/navigation/shell';
+import { projectShell, withAdministration } from '@/lib/navigation/shell';
 import { interfaceDesignHref } from '@/lib/interface-design';
 import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
 
-/** ADR-056/063: Studio's navigation comparison draws the real projection and sets only this person's browser layout. */
+/** ADR-063/064: Administration's Navigation design draws the real projection in every layout and sets only this person's browser layout. */
 const org = '11111111-1111-4111-8111-111111111111';
-const base = `/organizations/${org}`;
 const route = vi.hoisted(() => ({ pathname: '' }));
 const action = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ usePathname: () => route.pathname, useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -31,60 +29,66 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-const sections = withInterfaceDesign(withAdministration(projectShell({ organizationId: org, enabledModules: new Set(['reception', 'billing', 'automations', 'assets']), featureAvailability: new Set(AREAS.flatMap((area) => area.featureKeys ?? [])), capabilities: new Set(ALL_CAPABILITIES), schedulableWork: true }), org, new Set(PLATFORM_CAPABILITIES)), org);
-const experiment = (applied: 'contextual' | 'unified' = 'contextual') => (
+const sections = withAdministration(projectShell({ organizationId: org, enabledModules: new Set(['reception', 'billing', 'automations', 'assets']), featureAvailability: new Set(AREAS.flatMap((area) => area.featureKeys ?? [])), capabilities: new Set(ALL_CAPABILITIES), schedulableWork: true }), org, new Set(PLATFORM_CAPABILITIES));
+const experiment = (applied: 'contextual' | 'unified' | 'continuous' = 'contextual') => (
   <TooltipProvider><SidebarProvider><WorkspaceCrumbsProvider navigation={{ organizationId: org, sections }}>
-    <ApplyNavigationLayout applied={applied} />
     <NavigationExperimentView organizationId={org} applied={applied} />
   </WorkspaceCrumbsProvider></SidebarProvider></TooltipProvider>
 );
 
-describe('the Studio navigation experiment', () => {
-  it('draws both layouts from the projection at the same simulated address', () => {
+describe('Administration → Navigation design', () => {
+  it('draws all three layouts from the projection at the same simulated address', () => {
     render(experiment());
     const current = within(screen.getByRole('navigation', { name: 'Focus on one workspace preview' }));
     const unified = within(screen.getByRole('navigation', { name: 'Keep workspaces visible preview' }));
-    // At this page both draw Studio as an entered context, with the staff-only Navigation entry selected.
-    expect(current.getByRole('link', { name: 'Navigation' })).toHaveAttribute('aria-current', 'page');
-    expect(unified.getByRole('link', { name: 'Navigation' })).toHaveAttribute('aria-current', 'page');
-    expect(unified.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', `${base}/studio`);
+    const continuous = within(screen.getByRole('navigation', { name: 'Show every destination preview' }));
+    // At this page every layout draws Administration with the Developer tool selected.
+    for (const preview of [current, unified, continuous]) expect(preview.getByRole('link', { name: 'Navigation design' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('group', { name: 'Layouts' })).toBeInTheDocument();
+    // Studio no longer carries it.
+    expect(continuous.queryByRole('link', { name: 'Navigation' })).toBeNull();
   });
 
   it('follows a link inside the preview without leaving the page', async () => {
     const user = userEvent.setup();
     render(experiment());
     const unified = () => within(screen.getByRole('navigation', { name: 'Keep workspaces visible preview' }));
+    const continuous = () => within(screen.getByRole('navigation', { name: 'Show every destination preview' }));
     await user.click(unified().getByRole('link', { name: 'Home' }));
     await user.click(unified().getByRole('link', { name: 'CRM' }));
     expect(unified().getByRole('link', { name: 'CRM' })).toHaveAttribute('aria-current', 'page');
-    // The contextual preview follows the same simulated address: CRM is entered, Dashboard selected.
+    // The other previews follow the same simulated address: CRM is entered, Dashboard selected.
     expect(within(screen.getByRole('navigation', { name: 'Focus on one workspace preview' })).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
-    await user.click(unified().getByRole('button', { name: 'Expand Support' }));
-    await user.click(unified().getByRole('link', { name: 'Cases' }));
-    expect(unified().getByRole('link', { name: 'Cases' })).toHaveAttribute('aria-current', 'page');
+    await user.click(continuous().getByRole('link', { name: 'Cases' }));
+    expect(continuous().getByRole('link', { name: 'Cases' })).toHaveAttribute('aria-current', 'page');
     expect(route.pathname).toBe(interfaceDesignHref(org));
   });
 
   it('shows one layout at a time on request, and the phone width in its own viewport', async () => {
     const user = userEvent.setup();
     render(experiment());
-    await user.click(screen.getByRole('button', { name: 'Keep workspaces visible' }));
+    await user.click(screen.getByRole('button', { name: 'Show every destination' }));
     expect(screen.queryByRole('navigation', { name: 'Focus on one workspace preview' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Keep workspaces visible preview' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Phone' }));
-    expect(screen.getByTitle('Keep workspaces visible preview').tagName).toBe('IFRAME');
+    expect(screen.getByTitle('Show every destination preview').tagName).toBe('IFRAME');
+    await user.click(screen.getByRole('button', { name: 'Rail' }));
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    expect(screen.getAllByRole('navigation', { name: / preview$/ })).toHaveLength(3);
   });
 
-  it('sets the other layout as this browser\'s override, the same one personal Settings writes', async () => {
+  it('sets any layout as this browser\'s override, the same one personal Settings writes', async () => {
     const user = userEvent.setup();
-    action.mockResolvedValue({ ok: true, preference: { layout: 'unified', accountDefault: null, browserOverride: 'unified' } });
+    action.mockResolvedValue({ ok: true, preference: { layout: 'continuous', accountDefault: null, browserOverride: 'continuous' } });
     const { rerender } = render(experiment());
-    await user.click(screen.getByRole('button', { name: 'Use “Keep workspaces visible” in this browser' }));
-    await waitFor(() => expect(action).toHaveBeenCalledWith({ browserOverride: 'unified' }));
-    rerender(experiment('unified'));
-    expect(within(screen.getByRole('region', { name: /Keep workspaces visible/ })).getByText('In use')).toBeInTheDocument();
-    action.mockResolvedValue({ ok: true, preference: { layout: 'contextual', accountDefault: null, browserOverride: 'contextual' } });
-    await user.click(screen.getByRole('button', { name: 'Use “Focus on one workspace” in this browser' }));
-    await waitFor(() => expect(action).toHaveBeenLastCalledWith({ browserOverride: 'contextual' }));
+    expect(within(screen.getByRole('region', { name: /Focus on one workspace/ })).getByText('In use')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Use in this browser: Show every destination' }));
+    await waitFor(() => expect(action).toHaveBeenCalledWith({ browserOverride: 'continuous' }));
+    rerender(experiment('continuous'));
+    expect(within(screen.getByRole('region', { name: /Show every destination/ })).getByText('In use')).toBeInTheDocument();
+    action.mockResolvedValue({ ok: true, preference: { layout: 'unified', accountDefault: null, browserOverride: 'unified' } });
+    await user.click(screen.getByRole('button', { name: 'Use in this browser: Keep workspaces visible' }));
+    await waitFor(() => expect(action).toHaveBeenLastCalledWith({ browserOverride: 'unified' }));
+    expect(screen.getByRole('button', { name: 'Use in this browser: Focus on one workspace' })).toBeInTheDocument();
   });
 });

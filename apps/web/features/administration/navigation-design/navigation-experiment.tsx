@@ -11,12 +11,12 @@ import { Badge } from '@/components/display/data';
 import { PreviewFrame } from '@/components/display/preview-frame';
 import { useLocationNavigation } from '@/components/navigation/workspace-crumbs';
 import { NavigationSampleScope } from '@/components/navigation/navigation-sample';
-import { NAVIGATION_LAYOUT_LABELS, type NavigationLayout, type SidebarRenderer } from '@/lib/navigation/layout-preference';
+import { NAVIGATION_LAYOUT_LABELS, NAVIGATION_LAYOUTS, type NavigationLayout, type SidebarRenderer } from '@/lib/navigation/layout-preference';
 import type { NavItem, ShellSection } from '@/lib/navigation/shell';
 
 /**
- * Studio → Interface design → Navigation (ADR-056): GildOps' own shell composition, previewed from
- * the authorized projection this person's shell already holds. Nothing here is a second list of
+ * Administration → Developer → Navigation design (ADR-064): GildOps' own shell composition, previewed
+ * from the authorized projection this person's shell already holds, in every layout at once. Nothing here is a second list of
  * links: every row is drawn by the real sidebar renderer from the same sections the sidebar draws.
  *
  * The boundaries are kept for later iterations: a `NavigationProposal` is what a draft
@@ -87,7 +87,7 @@ function previewLocations(sections: readonly ShellSection[]): SelectOption[] {
       options.push({ value: href, label: parent && parent !== item.label ? `${parent} · ${item.label}` : item.label });
     }
     const owner = item.key.startsWith('workspace-') || item.key === 'administration' ? item.label : parent;
-    for (const child of [...(item.children ?? []), ...(item.destinations ?? []), ...(item.configuration ? [item.configuration] : []), ...(item.administration ? [item.administration] : []), ...(item.design ? [item.design] : [])]) walk(child, owner);
+    for (const child of [...(item.children ?? []), ...(item.destinations ?? []), ...(item.configuration ? [item.configuration] : []), ...(item.administration ? [item.administration] : [])]) walk(child, owner);
   };
   for (const section of sections) for (const item of section.items) walk(item);
   return options;
@@ -106,16 +106,17 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
 }
 
 /**
- * Sets the other layout as this browser's layout for this account: the same override Settings ›
+ * Sets one layout as this browser's layout for this account: the same override Settings ›
  * Appearance › Navigation writes, so there is one effective layout setting, not a staff-only second one.
  */
-export function ApplyNavigationLayout({ applied }: { applied: NavigationLayout }) {
+export function ApplyNavigationLayout({ layout: next }: { layout: NavigationLayout }) {
   const [pending, start] = useTransition();
-  const next: NavigationLayout = applied === 'unified' ? 'contextual' : 'unified';
   return (
     <Button
       type="button"
       tone="secondary"
+      size="small"
+      aria-label={`Use in this browser: ${LAYOUT_LABELS[next]}`}
       disabled={pending}
       onClick={() => start(async () => {
         const result = await saveNavigationAction({ browserOverride: next });
@@ -123,7 +124,7 @@ export function ApplyNavigationLayout({ applied }: { applied: NavigationLayout }
         else toast.success(`${LAYOUT_LABELS[result.preference.layout]} in this browser`);
       })}
     >
-      {`Use “${LAYOUT_LABELS[next]}” in this browser`}
+      Use in this browser
     </Button>
   );
 }
@@ -133,16 +134,16 @@ export function NavigationExperiment({ Navigation, organizationId, applied }: { 
   const sections = useMemo(() => [...(navigation?.sections ?? [])], [navigation]);
   const pathname = usePathname();
   const [location, setLocation] = useState(pathname);
-  const [compare, setCompare] = useState<'both' | NavigationLayout>('both');
+  const [compare, setCompare] = useState<'all' | NavigationLayout>('all');
   const [viewport, setViewport] = useState<PreviewViewport>('desktop');
   const locations = useMemo(() => previewLocations(sections), [sections]);
-  const shown: NavigationLayout[] = compare === 'both' ? ['contextual', 'unified'] : [compare];
+  const shown: readonly NavigationLayout[] = compare === 'all' ? NAVIGATION_LAYOUTS : [compare];
 
   const preview = (layout: NavigationLayout): ReactNode => (
     <section key={layout} aria-labelledby={`navigation-preview-${layout}`} className="min-w-0 space-y-2">
       <div className="flex items-center gap-2">
         <h2 id={`navigation-preview-${layout}`} className="text-sm font-semibold">{LAYOUT_LABELS[layout]}</h2>
-        {applied === layout ? <Badge>In use</Badge> : null}
+        {applied === layout ? <Badge>In use</Badge> : <ApplyNavigationLayout layout={layout} />}
       </div>
       <NavigationPreview Navigation={Navigation} sections={sections} organizationId={organizationId} proposal={{ layout }} location={location} viewport={viewport} onNavigate={setLocation} />
     </section>
@@ -151,7 +152,7 @@ export function NavigationExperiment({ Navigation, organizationId, applied }: { 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Choice label="Layouts" value={compare} onChange={setCompare} options={[{ value: 'both', label: 'Compare' }, { value: 'contextual', label: LAYOUT_LABELS.contextual }, { value: 'unified', label: LAYOUT_LABELS.unified }]} />
+        <Choice label="Layouts" value={compare} onChange={setCompare} options={[{ value: 'all', label: 'Compare' }, ...NAVIGATION_LAYOUTS.map((layout) => ({ value: layout, label: LAYOUT_LABELS[layout] }))]} />
         <Choice label="Width" value={viewport} onChange={setViewport} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'rail', label: 'Rail' }, { value: 'phone', label: 'Phone' }]} />
         <SelectField aria-label="Address" className="w-full sm:w-80" options={locations.some((option) => option.value === location) ? locations : [{ value: location, label: location }, ...locations]} value={location} onValueChange={setLocation} />
       </div>

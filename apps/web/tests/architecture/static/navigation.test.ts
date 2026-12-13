@@ -17,6 +17,7 @@ import {
   visibleAreas,
   type Module,
 } from '@/lib/navigation/workspaces';
+import { PLATFORM_DESTINATIONS } from '@/lib/navigation/administration';
 import { SETTINGS_SECTIONS } from '@/features/settings/settings-map';
 import { AREA_ICONS, NAV_ICONS } from '@/features/shell/org-shell';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
@@ -1133,20 +1134,25 @@ describe('sibling views are navigation, not page actions', () => {
   });
 });
 
-describe('GildOps interface design stays behind platform authority (ADR-056)', () => {
+describe('GildOps interface design stays behind platform authority (ADR-056, ADR-064)', () => {
   const source = (path: string) => readFileSync(`${WEB_ROOT}/${path}`, 'utf8');
 
-  it('guards the Navigation experiment page with the Platform area guard, never a tenant capability', () => {
-    const page = source('app/organizations/[organizationId]/studio/interface/navigation/page.tsx');
-    expect(page).toContain('requirePlatformArea(organizationId, INTERFACE_DESIGN_CAPABILITY)');
-    expect(page).not.toMatch(/requireOrganization\(|organization\.manage|capabilities\.includes/);
+  it('guards Navigation design, and its former Studio address, with the Platform area guard, never a tenant capability', () => {
+    for (const path of ['app/organizations/[organizationId]/administration/developer/navigation/page.tsx', 'app/organizations/[organizationId]/studio/interface/navigation/page.tsx']) {
+      const page = source(path);
+      expect(page, path).toContain('requirePlatformArea(organizationId, INTERFACE_DESIGN_CAPABILITY)');
+      expect(page, path).not.toMatch(/requireOrganization\(|organization\.manage|capabilities\.includes/);
+    }
+    // The former address only redirects, and only after the guard, so nobody else learns where it went.
+    const retired = source('app/organizations/[organizationId]/studio/interface/navigation/page.tsx');
+    expect(retired.indexOf('requirePlatformArea(')).toBeLessThan(retired.indexOf('redirect(interfaceDesignHref(organizationId))'));
   });
 
-  it('adds the Studio entry only for staff authorized in this organization', () => {
-    const model = source('lib/application/shell/organization-shell.ts');
-    expect(model).toContain('platform?.permissions.has(INTERFACE_DESIGN_CAPABILITY) ? withInterfaceDesign(administered, organizationId) : administered');
-    expect(model).toContain('platformPermissions: platform?.permissions ?? null');
-    expect(source('lib/interface-design.ts')).toMatch(/INTERFACE_DESIGN_CAPABILITY: PlatformCapability = 'platform\./);
+  it('is an Administration → Developer destination under the Developer permission, not a Studio entry', () => {
+    expect(PLATFORM_DESTINATIONS.find((destination) => destination.key === 'navigation-design')).toMatchObject({ path: 'developer/navigation', requires: 'platform.developer', under: 'developer' });
+    expect(source('lib/application/shell/organization-shell.ts')).not.toMatch(/withInterfaceDesign|INTERFACE_DESIGN/);
+    expect(source('lib/navigation/shell.ts')).not.toMatch(/withInterfaceDesign|design\?: NavItem/);
+    expect(source('lib/interface-design.ts')).toMatch(/INTERFACE_DESIGN_CAPABILITY: PlatformCapability = 'platform\.developer'/);
   });
 
   it('registers no tenant area for it, so no role or plan can reach it', () => {
@@ -1166,10 +1172,10 @@ describe('the navigation layout is one personal preference (ADR-063)', () => {
     expect(source('lib/route/navigation-layout.ts')).not.toMatch(/PlatformCapability|INTERFACE_DESIGN/);
   });
 
-  it('has one writer: Settings and the Studio comparison both set the same per-account browser override', () => {
+  it('has one writer: Settings and Navigation design both set the same per-account browser override', () => {
     const action = source('features/account/navigation-actions.ts');
     expect(action).toContain('await writeNavigationOverride(current.accountId, input.browserOverride)');
-    expect(source('features/studio/interface/navigation-experiment.tsx')).toContain("saveNavigationAction({ browserOverride: next })");
+    expect(source('features/administration/navigation-design/navigation-experiment.tsx')).toContain("saveNavigationAction({ browserOverride: next })");
     expect(() => source('features/studio/interface/navigation-actions.ts')).toThrow();
     expect(() => source('features/studio/interface/navigation-preview-control.tsx')).toThrow();
   });

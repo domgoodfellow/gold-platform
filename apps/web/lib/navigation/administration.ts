@@ -13,7 +13,7 @@ import type { WorkspaceKey } from '@/lib/navigation/workspaces';
  * GildOps' Finance (ADR-057), reached with Finance permissions and never with these.
  *
  * Developer is the section that engineers the platform rather than operating it (ADR-062): the
- * technical registries of Products, meters and connectors, beneath `administration/developer`, under
+ * technical registries of Products, meters and connectors, and Navigation design, beneath `administration/developer`, under
  * its own permission. It is a section of this context, not a second shell.
  */
 export const ADMINISTRATION_LABEL = 'Administration';
@@ -62,6 +62,8 @@ export const PLATFORM_DESTINATIONS: readonly PlatformDestination[] = [
   { key: 'products', label: 'Products', path: 'developer/products', requires: 'platform.developer', under: 'developer' },
   { key: 'meters', label: 'Meters', path: 'developer/meters', requires: 'platform.developer', under: 'developer' },
   { key: 'connectors', label: 'Connectors', path: 'developer/connectors', requires: 'platform.developer', under: 'developer' },
+  // GildOps' own navigation design: compares the sidebar layouts over the real projection (ADR-064).
+  { key: 'navigation-design', label: 'Navigation design', path: 'developer/navigation', requires: 'platform.developer', under: 'developer' },
 ];
 
 /** The segment beneath Administration that holds the Developer section (ADR-062). */

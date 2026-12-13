@@ -5,8 +5,7 @@ import { listMyOrganizations } from '@/lib/domain/tenancy/organizations';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
-import { projectHeaderUtilities, withAdministration, withInterfaceDesign } from '@/lib/navigation/shell';
-import { INTERFACE_DESIGN_CAPABILITY } from '@/lib/interface-design';
+import { projectHeaderUtilities, withAdministration } from '@/lib/navigation/shell';
 import { getBusinessProfile } from '@/lib/domain/tenancy/business-profile';
 import { projectBusinessNavigation } from './business-navigation';
 import { loadHeaderConnections } from './connection-menu';
@@ -37,7 +36,7 @@ export async function loadOrganizationShellModel(db: Db, input: { organizationId
       id: organization.id, name: organization.name, role: organization.role, operationalState: organization.operationalState,
       manages: organization.capabilities.includes('organization.manage'),
     })),
-    sections: platform?.permissions.has(INTERFACE_DESIGN_CAPABILITY) ? withInterfaceDesign(administered, organizationId) : administered,
+    sections: administered,
     /** This person's platform permissions **in this organization**: null outside GildOps' operating organization. */
     platformPermissions: platform?.permissions ?? null,
     configGate,

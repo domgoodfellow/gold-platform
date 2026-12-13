@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS, areaHref } from '@/lib/navigation/workspaces';
-import { activeItemKey, projectShell, reachableItems, withAdministration, withInterfaceDesign, type NavItem, type ShellInput } from '@/lib/navigation/shell';
+import { activeItemKey, projectShell, reachableItems, withAdministration, type NavItem, type ShellInput } from '@/lib/navigation/shell';
+import { interfaceDesignHref } from '@/lib/interface-design';
 import { continuousHome, continuousNavigation } from '@/lib/navigation/continuous-layout';
 import { workspaceSwitcher } from '@/lib/navigation/workspace-switcher';
 import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
@@ -88,7 +89,7 @@ describe('the continuous sidebar', () => {
 });
 
 describe('Administration and staff tools', () => {
-  const staff = withInterfaceDesign(withAdministration(project(), ORG, new Set(PLATFORM_CAPABILITIES)), ORG);
+  const staff = withAdministration(project(), ORG, new Set(PLATFORM_CAPABILITIES));
 
   it('keeps Administration a separate entry beneath the workspaces, and an entered context of its own', () => {
     const outside = continuousNavigation(staff, `${base}/home`);
@@ -103,8 +104,13 @@ describe('Administration and staff tools', () => {
     expect(labels).not.toContain('Dashboard');
   });
 
-  it('draws Studio’s Interface design only for staff who hold it, under Studio', () => {
-    expect(continuousNavigation(staff, `${base}/home`).groups.find((group) => group.key === 'workspace-studio')!.items.map((item) => item.key)).toContain('studio-interface');
-    expect(continuousNavigation(project(), `${base}/home`).groups.find((group) => group.key === 'workspace-studio')!.items.map((item) => item.key)).not.toContain('studio-interface');
+  it('draws Navigation design in Administration’s Developer group for staff who hold it, never under Studio', () => {
+    const studio = continuousNavigation(staff, `${base}/home`).groups.find((group) => group.key === 'workspace-studio')!;
+    expect(studio.items.some((item) => item.key.startsWith('studio-interface'))).toBe(false);
+    const inside = continuousNavigation(staff, interfaceDesignHref(ORG));
+    expect(inside.context?.workspace.key).toBe('administration');
+    expect(activeItemKey(inside.context!.sections, interfaceDesignHref(ORG))).toBe('platform-navigation-design');
+    const healthOnly = withAdministration(project(), ORG, new Set(['platform.health'] as const));
+    expect(reachableItems(healthOnly).some((item) => item.key === 'platform-navigation-design')).toBe(false);
   });
 });

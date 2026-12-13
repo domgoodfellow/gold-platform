@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS, areaHref } from '@/lib/navigation/workspaces';
-import { activeItemKey, projectShell, reachableItems, withAdministration, withInterfaceDesign, type NavItem, type ShellInput, type ShellSection } from '@/lib/navigation/shell';
+import { activeItemKey, projectShell, reachableItems, withAdministration, type NavItem, type ShellInput, type ShellSection } from '@/lib/navigation/shell';
 import { CREATION_WORKSPACES, OPERATIONS_WORKSPACES, unifiedNavigation } from '@/lib/navigation/unified-layout';
 import { workspaceSwitcher } from '@/lib/navigation/workspace-switcher';
 import { workspaceNavigation } from '@/lib/navigation/shell';
@@ -206,15 +206,15 @@ describe('one workspace identity in both layouts', () => {
 });
 
 describe('GildOps-only interface design', () => {
-  const staff = (permissions: readonly PlatformCapability[]) => withInterfaceDesign(withAdministration(project(), ORG, new Set(permissions)), ORG);
+  const staff = (permissions: readonly PlatformCapability[]) => withAdministration(project(), ORG, new Set(permissions));
 
-  it('adds Interface design → Navigation to Studio, and only there', () => {
+  it('puts Navigation design in Administration → Developer, for the Developer permission only, and not in Studio', () => {
     const sections = staff(PLATFORM_CAPABILITIES);
-    const studio = unifiedNavigation(sections, interfaceDesignHref(ORG));
-    expect(studio.context!.sections[0].items.map((item) => item.key)).toContain('studio-interface');
-    expect(activeItemKey(studio.sections, interfaceDesignHref(ORG))).toBe('studio-interface-navigation');
-    expect(flat(unifiedNavigation(sections, `${base}/home`).sections).some((item) => item.key.startsWith('studio-interface'))).toBe(false);
-    expect(flat(unifiedNavigation(project(), `${base}/studio`).sections).some((item) => item.key.startsWith('studio-interface'))).toBe(false);
+    const inside = unifiedNavigation(sections, interfaceDesignHref(ORG));
+    expect(inside.context?.workspace.key).toBe('administration');
+    expect(activeItemKey(inside.sections, interfaceDesignHref(ORG))).toBe('platform-navigation-design');
+    expect(flat(unifiedNavigation(sections, `${base}/studio`).sections).some((item) => item.key.startsWith('studio-interface'))).toBe(false);
+    expect(reachableItems(staff(['platform.health'])).some((item) => item.key === 'platform-navigation-design')).toBe(false);
   });
 
   it('keeps Administration a separate entered context of the same shell, with its existing registry', () => {

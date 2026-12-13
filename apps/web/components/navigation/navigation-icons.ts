@@ -11,7 +11,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   Code,
-  Compass,
   ContactRound,
   CreditCard,
   FileText,
@@ -35,11 +34,12 @@ import {
   Megaphone,
   MessagesSquare,
   Package,
+  PanelLeft,
   PanelTop,
   PanelsTopLeft,
   Phone,
-  RadioTower,
   Plug,
+  RadioTower,
   Receipt,
   Repeat,
   Scale,
@@ -145,7 +145,6 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   'workspace-configuration': Settings,
   // Studio's creation context in the unified layout (ADR-056).
   'studio-experiences': LayoutTemplate,
-  'studio-interface': Compass,
   // Workspace rows share their icons across sidebar, rail, phone Menu and Dashboard cards.
   'workspace-crm': Users,
   'workspace-communications': MessagesSquare,
@@ -167,6 +166,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   'platform-group-reliability': TriangleAlert,
   'platform-group-developer': Code,
   'platform-link-ai-runtime': Server,
+  'platform-navigation-design': PanelLeft,
 };
 
 /**

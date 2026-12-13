@@ -68,8 +68,8 @@ function workspaceGroup(row: NavItem, section: 'operations' | 'creation'): NavIt
 const pagesOf = (row: NavItem | undefined) => (row?.destinations ?? []).filter((page) => page.key !== 'workspace-dashboard');
 
 /**
- * Studio's own context: Overview, Experiences (Website, Customer portal, Forms, Templates), GildOps'
- * Interface design for staff, and Studio's links to shared Settings. Each entry is the projection's
+ * Studio's own context: Overview, Experiences (Website, Customer portal, Forms, Templates) and
+ * Studio's links to shared Settings. Each entry is the projection's
  * own row. AI and Automations are workspaces of their own, reached from the sidebar and from this
  * context's heading like every other workspace.
  */
@@ -82,7 +82,6 @@ export function studioContext(sections: readonly ShellSection[], organizationId:
   if (overview) items.push({ ...overview, label: 'Overview' });
   const experiences = pagesOf(studio);
   if (experiences.length) items.push({ key: 'studio-experiences', label: 'Experiences', href: experiences[0].href, section: 'creation', group: true, children: experiences });
-  if (studio.design) items.push(studio.design);
   if (studio.configuration) items.push(studio.configuration);
 
   return {

@@ -165,7 +165,7 @@ describe('Administration inside GildOps', () => {
     expect(entry()!.destinations?.map((item) => item.label)).toEqual(['Dashboard', 'Organizations', 'Starting templates', 'Infrastructure', 'Reliability', 'Developer']);
     const developer = entry()!.destinations!.find((item) => item.key === 'platform-group-developer')!;
     // Plans are created and priced in GildOps' Finance, where their switch list is edited too.
-    expect(developer.children?.map((item) => item.key)).toEqual(['platform-products', 'platform-meters', 'platform-connectors']);
+    expect(developer.children?.map((item) => item.key)).toEqual(['platform-products', 'platform-meters', 'platform-connectors', 'platform-navigation-design']);
     const reliability = entry()!.destinations!.find((item) => item.key === 'platform-group-reliability')!;
     expect(reliability.children?.map((item) => item.key)).toEqual(['platform-failures', 'platform-billing-deliveries']);
   });
