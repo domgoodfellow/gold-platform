@@ -192,6 +192,23 @@ describe('CRM collections and records', () => {
     expect(at(`${ORG}/crm/contacts`, { navigation }).inNavigation).toBe(true);
   });
 
+  it('names a workspace landing as a Dashboard detail view in the continuous layout, and nowhere else (ADR-064)', () => {
+    for (const [path, label] of [['crm', 'CRM'], ['comms', 'Communications'], ['finance', 'Finance'], ['ai', 'AI'], ['studio', 'Studio']] as const) {
+      const detail = at(`${ORG}/${path}`, { layout: 'continuous' });
+      expect(trail(detail), path).toEqual([`Dashboard → ${ORG}/home`]);
+      expect(detail.current.label, path).toBe(label);
+      expect(detail.headingName, path).toBe(label);
+      expect(detail.up, path).toBe(`${ORG}/home`);
+    }
+    // Its operating pages still go up through the workspace, whose crumb is that detail view.
+    expect(trail(at(`${ORG}/crm/contacts`, { layout: 'continuous' }))).toEqual([`CRM → ${ORG}/crm`]);
+    // The contextual and unified layouts keep the workspace's own Dashboard.
+    for (const layout of ['contextual', 'unified'] as const) {
+      expect(at(`${ORG}/crm`, { layout }).current.label).toBe('Dashboard');
+      expect(at(`${ORG}/comms`, { layout }).trail.map((crumb) => crumb.label)).toEqual(['Communications']);
+    }
+  });
+
   it('goes up from a workspace Home to the organization Home', () => {
     const location = at(`${ORG}/crm`);
     expect(location.trail).toEqual([]);
@@ -256,7 +273,10 @@ describe('configuration with known ownership', () => {
 
   it('marks configuration whose ownership is still under review', () => {
     expect(at(`${ORG}/support/configuration/queues`).open).toContain('B-D5');
-    expect(at(`${ORG}/ai/agents/a1`, { records: { agentId: { state: 'ready', label: 'Receptionist' } } }).open).toContain('U-5');
+    // AI's ownership is settled by ADR-064: an agent is a record of the Agents destination.
+    const agent = at(`${ORG}/ai/agents/a1`, { records: { agentId: { state: 'ready', label: 'Receptionist' } } });
+    expect(agent.open).not.toContain('U-5');
+    expect(agent.trail.map((crumb) => crumb.id)).toEqual(['workspace:ai', 'area:ai-agents']);
   });
 });
 

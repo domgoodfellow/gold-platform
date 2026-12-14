@@ -155,4 +155,23 @@ describe('Dashboard row sizing', () => {
     expect(rows[0]).toBe('auto');
     expect(document.querySelector<HTMLElement>('[data-dashboard-grid]')!.style.gridTemplateRows).toContain('minmax(min-content, 1fr)');
   });
+
+  it('stretches row-sized widgets to their row’s tallest, without that row taking a share of the workspace', () => {
+    const widgets = { overview: { kind: 'node' as const, node: <p>overview content</p>, sizing: 'row' as const }, attention: { kind: 'node' as const, node: <p>attention content</p>, sizing: 'row' as const } };
+    render(<DashboardLayoutGrid label="Finance dashboard" registry={FINANCE_WIDGETS} saved={{ layout: defaultLayout(FINANCE_WIDGETS), revision: 0, customized: false }} readable={['overview', 'attention']} widgets={widgets} />);
+    for (const id of ['overview', 'attention']) {
+      expect(document.querySelector(`[data-widget-id="${id}"]`)).toHaveAttribute('data-widget-sizing', 'row');
+      expect(document.querySelector(`[data-widget-id="${id}"]`)).not.toHaveClass('self-start');
+    }
+    expect(document.querySelector<HTMLElement>('[data-dashboard-grid]')!.style.gridTemplateRows).not.toContain('1fr');
+  });
+
+  it('adopts a saved layout that arrives after the first draw while nobody is editing', () => {
+    const first = { layout: defaultLayout(FINANCE_WIDGETS), revision: 0, customized: false };
+    const { rerender } = render(<DashboardLayoutGrid label="Finance dashboard" registry={FINANCE_WIDGETS} saved={first} readable={['overview', 'attention', 'activity']} widgets={nodes} />);
+    expect(document.querySelector('[data-widget-id="activity"]')).not.toBeNull();
+    const stored = { ...first, revision: 2, customized: true, layout: { ...first.layout, widgets: first.layout.widgets.map((widget) => widget.id === 'activity' ? { ...widget, hidden: true } : widget) } };
+    rerender(<DashboardLayoutGrid label="Finance dashboard" registry={FINANCE_WIDGETS} saved={stored} readable={['overview', 'attention', 'activity']} widgets={nodes} />);
+    expect(document.querySelector('[data-widget-id="activity"]')).toBeNull();
+  });
 });

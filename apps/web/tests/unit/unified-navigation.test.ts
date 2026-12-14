@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS, areaHref } from '@/lib/navigation/workspaces';
-import { activeItemKey, projectShell, reachableItems, withAdministration, withInterfaceDesign, type NavItem, type ShellInput, type ShellSection } from '@/lib/navigation/shell';
+import { activeItemKey, projectShell, reachableItems, withAdministration, type NavItem, type ShellInput, type ShellSection } from '@/lib/navigation/shell';
 import { CREATION_WORKSPACES, OPERATIONS_WORKSPACES, unifiedNavigation } from '@/lib/navigation/unified-layout';
 import { workspaceSwitcher } from '@/lib/navigation/workspace-switcher';
 import { workspaceNavigation } from '@/lib/navigation/shell';
@@ -143,9 +143,9 @@ describe('Studio, the creation context', () => {
     expect(activeItemKey(navigation.sections, `${base}/${path}`)).toBe(active);
     const ai = group(navigation.sections, 'workspace-ai')!;
     expect(ai).toMatchObject({ label: 'AI', href: `${base}/ai`, exact: true });
-    // The same pages, in the same places, as the focused layout's AI: agent tools stay under AI's Settings.
-    expect(ai.children!.map((child) => child.label)).toEqual(['Agent activity', 'Evaluations', 'Settings']);
-    expect(flat([{ key: 'creation', label: null, items: [ai] }]).filter((item) => !item.children).map((item) => item.href)).toEqual(expect.arrayContaining(['ai/agents', 'ai/deployments', 'ai/knowledge', 'ai/tools'].map((page) => `${base}/${page}`)));
+    // The same pages, in the same places, as the focused layout's AI (ADR-064): its destinations, no Settings branch, no Knowledge.
+    expect(ai.children!.map((child) => child.label)).toEqual(['Agents', 'Where agents answer', 'Tools', 'Evaluations', 'Interactions']);
+    expect(flat([{ key: 'creation', label: null, items: [ai] }]).map((item) => item.href)).not.toContain(`${base}/ai/knowledge`);
     const automations = group(navigation.sections, 'workspace-automations')!;
     expect(automations).toMatchObject({ label: 'Automations', href: `${base}/automations`, exact: true });
     expect(automations.children!.map((child) => child.href)).toEqual(['automations/workflows', 'automations/messages', 'automations/runs'].map((page) => `${base}/${page}`));
@@ -156,7 +156,7 @@ describe('Studio, the creation context', () => {
     expect(unifiedNavigation(member, `${base}/studio`).context!.sections[0].items.map((item) => item.key)).toEqual(['workspace-dashboard']);
     const operations = unifiedNavigation(member, `${base}/ai/activity`);
     expect(operations.context).toBeNull();
-    expect(group(operations.sections, 'workspace-ai')!.children!.map((child) => child.key)).toEqual(['workspace-ai/ai-activity', 'workspace-ai/ai-evaluations']);
+    expect(group(operations.sections, 'workspace-ai')!.children!.map((child) => child.key)).toEqual(['workspace-ai/ai-evaluations', 'workspace-ai/ai-activity']);
     expect(group(operations.sections, 'workspace-automations')).toBeUndefined();
     expect(flat(unifiedNavigation(member, `${base}/studio`).sections).some((item) => item.key.startsWith('studio-interface'))).toBe(false);
   });
@@ -206,15 +206,15 @@ describe('one workspace identity in both layouts', () => {
 });
 
 describe('GildOps-only interface design', () => {
-  const staff = (permissions: readonly PlatformCapability[]) => withInterfaceDesign(withAdministration(project(), ORG, new Set(permissions)), ORG);
+  const staff = (permissions: readonly PlatformCapability[]) => withAdministration(project(), ORG, new Set(permissions));
 
-  it('adds Interface design → Navigation to Studio, and only there', () => {
+  it('puts Navigation design in Administration → Developer, for the Developer permission only, and not in Studio', () => {
     const sections = staff(PLATFORM_CAPABILITIES);
-    const studio = unifiedNavigation(sections, interfaceDesignHref(ORG));
-    expect(studio.context!.sections[0].items.map((item) => item.key)).toContain('studio-interface');
-    expect(activeItemKey(studio.sections, interfaceDesignHref(ORG))).toBe('studio-interface-navigation');
-    expect(flat(unifiedNavigation(sections, `${base}/home`).sections).some((item) => item.key.startsWith('studio-interface'))).toBe(false);
-    expect(flat(unifiedNavigation(project(), `${base}/studio`).sections).some((item) => item.key.startsWith('studio-interface'))).toBe(false);
+    const inside = unifiedNavigation(sections, interfaceDesignHref(ORG));
+    expect(inside.context?.workspace.key).toBe('administration');
+    expect(activeItemKey(inside.sections, interfaceDesignHref(ORG))).toBe('platform-navigation-design');
+    expect(flat(unifiedNavigation(sections, `${base}/studio`).sections).some((item) => item.key.startsWith('studio-interface'))).toBe(false);
+    expect(reachableItems(staff(['platform.health'])).some((item) => item.key === 'platform-navigation-design')).toBe(false);
   });
 
   it('keeps Administration a separate entered context of the same shell, with its existing registry', () => {

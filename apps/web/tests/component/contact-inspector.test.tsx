@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PagePanel, WorkspaceRailProvider } from '@/components/panels/workspace-right-rail';
+import { PagePanel, useWorkspaceRail, WorkspaceRailProvider } from '@/components/panels/workspace-right-rail';
 import { ContactInspector, ContactInspectorFocusReturn, ContactPreviewLink } from '@/features/crm/customers/contact-inspector';
 import type { InspectedContact } from '@/lib/application/crm/contact-inspector';
 import type { Contact } from '@/lib/domain/contacts/contacts';
@@ -91,5 +91,24 @@ describe('the contact panel beside the directory', () => {
     render(<Directory />);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('the contact panel and organization Activity', () => {
+  function Probe() {
+    const { activityFilter } = useWorkspaceRail();
+    return <p data-testid="activity-filter">{JSON.stringify(activityFilter)}</p>;
+  }
+
+  it('opens organization Activity narrowed to the contact, and offers nothing where Activity is not available', async () => {
+    route.contact = ADA;
+    const view = render(<WorkspaceRailProvider organizationActivity={<Probe />}><ContactInspector organizationId="org" inspected={inspected(ADA, 'Ada Lovelace')} closeHref="/organizations/org/crm/contacts" mayCall={false} timezone="UTC" /><PagePanel /></WorkspaceRailProvider>);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'View all activity' }));
+    expect(JSON.parse((await screen.findByTestId('activity-filter')).textContent!)).toEqual({ label: 'Ada Lovelace', entity: { type: 'customer', id: ADA } });
+    view.unmount();
+    render(<WorkspaceRailProvider><ContactInspector organizationId="org" inspected={inspected(ADA, 'Ada Lovelace')} closeHref="/organizations/org/crm/contacts" mayCall={false} timezone="UTC" /><PagePanel /></WorkspaceRailProvider>);
+    await screen.findByRole('dialog', { name: 'Ada Lovelace' });
+    expect(screen.queryByRole('button', { name: 'View all activity' })).toBeNull();
   });
 });

@@ -47,15 +47,14 @@ function own(group: string, item: NavItem): NavItem {
 }
 
 /**
- * One workspace's rows: its operating destinations, then GildOps' staff design tools where the
- * projection added them. A member who may only configure the workspace has no operating page, so
- * its Settings stand in, keeping the one way in the contextual layout gives them.
+ * One workspace's rows: its operating destinations. A member who may only configure the workspace
+ * has no operating page, so its Settings stand in, keeping the one way in the contextual layout
+ * gives them.
  */
 function workspaceGroup(row: NavItem): ContinuousGroup | null {
   const pages = (row.destinations ?? []).filter((page) => page.key !== 'workspace-dashboard');
   const items = [
     ...pages,
-    ...(row.design ? [row.design] : []),
     ...(pages.length === 0 && row.configuration ? [own(row.key, row.configuration)] : []),
   ];
   return items.length ? { key: row.key, label: row.label, items } : null;

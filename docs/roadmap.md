@@ -164,7 +164,7 @@ database connection, machine credential, environment secret, shell or repository
 | 7 | Runtime and deployment information | Deployment is documented (`docs/deployment.md`); no in-product view | Read-only build and deployment facts (version, commit, migration head, configured providers by name only), with no secret values |
 | 8 | Logs and execution traces | Operational failures, provider check evidence (`provider.account_checked`) and Agent tool traces are stored | One read operation over existing failure, event and trace records with redaction and time bounds; raw platform logs stay in the hosting provider |
 | 9 | Testing and verification | `test-manifest.json` and `scripts/test.mjs`; results exist only in CI and local runs | Read-only display of the latest recorded CI results per category; running suites stays in CI |
-| 10 | Agent tools, execution contracts and evaluations | AI workspace Tools, Agent activity and Evaluations exist per organization; platform tools are registered in code | A Developer view of every registered tool, its contract and its required authority, and evaluation results for platform tools |
+| 10 | Agent tools, execution contracts and evaluations | AI workspace Tools, Interactions and Evaluations exist per organization; platform tools are registered in code | A Developer view of every registered tool, its contract and its required authority, and evaluation results for platform tools |
 
 Not in scope for any item above without a separate decision: a database row editor, a browser IDE, a
 deployment manager, shell access, or a developer console that runs arbitrary code.

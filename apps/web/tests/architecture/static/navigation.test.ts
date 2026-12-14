@@ -17,6 +17,8 @@ import {
   visibleAreas,
   type Module,
 } from '@/lib/navigation/workspaces';
+import { PLATFORM_DESTINATIONS } from '@/lib/navigation/administration';
+import { INTERFACE_DESIGN_CAPABILITY } from '@/lib/interface-design';
 import { SETTINGS_SECTIONS } from '@/features/settings/settings-map';
 import { AREA_ICONS, NAV_ICONS } from '@/features/shell/org-shell';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
@@ -186,15 +188,19 @@ describe('the operator shell navigation', () => {
 
   it.each(['ai'])('%s offers its guarded Home and member pages, and keeps agent configuration behind its configuration targets', (key) => {
     expect(WORKSPACES.find((workspace) => workspace.key === key)?.home).toBe(key);
-    // Activity and Evaluations are read by any member; Agents, Channel deployments, Knowledge and Tools
-    // are `organization.manage` configuration, so a read-only member is never sent to them.
+    // Evaluations and Interactions are read by any member. Agents, Where agents answer and Tools are
+    // destinations (ADR-064) that keep their `organization.manage` gate and agent-tools entitlement,
+    // so a read-only member is never sent to them. Knowledge is Library's, not an AI destination.
     expect(AREAS.filter((area) => area.workspace === key && area.sidebar !== false).map((area) => [area.segment, area.route ?? area.segment, area.label])).toEqual([
-      ['ai', 'ai', areaLabel(key)], ['ai-activity', 'ai/activity', 'Agent activity'], ['ai-evaluations', 'ai/evaluations', 'Evaluations'],
+      ['ai', 'ai', areaLabel(key)], ['ai-agents', 'ai/agents', 'Agents'], ['ai-deployments', 'ai/deployments', 'Where agents answer'], ['ai-tools', 'ai/tools', 'Tools'],
+      ['ai-evaluations', 'ai/evaluations', 'Evaluations'], ['ai-activity', 'ai/activity', 'Interactions'],
     ]);
-    for (const view of ['agents', 'deployments', 'knowledge', 'tools']) {
-      expect(AREAS.some((area) => area.route === `ai/${view}`), view).toBe(false);
-      expect(CONFIG_TARGETS.find((target) => target.key === `ai-${view}`)?.permission, view).toEqual(['organization.manage']);
+    for (const view of ['agents', 'deployments', 'tools']) {
+      expect(AREAS.find((area) => area.route === `ai/${view}`)?.relevantCapabilities, view).toEqual(['organization.manage']);
+      expect(CONFIG_TARGETS.find((target) => target.key === `ai-${view}`), view).toMatchObject({ treatment: 'operating', permission: ['organization.manage'] });
     }
+    expect(AREAS.some((area) => area.route === 'ai/knowledge')).toBe(false);
+    expect(CONFIG_TARGETS.some((target) => target.key === 'ai-knowledge')).toBe(false);
     const views = readFileSync(`${ROUTES}/${key}/[view]/page.tsx`, 'utf8');
     expect(views).toContain('requireConfigurationTarget(organizationId, `ai-${view}`)');
     expect(views).toContain('"activity"');
@@ -373,7 +379,7 @@ describe('the operator shell navigation', () => {
       'library',
       'sales', 'customers', 'opportunity-pipeline',
       'comms', 'calls', 'comms-inbox',
-      'marketing', 'marketing-campaigns', 'marketing-audiences', 'marketing-leads', 'marketing-performance', 'support', 'support-cases', 'support-queue-workbench', 'support-service-levels-view', 'support-reports', 'ai', 'ai-activity', 'ai-evaluations',
+      'marketing', 'marketing-campaigns', 'marketing-audiences', 'marketing-leads', 'marketing-performance', 'support', 'support-cases', 'support-queue-workbench', 'support-service-levels-view', 'support-reports', 'ai', 'ai-agents', 'ai-deployments', 'ai-tools', 'ai-evaluations', 'ai-activity',
       'finance', 'finance-catalog', 'finance-subscriptions', 'finance-quotes', 'finance-invoices', 'finance-payments', 'finance-costs', 'finance-economics', 'finance-reports',
       'automations', 'automation-rules', 'automation-messages', 'automation-activity',
       'field', 'work', 'schedule', 'resources', 'locations', 'assets',
@@ -1129,20 +1135,31 @@ describe('sibling views are navigation, not page actions', () => {
   });
 });
 
-describe('GildOps interface design stays behind platform authority (ADR-056)', () => {
+describe('GildOps interface design stays behind platform authority (ADR-056, ADR-064)', () => {
   const source = (path: string) => readFileSync(`${WEB_ROOT}/${path}`, 'utf8');
 
-  it('guards the Navigation experiment page with the Platform area guard, never a tenant capability', () => {
-    const page = source('app/organizations/[organizationId]/studio/interface/navigation/page.tsx');
-    expect(page).toContain('requirePlatformArea(organizationId, INTERFACE_DESIGN_CAPABILITY)');
-    expect(page).not.toMatch(/requireOrganization\(|organization\.manage|capabilities\.includes/);
+  it('guards Navigation design, and its former Studio address, with the Platform area guard, never a tenant capability', () => {
+    // An Administration page names the permission its registry entry requires, which is the interface-design one.
+    expect(INTERFACE_DESIGN_CAPABILITY).toBe('platform.developer');
+    const guards = {
+      'app/organizations/[organizationId]/administration/developer/navigation/page.tsx': "requirePlatformArea(organizationId, 'platform.developer')",
+      'app/organizations/[organizationId]/studio/interface/navigation/page.tsx': 'requirePlatformArea(organizationId, INTERFACE_DESIGN_CAPABILITY)',
+    };
+    for (const [path, guard] of Object.entries(guards)) {
+      const page = source(path);
+      expect(page, path).toContain(guard);
+      expect(page, path).not.toMatch(/requireOrganization\(|organization\.manage|capabilities\.includes/);
+    }
+    // The former address only redirects, and only after the guard, so nobody else learns where it went.
+    const retired = source('app/organizations/[organizationId]/studio/interface/navigation/page.tsx');
+    expect(retired.indexOf('requirePlatformArea(')).toBeLessThan(retired.indexOf('redirect(interfaceDesignHref(organizationId))'));
   });
 
-  it('adds the Studio entry only for staff authorized in this organization', () => {
-    const model = source('lib/application/shell/organization-shell.ts');
-    expect(model).toContain('platform?.permissions.has(INTERFACE_DESIGN_CAPABILITY) ? withInterfaceDesign(administered, organizationId) : administered');
-    expect(model).toContain('platformPermissions: platform?.permissions ?? null');
-    expect(source('lib/interface-design.ts')).toMatch(/INTERFACE_DESIGN_CAPABILITY: PlatformCapability = 'platform\./);
+  it('is an Administration → Developer destination under the Developer permission, not a Studio entry', () => {
+    expect(PLATFORM_DESTINATIONS.find((destination) => destination.key === 'navigation-design')).toMatchObject({ path: 'developer/navigation', requires: 'platform.developer', under: 'developer' });
+    expect(source('lib/application/shell/organization-shell.ts')).not.toMatch(/withInterfaceDesign|INTERFACE_DESIGN/);
+    expect(source('lib/navigation/shell.ts')).not.toMatch(/withInterfaceDesign|design\?: NavItem/);
+    expect(source('lib/interface-design.ts')).toMatch(/INTERFACE_DESIGN_CAPABILITY: PlatformCapability = 'platform\.developer'/);
   });
 
   it('registers no tenant area for it, so no role or plan can reach it', () => {
@@ -1162,10 +1179,10 @@ describe('the navigation layout is one personal preference (ADR-063)', () => {
     expect(source('lib/route/navigation-layout.ts')).not.toMatch(/PlatformCapability|INTERFACE_DESIGN/);
   });
 
-  it('has one writer: Settings and the Studio comparison both set the same per-account browser override', () => {
+  it('has one writer: Settings and Navigation design both set the same per-account browser override', () => {
     const action = source('features/account/navigation-actions.ts');
     expect(action).toContain('await writeNavigationOverride(current.accountId, input.browserOverride)');
-    expect(source('features/studio/interface/navigation-experiment.tsx')).toContain("saveNavigationAction({ browserOverride: next })");
+    expect(source('features/administration/navigation-design/navigation-experiment.tsx')).toContain("saveNavigationAction({ browserOverride: next })");
     expect(() => source('features/studio/interface/navigation-actions.ts')).toThrow();
     expect(() => source('features/studio/interface/navigation-preview-control.tsx')).toThrow();
   });

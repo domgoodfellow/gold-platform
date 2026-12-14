@@ -14,6 +14,8 @@ import { listInbox } from '@/lib/domain/reception/inbox';
 import { readFinanceInvoices, readFinanceSummary } from '@/lib/domain/billing/finance-reads';
 import { readFinancialTotals } from '@/lib/domain/reporting/financials';
 import { deploymentReadiness } from '@/lib/domain/ai/agents';
+import { configTarget, configTargetOffered } from '@/lib/navigation/workspaces';
+import type { Capability } from '@/lib/domain/tenancy/capabilities';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
 import { shiftDate, zonedDayRange, upcomingWindow } from '@/lib/domain/scheduling/window';
 import { emptySource, type HomeAttentionItem, type HomeSource, type HomeSourceData, type HomeQuery, homePeriod } from './contracts';
@@ -297,6 +299,14 @@ export async function readAutomationHome(c: ReadContext): Promise<HomeSourceData
   return d;
 }
 
+/** With nothing switched on, the step that is missing: an agent to create, or one to switch on for a channel. */
+export function aiFirstStep(organizationId: string, agents: number): HomeSourceData['health'][number] {
+  const base = `/organizations/${organizationId}/ai`;
+  return agents
+    ? { key: 'deployments-empty', source: 'AI', state: 'No agent is answering', detail: 'Switch an agent on for a channel to start.', href: `${base}/deployments`, warning: false }
+    : { key: 'agents-empty', source: 'AI', state: 'No agents yet', detail: 'Create an agent, then switch it on for a channel.', href: `${base}/agents?create=1`, warning: false };
+}
+
 export async function readAiHome(c: ReadContext): Promise<HomeSourceData> {
   const operationalPeriod = homePeriod(c.date, c.timezone, 'today');
   const d = emptySource('AI'), base = `/organizations/${c.organizationId}/ai`;
@@ -323,7 +333,11 @@ export async function readAiHome(c: ReadContext): Promise<HomeSourceData> {
   if (!c.capabilities.has('organization.manage')) return d;
   const deployments = await c.db.from('ai_assistant_deployments').select('id,assistant_id,surface,version_id,enabled,display_name,updated_at', { count: 'exact' }).eq('organization_id', c.organizationId).eq('enabled', true).order('updated_at', { ascending: false }).order('id').limit(LIMIT);
   const ds = checked(deployments);
-  if (!ds.length) d.health.push({ key: 'deployments-empty', source: 'AI', state: 'No agent is answering', detail: 'Switch an agent on for a channel to start.', href: `${base}/deployments`, warning: false });
+  // The first steps live on Agents and Where agents answer, so they are named only to someone those pages admit.
+  if (!ds.length && configTargetOffered(configTarget('ai-agents'), { featureAvailability: c.features, capabilities: c.capabilities as ReadonlySet<Capability> })) {
+    // Which first step is missing decides the card's action: an agent to create, or one to switch on.
+    d.health.push(aiFirstStep(c.organizationId, exact(await c.db.from('ai_assistants').select('id', { count: 'exact', head: true }).eq('organization_id', c.organizationId))));
+  }
   const states = ds.length ? checked(await c.db.from('ai_assistants').select('id,status').eq('organization_id', c.organizationId).in('id', ds.map(r => r.assistant_id))) : [];
   for (const dep of ds) {
     const readiness = deploymentReadiness(dep, states.find(a => a.id === dep.assistant_id), c.assistantEntitled, !!process.env.ASSISTANT_API_URL && (dep.surface !== 'website_chat' || !!process.env.PUBLIC_CHAT_API_SECRET));

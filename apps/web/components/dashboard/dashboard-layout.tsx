@@ -15,7 +15,12 @@ import { SelectField } from '@/components/controls/select-field';
 
 /** What a widget draws. A chart widget is drawn here so its presentation follows the layout live; other widgets arrive rendered by the server. */
 export type DashboardWidgetContent =
-  | { kind: 'node'; node: ReactNode; sizing?: 'content'; densities?: Partial<Record<WidgetDensity, ReactNode>> }
+  /**
+   * `content`: the widget keeps its own height. `row`: its row is as tall as its tallest widget and every
+   * `row` widget in it stretches to that line (cards side by side end together), without the row taking
+   * a share of the page's remaining height.
+   */
+  | { kind: 'node'; node: ReactNode; sizing?: 'content' | 'row'; densities?: Partial<Record<WidgetDensity, ReactNode>> }
   | { kind: 'chart'; title: string; variants: { key: string; label: string; data: ChartData }[]; state?: ChartState; footer?: ReactNode };
 
 export type SaveLayoutResult = { revision: number; error?: undefined } | { error: string; conflict?: boolean };
@@ -96,7 +101,7 @@ export function DashboardLayoutGrid({ registry, saved: initial, readable, widget
   const rowSizes: string[] = [];
   for (const row of rows) {
     const content = widgets[row.id];
-    const grows = content?.kind !== 'node' || content.sizing !== 'content';
+    const grows = content?.kind !== 'node' || content.sizing === undefined;
     rowSizes[row.row] = grows || rowSizes[row.row] === 'minmax(min-content, 1fr)' ? 'minmax(min-content, 1fr)' : 'auto';
   }
   const dirty = editing && !sameLayout(draft, saved.layout);
@@ -124,6 +129,13 @@ export function DashboardLayoutGrid({ registry, saved: initial, readable, widget
     setSaved({ layout: fresh, revision: 0, customized: false }); setDraft(fresh);
     finish(); setMessage({ tone: 'status', text: 'Dashboard layout reset to the default.' });
   };
+  // A saved layout that changes outside the editor (read from storage after the first draw, or saved
+  // in another tab) is adopted while nobody is editing; the grid's own saves already match it.
+  const [adopted, setAdopted] = useState(initial);
+  if (initial !== adopted && !editing) {
+    setAdopted(initial);
+    if (initial.revision !== saved.revision || initial.customized !== saved.customized || !sameLayout(initial.layout, saved.layout)) { setSaved(initial); setDraft(initial.layout); }
+  }
   // Opening the editor starts from what is saved.
   const [openedFor, setOpenedFor] = useState(false);
   if (editing && !openedFor) { setOpenedFor(true); setDraft(saved.layout); }
@@ -190,7 +202,7 @@ function DashboardWidget({ placement, definition, content, className, editing, m
       presentation={placement.presentation} onPresentationChange={editing ? presentation => onLayout(layout => setWidgetOption(layout, registry, placement.id, { presentation })) : undefined} /> : null}{content.footer}</div>;
   })();
   // A plain container: each widget's content names itself (a panel title or chart heading), so landmarks are not doubled.
-  return <div ref={ref} data-widget-id={placement.id} data-span={placement.span} data-widget-height={placement.height} data-widget-sizing={content?.kind === 'node' && content.sizing === 'content' ? 'content' : undefined}
+  return <div ref={ref} data-widget-id={placement.id} data-span={placement.span} data-widget-height={placement.height} data-widget-sizing={content?.kind === 'node' ? content.sizing : undefined}
     onClick={editing ? onSelect : undefined} onFocus={editing ? onSelect : undefined}
     className={cx(className, 'relative flex min-w-0 flex-col', content?.kind === 'node' && content.sizing === 'content' && 'self-start', editing && 'rounded-[var(--visual-radius,0.625rem)] outline-2 outline-offset-4', editing && (selected ? 'outline outline-accent' : 'outline outline-dashed outline-border'), drag === 'move' && 'opacity-60')}>
     {editing ? <div role="group" aria-label={`Arrange ${definition.label}`} className="mb-2 flex flex-wrap items-center gap-1.5 rounded-[var(--visual-radius,0.625rem)] bg-secondary px-2 py-1.5 text-xs">

@@ -802,6 +802,30 @@ export async function listAssetTimeline(
 
 export type OrganizationActivity = { entries: TimelineEntry[]; more: boolean; limited: boolean };
 
+/** The records organization Activity can be narrowed to: the event families it already shows. */
+export const ACTIVITY_ENTITY_TYPES = ['customer', 'opportunity', 'follow_up', 'work_item'] as const;
+export type ActivityEntityType = (typeof ACTIVITY_ENTITY_TYPES)[number];
+/** The business areas organization Activity can be narrowed to, each by the event families it owns. */
+export const ACTIVITY_AREAS = ['crm', 'work', 'finance'] as const;
+export type ActivityArea = (typeof ACTIVITY_AREAS)[number];
+/**
+ * A contextual narrowing of organization Activity: one record, or one business area. It only ever
+ * removes rows; every row still passes the same membership, family and record-visibility checks.
+ */
+export type ActivityFilter = { entity?: { type: ActivityEntityType; id: string }; area?: ActivityArea };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A filter from outside, kept only where every part is one Activity understands. */
+export function parseActivityFilter(value: unknown): ActivityFilter {
+  if (!value || typeof value !== 'object') return {};
+  const input = value as { entity?: { type?: unknown; id?: unknown }; area?: unknown };
+  const entity = input.entity && (ACTIVITY_ENTITY_TYPES as readonly unknown[]).includes(input.entity.type) && typeof input.entity.id === 'string' && UUID.test(input.entity.id)
+    ? { type: input.entity.type as ActivityEntityType, id: input.entity.id } : undefined;
+  const area = (ACTIVITY_AREAS as readonly unknown[]).includes(input.area) ? input.area as ActivityArea : undefined;
+  return { ...(entity ? { entity } : {}), ...(area ? { area } : {}) };
+}
+
 /**
  * Resolve actual membership and allowed event families, then prove each referenced record
  * readable under the caller's RLS before formatting snapshots or returning destinations.
@@ -809,7 +833,7 @@ export type OrganizationActivity = { entries: TimelineEntry[]; more: boolean; li
  */
 export async function listOrganizationActivity(
   db: Db,
-  input: { organizationId: string; limit?: number },
+  input: { organizationId: string; limit?: number; filter?: ActivityFilter },
 ): Promise<OrganizationActivity> {
   const organization = await getOrganization(db, input.organizationId);
   if (!organization) throw new DomainError('Organization membership required.', 'activity.forbidden');
@@ -829,12 +853,24 @@ export async function listOrganizationActivity(
   if (available('opportunities')) actions.push(...OPPORTUNITY_ACTIONS);
   if (features.has('follow_ups')) actions.push(...FOLLOW_UP_ACTIONS);
   if (available('calls') && capabilities.has('customer.read')) actions.push('call.placed', 'call.wrapped_up');
+  // An area keeps only its own families; financial events are Finance's, never Work's.
+  const area = input.filter?.area;
+  const crmFamily = (action: string) => /^(customer|contact|call|opportunity|follow_up)\./.test(action);
+  const inArea = (action: string) => area === 'crm' ? crmFamily(action)
+    : area === 'finance' ? financialActions.has(action)
+    : area === 'work' ? action.startsWith('work_item.') && !financialActions.has(action)
+    : true;
+  const shownActions = actions.filter(inArea);
+  if (!shownActions.length) return { entries: [], more: false, limited: false };
 
   const limit = Math.max(1, Math.min(100, Number.isFinite(input.limit) ? Math.trunc(input.limit!) : 20));
-  const result = await db.from('events')
+  let query = db.from('events')
     .select('id,action,payload,occurred_at,actor_id,entity_id,entity_type')
     .eq('organization_id', input.organizationId)
-    .in('action', actions)
+    .in('action', shownActions);
+  const entity = input.filter?.entity;
+  if (entity) query = query.eq('entity_type', entity.type).eq('entity_id', entity.id);
+  const result = await query
     .order('occurred_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(500);

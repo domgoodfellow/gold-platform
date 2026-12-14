@@ -1,7 +1,7 @@
 'use client';
 
 import { OrgNav } from '@/features/shell/org-shell';
-import { NavigationExperiment } from '@/features/studio/interface/navigation-experiment';
+import { NavigationExperiment } from '@/features/administration/navigation-design/navigation-experiment';
 import type { NavigationLayout } from '@/lib/navigation/layout-preference';
 
 /** The route hands the experiment the shell's own renderer, so the preview is the sidebar itself. */

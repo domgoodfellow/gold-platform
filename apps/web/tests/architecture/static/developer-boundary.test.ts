@@ -17,7 +17,7 @@ const MIGRATION = readFileSync(resolve(WEB, '../../supabase/migrations/202612050
 describe('the Developer section (ADR-062)', () => {
   it('holds every technical registry destination, each requiring platform.developer', () => {
     const developer = PLATFORM_DESTINATIONS.filter((destination) => destination.under === 'developer');
-    expect(developer.map((destination) => destination.key)).toEqual(['products', 'meters', 'connectors']);
+    expect(developer.map((destination) => destination.key)).toEqual(['products', 'meters', 'connectors', 'navigation-design']);
     for (const destination of developer) {
       expect(destination.path.startsWith('developer/'), destination.key).toBe(true);
       expect(destination.requires, destination.key).toBe('platform.developer');

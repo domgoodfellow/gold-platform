@@ -12,8 +12,8 @@ import { AppPage } from '@/components/layout/app-page';
 import { Button } from '@/components/controls/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Chart } from '@/components/charts/charts';
-import { DashboardLayoutGrid, type DashboardWidgetContent } from '@/components/dashboard/dashboard-layout';
-import { defaultLayout, type WidgetDefinition } from '@/lib/dashboard-layout';
+import { CustomizeDashboardButton, DashboardEditingProvider, DashboardLayoutGrid, type DashboardWidgetContent } from '@/components/dashboard/dashboard-layout';
+import { defaultLayout, normalizeLayout, type DashboardLayout, type WidgetDefinition } from '@/lib/dashboard-layout';
 import { paymentsTrendCharts } from '@/lib/application/finance/dashboard-charts';
 import { homePresentation } from '@/lib/application/home/presentation';
 import { useWorkspaceRail } from '@/components/panels/workspace-right-rail';
@@ -84,6 +84,35 @@ function usePreferences(key: string) {
   return { hidden, toggle, error };
 }
 /**
+ * The organization Dashboard's arrangement (continuous layout, ADR-064), kept in this browser like
+ * Home's other preferences: no new storage. Before anyone arranges it here, panels hidden through
+ * Home's Customize stay hidden. Reset stores the default, so it is not seeded again.
+ */
+type StoredArrangement = { layout: DashboardLayout; revision: number; customized: boolean };
+function useArrangement(key: string, registry: readonly WidgetDefinition[], legacyHidden: readonly string[]) {
+  const raw = useSyncExternalStore(subscribePreferences, () => { try { return localStorage.getItem(key) ?? ''; } catch { return ''; } }, () => '');
+  const saved = useMemo((): StoredArrangement => {
+    try {
+      const parsed = JSON.parse(raw) as Partial<StoredArrangement>;
+      if (parsed && typeof parsed.revision === 'number') return { layout: normalizeLayout(registry, parsed.layout), revision: parsed.revision, customized: parsed.customized === true };
+    } catch { /* nothing stored, or unreadable: the default below */ }
+    const base = defaultLayout(registry);
+    return { layout: { ...base, widgets: base.widgets.map(widget => legacyHidden.includes(widget.id) ? { ...widget, hidden: true } : widget) }, revision: 0, customized: false };
+  }, [raw, registry, legacyHidden]);
+  const write = (value: StoredArrangement): { error?: string } => {
+    try { localStorage.setItem(key, JSON.stringify(value)); window.dispatchEvent(new Event('home-preferences')); return {}; }
+    catch { return { error: 'The dashboard layout could not be saved in this browser. Your saved layout is unchanged.' }; }
+  };
+  const onSave = async (layout: DashboardLayout, expected: number) => {
+    if (expected !== saved.revision) return { error: 'The dashboard layout changed in another tab. Reload to see it.', conflict: true };
+    const result = write({ layout, revision: expected + 1, customized: true });
+    return result.error ? { error: result.error } : { revision: expected + 1 };
+  };
+  const onReset = async () => write({ layout: defaultLayout(registry), revision: saved.revision + 1, customized: false });
+  return { saved, onSave, onReset };
+}
+
+/**
  * Choosing which of two panels Home shows is a small, passing choice tied to one control, so it is a
  * popover anchored to Customize rather than a full-height drawer. Each change applies at once and is
  * saved in this browser; Escape or clicking away closes it and returns focus to Customize.
@@ -129,6 +158,9 @@ export function HomeDashboard({ data }: { data: HomeData }) {
   const areas = useMemo(() => continuous ? businessAreaSummaries(data, shell?.sections ?? []) : [], [continuous, data, shell?.sections]);
   const registry = useMemo(() => [...LEADING_WIDGETS, ...areas.map(areaWidgetDefinition), ...TRAILING_WIDGETS], [areas]);
   const homeLayout = useMemo(() => ({ layout: defaultLayout(registry), revision: 0, customized: false }), [registry]);
+  // The organization Dashboard is arranged with the shared grid's own editor; Home keeps its panel popover.
+  const arrangement = useArrangement(`gildops:home:layout:v1:${data.organizationId}:${data.membershipId}`, registry, preferences.hidden);
+  const hiddenCards = new Set(continuous ? arrangement.saved.layout.widgets.filter(widget => widget.hidden).map(widget => widget.id) : []);
   const unavailable = data.results.filter(result => result.state === 'unavailable');
   // Closable until a different set of sources fails to load.
   const outage = useDismissal(`home-unavailable:${data.organizationId}`, unavailable.map(result => result.source).sort().join(','));
@@ -143,10 +175,11 @@ export function HomeDashboard({ data }: { data: HomeData }) {
   const activityFailed = sources.filter(source => source.health.some(health => health.key.endsWith(':activity-unavailable')));
   // Business performance appears only for period figures or for Finance being unknown, never as an empty frame.
   const availableOptional = [...(periodPerformance.length || financeUnavailable ? ['performance'] : []), ...(activity.length || activityFailed.length ? ['activity'] : [])];
-  const readable = new Set(['attention', ...(mine.length ? ['priorities'] : []), ...areas.map(areaWidgetId), ...(today.length || upcoming.length || sources.some(source => source.obligationTotals && (source.obligationTotals.today || source.obligationTotals.upcoming)) || unavailable.some(result => ['CRM','Work','Support'].includes(result.source)) ? ['obligations'] : []), ...availableOptional.filter(key => !preferences.hidden.includes(key))]);
+  const readable = new Set(['attention', ...(mine.length ? ['priorities'] : []), ...areas.map(areaWidgetId), ...(today.length || upcoming.length || sources.some(source => source.obligationTotals && (source.obligationTotals.today || source.obligationTotals.upcoming)) || unavailable.some(result => ['CRM','Work','Support'].includes(result.source)) ? ['obligations'] : []), ...availableOptional.filter(key => continuous || !preferences.hidden.includes(key))]);
   const periodLabel = data.query.when === 'today' ? 'Today' : data.query.when === 'week' ? 'Last 7 days' : 'This month';
-  // A figure an area card already shows is not repeated in the overview row; one no card shows stays there.
-  const carried = new Set(areas.flatMap(area => area.figures.map(figure => figure.key)));
+  // A figure a shown area card already holds is not repeated in the overview row; one no shown card holds
+  // stays there, so hiding a card brings its figures back rather than losing them.
+  const carried = new Set(areas.filter(area => !hiddenCards.has(areaWidgetId(area))).flatMap(area => area.figures.map(figure => figure.key)));
   const overview = [...data.kpis, ...currentPerformance].filter(metric => !carried.has(metric.key));
   // Home panels take the height of what they hold; only the payment chart reserves a plot height.
   const widgets: Record<string, DashboardWidgetContent> = {
@@ -167,7 +200,7 @@ export function HomeDashboard({ data }: { data: HomeData }) {
       {periodPerformance.length ? <div className="grid min-w-0 grid-cols-2 gap-3">{periodPerformance.map(metric=><div key={metric.key} className="grid" title={metric.definition}><MetricTile label={metric.label} value={metric.value} href={metric.href}/></div>)}</div> : null}
       <PaymentTrend trends={sources.flatMap(source=>source.trends)} period={periodLabel}/>
     </OperationalPanel> },
-    ...Object.fromEntries(areas.map(area => [areaWidgetId(area), { kind: 'node', sizing: 'content', node: <BusinessAreaCard area={area}/> } satisfies DashboardWidgetContent])),
+    ...Object.fromEntries(areas.map(area => [areaWidgetId(area), { kind: 'node', sizing: 'row', node: <BusinessAreaCard area={area}/> } satisfies DashboardWidgetContent])),
     activity: {kind:'node', sizing: 'content', node:<OperationalPanel density="compact" title="Recent activity" icon={Activity}>
       {activityFailed.length ? <p role="status" className="text-xs text-muted">Recent activity couldn&apos;t load for {activityFailed.map(source=>source.source).join(', ')}.</p> : null}
       <ul className="divide-y divide-border">{activity.map(item=><li key={item.key}><Link href={item.href} className="flex flex-wrap items-start justify-between gap-2 py-2.5 hover:bg-hover"><div className="min-w-0"><p className="break-words text-sm">{item.title}</p><p className="mt-1 text-xs text-muted">{item.source}</p></div><time className="text-xs text-muted" dateTime={item.at}>{timestamp(item.at,data.timezone)}</time></Link></li>)}</ul>
@@ -180,12 +213,14 @@ export function HomeDashboard({ data }: { data: HomeData }) {
       <time dateTime={data.refreshedAt}>Updated {updated}</time><RefreshCw aria-hidden className={cx('size-3',refreshing&&'animate-spin')}/>
     </Button>
   </span>;
-  return <AppPage data-dashboard-page className="@container/home" aria-busy={refreshing}>
-    <PageHeader title={greeting} breadcrumbLabel={page} meta={meta} actions={<>{availableOptional.length ? <CustomizeHome hidden={preferences.hidden} toggle={preferences.toggle} available={availableOptional} page={page}/> : null}<QuickActions actions={data.quickActions}/></>}/>
+  return <DashboardEditingProvider available={continuous}><AppPage data-dashboard-page className="@container/home" aria-busy={refreshing}>
+    <PageHeader title={greeting} breadcrumbLabel={page} meta={meta} actions={<>{continuous ? <CustomizeDashboardButton/> : availableOptional.length ? <CustomizeHome hidden={preferences.hidden} toggle={preferences.toggle} available={availableOptional} page={page}/> : null}<QuickActions actions={data.quickActions}/></>}/>
     {preferences.error ? <p role="alert" className="text-sm text-danger">{preferences.error}</p> : null}
     {unavailable.length && !outage.dismissed ? <div role="alert" className="flex items-start justify-between gap-2 rounded-lg border border-border bg-warning/10 px-4 py-3 text-xs"><div><p className="font-medium">Some sources are temporarily unavailable</p><p className="mt-1">{unavailable.map(result=>result.source).join(', ')} could not load. Refresh to try again.</p></div><DismissButton label="Close notice" onClick={outage.dismiss} className="-my-2 -mr-3" /></div> : null}
     {/* Every overview figure is current, independent of the reporting period; each tile is as wide as its label and figure. */}
     {overview.length ? <section aria-label="Business overview" data-home-overview className="flex flex-wrap gap-3">{overview.map(metric=><div key={metric.key} className="flex" title={metric.definition}><MetricTile layout="inline" label={metric.label} value={metric.value} href={metric.href}/></div>)}</section> : null}
-    <DashboardLayoutGrid key={registry.length} registry={registry} saved={homeLayout} readable={[...readable]} widgets={widgets} label={`Organization ${page}`}/>
-  </AppPage>;
+    {continuous
+      ? <DashboardLayoutGrid key={registry.length} registry={registry} saved={arrangement.saved} readable={[...readable]} widgets={widgets} onSave={arrangement.onSave} onReset={arrangement.onReset} label={`Organization ${page}`}/>
+      : <DashboardLayoutGrid key={registry.length} registry={registry} saved={homeLayout} readable={[...readable]} widgets={widgets} label={`Organization ${page}`}/>}
+  </AppPage></DashboardEditingProvider>;
 }

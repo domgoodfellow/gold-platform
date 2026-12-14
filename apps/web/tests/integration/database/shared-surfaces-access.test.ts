@@ -62,6 +62,22 @@ describe('shared Calendar and organization Activity under real RLS',()=>{
   const full=await listOrganizationActivity(owner.db,{organizationId});
   expect(full.entries.some(entry=>entry.action==='call.placed'&&entry.record?.id===workId)).toBe(false);
  });
+ it('narrows to one record or one business area without ever widening what a member may see',async()=>{
+  const all=await listOrganizationActivity(owner.db,{organizationId});
+  const contact=all.entries.find(entry=>entry.record?.type==='customer')!.record!.id;
+  const narrowed=await listOrganizationActivity(owner.db,{organizationId,filter:{entity:{type:'customer',id:contact}}});
+  expect(narrowed.entries.length).toBeGreaterThan(0);expect(narrowed.entries.every(entry=>entry.record?.type==='customer'&&entry.record.id===contact)).toBe(true);
+  // A member who may not read contacts gets nothing for a contact, never the contact's history.
+  const refused=await listOrganizationActivity(member.db,{organizationId,filter:{entity:{type:'customer',id:contact}}});
+  expect(refused.entries).toEqual([]);expect(JSON.stringify(refused)).not.toContain(secret);
+  const work=await listOrganizationActivity(owner.db,{organizationId,filter:{area:'work'}});
+  expect(work.entries.some(entry=>entry.record?.id===workId)).toBe(true);expect(work.entries.every(entry=>entry.record?.type==='work_item'&&entry.context==='Work')).toBe(true);
+  const crm=await listOrganizationActivity(owner.db,{organizationId,filter:{area:'crm'}});
+  expect(crm.entries.length).toBeGreaterThan(0);expect(crm.entries.some(entry=>entry.record?.type==='work_item')).toBe(false);
+  // Finance is the financial families only, and only for a member who may read them.
+  const finance=await listOrganizationActivity(member.db,{organizationId,filter:{area:'finance'}});
+  expect(finance.entries).toEqual([]);
+ });
  it('bounds history and orders ties deterministically without an unread model',async()=>{
   const data=await listOrganizationActivity(owner.db,{organizationId,limit:1});expect(data.entries).toHaveLength(1);expect(data.more).toBe(true);expect(data).not.toHaveProperty('unread');
  });

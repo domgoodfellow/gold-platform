@@ -91,7 +91,6 @@ describe('Retired configuration landings', () => {
     support: () => import('@/app/organizations/[organizationId]/support/configuration/page'),
     field: () => import('@/app/organizations/[organizationId]/field/configuration/page'),
     studio: () => import('@/app/organizations/[organizationId]/studio/configuration/page'),
-    ai: () => import('@/app/organizations/[organizationId]/ai/configuration/page'),
   };
   const redirectOf = async (segment: keyof typeof LANDINGS) => {
     const { default: Page } = await LANDINGS[segment]();
@@ -104,9 +103,12 @@ describe('Retired configuration landings', () => {
     ['support', 'support/configuration/queues'],
     ['field', 'work/configuration'],
     ['studio', 'settings/branding'],
-    ['ai', 'ai/agents'],
   ] as const)('sends the old %s/configuration address to the first page the member may open and never renders a list', async (segment, path) => {
     expect(await redirectOf(segment)).toBe(`REDIRECT:/organizations/org/${path}`);
+  });
+  it('retires AI’s, whose former configuration pages are its destinations (ADR-064)', () => {
+    const gate = { enabledModules: new Set(['reception']), featureAvailability: new Set(AREAS.flatMap(area => area.featureKeys ?? [])), capabilities: new Set(ALL_CAPABILITIES) };
+    expect(workspaceConfigureItems('org', 'ai', gate)).toEqual([]);
   });
   it('goes straight to the only destination', async () => {
     only.count = 1;

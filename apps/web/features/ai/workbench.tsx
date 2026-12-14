@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { libraryHref } from "@/lib/route/library";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Save, Play, Plus, Globe, ShieldCheck } from "lucide-react";
@@ -474,7 +475,7 @@ export function AgentWorkbench({
             </OperationalPanel>
           )}
           {section === "knowledge" && (
-            <OperationalPanel title="Knowledge sources">
+            <OperationalPanel title="Knowledge sources" href={libraryHref(organizationId, "knowledge")} hrefLabel="Library">
               <div className="space-y-4">
                 {data.sites
                   .filter((s) => s.current_published_revision_id)

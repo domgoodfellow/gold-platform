@@ -165,7 +165,7 @@ describe('Administration inside GildOps', () => {
     expect(entry()!.destinations?.map((item) => item.label)).toEqual(['Dashboard', 'Organizations', 'Starting templates', 'Infrastructure', 'Reliability', 'Developer']);
     const developer = entry()!.destinations!.find((item) => item.key === 'platform-group-developer')!;
     // Plans are created and priced in GildOps' Finance, where their switch list is edited too.
-    expect(developer.children?.map((item) => item.key)).toEqual(['platform-products', 'platform-meters', 'platform-connectors']);
+    expect(developer.children?.map((item) => item.key)).toEqual(['platform-products', 'platform-meters', 'platform-connectors', 'platform-navigation-design']);
     const reliability = entry()!.destinations!.find((item) => item.key === 'platform-group-reliability')!;
     expect(reliability.children?.map((item) => item.key)).toEqual(['platform-failures', 'platform-billing-deliveries']);
   });
@@ -391,6 +391,17 @@ describe('responsive page-location projection', () => {
     const location = pageNavigation(navigation, `${base}/assets/record-id`, []);
     expect(location.parentHref).toBe(`${base}/assets`);
     expect(location.groups.flatMap((group) => group.items).some((item) => item.href.endsWith('/record-id'))).toBe(false);
+  });
+  it('in the continuous layout, links the workspace heading to its Dashboard detail view and offers no workspace switching (ADR-064)', () => {
+    const continuous = { ...navigation, layout: 'continuous' as const, workspaces: { items: project().flatMap((section) => section.items).filter((item) => item.key.startsWith('workspace-')), current: 'workspace-field' } };
+    const location = pageNavigation(continuous, `${base}/schedule`, []);
+    expect(location.groups[0]).toMatchObject({ label: 'Work', href: `${base}/field`, current: false });
+    expect(location.groups[0].items.some((item) => item.key === 'workspace-dashboard')).toBe(false);
+    expect(location.groups[0].items.some((item) => item.href === `${base}/work`)).toBe(true);
+    expect(location.workspaces).toBeUndefined();
+    expect(pageNavigation(continuous, `${base}/field`, []).groups[0].current).toBe(true);
+    // The other layouts keep the workspace's own Dashboard row and switching.
+    expect(pageNavigation({ ...continuous, layout: 'contextual' }, `${base}/schedule`, []).workspaces).toBeDefined();
   });
   it('uses only authorized ancestors and rejects foreign context and external URLs', () => {
     const foreign = '/organizations/22222222-2222-4222-8222-222222222222/home';
@@ -629,7 +640,10 @@ describe('entered-workspace destinations by role', () => {
     return context?.sections[0].items.filter((item) => !item.children && !item.key.startsWith('platform-')).map((item) => item.key);
   };
   it('gives a read-only AI member only the member pages, and keeps agent configuration out of its pages', () => {
-    expect(destinations([], 'ai')).toEqual(['workspace-dashboard', 'ai-activity', 'ai-evaluations']);
+    expect(destinations([], 'ai')).toEqual(['workspace-dashboard', 'ai-evaluations', 'ai-activity']);
+    // Agents, Where agents answer and Tools are destinations for those who manage the business (ADR-064).
+    expect(destinations(['organization.manage'], 'ai')).toEqual(['workspace-dashboard', 'ai-agents', 'ai-deployments', 'ai-tools', 'ai-evaluations', 'ai-activity']);
+    expect(activeItemKey(workspaceNavigation(project(), `${base}/ai/agents/a1`)!.sections, `${base}/ai/agents/a1`)).toBe('ai-agents');
     expect(activeItemKey(workspaceNavigation(project(), `${base}/ai/evaluations`)!.sections, `${base}/ai/evaluations`)).toBe('ai-evaluations');
   });
   it('keeps calling-only and messaging-only Communications distinct', () => {
@@ -695,7 +709,9 @@ describe('contextual configuration of an existing destination', () => {
   });
   it('lets another workspace keep a link to the same editor and keeps standalone editors as a branch', () => {
     expect(row('communications').configuration?.children?.map(item => item.key)).toContain('schedule-configuration');
-    expect(row('ai').configuration?.children?.map(item => item.key)).toEqual(['ai-agents', 'ai-deployments', 'ai-knowledge', 'ai-tools']);
+    expect(row('communications').configuration?.group).toBe(true);
+    // AI's former Settings are its destinations now (ADR-064), so it draws no Settings branch.
+    expect(row('ai').configuration).toBeUndefined();
     expect(row('crm').configuration).toBeUndefined();
     expect(row('support').configuration).toBeUndefined();
     expect(row('finance').configuration).toBeUndefined();

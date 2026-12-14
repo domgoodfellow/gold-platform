@@ -5,7 +5,7 @@ import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest';
 import {TooltipProvider} from '@/components/ui/tooltip';
 import {OrganizationActivity} from '@/features/timeline/organization-activity';
 import {loadOrganizationActivityAction} from '@/features/timeline/organization-activity-actions';
-import {WorkspaceRailProvider,PagePanel,OrganizationActivityTrigger,SupportTrigger} from '@/components/panels/workspace-right-rail';
+import {WorkspaceRailProvider,PagePanel,OrganizationActivityTrigger,SupportTrigger,useWorkspaceRail} from '@/components/panels/workspace-right-rail';
 import {SupportRegistrar} from '@/components/panels/support-registrar';
 vi.mock('@/features/timeline/organization-activity-actions',()=>({loadOrganizationActivityAction:vi.fn()}));
 beforeEach(()=>{vi.resetAllMocks();vi.stubGlobal('ResizeObserver',class{observe(){}unobserve(){}disconnect(){}});Object.defineProperty(window,'matchMedia',{configurable:true,value:vi.fn().mockImplementation((query:string)=>({matches:query.includes('768')||query.includes('1280'),media:query,addEventListener:vi.fn(),removeEventListener:vi.fn()}))});});
@@ -28,5 +28,20 @@ describe('organization Activity utility',()=>{
   await screen.findByText('Activity is unavailable.');expect(screen.queryByText('Nothing recorded yet.')).toBeNull();const user=userEvent.setup();await user.click(screen.getByRole('button',{name:'Try again'}));
   const link=await screen.findByRole('link',{name:'Work created: Authorized'});expect(link).toHaveAttribute('href','/organizations/org/work/w1');expect(screen.getByText('Owner')).toBeInTheDocument();
   await user.click(screen.getByRole('button',{name:'Load more'}));await waitFor(()=>expect(loadOrganizationActivityAction).toHaveBeenLastCalledWith('org',40));
+ });
+ it('opens narrowed from a record, says what it shows, and clears back to everything',async()=>{
+  vi.mocked(loadOrganizationActivityAction).mockResolvedValue(ready);
+  function OpenFromContact(){const {openActivity}=useWorkspaceRail();return <button type="button" onClick={()=>openActivity({label:'Ada Lovelace',entity:{type:'customer',id:'c1'}})}>View all activity</button>;}
+  render(<TooltipProvider><WorkspaceRailProvider organizationActivity={<OrganizationActivity organizationId="org" timezone="UTC"/>}><OrganizationActivityTrigger/><OpenFromContact/><PagePanel/></WorkspaceRailProvider></TooltipProvider>);
+  const user=userEvent.setup();await user.click(screen.getByRole('button',{name:'View all activity'}));
+  const panel=await screen.findByRole('dialog',{name:'Organization activity'});
+  await within(panel).findByText('Nothing recorded here yet.');expect(panel).toHaveTextContent('Showing Ada Lovelace');
+  expect(loadOrganizationActivityAction).toHaveBeenCalledWith('org',20,{entity:{type:'customer',id:'c1'}});
+  await user.click(within(panel).getByRole('button',{name:'Clear filter: Ada Lovelace'}));
+  await within(panel).findByText('Nothing recorded yet.');expect(panel).not.toHaveTextContent('Showing');expect(loadOrganizationActivityAction).toHaveBeenLastCalledWith('org',20);
+  // The header utility always opens the whole organization, never a filter left from a record.
+  await user.click(screen.getByRole('button',{name:'View all activity'}));await within(panel).findByText('Nothing recorded here yet.');
+  await user.click(screen.getByRole('button',{name:'Organization activity'}));await user.click(screen.getByRole('button',{name:'Organization activity'}));
+  await within(await screen.findByRole('dialog',{name:'Organization activity'})).findByText('Nothing recorded yet.');
  });
 });

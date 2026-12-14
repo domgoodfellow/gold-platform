@@ -4,8 +4,11 @@ import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '@/lib/db/types';
 import { foundBusiness } from '@/tests/support/founding';
-import { seedHomeFixture } from '@/tests/support/home-fixture';
+import { grantHomeVerificationPlan, seedHomeFixture } from '@/tests/support/home-fixture';
+import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { loadHome } from '@/lib/application/home/load';
+import { availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
+import { configTarget, configTargetOffered } from '@/lib/navigation/workspaces';
 import { getOrganization } from '@/lib/domain/tenancy/organizations';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import { addMember } from '@/lib/domain/tenancy/members';
@@ -146,6 +149,18 @@ describe('Global Home against canonical local data and RLS', () => {
     expect(rows.find(s => s.source === 'Finance')!.categories[0].total).toBe(1);
     expect(rows.find(s => s.source === 'Communications')!.categories.find(c => c.key === 'missed-call')!.total).toBe(0);
     expect(rows.find(s => s.source === 'Studio')!.attention.some(row => row.category === 'form-draft')).toBe(false);
+  });
+  it('names no first agent step while Agents cannot be opened', async () => {
+    // `agent_tools` is still a planned feature, so Agents and Where agents answer admit nobody yet;
+    // Home must not offer a step that leads to a page the person cannot open.
+    const organizationId = await foundBusiness({ ownerEmail: owner.email, name: 'Home first agent', currency: 'CAD', timezone: 'America/Toronto' });
+    await grantHomeVerificationPlan(organizationId);
+    await setModuleEnabled(owner.db, { organizationId, key: 'assistant', enabled: true });
+    const organization = (await getOrganization(owner.db, organizationId))!;
+    const ai = sources(await loadHome(owner.db, organization, {})).find(s => s.source === 'AI')!;
+    const features = availableFeatureKeys(await organizationResolvedFeatureStates(owner.db, { organizationId }));
+    expect(configTargetOffered(configTarget('ai-agents'), { featureAvailability: features, capabilities: new Set(organization.capabilities) })).toBe(false);
+    expect(ai.health.some(h => h.key === 'agents-empty' || h.key === 'deployments-empty')).toBe(false);
   });
   it('reports enabled Agent configuration without asserting live provider operation', async () => {
     const p_organization_id = fixture.organizationId;

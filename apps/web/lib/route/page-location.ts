@@ -1,3 +1,4 @@
+import type { NavigationLayout } from '@/lib/navigation/layout-preference';
 import {
   AREAS,
   CONFIG_TARGETS,
@@ -35,6 +36,9 @@ import type { Capability } from '@/lib/domain/tenancy/capabilities';
  * sidebar shows it (`inNavigation`, only when a projection is supplied) and where it sits (`parent`).
  * A link is a courtesy; every page still enforces its own authority.
  */
+
+/** The organization Dashboard's name in the continuous layout, where Home is the Dashboard (ADR-064). */
+const DASHBOARD_LABEL = 'Dashboard';
 
 export type LocationScope = 'organization' | 'settings' | 'personal' | 'platform';
 export type LocationKind = 'home' | 'workspace' | 'destination' | 'configuration' | 'target' | 'record' | 'view' | 'create' | 'state' | 'group';
@@ -82,7 +86,7 @@ const SETTINGS_LABELS: Readonly<Record<string, string>> = { 'custom-fields': 'Cu
 /** Outstanding ownership decisions, carried on the location until Batch 3 settles them. */
 const OPEN_TARGETS: Readonly<Record<string, string>> = {
   'phone-numbers': 'U-3', 'support-queues': 'B-D5', 'support-service-levels': 'B-D5',
-  'ai-agents': 'U-5', 'ai-deployments': 'U-5', 'ai-knowledge': 'U-5', 'ai-tools': 'U-5', 'custom-fields': 'U-7', secrets: 'U-7',
+  'custom-fields': 'U-7', secrets: 'U-7',
 };
 
 /** Business nouns are keyed by entity; these destinations are named by one. Never matched by displayed word (A2). */
@@ -123,12 +127,11 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   // Automations, AI, Studio
   { id: 'create:workflow', scope: 'organization', kind: 'create', pattern: 'automations/workflows/new', parent: 'area:automation-rules', label: 'New workflow' },
   { id: 'record:rule', scope: 'organization', kind: 'record', pattern: 'automations/workflows/[ruleId]', parent: 'area:automation-rules', record: 'ruleId' },
-  { id: 'record:agent', scope: 'organization', kind: 'record', pattern: 'ai/agents/[agentId]', parent: 'target:ai-agents', record: 'agentId' },
+  { id: 'record:agent', scope: 'organization', kind: 'record', pattern: 'ai/agents/[agentId]', parent: 'area:ai-agents', record: 'agentId' },
   { id: 'record:form', scope: 'organization', kind: 'record', pattern: 'studio/forms/[formId]', parent: 'area:studio-forms', record: 'formId' },
   { id: 'view:form-responses', scope: 'organization', kind: 'view', pattern: 'studio/forms/[formId]/submissions', parent: 'record:form', label: 'Responses' },
-  // GildOps' own interface-design tools (ADR-056): a plain-text grouping level, then the page. The page guards itself.
-  { id: 'group:interface-design', scope: 'organization', kind: 'group', pattern: null, parent: 'workspace:studio', label: 'Interface design' },
-  { id: 'view:interface-navigation', scope: 'organization', kind: 'view', pattern: 'studio/interface/navigation', parent: 'group:interface-design', label: 'Navigation' },
+  // Navigation design moved to Administration → Developer (ADR-064); its Studio address only redirects, for staff alone.
+  { id: 'redirect:interface-navigation', scope: 'organization', kind: 'view', pattern: 'studio/interface/navigation', parent: 'workspace:studio', label: 'Navigation design', redirect: true },
   // Library: imports are Sources' history.
   { id: 'record:library-source', scope: 'organization', kind: 'record', pattern: 'library/sources/[resourceId]', parent: 'library:sources', record: 'resourceId' },
   { id: 'create:import', scope: 'organization', kind: 'create', pattern: 'library/imports/new', parent: 'library:sources', label: 'Import customers' },
@@ -331,6 +334,11 @@ export type LocationInput = {
   navigation?: readonly ShellSection[];
   /** The organization a personal Settings page was opened from, when there is one. */
   organizationId?: string | null;
+  /**
+   * The person's navigation layout. In the continuous layout (ADR-064) a workspace's own landing is a
+   * detail view of the organization Dashboard: `Dashboard › CRM`, never a second, unnamed Dashboard.
+   */
+  layout?: NavigationLayout;
 };
 
 export type LocationCrumb = { id: string; kind: LocationKind; label: string; href?: string; state?: 'loading' | 'unknown' };
@@ -538,6 +546,14 @@ export function resolveLocation(input: LocationInput): PageLocation {
     if (record?.state === 'ready' && step.kind === 'record') recordName = record.label;
     const pending = record?.state === 'loading' || record?.state === 'unknown' ? record.state : undefined;
     if (last) {
+      if (step.kind === 'workspace' && input.layout === 'continuous') {
+        // A Dashboard detail view: up to the organization Dashboard, named for its business area.
+        const home = NODE_BY_ID.get('area:home')!;
+        const href = opens(home, access, root.organizationId) ? hrefOf(home, root, {}) : undefined;
+        trail.push({ id: home.id, kind: home.kind, label: DASHBOARD_LABEL, ...(href ? { href } : {}) });
+        current = { id: step.id, kind: step.kind, label: labelOf(step, input.vocabulary), state: 'ready' };
+        break;
+      }
       if (step.kind === 'workspace' && step.workspace === 'communications') {
         trail.push({ id: `${step.id}:identity`, kind: 'group', label: labelOf(step, input.vocabulary) });
       }

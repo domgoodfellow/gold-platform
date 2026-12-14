@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Building2, CircleHelp, ExternalLink, Mail, PanelRight, Phone, User } from 'lucide-react';
-import { ButtonLink } from '@/components/controls/button';
+import { Building2, CircleHelp, ExternalLink, History, Mail, PanelRight, Phone, User } from 'lucide-react';
+import { Button, ButtonLink } from '@/components/controls/button';
+import { useWorkspaceRail } from '@/components/panels/workspace-right-rail';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import { StatusSummary } from '@/components/display/status-summary';
 import { StatePill } from '@/components/operational/primitives';
@@ -83,6 +84,8 @@ export function ContactInspector({ organizationId, inspected, closeHref, mayCall
   const record = `/organizations/${organizationId}/crm/contacts/${contact.id}`;
   const date = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
   const close = () => router.push(closeHref, { scroll: false });
+  // The contact's whole history is global Activity narrowed to this contact, not a second feed.
+  const { organizationActivity, openActivity } = useWorkspaceRail();
   return (
     <PageDrawer open onOpenChange={(open) => { if (!open) close(); }}>
       <PageDrawerContent>
@@ -124,6 +127,11 @@ export function ContactInspector({ organizationId, inspected, closeHref, mayCall
                   : <div className="flex items-baseline justify-between gap-3 py-2 text-sm">{body}</div>}</li>;
               })}</ul>}
             </Part>
+            {organizationActivity ? (
+              <Button type="button" tone="text" size="small" className="justify-self-start" onClick={() => openActivity({ label: contact.name, entity: { type: 'customer', id: contact.id } })}>
+                <History aria-hidden />View all activity
+              </Button>
+            ) : null}
           </div>
         </PageDrawerBody>
         <PageDrawerFooter>

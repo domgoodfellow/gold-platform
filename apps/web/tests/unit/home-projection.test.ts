@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { homePeriod, homeQuery, prioritize, emptySource, type HomeAttentionItem, type HomeResult } from '@/lib/application/home/contracts';
 import { assignSetupHealth, isolateSource } from '@/lib/application/home/load';
-import { attentionItem, readStudioHome, type ReadContext } from '@/lib/application/home/reads';
+import { aiFirstStep, attentionItem, readStudioHome, type ReadContext } from '@/lib/application/home/reads';
 import { calendarDate } from '@/lib/domain/scheduling/window';
 import { counted } from '@/lib/domain/counted';
 import { parseCallParams, callFilterFromParams } from '@/features/communications/voice/call-filters';
@@ -53,6 +53,24 @@ describe('Home semantic projections', () => {
     expect(health).toHaveLength(3);
     expect(health.some(item => item.source === 'CRM')).toBe(false);
   });
+  it('deduplicates setup issues by where they are set up, not by their wording', () => {
+    const results: HomeResult[] = [{ source: 'Finance', state: 'ready', data: emptySource('Finance') }];
+    const feature = (featureKey: string, setupHref: string, reason: string) => ({ featureKey, setupHref, reason, entitled: true, activation: 'active' as const, readiness: 'setup_required' as const });
+    assignSetupHealth(results, [
+      feature('price_book', '/organizations/a/finance/catalog', 'Nothing is priced yet'),
+      feature('quote_creation', '/organizations/a/finance/catalog', 'Quotes need prices'),
+      feature('card_payments', '/organizations/a/settings/payments', 'Nothing is priced yet'),
+    ], new Set(['organization.manage', 'price.manage']));
+    const health = results[0].state === 'ready' ? results[0].data.health : [];
+    expect(health.map(item => item.href).sort()).toEqual(['/organizations/a/finance/catalog', '/organizations/a/settings/payments']);
+  });
+  it('names features waiting on the same setup once, whatever page each would open', () => {
+    const results: HomeResult[] = [{ source: 'Communications', state: 'ready', data: emptySource('Communications') }];
+    const reception = (featureKey: string, page: string) => ({ featureKey, moduleKey: 'reception' as const, setupHref: `/organizations/a/comms/configuration/${page}`, reason: 'No calling number yet, so nothing can ring through.', entitled: true, activation: 'active' as const, readiness: 'setup_required' as const });
+    assignSetupHealth(results, [reception('call_dispositions', 'calling'), reception('outbound_calling', 'messaging')], new Set(['organization.manage']));
+    const health = results[0].state === 'ready' ? results[0].data.health : [];
+    expect(health.map(item => [item.key, item.href])).toEqual([['feature:reception', '/organizations/a/comms/configuration/calling']]);
+  });
   it('does not offer setup destinations that the actor cannot configure', () => {
     const results: HomeResult[] = [{ source: 'Finance', state: 'ready', data: emptySource('Finance') }];
     assignSetupHealth(results, [{ featureKey: 'price_book', setupHref: '/organizations/a/finance/catalog', reason: 'No prices', entitled: true, activation: 'active', readiness: 'setup_required' }], new Set());
@@ -86,5 +104,12 @@ describe('Home attention classification', () => {
     // Beyond the bounded preview the number awaiting review is unknown, so no total is claimed.
     const bounded = await readStudioHome(context({ rpc: async () => ({ data: { ...summary, workingTotal: 9 }, error: null }) }));
     expect(bounded.categories).toEqual([]);
+  });
+});
+
+describe('AI first step', () => {
+  it('asks for an agent when there is none, and for a channel once there is one', () => {
+    expect(aiFirstStep('org', 0)).toMatchObject({ key: 'agents-empty', href: '/organizations/org/ai/agents?create=1', warning: false });
+    expect(aiFirstStep('org', 2)).toMatchObject({ key: 'deployments-empty', href: '/organizations/org/ai/deployments', warning: false });
   });
 });
