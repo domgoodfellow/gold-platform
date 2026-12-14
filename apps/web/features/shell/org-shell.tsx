@@ -512,8 +512,12 @@ export function OrgSidebar({
       <SidebarHeader className={cx(SIDEBAR_HEADER_HEIGHT, 'justify-center border-b border-sidebar-border pr-12 md:pr-2')}>
         <ContextSwitcher mark={mark} current={current} organizations={organizations} setupPending={setupPending} onNewBusiness={onNewBusiness} />
       </SidebarHeader>
-      {/* The continuous list is long: it scrolls on its own, on the collapsed rail too, between the fixed header and account footer. */}
-      <SidebarContent className={navigationLayout === 'continuous' && !settings ? 'group-data-[collapsible=icon]:overflow-auto' : undefined}>
+      {/* The continuous list is long: it scrolls on its own, on the collapsed rail too, between the fixed header and account footer, with the slim scrollbar (`globals.css`).
+          Its rows hover a step lighter than the selected row's tint (`selection="accent"`), so passing over a row never looks like selecting it. */}
+      <SidebarContent {...(navigationLayout === 'continuous' && !settings ? {
+        className: 'group-data-[collapsible=icon]:overflow-auto [--sidebar-accent:color-mix(in_srgb,var(--sidebar-foreground)_4%,transparent)] dark:[--sidebar-accent:color-mix(in_srgb,var(--sidebar-foreground)_6%,transparent)]',
+        'data-scrollbar': 'slim',
+      } : {})}>
         {settings ? (
           <SettingsNav organizationId={settings.organizationId} organizationName={name} sections={settings.sections} search={settings.search} returnHrefs={sections.flatMap((section) => section.items.flatMap((item) => [item.href, ...(item.activeHrefs ?? []), ...(item.destinations ?? []).map((destination) => destination.href)]))} />
         ) : (

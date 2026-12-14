@@ -32,6 +32,12 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-14
+
+- The continuous sidebar's list has a slim scrollbar (no track or arrows) that no longer squeezes the collapsed rail or adds a sideways scrollbar. Its selected row drops the dark left edge and heavy gray fill for a faint tint, a semibold label and, on the rail, a heavier icon; hovering a row is lighter than the selected tint.
+
+---
+
 ## 2026-12-13
 
 - Calendar has its own permissions: see the calendar, add events (and change one's own or those assigned to one), change anyone's, assign events, and configure connected calendars. Existing roles keep what they could do. Events can be assigned to a member, and every event records who made it, who it is assigned to, whether a person, the assistant or synchronization acted, and whether it started in GildOps or in Google. Changes appear in Activity.

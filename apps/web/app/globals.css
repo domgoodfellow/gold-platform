@@ -666,3 +666,26 @@ h1, h2, h3, h4 {
   white-space: nowrap;
   border-width: 0;
 }
+
+/* The continuous layout's long sidebar list (`OrgSidebar`): a 4px scrollbar with a quiet thumb, no
+   track and no arrow buttons, so it never squeezes the collapsed rail's icons. Chromium and Safari
+   take the `::-webkit-scrollbar` rules, which a set `scrollbar-width` would switch off; Firefox,
+   which has no such selector, takes its own thin scrollbar instead. The list never scrolls
+   sideways: a row too long for the width is truncated. */
+[data-slot=sidebar-content][data-scrollbar=slim] {
+  overflow-x: hidden;
+  --scrollbar-thumb: color-mix(in srgb, var(--sidebar-foreground) 22%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--sidebar-foreground) 40%, transparent);
+}
+[data-slot=sidebar-content][data-scrollbar=slim]::-webkit-scrollbar { width: 4px; height: 4px; }
+[data-slot=sidebar-content][data-scrollbar=slim]::-webkit-scrollbar-track,
+[data-slot=sidebar-content][data-scrollbar=slim]::-webkit-scrollbar-corner { background: transparent; }
+[data-slot=sidebar-content][data-scrollbar=slim]::-webkit-scrollbar-thumb { background-color: var(--scrollbar-thumb); border-radius: 9999px; }
+[data-slot=sidebar-content][data-scrollbar=slim]::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }
+[data-slot=sidebar-content][data-scrollbar=slim]::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+@supports not selector(::-webkit-scrollbar) {
+  [data-slot=sidebar-content][data-scrollbar=slim] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}

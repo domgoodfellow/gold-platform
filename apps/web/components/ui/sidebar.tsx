@@ -495,7 +495,7 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sidebar-content"
       data-sidebar="content"
       className={cn(
-        "no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
+        "flex min-h-0 flex-1 flex-col gap-0 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
         className
       )}
       {...props}
@@ -613,11 +613,13 @@ const sidebarMenuButtonVariants = cva(
         sm: "h-8 text-xs",
         lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
       },
-      // `accent`: the selected row takes the appearance preset's selected role (accent-tinted where
-      // the preset tints it) and an inset bar in the accent, so selection is never colour alone.
+      // `accent`: the selected row takes a faint tint of the accent (the foreground where a business
+      // has chosen no colour), a step stronger in dark, and keeps it under the pointer, so it has one
+      // background whatever else is happening. Selection is never colour alone: the label is
+      // semibold and, on the icon-only rail, the glyph is drawn heavier.
       selection: {
         neutral: "",
-        accent: "data-[active=true]:bg-selected data-[active=true]:shadow-[inset_2px_0_0_var(--accent)]",
+        accent: "[--row-selected:color-mix(in_srgb,var(--accent)_8%,transparent)] dark:[--row-selected:color-mix(in_srgb,var(--accent)_14%,transparent)] data-[active=true]:bg-(--row-selected) data-[active=true]:hover:bg-(--row-selected) data-[active=true]:font-semibold data-[active=true]:[&_svg]:stroke-[2.5]",
       },
     },
     defaultVariants: {
