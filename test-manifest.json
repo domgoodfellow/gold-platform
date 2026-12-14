@@ -3335,6 +3335,8 @@
     },
     "apps/web/tests/component/ai-new-agent.test.tsx": {"category":"component","concerns":["ai","home"]},
     "apps/web/tests/component/library-knowledge.test.tsx": {"category":"component","concerns":["library","ai","navigation"]},
+    "apps/web/tests/component/library-section-state.test.tsx": {"category":"component","concerns":["library","ui","authorization"]},
+    "apps/web/tests/unit/library-section-access.test.ts": {"category":"unit","concerns":["library","authorization","navigation"]},
     "apps/web/tests/component/library-menu.test.tsx": {
       "category": "component",
       "concerns": ["navigation", "ui", "accessibility"]

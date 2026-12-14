@@ -2,30 +2,35 @@ import { LibrarySectionPage } from '@/features/library/library-section-page';
 import { KnowledgeSources, type KnowledgeSource } from '@/features/library/knowledge-sources';
 import { readAgentResources } from '@/lib/domain/ai/agents';
 import { requireOrganization } from '@/lib/route/organization';
-import { configurationTargetOffered } from '@/lib/route/workspace-configuration';
+import { sectionAccess } from '@/lib/application/library/section-access';
+import { configTarget, configTargetOffered } from '@/lib/navigation/workspaces';
+import { loadConfigurationContext } from '@/lib/route/workspace-configuration';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Library owns the list of knowledge sources; AI owns which agent uses which (ADR-064, preview). The
  * list and its agent assignments are shown to the members who could change them before, under the
- * same gate (`ai-agents`: `organization.manage` and the agent-tools entitlement); everybody else sees
- * the section's empty state, as before.
+ * same gate (`ai-agents`: `organization.manage` and the agent-tools entitlement). A member the role
+ * keeps out is told so; where the business has no agent tools there is nothing to list.
  */
 export default async function LibraryKnowledgePage({
   params,
 }: PageProps<'/organizations/[organizationId]/library/knowledge'>) {
   const { organizationId } = await params;
   const { db } = await requireOrganization(organizationId);
-  const sources = await configurationTargetOffered(organizationId, 'ai-agents') ? await knowledgeSources(db, organizationId) : null;
+  const { gate } = await loadConfigurationContext(organizationId);
+  const access = sectionAccess((g) => configTargetOffered(configTarget('ai-agents'), g), gate);
+  const sources = access === 'open' ? await knowledgeSources(db, organizationId) : null;
 
   return (
     <LibrarySectionPage
       organizationId={organizationId}
       active="knowledge"
       label="Knowledge"
-      description="Content made available to the Agent and other retrieval-aware surfaces."
+      description="What agents answer from, such as your published website."
       empty="No knowledge sources yet."
+      restricted={access === 'restricted' ? 'Your role cannot see knowledge sources.' : undefined}
     >
       {sources ? <KnowledgeSources organizationId={organizationId} sources={sources} /> : undefined}
     </LibrarySectionPage>
