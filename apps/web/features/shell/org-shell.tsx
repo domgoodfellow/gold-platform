@@ -507,8 +507,13 @@ export function OrgSidebar({
   signOutAction: () => Promise<void>;
 } & React.ComponentProps<typeof Sidebar>) {
   const navigationLayout: NavigationLayout = navigation?.layout ?? 'contextual';
+  // Experiment (continuous layout, desktop only): the header toggle hides the whole sidebar and the
+  // page takes the full width, instead of collapsing to the icon rail. Tablet keeps its rail and
+  // overlay, the phone its sheet, and the other layouts their rail.
+  const { viewport } = useSidebar();
+  const collapsible = navigationLayout === 'continuous' && viewport === 'desktop' ? 'offcanvas' : 'icon';
   return (
-    <Sidebar collapsible="icon" mobileSide="right" {...props}>
+    <Sidebar collapsible={collapsible} mobileSide="right" {...props}>
       <SidebarHeader className={cx(SIDEBAR_HEADER_HEIGHT, 'justify-center border-b border-sidebar-border pr-12 md:pr-2')}>
         <ContextSwitcher mark={mark} current={current} organizations={organizations} setupPending={setupPending} onNewBusiness={onNewBusiness} />
       </SidebarHeader>
