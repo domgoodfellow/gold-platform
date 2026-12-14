@@ -92,8 +92,11 @@ class Microsoft365(OAuthProvider):
                 'display_name':item.get('name') or item['id'],'metadata':{'default':bool(item.get('isDefaultCalendar'))}})
         root=self._get(f'{GRAPH}/me/drive/root',access_token,{'$select':'id,name,webUrl'})
         found.append({'resource_type':'microsoft_drive_folder','external_id':root['id'],'display_name':root.get('name') or 'OneDrive','metadata':{'web_url':root.get('webUrl')}})
-        for item in pages(f"{GRAPH}/me/drive/root/search(q='')",{'$top':'100','$select':'id,name,folder,file,webUrl'}):
+        for item in pages(f"{GRAPH}/me/drive/root/search(q='')",{'$top':'100','$select':'id,name,folder,file,webUrl,parentReference'}):
             if 'folder' in item or str(item.get('name','')).lower().endswith('.xlsx'):
+                # The folder it sits in, so two folders with one name can be told apart.
+                parent=(item.get('parentReference') or {}).get('id')
                 found.append({'resource_type':'microsoft_drive_folder' if 'folder' in item else 'microsoft_workbook',
-                    'external_id':item['id'],'display_name':item.get('name') or item['id'],'metadata':{'web_url':item.get('webUrl')}})
+                    'external_id':item['id'],'display_name':item.get('name') or item['id'],'metadata':{'web_url':item.get('webUrl'),
+                    **({'parent_id':parent} if parent else {})}})
         return found

@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation';
 import { ButtonLink } from '@/components/controls/button';
-import { Badge } from '@/components/display/data';
 import { ConnectionDetail } from '@/features/integrations/connections/connection-detail';
+import { ConnectionFeedback } from '@/features/integrations/connections/connection-feedback';
+import { readResourceQuery, resourceView } from '@/features/integrations/connections/connection-presentation';
+import { ConnectionStatusBadge } from '@/features/integrations/connections/connection-status';
 import { CheckConnectionForm, DisconnectForm } from '@/features/integrations/connections/connection-controls';
 import { getConnection } from '@/lib/domain/integrations/connections';
 import { connectorLogoUrl, getConnector, isConnectable, usesSignIn } from '@/lib/domain/integrations/connectors';
@@ -25,7 +27,11 @@ export default async function ConnectionDetailPage({
   searchParams,
 }: PageProps<'/organizations/[organizationId]/settings/connections/[connectionId]'>) {
   const { organizationId, connectionId } = await params;
-  const justConnected = (await searchParams).connected === '1';
+  const search = await searchParams;
+  // Announced once by `ConnectionFeedback`, which then removes it from the address.
+  const justConnected = search.connected === '1';
+  // Signed in, but listing failed when it was made; kept until a check lists it again.
+  const listingFailedOnConnect = search.discovery === 'failed';
   const { db, organization } = await requireOrganization(organizationId);
 
   const connection = await getConnection(db, { organizationId, connectionId });
@@ -35,7 +41,10 @@ export default async function ConnectionDetailPage({
     listResources(db, { organizationId, connectionId }),
     getConnector(db, connection.connectorKey),
   ]);
-  const granted = await listGrantedResourceIds(db, { organizationId, resourceIds: resources.map((r) => r.id) });
+  const path = `/organizations/${organizationId}/settings/connections/${connectionId}`;
+  // Filters before pages; only the page shown is asked about, however large the inventory.
+  const view = resourceView(resources, readResourceQuery(search), connection.connectorKey, connector?.apps ?? []);
+  const granted = await listGrantedResourceIds(db, { organizationId, resourceIds: view.rows.map((r) => r.id) });
   const mayManage = organization.capabilities.includes('integration.manage');
   const name = connector?.name ?? connection.connectorKey;
   // Reconnect is offered only where this deployment could honour it.
@@ -70,16 +79,13 @@ export default async function ConnectionDetailPage({
 
   return (
     <SettingsPageFrame width="fluid">
+      <ConnectionFeedback connectedName={justConnected ? name : null}>
       {/* A connection has no business noun for the resolver to fall back on, so its trail is written here, matching Settings (A6). */}
       <PageHeader
         title={name}
         recordTitle
         crumbs={[{ label: 'Settings' }, { label: 'Connections', href: settingsScopeHref('connections', organizationId) }]}
-        meta={
-          <Badge tone={connection.status === 'active' || connection.status === 'connecting' ? 'success' : 'neutral'}>
-            {connection.status.replace(/_/g, ' ')}
-          </Badge>
-        }
+        meta={<ConnectionStatusBadge status={connection.status} />}
         actions={
           <>
             {mayManage && connection.status !== 'disconnected' && connector !== null && usesSignIn(connector) ? (
@@ -87,7 +93,7 @@ export default async function ConnectionDetailPage({
                 organizationId={organizationId}
                 connectionId={connectionId}
                 label={repositories ? 'Refresh repositories' : 'Check connection'}
-                pendingLabel={repositories ? 'Refreshing…' : 'Checking…'}
+                checkedMessage={repositories ? 'Repositories refreshed.' : undefined}
               />
             ) : null}
             {mayManage && repositories && connectable && connection.status === 'active' ? (
@@ -120,11 +126,14 @@ export default async function ConnectionDetailPage({
         connection={connection}
         connector={connector}
         logoUrl={connector?.iconRef ? connectorLogoUrl(db, connector.iconRef) : null}
+        timezone={organization.timezone}
+        path={path}
         resources={resources}
+        view={view}
         grantedResourceIds={granted}
         repositories={repositories}
         mayManage={mayManage}
-        justConnected={justConnected}
+        listingFailedOnConnect={listingFailedOnConnect}
       />
       {offersCapabilities ? (
         <ConnectionCapabilities
@@ -138,6 +147,7 @@ export default async function ConnectionDetailPage({
       ) : null}
       {mayManage && connection.status==='active' ? <LibraryReads organizationId={organizationId} connectionId={connectionId}
         applications={importedApplications.filter(a=>a.connector_key===connection.connectorKey)}/> : null}
+      </ConnectionFeedback>
     </SettingsPageFrame>
   );
 }

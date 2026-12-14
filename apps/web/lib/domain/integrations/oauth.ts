@@ -33,12 +33,19 @@ export function beginOAuth(
 export function completeOAuth(
   db: Db,
   input: { code: string; state: string; nonce: string; extra?: Record<string, string> },
-): Promise<{ organization_id: string; connection_id: string }> {
+): Promise<{ organization_id: string; connection_id: string; discovery_error?: string }> {
   return operate(db, 'complete', input);
 }
 
-/** Rotate the token if it is near expiry, ask who the account is, list what it reaches, record health. */
-export function checkConnection(db: Db, input: { connectionId: string }): Promise<{ ok: boolean; resources: number }> {
+/**
+ * Rotate the token if it is near expiry, ask who the account is, list what it reaches, record health.
+ * `discovery_error` is set when the sign-in is healthy but listing failed: the resources found by the
+ * last successful listing are unchanged, so the result is never a refresh.
+ */
+export function checkConnection(
+  db: Db,
+  input: { connectionId: string },
+): Promise<{ ok: boolean; resources: number; discovery_error?: string }> {
   return operate(db, 'sync', { connection_id: input.connectionId });
 }
 

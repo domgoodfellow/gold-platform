@@ -74,6 +74,8 @@ export async function GET(request: Request) {
     const target = new URL(returnToImport ?? `/organizations/${done.organization_id}/settings/connections/${done.connection_id}`, request.url);
     if (returnToImport) target.searchParams.set('connection', done.connection_id);
     target.searchParams.set('connected', '1');
+    // Signed in, but what it reaches could not be listed: the connection page says so until a check succeeds.
+    if (done.discovery_error && !returnToImport) target.searchParams.set('discovery', 'failed');
     const response = NextResponse.redirect(target);
     response.cookies.delete({ name: OAUTH_NONCE_COOKIE, path: '/connect/oauth' });
     response.cookies.delete({ name: OAUTH_CONTINUATION_COOKIE, path: '/connect/oauth' });

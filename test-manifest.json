@@ -496,6 +496,16 @@
       "category": "component",
       "concerns": ["settings", "navigation", "integrations"]
     },
+    "apps/web/tests/component/connection-detail.test.tsx": {
+      "category": "component",
+      "concerns": ["settings", "integrations"],
+      "note": "A connection page: a fresh connection is announced once and its flag removed; every successful check confirms in a toast; a failed sign-in or failed listing stays an alert in the body; assistant grants and withdrawals confirm; the body shows account, dates in the business time zone, access by application and a filtered, paged inventory linked to Library sources."
+    },
+    "apps/web/tests/unit/connection-presentation.test.ts": {
+      "category": "unit",
+      "concerns": ["integrations"],
+      "note": "Resource inventory filters apply before pages and offer only discovered applications and types; parent folders tell duplicate names apart; access groups list only granted or discovered applications with their catalogue support."
+    },
     "apps/web/tests/component/account-settings.test.tsx": {
       "category": "component",
       "concerns": ["settings", "navigation", "security"]

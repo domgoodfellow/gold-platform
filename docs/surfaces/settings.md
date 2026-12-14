@@ -87,6 +87,14 @@ Its local navigation must reflect one explicit canonical set of real views.
 
 Do not allow type definitions, comments and rendered tabs to describe different view sets.
 
+A connection's own page has its status in the header, beside Check connection, Reconnect (only while it is not active and can be reconnected) and Disconnect. Its body is:
+
+- **Overview**: the account it signed in as, with the connector's compact mark, and when it was connected and last verified, in the business's time zone.
+- **Access**: one row per application the account granted a permission in or where something was found, never every application in the catalogue. Each row lists its permissions in words, marks an application GildOps only partly supports or has planned with the shared Partial or Planned badge, and links its count of resources to the inventory filtered to it. The exact scopes are in a closed Technical scopes disclosure.
+- **Resources**: everything the last listing found, searchable by name, filtered by application (with each application's mark and count) and by type where an application has more than one, then paged 25 at a time, all held in the address. Types read in plain words (Calendar, Drive folder, Spreadsheet), an item shows the folder it sits in when that folder was found too, and each name opens its Library source page, where synchronization is set. The assistant's access stays a per-resource switch.
+
+Feedback follows the Core rules. A new connection is announced once in a toast and its flag is removed from the address, so a refresh does not repeat it. Every successful check confirms in a toast, a second one in a row included. A check whose sign-in failed, or whose sign-in worked but whose listing failed, is an alert in the body that stays until a later check resolves it; a failed listing is never reported as a refresh. Granting or withdrawing the assistant's access confirms in a toast; a refusal stays beside the switch.
+
 
 ## Words & navigation and General Settings
 

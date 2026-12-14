@@ -34,6 +34,9 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-14
 
+- A connection's page is easier to work with. Its resources can be searched by name, filtered by application (Google Calendar, Drive and Sheets for Google Workspace, with their marks) and by type, and are paged; each opens its Library source page, and Drive and OneDrive items show the folder they sit in after the next check. The overview shows the account with its compact mark and the dates in the business's time zone; the comma-separated scope list is replaced by permissions in words, grouped by application, with the exact scopes in a closed disclosure. The strip of every catalogue application is gone: only applications the account granted or where something was found are listed, marked Partial or Planned where GildOps does not fully support them.
+- Connecting, checking a connection and switching the assistant's access confirm in a toast; the permanent "Connected." card and the "Checked." line are gone, and a refresh no longer repeats the message. A check whose sign-in works but whose listing of resources fails now says so in an alert instead of reporting a refresh.
+
 - The continuous sidebar's list has a slim scrollbar (no track or arrows) that no longer squeezes the collapsed rail or adds a sideways scrollbar. Its selected row drops the dark left edge and heavy gray fill for a faint tint, a semibold label and, on the rail, a heavier icon; hovering a row is lighter than the selected tint.
 
 ---

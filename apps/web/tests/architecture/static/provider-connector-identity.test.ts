@@ -100,6 +100,13 @@ describe('ConnectorAppIcon: resolved by connectorKey + appKey together, never by
     expect(parentOnly).toContain('<svg');
   });
 
+  it("falls back to a suite's compact symbol, not its wide wordmark, for an app with no mark of its own", () => {
+    // google_workspace's full mark is a wordmark; at icon size it reads as a smear (Google Contacts did).
+    const contacts = renderToStaticMarkup(createElement(ConnectorAppIcon, { connectorKey: 'google_workspace', appKey: 'people', label: 'Google Contacts' }));
+    const symbol = renderToStaticMarkup(createElement(BrandMark, { label: 'Google Contacts', mark: GENERATED_MARKS['google_workspace:symbol']!, size: 'small' }));
+    expect(contacts).toBe(symbol);
+  });
+
   it('two suites seeding the same app key resolve to two different identities, not one stolen from the other', () => {
     // Both platform_connector_apps rows are real (20260929000003_the_connector_editor_and_support_view.sql
     // seeds a `calendar` app for both google_workspace and microsoft_365) — this is the collision

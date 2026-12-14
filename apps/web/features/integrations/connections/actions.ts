@@ -41,7 +41,17 @@ export async function disconnectAction(
   return { error: null };
 }
 
-export type CheckState = { error: string | null; checked: boolean };
+/**
+ * What one check found. `checked` is a healthy sign-in whose resources were listed again;
+ * `listing_failed` is a healthy sign-in whose listing failed, so the resources shown are the ones
+ * found last time; `failed` is a sign-in that did not work. `at` makes every result a new value, so
+ * two checks in a row that both succeed are two results, not one unchanged flag.
+ */
+export type CheckState =
+  | { outcome: 'idle' }
+  | { outcome: 'checked'; resources: number; at: number }
+  | { outcome: 'listing_failed'; reason: string; at: number }
+  | { outcome: 'failed'; error: string; at: number };
 
 /** Rotate the token if it is near expiry, and re-read who the account is and what it reaches. */
 export async function checkConnectionAction(_previous: CheckState, formData: FormData): Promise<CheckState> {
@@ -49,22 +59,26 @@ export async function checkConnectionAction(_previous: CheckState, formData: For
   const organizationId = String(formData.get('organizationId') ?? '');
   await requireOrganization(organizationId);
   const connectionId = String(formData.get('connectionId') ?? '');
+  let result: Awaited<ReturnType<typeof checkConnection>>;
 
   try {
-    await checkConnection(db, { connectionId });
+    result = await checkConnection(db, { connectionId });
   } catch (error) {
     // The provider's own words are the message; the connection's own row now says needs attention too.
     revalidatePath(`/organizations/${organizationId}/settings/connections/${connectionId}`);
-    if (error instanceof DomainError) return { error: error.message, checked: false };
+    if (error instanceof DomainError) return { outcome: 'failed', error: error.message, at: Date.now() };
     throw error;
   }
 
   revalidatePath(`/organizations/${organizationId}/settings/connections`);
   revalidatePath(`/organizations/${organizationId}/settings/connections/${connectionId}`);
-  return { error: null, checked: true };
+  return result.discovery_error
+    ? { outcome: 'listing_failed', reason: result.discovery_error, at: Date.now() }
+    : { outcome: 'checked', resources: result.resources, at: Date.now() };
 }
 
-export type AccessState = { error: string | null };
+/** `allowed` is what was just set, so the confirmation can say which way it went. */
+export type AccessState = { error: string | null; allowed: boolean | null; at: number };
 
 /** Grant or withdraw the assistant's right to read one resource. A connection never implies it. */
 export async function setAssistantAccessAction(_previous: AccessState, formData: FormData): Promise<AccessState> {
@@ -78,10 +92,10 @@ export async function setAssistantAccessAction(_previous: AccessState, formData:
   try {
     await setAssistantAccess(db, { organizationId, resourceId, allowed });
   } catch (error) {
-    if (error instanceof DomainError) return { error: error.message };
+    if (error instanceof DomainError) return { error: error.message, allowed: null, at: Date.now() };
     throw error;
   }
 
   revalidatePath(`/organizations/${organizationId}/settings/connections/${connectionId}`);
-  return { error: null };
+  return { error: null, allowed, at: Date.now() };
 }

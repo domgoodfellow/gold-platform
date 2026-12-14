@@ -43,7 +43,7 @@ export function ConnectionCapabilities({
   const resourceName = new Map(resources.map((resource) => [resource.id, resource.displayName]));
 
   return (
-    <CardSection title="What an agent can do with this" className="mt-6">
+    <CardSection title="What an agent can do with this">
       <DividedList className="mt-3">
         {capabilities.map((capability) => {
           const given = grants.filter((grant) => grant.capabilityKey === capability.key);

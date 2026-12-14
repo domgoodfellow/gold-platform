@@ -2,19 +2,12 @@ import Link from 'next/link';
 import { ButtonLink } from '@/components/controls/button';
 import { CardSection } from '@/components/surfaces/card';
 import { DividedList } from '@/components/surfaces/section';
-import { Badge } from '@/components/display/data';
 import { Widget, WidgetGrid } from '@/components/display/widget';
 import type { IntegrationConnection } from '@/lib/domain/integrations/connections';
 import type { Connector } from '@/lib/domain/integrations/connectors';
 import { ConnectorIcon } from '../catalogue/connector-icon';
 import { DisconnectForm } from './connection-controls';
-
-const STATUS_LABEL: Record<string, string> = {
-  connecting: 'Connecting',
-  active: 'Connected',
-  needs_attention: 'Needs attention',
-  disconnected: 'Disconnected',
-};
+import { ConnectionStatusBadge } from './connection-status';
 
 /**
  * Integrations → Connected: which apps this business has actually authorized, with recognizable
@@ -113,9 +106,7 @@ export function ConnectedApps({
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Badge tone={connection.status === 'active' || connection.status === 'connecting' ? 'success' : 'neutral'}>
-                      {STATUS_LABEL[connection.status] ?? connection.status}
-                    </Badge>
+                    <ConnectionStatusBadge status={connection.status} />
                     {mayManage ? <DisconnectForm organizationId={organizationId} connectionId={connection.id} /> : null}
                   </div>
                 </li>

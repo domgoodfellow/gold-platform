@@ -173,22 +173,28 @@ def complete(settings: IntegrationSettings, caller: CallerContext, arguments: di
     db.record_integration_health(
         settings, connection_id=connection_id, ok=True, account_label=account.label, scopes=tokens.scopes
     )
-    _discover(settings, provider, connection_id, tokens.access_token)
-    return {"organization_id": organization_id, "connection_id": connection_id}
+    _, discovery_error = _discover(settings, provider, connection_id, tokens.access_token)
+    done = {"organization_id": organization_id, "connection_id": connection_id}
+    return {**done, "discovery_error": discovery_error} if discovery_error else done
 
 
 def _held_credential(settings: IntegrationSettings, connection_id: str) -> dict | None:
     return credentials.held(settings, connection_id)
 
 
-def _discover(settings: IntegrationSettings, provider: OAuthProvider, connection_id: str, access_token: str) -> int:
-    """What this authorization can reach. Failing to list is not failing to connect."""
+def _discover(settings: IntegrationSettings, provider: OAuthProvider, connection_id: str, access_token: str) -> tuple[int, str | None]:
+    """What this authorization can reach, and why listing failed if it did.
+
+    Failing to list is not failing to connect: the sign-in stays healthy and the resources found by
+    the last successful listing stay as they were. The reason is returned rather than swallowed, so
+    a caller never reports an empty or unchanged list as a successful refresh.
+    """
     try:
         resources = provider.resources(access_token)
-    except UpstreamRefused:
-        return 0
+    except UpstreamRefused as failure:
+        return 0, str(failure)
     db.replace_integration_resources(settings, connection_id=connection_id, resources=resources)
-    return len(resources)
+    return len(resources), None
 
 
 def _usable_token(settings: IntegrationSettings, provider: OAuthProvider, app: OAuthApp, connection_id: str, held: dict):
@@ -212,11 +218,12 @@ def sync(settings: IntegrationSettings, caller: CallerContext, arguments: dict) 
         db.record_integration_health(settings, connection_id=connection_id, ok=False, error=str(failure))
         raise ProviderRefusedError(str(failure)) from failure
 
-    count = _discover(settings, provider, connection_id, access_token)
+    count, discovery_error = _discover(settings, provider, connection_id, access_token)
     db.record_integration_health(
         settings, connection_id=connection_id, ok=True, account_label=account.label, scopes=scopes
     )
-    return {"ok": True, "resources": count}
+    # The sign-in is healthy either way; a failed listing is reported beside it, never as a refresh.
+    return {"ok": True, "resources": count, "discovery_error": discovery_error} if discovery_error else {"ok": True, "resources": count}
 
 
 def capabilities(settings: IntegrationSettings, caller: CallerContext, arguments: dict) -> dict:

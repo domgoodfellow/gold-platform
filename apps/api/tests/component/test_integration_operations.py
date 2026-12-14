@@ -62,7 +62,8 @@ VENDORS = {
         "account": {"email": "owner@example.test"},
         "resources": {
             "https://www.googleapis.com/calendar/v3/users/me/calendarList": {"items": [{"id": "cal-1", "summary": "Team", "primary": True}]},
-            "https://www.googleapis.com/drive/v3/files": {"files": [{"id": "sheet-1", "name": "Leads", "mimeType": "application/vnd.google-apps.spreadsheet"}]},
+            "https://www.googleapis.com/drive/v3/files/root": {"id": "root-id"},
+            "https://www.googleapis.com/drive/v3/files": {"files": [{"id": "sheet-1", "name": "Leads", "mimeType": "application/vnd.google-apps.spreadsheet", "parents": ["root-id"]}]},
         },
         "types": {"google_calendar", "google_sheet", "google_drive_folder"},
         "revokes": True,
@@ -76,7 +77,7 @@ VENDORS = {
         "resources": {
             "https://graph.microsoft.com/v1.0/me/drive/root": {"id":"drive-root","name":"OneDrive"},
             "https://graph.microsoft.com/v1.0/me/calendars": {"value": [{"id": "cal-1", "name": "Calendar", "isDefaultCalendar": True}]},
-            "https://graph.microsoft.com/v1.0/me/drive/root/search(q='')": {"value": [{"id": "wb-1", "name": "Leads.xlsx"}]},
+            "https://graph.microsoft.com/v1.0/me/drive/root/search(q='')": {"value": [{"id": "wb-1", "name": "Leads.xlsx", "parentReference": {"id": "drive-root"}}]},
         },
         "types": {"microsoft_calendar", "microsoft_workbook", "microsoft_drive_folder"},
         "revokes": False,
@@ -100,6 +101,8 @@ class World:
         self.cleared = 0
         self.held: dict | None = None
         self.reads = 0
+        # Vendor addresses that answer with a refusal, to prove a failed listing is told apart.
+        self.refused: set[str] = set()
 
         monkeypatch.setenv(f"{vendor['env']}_CLIENT_ID", "client-id")
         monkeypatch.setenv(f"{vendor['env']}_CLIENT_SECRET", "client-secret")
@@ -145,6 +148,8 @@ class World:
         self.upstream.append(url)
         if url == self.vendor["account_url"]:
             return Response(200, self.vendor["account"])
+        if url in self.refused:
+            return Response(403, {"error": {"message": "Listing is not allowed."}})
         if url in self.vendor["resources"]:
             return Response(200, self.vendor["resources"][url])
         raise AssertionError(f"unexpected vendor call {url}")
@@ -242,6 +247,30 @@ def test_complete_stores_the_credential_records_health_and_lists_resources(monke
     assert "client-secret" not in json.dumps(result) and "access-1" not in json.dumps(result)
 
 
+def test_a_connection_whose_resources_cannot_be_listed_still_connects_and_says_why(monkeypatch, vendor_key):
+    w = world(monkeypatch, vendor_key)
+    w.refused = set(w.vendor["resources"])
+    result = complete_with(w, vendor_key)
+
+    assert result["connection_id"] == CONNECTION
+    assert "Listing is not allowed." in result["discovery_error"]
+    assert w.health[-1]["ok"] is True
+    assert w.resources == []
+
+
+def test_drive_items_name_the_folder_they_sit_in(monkeypatch, vendor_key):
+    w = world(monkeypatch, vendor_key)
+    complete_with(w, vendor_key)
+
+    items = {r["external_id"]: r["metadata"] for r in w.resources}
+    if vendor_key == "google_workspace":
+        # An item directly in My Drive names the root by the id My Drive itself was recorded under.
+        assert items["sheet-1"]["parent_id"] == "root"
+    else:
+        # OneDrive records its root under its real id, so the parent is that id as it came.
+        assert items["wb-1"]["parent_id"] == "drive-root"
+
+
 def test_a_state_from_another_browser_or_person_creates_nothing(monkeypatch, vendor_key):
     w = world(monkeypatch, vendor_key)
     with pytest.raises(ValidationError):
@@ -316,6 +345,20 @@ def test_a_revoked_grant_marks_the_connection_and_says_why(monkeypatch, vendor_k
         operate(SETTINGS, caller(), operation="sync", arguments={"connection_id": CONNECTION})
     assert w.health[-1]["ok"] is False and "expired or revoked" in w.health[-1]["error"]
     assert w.stored == []
+
+
+def test_a_check_whose_listing_fails_is_healthy_but_never_reported_as_a_refresh(monkeypatch, vendor_key):
+    w = world(monkeypatch, vendor_key)
+    w.held = held(3600)
+    w.refused = set(w.vendor["resources"])
+
+    result = operate(SETTINGS, caller(), operation="sync", arguments={"connection_id": CONNECTION})
+
+    assert result["ok"] is True and result["resources"] == 0
+    assert "Listing is not allowed." in result["discovery_error"]
+    # The sign-in is healthy; the resources found last time are left exactly as they were.
+    assert w.health[-1]["ok"] is True
+    assert w.resources == []
 
 
 def test_a_caller_who_may_not_manage_never_causes_a_credential_to_be_read(monkeypatch, vendor_key):

@@ -94,12 +94,19 @@ class GoogleWorkspace(OAuthProvider):
                 'display_name':item.get('summary') or item['id'],'metadata':{'primary':bool(item.get('primary')),
                 'access_role':item.get('accessRole'),'time_zone':item.get('timeZone')}})
         found.append({'resource_type':'google_drive_folder','external_id':'root','display_name':'My Drive','metadata':{}})
+        # My Drive keeps the external id 'root' that saved selections already use; its real id is
+        # only needed to recognise the items that sit directly in it.
+        root_id=self._get('https://www.googleapis.com/drive/v3/files/root',access_token,{'fields':'id'}).get('id')
         files=pages('https://www.googleapis.com/drive/v3/files',{
             'q':"(mimeType='application/vnd.google-apps.spreadsheet' or mimeType='application/vnd.google-apps.folder') and trashed=false",
-            'pageSize':'100','fields':'nextPageToken,files(id,name,mimeType,webViewLink)'},'files')
+            'pageSize':'100','fields':'nextPageToken,files(id,name,mimeType,webViewLink,parents)'},'files')
         for item in files:
+            # The folder it sits in, so two folders with one name can be told apart. Absent for an
+            # item shared from a folder this account cannot see.
+            parent=(item.get('parents') or [None])[0]
             found.append({'resource_type':'google_sheet' if item.get('mimeType')=='application/vnd.google-apps.spreadsheet' else 'google_drive_folder',
-                'external_id':item['id'],'display_name':item.get('name') or item['id'],'metadata':{'web_url':item.get('webViewLink')}})
+                'external_id':item['id'],'display_name':item.get('name') or item['id'],'metadata':{'web_url':item.get('webViewLink'),
+                **({'parent_id':'root' if parent==root_id else parent} if parent else {})}})
         return found
 
     # --- Calendar write-back (ADR-065) ------------------------------------------------------
