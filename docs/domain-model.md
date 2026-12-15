@@ -920,6 +920,16 @@ Policy may restrict what is allowed to be offered even when a technically feasib
 
 ## Finance
 
+### Recorded financial activity
+
+Earned revenue, invoicing, receipt of a customer payment and settlement into an account are distinct events. Incurring an expense does not establish payment or an account outflow. Invoices, payments, Work costs and operator supplier-cost records retain their existing owners; general financial records must not copy them into a second ledger.
+
+Recorded management profitability groups integer minor units by historical currency, without conversion. Gross profit on recorded costs is recorded revenue less explicitly classified COGS. Operating profit on recorded activity subtracts explicitly classified operating expenses from gross profit. Capital expenditure, other expenses and unclassified expenses remain separate. Margins are unavailable without positive recorded revenue. Unclassified records and missing source coverage limit what these results establish; they do not establish statutory net income. Classification is a historical record fact, independent of subsequent category configuration.
+
+A manual financial account represents recorded monetary holdings, separate from processor configuration. Its recorded balance is opening balance plus posted inflows less posted outflows, including negative results. Transfers conserve money between same-currency accounts and establish neither revenue nor expense. Corrections retain original records and identify the fact being corrected.
+
+These are the approved financial-foundation semantics. `lib/domain/reporting/recorded-profitability.ts` supplies pure integer calculations only; it does not provide persistence, authorization, invoice eligibility, correction validation or atomic transfer commands. Existing `invoiced_and_incurred` reporting continues to mean invoicing and recorded Work costs.
+
 ### Price Book
 
 **Definition:** The organization's reusable tenant-facing pricing configuration.
