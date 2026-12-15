@@ -18,7 +18,8 @@ export type ContactImportSources = {
 /** The source chooser projects canonical Library resources; it creates no import or credential. */
 export async function loadContactImportSources(db: Db, organizationId: string, gate: ConfigGate): Promise<ContactImportSources> {
   const [connections, resources, files] = await Promise.all([
-    listConnections(db, { organizationId }), listResources(db, { organizationId }),
+    // Only what the chooser offers: active worksheets and uploaded files.
+    listConnections(db, { organizationId }), listResources(db, { organizationId, status: 'active', resourceTypes: ['google_sheet', 'microsoft_workbook', 'file_upload'] }),
     listLibraryFiles(db, { organizationId, filter: { search: '', family: 'spreadsheets', usage: 'any', sort: 'newest', page: 1 } }),
   ]);
   const providerKeys = ['google_workspace', 'microsoft_365'];

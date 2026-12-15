@@ -504,7 +504,17 @@
     "apps/web/tests/unit/connection-presentation.test.ts": {
       "category": "unit",
       "concerns": ["integrations"],
-      "note": "Resource inventory filters apply before pages and offer only discovered applications and types; parent folders tell duplicate names apart; access groups list only granted or discovered applications with their catalogue support."
+      "note": "Resource inventory filters are worked out from database type counts over the whole connection and offer only discovered applications and types; the chosen application or type limits the page read; parent folders tell duplicate names apart; access groups list only granted or discovered applications with their catalogue support."
+    },
+    "apps/web/tests/unit/pagination.test.ts": {
+      "category": "unit",
+      "concerns": ["pagination", "navigation"],
+      "note": "Page numbers in an address: anything but a whole number from 1 reads as page 1; a link to another page keeps every other parameter and writes page 1 as no parameter; the rows a page shows at the edges (0, 1, 25, 26, 1,153); a source opened from a Sources page returns to it."
+    },
+    "apps/web/tests/component/pager.test.tsx": {
+      "category": "component",
+      "concerns": ["pagination", "ui", "accessibility"],
+      "note": "The shared Pager: the range out of the exact total, Previous and Next as links that keep the rest of the address, a disabled control where a page leads nowhere, the range alone on a single page, nothing for an empty collection; Sources rows link to their source carrying the page."
     },
     "apps/web/tests/component/account-settings.test.tsx": {
       "category": "component",
@@ -2220,6 +2230,11 @@
         "security"
       ],
       "note": "A tenant session cannot insert or edit a connection-scoped integration_resources row (cloudflare_zone, cloudflare_dns_record, or any other provider-discovered type) through any path; integration_operator can; the ordinary tenant-owned import-file flow is unaffected."
+    },
+    "apps/web/tests/integration/database/resource-pagination.test.ts": {
+      "category": "database-integration",
+      "concerns": ["integrations", "pagination", "security", "tenant-isolation"],
+      "note": "Library Sources and connection Resources read a page at a time: 1,153 resources fill exactly 47 pages with 3 on the last and no row repeated or missed; a connection over 1,000 pages completely; order is fixed where times and names repeat; type counts cover the whole connection and agree with the page read; search treats %, _ and backslash as written; invalid pages read as 1 and pages past the end as the last; resources past the old 1,000-row cutoff open by id; a restricted member reads as row-level security allows; another business, a stranger and no session reach nothing."
     },
     "apps/web/tests/integration/database/integrations.test.ts": {
       "category": "database-integration",

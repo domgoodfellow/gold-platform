@@ -1,5 +1,5 @@
 import { ButtonLink } from '@/components/controls/button';
-import { listResources } from '@/lib/domain/integrations/resources';
+import { getResource, listResources } from '@/lib/domain/integrations/resources';
 import { librarySourceHref } from '@/lib/route/library';
 import { Lock } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -69,9 +69,10 @@ export default async function NewImportPage({
     );
   }
 
-  const resources = await listResources(db, { organizationId });
   if (typeof resourceId !== 'string') {
-    const [connections, spreadsheets] = await Promise.all([
+    // The chooser offers only active uploads and worksheets, so only those are read.
+    const [resources, connections, spreadsheets] = await Promise.all([
+      listResources(db, { organizationId, status: 'active', resourceTypes: ['file_upload', 'google_sheet', 'microsoft_workbook'] }),
       listConnections(db, { organizationId }),
       listLibraryFiles(db, { organizationId, filter: { search: '', family: 'spreadsheets', usage: 'any', sort: 'newest', page: 1 } }),
     ]);
@@ -143,6 +144,7 @@ export default async function NewImportPage({
     );
   }
   const suggested = suggestMapping(source.headers, definitions);
+  const chosen = await getResource(db, { organizationId, resourceId });
 
   return (
     <>
@@ -152,7 +154,7 @@ export default async function NewImportPage({
       <MappingEditor
         translateHref={`${libraryNewImportHref(organizationId, resourceId)}&mode=translate`}
         organizationId={organizationId}
-        maySynchronize={['google_sheet','microsoft_workbook'].includes(resources.find(resource => resource.id === resourceId)?.resourceType ?? '')}
+        maySynchronize={['google_sheet','microsoft_workbook'].includes(chosen?.resourceType ?? '')}
         resourceId={resourceId}
         headers={source.headers}
         sample={source.sample}

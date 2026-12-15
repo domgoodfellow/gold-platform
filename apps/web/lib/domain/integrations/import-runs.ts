@@ -155,12 +155,14 @@ function toRun(row: {
 const RUN_COLUMNS =
   'id, resource_id, mapping_id, connector_key, target:mapping_snapshot->>target_entity, status, rows_seen, rows_created, rows_updated, rows_skipped, rows_failed, started_at, finished_at';
 
-export async function listImportRuns(db: Db, input: { organizationId: string }): Promise<ImportRun[]> {
-  const { data, error } = await db
+/** Import runs, newest first; with `resourceId`, only that source's runs. */
+export async function listImportRuns(db: Db, input: { organizationId: string; resourceId?: string }): Promise<ImportRun[]> {
+  let query = db
     .from('import_runs')
     .select(RUN_COLUMNS)
-    .eq('organization_id', input.organizationId)
-    .order('started_at', { ascending: false });
+    .eq('organization_id', input.organizationId);
+  if (input.resourceId) query = query.eq('resource_id', input.resourceId);
+  const { data, error } = await query.order('started_at', { ascending: false }).order('id');
 
   if (error) {
     throw fromDatabaseError(error, 'integrations.runs_list_failed');

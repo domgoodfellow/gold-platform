@@ -6,7 +6,7 @@ vi.mock('@/lib/route/organization', () => ({ requireOrganization: reads.context 
 vi.mock('@/lib/route/workspace-configuration', () => ({ loadConfigurationContext: reads.context }));
 vi.mock('@/lib/db/server', () => ({ getDb: vi.fn() }));
 vi.mock('@/lib/application/crm/contact-import', () => ({ loadContactImportSources: reads.sources }));
-vi.mock('@/lib/domain/integrations/resources', () => ({ listResources: reads.resources, getResourceSync: reads.syncState }));
+vi.mock('@/lib/domain/integrations/resources', () => ({ getResource: reads.resources, getResourceSync: reads.syncState }));
 vi.mock('@/lib/domain/integrations/connections', () => ({ getConnection: reads.connection }));
 vi.mock('@/lib/domain/integrations/oauth', () => ({ checkConnection: reads.check }));
 vi.mock('@/features/integrations/connections/library-actions', () => ({ syncLibraryResource: reads.sync }));
@@ -16,7 +16,7 @@ const form = () => { const data = new FormData(); Object.entries({ organizationI
 beforeEach(() => {
   vi.clearAllMocks();
   reads.context.mockResolvedValue({ db: {}, organization: { capabilities: ['integration.manage', 'customer.create'] }, gate: {} });
-  reads.resources.mockResolvedValue([{ id: 'sheet', resourceType: 'google_sheet', status: 'active', connectionId: 'account' }]);
+  reads.resources.mockResolvedValue({ id: 'sheet', resourceType: 'google_sheet', status: 'active', connectionId: 'account' });
   reads.connection.mockResolvedValue({ id: 'account', status: 'active', connectorKey: 'google_workspace' });
   reads.sources.mockResolvedValue({ accounts: [], worksheets: [], files: [], saved: [], providers: [] });
   reads.sync.mockResolvedValue({ error: null, message: null });
@@ -31,9 +31,15 @@ it('refuses all intake reads and vendor work after the member loses write permis
   for (const read of [reads.sources, reads.resources, reads.connection, reads.sync, reads.check]) expect(read).not.toHaveBeenCalled();
 });
 it('refuses a stale or foreign source before reading a credential or starting synchronization', async () => {
-  reads.resources.mockResolvedValue([]);
+  reads.resources.mockResolvedValue(null);
   expect((await importContactWorksheetAction({ error: null }, form())).error).toContain('Choose a worksheet');
-  expect(reads.resources).toHaveBeenCalledWith({}, { organizationId: 'tenant' });
+  // The chosen source is read by its own id, scoped to the business, never found by scanning a list.
+  expect(reads.resources).toHaveBeenCalledWith({}, { organizationId: 'tenant', resourceId: 'sheet' });
+  // A source that exists but is not an available worksheet is refused the same way.
+  reads.resources.mockResolvedValue({ id: 'sheet', resourceType: 'google_drive_folder', status: 'active', connectionId: 'account' });
+  expect((await importContactWorksheetAction({ error: null }, form())).error).toContain('Choose a worksheet');
+  reads.resources.mockResolvedValue({ id: 'sheet', resourceType: 'google_sheet', status: 'disabled', connectionId: 'account' });
+  expect((await importContactWorksheetAction({ error: null }, form())).error).toContain('Choose a worksheet');
   expect(reads.connection).not.toHaveBeenCalled();
   expect(reads.sync).not.toHaveBeenCalled();
   reads.connection.mockResolvedValue(null);

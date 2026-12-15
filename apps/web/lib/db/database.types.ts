@@ -17685,6 +17685,18 @@ export type Database = {
         Args: { p_account_sid: string; p_external_id: string }
         Returns: string
       }
+      integration_resource_type_counts: {
+        Args: {
+          p_connection_id: string
+          p_organization_id: string
+          p_search?: string
+        }
+        Returns: {
+          matching: number
+          resource_type: string
+          total: number
+        }[]
+      }
       invitation_preview: {
         Args: { p_token: string }
         Returns: {

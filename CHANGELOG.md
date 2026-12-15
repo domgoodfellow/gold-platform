@@ -32,6 +32,13 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-15
+
+- Library → Sources lists every source, 25 to a page, newest first, with "1–25 of 1,153" and Previous and Next. The page is in the address, so a refresh, Back or the Sources breadcrumb on a source returns to it. Before, a business with more than 1,000 sources saw only 1,000, and a source past that point opened as not found.
+- A connection's resources are counted and paged in the database, so its totals, application counts and pages cover every resource, not the first 1,000.
+
+---
+
 ## 2026-12-14
 
 - A connection's page is easier to work with. Its resources can be searched by name, filtered by application (Google Calendar, Drive and Sheets for Google Workspace, with their marks) and by type, and are paged; each opens its Library source page, and Drive and OneDrive items show the folder they sit in after the next check. The overview shows the account with its compact mark and the dates in the business's time zone; the comma-separated scope list is replaced by permissions in words, grouped by application, with the exact scopes in a closed disclosure. The strip of every catalogue application is gone: only applications the account granted or where something was found are listed, marked Partial or Planned where GildOps does not fully support them.

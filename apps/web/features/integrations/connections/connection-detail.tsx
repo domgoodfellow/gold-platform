@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ButtonLink } from '@/components/controls/button';
 import { Hint } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';
 import { Badge, DefinitionList, Detail } from '@/components/display/data';
@@ -11,8 +10,9 @@ import { ImplementationStateBadge } from '@/features/catalogue/implementation-st
 import type { SourceRepository } from '@/lib/adapters/source-control';
 import type { IntegrationConnection } from '@/lib/domain/integrations/connections';
 import type { Connector } from '@/lib/domain/integrations/connectors';
-import type { IntegrationResource } from '@/lib/domain/integrations/resources';
+import type { ResourceTypeCount } from '@/lib/domain/integrations/resources';
 import { librarySourceHref } from '@/lib/route/library';
+import { Pager } from '@/components/patterns/pager';
 import { ConnectorAppIcon } from '../catalogue/connector-app-icons';
 import { ConnectorIcon } from '../catalogue/connector-icon';
 import { AssistantAccessForm } from './connection-controls';
@@ -43,7 +43,7 @@ export function ConnectionDetail({
   logoUrl,
   timezone,
   path,
-  resources,
+  resourceCounts,
   view,
   grantedResourceIds,
   repositories,
@@ -59,8 +59,8 @@ export function ConnectionDetail({
   timezone: string;
   /** This page's own path, for the inventory's filters and pages. */
   path: string;
-  /** Everything discovery found on this connection, before any filter. */
-  resources: IntegrationResource[];
+  /** How many resources of each type discovery found on this connection, counted over the whole inventory before any filter. */
+  resourceCounts: ResourceTypeCount[];
   view: ResourceView;
   /** Granted ids among the rows shown. */
   grantedResourceIds: Set<string>;
@@ -77,7 +77,7 @@ export function ConnectionDetail({
     connectorKey: connection.connectorKey,
     connectorName: name,
     scopes: connection.scopes,
-    resources: repositories ? [] : resources,
+    resourceCounts: repositories ? [] : resourceCounts,
     catalogue: connector?.apps ?? [],
   });
 
@@ -161,7 +161,7 @@ export function ConnectionDetail({
           connectionId={connectionId}
           connectorKey={connection.connectorKey}
           path={path}
-          inventory={resources.length}
+          inventory={resourceCounts.reduce((sum, count) => sum + count.total, 0)}
           view={view}
           grantedResourceIds={grantedResourceIds}
           mayManage={mayManage}
@@ -171,8 +171,12 @@ export function ConnectionDetail({
   );
 }
 
+/** Counts read the same way the page controls write them (1,153). */
+const NUMBER = new Intl.NumberFormat('en');
+
 /**
- * Everything discovery found, searchable and filtered by application and type, then paged. The
+ * Everything discovery found, searchable and filtered by application and type, then paged — each
+ * step in the database, so counts and pages cover the whole inventory, not a capped list. The
  * address is the one view model: the toolbar is a GET form and every scope, chip and page is a
  * link, so a filtered view survives a refresh and can be shared. Each name opens the resource's
  * Library source page, where its synchronization is set.
@@ -204,7 +208,7 @@ function ResourcesSection({
       ? [{ key: 'type', label: `Type: ${resourceTypeLabel(applied.type)}`, removeHref: resourceHref(path, { q: applied.q, app: applied.app }) }]
       : []),
   ];
-  const count = (value: number) => <span className="tabular-nums text-muted">{value}</span>;
+  const count = (value: number) => <span className="tabular-nums text-muted">{NUMBER.format(value)}</span>;
 
   return (
     <CardSection id="resources" title="Resources" className="scroll-mt-4">
@@ -255,7 +259,7 @@ function ResourcesSection({
 
       {inventory > 0 ? (
         <p role="status" className="mt-3 text-sm text-muted">
-          <span className="font-medium tabular-nums text-foreground">{total}</span> {total === 1 ? 'resource' : 'resources'}
+          <span className="font-medium tabular-nums text-foreground">{NUMBER.format(total)}</span> {total === 1 ? 'resource' : 'resources'}
           {filtered ? ' match this view' : ''}
         </p>
       ) : null}
@@ -323,15 +327,14 @@ function ResourcesSection({
       </div>
 
       {view.pages > 1 ? (
-        <nav aria-label="Resource pages" className="mt-3 flex items-center justify-between gap-3 text-sm">
-          {applied.page > 1 ? (
-            <ButtonLink tone="secondary" size="small" href={resourceHref(path, { ...applied, page: applied.page - 1 })}>Previous</ButtonLink>
-          ) : <span />}
-          <span className="tabular-nums text-muted">Page {applied.page} of {view.pages}</span>
-          {applied.page < view.pages ? (
-            <ButtonLink tone="secondary" size="small" href={resourceHref(path, { ...applied, page: applied.page + 1 })}>Next</ButtonLink>
-          ) : <span />}
-        </nav>
+        <Pager
+          className="mt-3"
+          label="Resource pages"
+          page={applied.page}
+          pageSize={view.pageSize}
+          total={total}
+          hrefFor={(page) => resourceHref(path, { ...applied, page })}
+        />
       ) : null}
 
       {inventory > 0 ? (

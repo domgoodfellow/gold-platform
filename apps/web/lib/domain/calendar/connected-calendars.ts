@@ -28,12 +28,28 @@ export const ACCESS_ROLE_LABELS: Record<string, string> = {
 function failure(message: string): never { throw new DomainError(message, 'calendar.connected_failed'); }
 
 export async function listConnectedCalendars(db: Db, organizationId: string): Promise<ConnectedCalendar[]> {
-  const [resources, settings, syncs] = await Promise.all([
-    db.from('integration_resources').select('id,display_name,metadata,status').eq('organization_id', organizationId)
-      .eq('resource_type', 'google_calendar').eq('status', 'active').order('display_name'),
-    db.from('calendar_sync_settings').select('resource_id,mode,conflict_policy,workspace').eq('organization_id', organizationId),
-    db.from('integration_resource_syncs').select('resource_id,enabled').eq('organization_id', organizationId),
-  ]);
+  return readConnectedCalendars(db, organizationId);
+}
+
+/**
+ * One connected calendar by its resource id, read for that resource alone. Null when the resource
+ * is not an active Google calendar the caller may read.
+ */
+export async function getConnectedCalendar(db: Db, organizationId: string, resourceId: string): Promise<ConnectedCalendar | null> {
+  return (await readConnectedCalendars(db, organizationId, resourceId))[0] ?? null;
+}
+
+async function readConnectedCalendars(db: Db, organizationId: string, resourceId?: string): Promise<ConnectedCalendar[]> {
+  let resourceQuery = db.from('integration_resources').select('id,display_name,metadata,status').eq('organization_id', organizationId)
+    .eq('resource_type', 'google_calendar').eq('status', 'active');
+  let settingQuery = db.from('calendar_sync_settings').select('resource_id,mode,conflict_policy,workspace').eq('organization_id', organizationId);
+  let syncQuery = db.from('integration_resource_syncs').select('resource_id,enabled').eq('organization_id', organizationId);
+  if (resourceId) {
+    resourceQuery = resourceQuery.eq('id', resourceId);
+    settingQuery = settingQuery.eq('resource_id', resourceId);
+    syncQuery = syncQuery.eq('resource_id', resourceId);
+  }
+  const [resources, settings, syncs] = await Promise.all([resourceQuery.order('display_name'), settingQuery, syncQuery]);
   if (resources.error || settings.error || syncs.error) failure('Connected calendars could not be loaded.');
   const setting = new Map((settings.data ?? []).map(row => [row.resource_id, row]));
   const enabled = new Map((syncs.data ?? []).map(row => [row.resource_id, row.enabled]));

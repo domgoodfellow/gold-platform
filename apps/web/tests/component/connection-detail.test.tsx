@@ -23,7 +23,8 @@ vi.mock('@/features/integrations/connections/actions', () => actions);
 const { ConnectionFeedback, ConnectionAlerts } = await import('@/features/integrations/connections/connection-feedback');
 const { CheckConnectionForm, AssistantAccessForm } = await import('@/features/integrations/connections/connection-controls');
 const { ConnectionDetail } = await import('@/features/integrations/connections/connection-detail');
-const { readResourceQuery, resourceView } = await import('@/features/integrations/connections/connection-presentation');
+const { readResourceQuery, resourceFilters, resourceView } = await import('@/features/integrations/connections/connection-presentation');
+const { RESOURCE_PAGE_SIZE } = await import('@/lib/domain/integrations/resources');
 
 const PATH = '/organizations/org/settings/connections/c1';
 
@@ -162,6 +163,30 @@ describe('the connection body', () => {
   const resource = (resourceType: string, displayName: string, metadata: unknown = {}, externalId = `x${next + 1}`): IntegrationResource =>
     ({ id: `r${++next}`, connectionId: 'c1', resourceType, displayName, externalId, status: 'active', createdAt: '2026-12-01T00:00:00Z', metadata });
 
+  /**
+   * Stands in for the database: per-type counts and one page, filtered the way
+   * `listResourceTypeCounts` and `listResourcePage` filter (their own behaviour is proven against
+   * Postgres in `resource-pagination.test.ts`). The component is given only what they return.
+   */
+  const serverRead = (resources: IntegrationResource[], search: Record<string, string>) => {
+    const query = readResourceQuery(search);
+    const matches = (r: IntegrationResource) => r.displayName.toLowerCase().includes(query.q.toLowerCase());
+    const resourceCounts = [...new Set(resources.map((r) => r.resourceType))].map((resourceType) => ({
+      resourceType,
+      total: resources.filter((r) => r.resourceType === resourceType).length,
+      matching: resources.filter((r) => r.resourceType === resourceType && matches(r)).length,
+    }));
+    const filters = resourceFilters(resourceCounts, query, 'google_workspace', apps);
+    const matching = resources
+      .filter((r) => matches(r) && (!filters.resourceTypes || filters.resourceTypes.includes(r.resourceType)))
+      .sort((a, b) => a.status.localeCompare(b.status) || a.displayName.localeCompare(b.displayName) || a.id.localeCompare(b.id));
+    const pageCount = Math.max(1, Math.ceil(matching.length / RESOURCE_PAGE_SIZE));
+    const page = Math.min(query.page, pageCount);
+    const parents = new Map(resources.flatMap((r) => (r.externalId ? [[r.externalId, r.displayName] as [string, string]] : [])));
+    const rows = matching.slice((page - 1) * RESOURCE_PAGE_SIZE, page * RESOURCE_PAGE_SIZE);
+    return { resourceCounts, view: resourceView(filters, { rows, total: matching.length, page, pageSize: RESOURCE_PAGE_SIZE, pageCount }, parents) };
+  };
+
   const renderBody = (resources: IntegrationResource[], search: Record<string, string> = {}, granted = new Set<string>()) =>
     render(
       <ConnectionDetail
@@ -172,8 +197,7 @@ describe('the connection body', () => {
         logoUrl={null}
         timezone="America/Toronto"
         path={PATH}
-        resources={resources}
-        view={resourceView(resources, readResourceQuery(search), 'google_workspace', apps)}
+        {...serverRead(resources, search)}
         grantedResourceIds={granted}
         repositories={null}
         mayManage
@@ -221,8 +245,10 @@ describe('the connection body', () => {
     expect(within(section).getByRole('status')).toHaveTextContent('31 resources match this view');
 
     const pages = within(section).getByRole('navigation', { name: 'Resource pages' });
-    expect(pages).toHaveTextContent('Page 2 of 2');
+    expect(pages).toHaveTextContent('26–31 of 31');
     expect(within(pages).getByRole('link', { name: 'Previous' })).toHaveAttribute('href', `${PATH}?app=drive#resources`);
+    // The last page has nowhere further to go; Next stays in place, disabled.
+    expect(within(pages).getByRole('button', { name: 'Next' })).toBeDisabled();
     const folder = within(section).getAllByRole('link', { name: 'Folder 29' })[0]!;
     expect(folder).toHaveAttribute('href', `/organizations/org/library/sources/${folders[29]!.id}`);
     expect(within(section).getAllByText('in My Drive').length).toBeGreaterThan(0);

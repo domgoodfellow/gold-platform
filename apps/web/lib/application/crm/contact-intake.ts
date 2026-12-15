@@ -46,7 +46,8 @@ export async function contactIntakeOptions(db: Db, input: {
   if (!mayIntegrate) return { manual, import: importChoice, sync: { state: 'unavailable', reason: 'Synchronizing needs permission to manage data sources.', sources: [] }, mayView };
   if (!mayView) return { manual, import: importChoice, sync: { state: 'unavailable', reason: 'Synchronizing compares rows with existing contacts, which your role cannot view.', sources: [] }, mayView };
 
-  const [resources, connections] = await Promise.all([listResources(db, { organizationId }), listConnections(db, { organizationId })]);
+  // Only active worksheets are offered, so only those are read.
+  const [resources, connections] = await Promise.all([listResources(db, { organizationId, status: 'active', resourceTypes: WORKSHEETS }), listConnections(db, { organizationId })]);
   const status = new Map(connections.map(connection => [connection.id, connection.status]));
   const sources = resources
     .filter(resource => resource.status === 'active' && (WORKSHEETS as readonly string[]).includes(resource.resourceType))

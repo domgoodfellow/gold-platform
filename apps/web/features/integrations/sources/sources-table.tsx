@@ -6,7 +6,7 @@ import type { IntegrationResource } from '@/lib/domain/integrations/resources';
 import { libraryNewImportHref, librarySourceHref } from '@/lib/route/library';
 
 /**
- * Every Resource this business has selected, across every Connection, and every file it has uploaded — the distinction from
+ * One page of the Resources this business's Connections reached, and the files it uploaded — the distinction from
  * Imports staying exactly what it was: a Resource is a reachable thing (a sheet, a folder, a
  * mailbox), not automatically imported data. What was actually brought in lives on the Imports
  * view instead.
@@ -14,11 +14,14 @@ import { libraryNewImportHref, librarySourceHref } from '@/lib/route/library';
 export function SourcesTable({
   organizationId,
   resources,
+  page = 1,
   connectionLabel,
   mayImport = false,
 }: {
   organizationId: string;
   resources: IntegrationResource[];
+  /** The Sources page these rows are on, so a source opened from here returns to it. */
+  page?: number;
   connectionLabel: Map<string, string>;
   mayImport?: boolean;
 }) {
@@ -28,7 +31,7 @@ export function SourcesTable({
       rowKey={(resource) => resource.id}
       empty="No data sources yet. Connect an app or upload a file to add one."
       columns={[
-        { key: 'name', header: 'Resource', emphasis: 'primary', cell: (r) => <Link className="underline underline-offset-4" href={librarySourceHref(organizationId, r.id)}>{r.displayName}</Link> },
+        { key: 'name', header: 'Resource', emphasis: 'primary', cell: (r) => <Link className="underline underline-offset-4" href={librarySourceHref(organizationId, r.id, page)}>{r.displayName}</Link> },
         { key: 'type', header: 'Type', cell: (r) => r.resourceType.replace(/_/g, ' ') },
         { key: 'connection', header: 'From', cell: (r) => (r.connectionId ? (connectionLabel.get(r.connectionId) ?? '—') : 'Uploaded file') },
         {

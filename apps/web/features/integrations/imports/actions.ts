@@ -7,7 +7,7 @@ import { redirect } from 'next/navigation';
 import { CONTACT_LIFECYCLES, type ContactLifecycle } from '@/lib/domain/customers/classification';
 import { getDb } from '@/lib/db/server';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
-import { uploadImportFile, attachLibraryFileForImport, getResourceSync } from '@/lib/domain/integrations/resources';
+import { uploadImportFile, attachLibraryFileForImport, getResource, getResourceSync } from '@/lib/domain/integrations/resources';
 import {
   configureCrmImportSync,
   createMapping,
@@ -31,7 +31,6 @@ import { importDestination, libraryImportHref, libraryNewImportHref } from '@/li
 import { loadConfigurationContext } from '@/lib/route/workspace-configuration';
 import { loadContactImportSources, type ContactImportSources } from '@/lib/application/crm/contact-import';
 import { getConnection } from '@/lib/domain/integrations/connections';
-import { listResources } from '@/lib/domain/integrations/resources';
 import { checkConnection } from '@/lib/domain/integrations/oauth';
 
 export type UploadState = { error: string | null };
@@ -62,7 +61,8 @@ export async function importContactWorksheetAction(_previous: { error: string | 
   const { db, organization } = await requireOrganization(organizationId);
   if (!organization.capabilities.includes('integration.manage') || !organization.capabilities.some(capability => capability === 'customer.create' || capability === 'customer.update')) return { error: 'Your role cannot import contacts.' };
   try {
-    const resource = (await listResources(db, { organizationId })).find(resource => resource.id === resourceId && resource.status === 'active' && ['google_sheet', 'microsoft_workbook'].includes(resource.resourceType));
+    const found = await getResource(db, { organizationId, resourceId });
+    const resource = found && found.status === 'active' && ['google_sheet', 'microsoft_workbook'].includes(found.resourceType) ? found : null;
     const connection = resource?.connectionId ? await getConnection(db, { organizationId, connectionId: resource.connectionId }) : null;
     if (!resource || !connection || connection.status !== 'active') return { error: 'Choose a worksheet from a connected account.' };
     const syncForm = new FormData();

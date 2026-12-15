@@ -1,6 +1,7 @@
 import type { IntegrationConnection } from '@/lib/domain/integrations/connections';
 import type { ConnectorApp } from '@/lib/domain/integrations/connectors';
-import type { IntegrationResource } from '@/lib/domain/integrations/resources';
+import { readPageParam } from '@/lib/route/pagination';
+import type { IntegrationResource, ResourcePage, ResourceTypeCount } from '@/lib/domain/integrations/resources';
 
 /**
  * How a connection and what it reaches read on screen. Pure presentation over facts the API
@@ -149,7 +150,8 @@ export function accessGroups(input: {
   connectorKey: string;
   connectorName: string;
   scopes: readonly string[];
-  resources: readonly IntegrationResource[];
+  /** How many resources of each type discovery found on the connection, counted over the whole inventory. */
+  resourceCounts: readonly Pick<ResourceTypeCount, 'resourceType' | 'total'>[];
   catalogue: readonly ConnectorApp[];
 }): AccessGroup[] {
   const known = SCOPES[input.connectorKey] ?? {};
@@ -164,9 +166,9 @@ export function accessGroups(input: {
   }
 
   const found = new Map<string, number>();
-  for (const resource of input.resources) {
-    const app = resourceApp(resource.resourceType);
-    if (app) found.set(app, (found.get(app) ?? 0) + 1);
+  for (const { resourceType, total } of input.resourceCounts) {
+    const app = resourceApp(resourceType);
+    if (app && total > 0) found.set(app, (found.get(app) ?? 0) + total);
   }
 
   const order = (key: string) => {
@@ -186,7 +188,7 @@ export function accessGroups(input: {
   const account = permissions.get(null);
   if (account?.length) {
     // A single-application connector's resources belong to the account as a whole.
-    const unassigned = input.resources.filter((resource) => resourceApp(resource.resourceType) === null).length;
+    const unassigned = input.resourceCounts.reduce((sum, { resourceType, total }) => sum + (resourceApp(resourceType) === null ? total : 0), 0);
     groups.push({ appKey: null, name: input.connectorName, permissions: account, resources: unassigned, support: null });
   }
   return groups;
@@ -194,93 +196,101 @@ export function accessGroups(input: {
 
 // --- Resource inventory ------------------------------------------------------------------
 
-export const RESOURCE_PAGE_SIZE = 25;
-
 export type ResourceQuery = { q: string; app: string; type: string; page: number };
 
 const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
 
 export function readResourceQuery(params: Record<string, string | string[] | undefined>): ResourceQuery {
-  const page = Number.parseInt(one(params.page), 10);
-  return { q: one(params.q).trim().slice(0, 200), app: one(params.app), type: one(params.type), page: Number.isFinite(page) && page > 1 ? page : 1 };
+  return { q: one(params.q).trim().slice(0, 200), app: one(params.app), type: one(params.type), page: readPageParam(params.page) };
 }
 
 export type ResourceOption = { key: string; label: string; count: number };
 
-export type ResourceView = {
+/**
+ * The inventory's filters as they apply, worked out from counts the database made over the whole
+ * connection: which applications and types to offer and how many match each, and which types the
+ * page read should be limited to.
+ */
+export type ResourceFilters = {
   /** Applications present, with how many match the search in each. Empty when there is only one. */
   apps: ResourceOption[];
   /** Types present in the chosen application, with how many match. Empty when there is only one. */
   types: ResourceOption[];
-  /** The query as applied: an application or type that is not present is ignored, a page past the end is the last page. */
+  /** The query as applied: an application or type that is not present is ignored. */
+  applied: Omit<ResourceQuery, 'page'>;
+  /** The types the page read is limited to; undefined for every type. */
+  resourceTypes: string[] | undefined;
+};
+
+export type ResourceView = Omit<ResourceFilters, 'applied' | 'resourceTypes'> & {
+  /** The query as applied, with the page actually shown (a page past the end is the last page). */
   applied: ResourceQuery;
   rows: IntegrationResource[];
   /** How many match every filter, across all pages. */
   total: number;
   pages: number;
+  pageSize: number;
   /** The folder each resource sits in, where discovery recorded it and the folder was found too. */
   parentName: (resource: IntegrationResource) => string | null;
 };
 
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
-function parentId(metadata: unknown): string | null {
+/** The folder a resource sits in, by the provider's own id, where discovery recorded one. */
+export function parentId(metadata: unknown): string | null {
   if (!metadata || typeof metadata !== 'object') return null;
   const value = (metadata as Record<string, unknown>).parent_id;
   return typeof value === 'string' && value ? value : null;
 }
 
 /**
- * Search, then application, then type, then the page — so the counts, the rows and the pages always
- * agree. Available resources come before ones the last listing no longer found, then by name.
+ * Search, then application, then type — so the counts, the rows and the pages always agree. The
+ * counts come from `listResourceTypeCounts`, so they describe every resource on the connection,
+ * not only the page on screen.
  */
-export function resourceView(resources: readonly IntegrationResource[], query: ResourceQuery, connectorKey: string, catalogue: readonly ConnectorApp[] = []): ResourceView {
-  const needle = query.q.toLocaleLowerCase();
-  const searched = needle ? resources.filter((resource) => resource.displayName.toLocaleLowerCase().includes(needle)) : [...resources];
+export function resourceFilters(counts: readonly ResourceTypeCount[], query: ResourceQuery, connectorKey: string, catalogue: readonly ConnectorApp[] = []): ResourceFilters {
+  const present = counts.filter((count) => count.total > 0);
 
   const appCounts = new Map<string, number>();
-  for (const resource of resources) {
-    const app = resourceApp(resource.resourceType);
-    if (app && !appCounts.has(app)) appCounts.set(app, 0);
-  }
-  for (const resource of searched) {
-    const app = resourceApp(resource.resourceType);
-    if (app) appCounts.set(app, (appCounts.get(app) ?? 0) + 1);
+  for (const { resourceType, matching } of present) {
+    const app = resourceApp(resourceType);
+    if (app) appCounts.set(app, (appCounts.get(app) ?? 0) + matching);
   }
   const app = appCounts.has(query.app) ? query.app : '';
   const apps = appCounts.size > 1
     ? [...appCounts].map(([key, count]) => ({ key, label: appName(connectorKey, key, catalogue), count })).sort((a, b) => collator.compare(a.label, b.label))
     : [];
 
-  const inApp = app ? searched.filter((resource) => resourceApp(resource.resourceType) === app) : searched;
   const typeCounts = new Map<string, number>();
-  for (const resource of resources) {
-    if (!app || resourceApp(resource.resourceType) === app) typeCounts.set(resource.resourceType, 0);
+  for (const { resourceType, matching } of present) {
+    if (!app || resourceApp(resourceType) === app) typeCounts.set(resourceType, matching);
   }
-  for (const resource of inApp) typeCounts.set(resource.resourceType, (typeCounts.get(resource.resourceType) ?? 0) + 1);
   const type = typeCounts.has(query.type) ? query.type : '';
   const types = typeCounts.size > 1
     ? [...typeCounts].map(([key, count]) => ({ key, label: resourceTypeLabel(key), count })).sort((a, b) => collator.compare(a.label, b.label))
     : [];
 
-  const matching = (type ? inApp.filter((resource) => resource.resourceType === type) : inApp).sort(
-    (a, b) => Number(a.status !== 'active') - Number(b.status !== 'active') || collator.compare(a.displayName, b.displayName),
-  );
-  const pages = Math.max(1, Math.ceil(matching.length / RESOURCE_PAGE_SIZE));
-  const page = Math.min(query.page, pages);
-
-  const names = new Map(resources.filter((resource) => resource.externalId).map((resource) => [resource.externalId!, resource.displayName]));
-
   return {
     apps,
     types,
-    applied: { q: query.q, app, type, page },
-    rows: matching.slice((page - 1) * RESOURCE_PAGE_SIZE, page * RESOURCE_PAGE_SIZE),
-    total: matching.length,
-    pages,
+    applied: { q: query.q, app, type },
+    resourceTypes: type ? [type] : app ? [...typeCounts.keys()] : undefined,
+  };
+}
+
+/** The filters, the page the database returned, and the names of the folders its rows sit in, as one view. */
+export function resourceView(filters: ResourceFilters, page: ResourcePage, parents: ReadonlyMap<string, string>): ResourceView {
+  return {
+    apps: filters.apps,
+    types: filters.types,
+    applied: { ...filters.applied, page: page.page },
+    rows: page.rows,
+    total: page.total,
+    pages: page.pageCount,
+    pageSize: page.pageSize,
     parentName: (resource) => {
       const id = parentId(resource.metadata);
-      return id ? names.get(id) ?? null : null;
+      return id ? parents.get(id) ?? null : null;
     },
   };
 }

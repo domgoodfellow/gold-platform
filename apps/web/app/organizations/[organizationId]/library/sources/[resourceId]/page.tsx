@@ -5,33 +5,37 @@ import { libraryNewImportHref, libraryImportHref } from '@/lib/route/library';
 import { reviewCrmSyncAction, disableCrmSyncAction } from '@/features/integrations/imports/actions';
 import {notFound} from 'next/navigation';
 import {CollectionHeader} from '@/components/patterns/collection-header';
-import {libraryHref} from '@/lib/route/library';
+import {librarySourcesHref} from '@/lib/route/library';
+import {readPageParam} from '@/lib/route/pagination';
 import { LibraryNav } from '@/features/library/library-nav';
 import {requireOrganization} from '@/lib/route/organization';
-import {getResourceSync,listResourceRecords,listResources} from '@/lib/domain/integrations/resources';
+import {getResource,getResourceSync,listResourceRecords} from '@/lib/domain/integrations/resources';
 import {SourceRecordPreview} from '@/features/integrations/sources/record-preview';
 import {ResourceSyncControl} from '@/features/integrations/sources/resource-sync-control';
 import { Card } from '@/components/surfaces/card';
 import { SectionHeading } from '@/components/surfaces/section';
 import { CalendarSyncSettings } from '@/features/integrations/sources/calendar-sync-settings';
-import { ACCESS_ROLE_LABELS, CALENDAR_MODE_LABELS, CONFLICT_POLICY_LABELS, listConnectedCalendars } from '@/lib/domain/calendar/connected-calendars';
+import { ACCESS_ROLE_LABELS, CALENDAR_MODE_LABELS, CONFLICT_POLICY_LABELS, getConnectedCalendar } from '@/lib/domain/calendar/connected-calendars';
 
-export default async function SourcePage({params}:{params:Promise<{organizationId:string;resourceId:string}>}) {
+export default async function SourcePage({params,searchParams}:{params:Promise<{organizationId:string;resourceId:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}) {
   const {organizationId,resourceId}=await params;
+  // The Sources page this was opened from, so the breadcrumb returns to it.
+  const fromPage=readPageParam((await searchParams).page);
   const {db,organization}=await requireOrganization(organizationId);
-  const resource=(await listResources(db,{organizationId})).find(r=>r.id===resourceId);
+  // Read by its own id, so a resource is reachable however large the inventory.
+  const resource=await getResource(db,{organizationId,resourceId});
   if(!resource)notFound();
   const [sync,records]=await Promise.all([getResourceSync(db,organizationId,resourceId),listResourceRecords(db,organizationId,resourceId)]);
-  const [mappings, runs, removed] = await Promise.all([listMappings(db,{organizationId,resourceId}), listImportRuns(db,{organizationId}), db.from('integration_resource_records').select('external_id',{count:'exact',head:true}).eq('organization_id',organizationId).eq('resource_id',resourceId).eq('deleted',true)]);
+  const [mappings, runs, removed] = await Promise.all([listMappings(db,{organizationId,resourceId}), listImportRuns(db,{organizationId,resourceId}), db.from('integration_resource_records').select('external_id',{count:'exact',head:true}).eq('organization_id',organizationId).eq('resource_id',resourceId).eq('deleted',true)]);
   const connection = resource.connectionId ? await db.from('integration_connections').select('status').eq('organization_id',organizationId).eq('id',resource.connectionId).maybeSingle() : null;
   const connectionStatus = connection?.data?.status ?? (resource.connectionId ? 'unavailable' : 'snapshot');
   const mayImport = organization.capabilities.includes('integration.manage');
   const calendar = resource.resourceType === 'google_calendar' && organization.capabilities.includes('calendar.read')
-    ? (await listConnectedCalendars(db, organizationId)).find(item => item.resourceId === resourceId) ?? null : null;
+    ? await getConnectedCalendar(db, organizationId, resourceId) : null;
   const mayConfigureCalendar = organization.capabilities.includes('integration.manage') && organization.capabilities.includes('calendar.configure');
   const supported=['google_calendar','google_drive_folder','google_drive','google_sheet','microsoft_calendar','microsoft_drive_folder','microsoft_drive','microsoft_workbook'].includes(resource.resourceType);
   return <>
-    <CollectionHeader title={resource.displayName} crumbs={[{label:'Sources',href:libraryHref(organizationId,'sources')}]} meta={`${resource.resourceType.replaceAll('_',' ')} · ${resource.status.replaceAll('_',' ')} · Connection: ${connectionStatus}`}/>
+    <CollectionHeader title={resource.displayName} crumbs={[{label:'Sources',href:librarySourcesHref(organizationId,fromPage)}]} meta={`${resource.resourceType.replaceAll('_',' ')} · ${resource.status.replaceAll('_',' ')} · Connection: ${connectionStatus}`}/>
     <LibraryNav organizationId={organizationId} active="sources" />
     <Card as="section"><SectionHeading>Sync</SectionHeading>
       <p className="mt-1 text-sm">{sync?`${sync.enabled?'On':'Off'} · ${({idle:'Up to date',pending:'Waiting to sync',running:'Syncing',error:'Last sync failed'} as Record<string,string>)[sync.state] ?? 'Unknown'}`:'Not enabled'}</p>

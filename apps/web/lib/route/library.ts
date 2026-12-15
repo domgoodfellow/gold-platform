@@ -43,8 +43,17 @@ export function libraryHref(organizationId: string, key: LibrarySectionKey): str
   return `/organizations/${organizationId}/library/${section.path}`;
 }
 
-export function librarySourceHref(organizationId: string, resourceId: string): string {
-  return `${libraryHref(organizationId, 'sources')}/${resourceId}`;
+/**
+ * One source's page. `fromPage` is the Sources page it was opened from, carried as `?page=` so the
+ * source's breadcrumb returns there; page 1 needs nothing.
+ */
+export function librarySourceHref(organizationId: string, resourceId: string, fromPage = 1): string {
+  return `${libraryHref(organizationId, 'sources')}/${resourceId}${fromPage > 1 ? `?page=${fromPage}` : ''}`;
+}
+
+/** Library → Sources, on the given page. */
+export function librarySourcesHref(organizationId: string, page = 1): string {
+  return `${libraryHref(organizationId, 'sources')}${page > 1 ? `?page=${page}` : ''}`;
 }
 
 // Imports are Sources' history: their pages live under the Sources area's own path, not a section of their own.
