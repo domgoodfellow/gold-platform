@@ -36,6 +36,7 @@ Entries describe the product or operational change, not every file touched.
 
 - Library → Sources lists every source, 25 to a page, newest first, with "1–25 of 1,153" and Previous and Next. The page is in the address, so a refresh, Back or the Sources breadcrumb on a source returns to it. Before, a business with more than 1,000 sources saw only 1,000, and a source past that point opened as not found.
 - A connection's resources are counted and paged in the database, so its totals, application counts and pages cover every resource, not the first 1,000.
+- Calendar's Day and Week views show the hours once, in a column down the left that stays in place while the days scroll sideways. Before, every day repeated the hour labels in its own column. On a wide screen the week now opens on its first day; the board scrolls to today only when today would otherwise be off screen.
 
 ---
 
