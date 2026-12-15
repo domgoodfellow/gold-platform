@@ -419,6 +419,10 @@
       "category": "component",
       "concerns": ["settings", "branding"]
     },
+    "apps/web/tests/component/brand-mark.test.tsx": {
+      "category": "component",
+      "concerns": ["design-system", "accessibility"]
+    },
     "apps/web/tests/unit/workspace-configure.test.ts": {
       "category": "unit",
       "concerns": ["settings", "configuration", "permissions"]
@@ -511,10 +515,25 @@
       "concerns": ["pagination", "navigation"],
       "note": "Page numbers in an address: anything but a whole number from 1 reads as page 1; a link to another page keeps every other parameter and writes page 1 as no parameter; the rows a page shows at the edges (0, 1, 25, 26, 1,153); a source opened from a Sources page returns to it."
     },
+    "apps/web/tests/unit/sources-query.test.ts": {
+      "category": "unit",
+      "concerns": ["integrations", "pagination"],
+      "note": "Library → Sources as an address: provider, account, application and type validated against what the business holds, contradictions resolved toward the broader choice, uploads kept apart from connection-only filters, first-seen days as the business's own midnight across daylight saving, canonical addresses never redirecting, filters resetting the page while unrelated parameters survive; the shared resource vocabulary, accounts with one address told apart, and no synchronization record read as off."
+    },
+    "apps/web/tests/unit/sync-failure.test.ts": {
+      "category": "unit",
+      "concerns": ["integrations", "security"],
+      "note": "A failed synchronization reaches a person as a category (reconnect, unreachable, refused, unavailable, not applied, failed) with its recovery, never the runtime's stored text: every adapter shape is classified, no category's sentence contains any part of a provider answer, connector key, exception name or address, and Synchronize now returns the category's sentence while GildOps' own success and scheduling messages pass through."
+    },
     "apps/web/tests/component/pager.test.tsx": {
       "category": "component",
       "concerns": ["pagination", "ui", "accessibility"],
-      "note": "The shared Pager: the range out of the exact total, Previous and Next as links that keep the rest of the address, a disabled control where a page leads nowhere, the range alone on a single page, nothing for an empty collection; Sources rows link to their source carrying the page."
+      "note": "The shared Pager: the range out of the exact total, Previous and Next as links that keep the rest of the address, a disabled control where a page leads nowhere, the range alone on a single page, nothing for an empty collection."
+    },
+    "apps/web/tests/component/sources-table.test.tsx": {
+      "category": "component",
+      "concerns": ["integrations", "ui", "accessibility"],
+      "note": "Library → Sources and Imports tables as a person reads them: business words for every type, account and state; a resource of a disconnected account never shown as available; synchronization off, never, failed and not applicable told apart; dates in the business time zone with the exact time for assistive technology; Import only where it applies and no empty action column; links that keep the whole view; sortable headings with aria-sort; DataTable folding columns before cards; skipped and failed import rows, destinations, partial runs as warnings, and a removed source never naming another account."
     },
     "apps/web/tests/component/account-settings.test.tsx": {
       "category": "component",
@@ -1556,10 +1575,11 @@
     },
     "apps/web/tests/component/sidebar-rail-tooltip.test.tsx": {"category": "component", "concerns": ["navigation", "ui", "accessibility"], "note": "Collapsed rail names items in tooltips, and a hover recorded while expanded does not open a tooltip on collapse (it covered the header sidebar toggle at tablet width)."},
     "apps/web/tests/unit/e2e-environment-guard.test.ts": {"category": "unit", "concerns": ["testing", "security"], "note": "Browser harness guard: the runner refuses non-local Supabase, database or app URLs, provider secrets and a missing instance token; the target must answer /api/e2e/instance for that token with this run's local Supabase and no provider secrets, and the route answers nothing in production or to a wrong token. `developmentSupabaseTarget` (HOSTED DATA badge, demo sign-in) is local only for a loopback Supabase under next dev, hosted for anything else, and null outside next dev."},
-    "apps/web/tests/unit/test-stack.test.ts": {"category": "unit", "concerns": ["testing", "security"], "note": "One stack per test run (tests/support/test-stack.ts): the stack comes wholly from the run or wholly from .env.test; a partly named stack, a disagreeing DATABASE_URL, a hosted address, or GOLD_TEST_STACK=disposable naming nothing or the working stack is refused before any connection."},
+    "apps/web/tests/unit/test-stack.test.ts": {"category": "unit", "concerns": ["testing", "security"], "note": "A database test run resolves a declared disposable target before any connection (tests/support/test-stack.ts): GOLD_TEST_STACK=disposable with the whole stack from the run, or from a .env.test that declares itself disposable. Naming nothing, an undeclared local stack, a partly named stack, the working stack's ports from supabase/config.toml (except on CI), a disagreeing DATABASE_URL or public URL, a shared port, a hosted address or an unknown declaration is refused; messages name variables, never values; a second resolution in one process succeeds; only manifest database files (and unclassified ones) need a target; helpers get no default address."},
     "apps/web/tests/architecture/static/migration-versions.test.ts": {"category": "architecture-static", "concerns": ["data", "migrations"], "note": "Migration naming contract: unique increasing YYYYMMDDHHMMSS UTC versions, none in the future, with the 40 renumbered 2026-10-22 versions recorded as exact historical exceptions (docs/data.md)."},
     "apps/web/tests/component/info-popover.test.tsx": {"category": "component", "concerns": ["ui", "accessibility"], "note": "Shared InfoPopover: named trigger with expanded state, opens on click and keyboard, Escape closes and returns focus, 44px phone touch target."},
     "apps/web/tests/architecture/static/ui-copy.test.ts": {"category": "architecture-static", "concerns": ["ui", "content"], "note": "UI copy check (scripts/check-ui-copy.mjs): operator surfaces carry no eyebrow above a heading, no default subtitle, no CardDescription and no per-row info icon; pins what the heuristics flag and keep. A content-discipline gate approved by the UI copy discipline work order (docs/testing.md)."},
+    "apps/web/tests/architecture/static/test-target-guard.test.ts": {"category": "architecture-static", "concerns": ["testing", "security"], "note": "Every way into a database test goes through the target resolver: Vitest's setup runs before each file and asks the manifest and loadTestStack; the base Playwright config runs the browser guard; shared helpers and schema checks carry no working-stack address to fall back to; CI declares disposable only the stacks it has just started."},
     "apps/web/tests/architecture/static/test-manifest.test.ts": {
       "category": "architecture-static",
       "concerns": [
@@ -2235,6 +2255,11 @@
       "category": "database-integration",
       "concerns": ["integrations", "pagination", "security", "tenant-isolation"],
       "note": "Library Sources and connection Resources read a page at a time: 1,153 resources fill exactly 47 pages with 3 on the last and no row repeated or missed; a connection over 1,000 pages completely; order is fixed where times and names repeat; type counts cover the whole connection and agree with the page read; search treats %, _ and backslash as written; invalid pages read as 1 and pages past the end as the last; resources past the old 1,000-row cutoff open by id; a restricted member reads as row-level security allows; another business, a stranger and no session reach nothing."
+    },
+    "apps/web/tests/integration/database/source-collection.test.ts": {
+      "category": "database-integration",
+      "concerns": ["integrations", "pagination", "security"],
+      "note": "Library → Sources as a working collection through integration_source_records: search past the old 1,000-row cutoff, provider then account then application over 1,100 resources on one connection, two accounts with one label kept apart, a disconnected or failing account never available, synchronization states with no record read as off, first-seen and last-synced days in the business time zone, one order across page boundaries for every sort with never-synchronized last, a page past the end reported unread, import history paged on its own, a restricted member reading as before, and nothing reachable from another business, a stranger or without signing in."
     },
     "apps/web/tests/integration/database/integrations.test.ts": {
       "category": "database-integration",

@@ -778,6 +778,13 @@ export type Database = {
             referencedRelation: "integration_resources"
             referencedColumns: ["organization_id", "id"]
           },
+          {
+            foreignKeyName: "assistant_resource_grants_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: true
+            referencedRelation: "integration_source_records"
+            referencedColumns: ["organization_id", "id"]
+          },
         ]
       }
       automation_actions: {
@@ -1243,6 +1250,13 @@ export type Database = {
             referencedRelation: "integration_resources"
             referencedColumns: ["organization_id", "id"]
           },
+          {
+            foreignKeyName: "calendar_event_links_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "integration_source_records"
+            referencedColumns: ["organization_id", "id"]
+          },
         ]
       }
       calendar_events: {
@@ -1358,6 +1372,13 @@ export type Database = {
             columns: ["organization_id", "resource_id"]
             isOneToOne: false
             referencedRelation: "integration_resources"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "calendar_sync_settings_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "integration_source_records"
             referencedColumns: ["organization_id", "id"]
           },
         ]
@@ -4560,6 +4581,13 @@ export type Database = {
             referencedColumns: ["organization_id", "id"]
           },
           {
+            foreignKeyName: "external_record_links_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "integration_source_records"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
             foreignKeyName: "external_record_links_organization_id_run_id_fkey"
             columns: ["organization_id", "run_id"]
             isOneToOne: false
@@ -4938,6 +4966,13 @@ export type Database = {
             columns: ["organization_id", "resource_id"]
             isOneToOne: false
             referencedRelation: "integration_resources"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "import_runs_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "integration_source_records"
             referencedColumns: ["organization_id", "id"]
           },
         ]
@@ -5505,6 +5540,13 @@ export type Database = {
             referencedRelation: "integration_resources"
             referencedColumns: ["organization_id", "id"]
           },
+          {
+            foreignKeyName: "integration_mappings_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "integration_source_records"
+            referencedColumns: ["organization_id", "id"]
+          },
         ]
       }
       integration_mcp_servers: {
@@ -5684,6 +5726,13 @@ export type Database = {
             referencedRelation: "integration_resources"
             referencedColumns: ["organization_id", "id"]
           },
+          {
+            foreignKeyName: "integration_resource_records_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "integration_source_records"
+            referencedColumns: ["organization_id", "id"]
+          },
         ]
       }
       integration_resource_syncs: {
@@ -5735,6 +5784,13 @@ export type Database = {
             columns: ["organization_id", "resource_id"]
             isOneToOne: false
             referencedRelation: "integration_resources"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "integration_resource_syncs_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "integration_source_records"
             referencedColumns: ["organization_id", "id"]
           },
         ]
@@ -5903,6 +5959,13 @@ export type Database = {
             columns: ["organization_id", "resource_id"]
             isOneToOne: false
             referencedRelation: "integration_resources"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "integration_tool_grants_organization_id_resource_id_fkey"
+            columns: ["organization_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "integration_source_records"
             referencedColumns: ["organization_id", "id"]
           },
         ]
@@ -15860,6 +15923,60 @@ export type Database = {
         }
         Relationships: []
       }
+      integration_source_records: {
+        Row: {
+          account_label: string | null
+          availability: string | null
+          availability_rank: number | null
+          connection_created_at: string | null
+          connection_id: string | null
+          connection_status: string | null
+          connector_key: string | null
+          created_at: string | null
+          display_name: string | null
+          external_id: string | null
+          id: string | null
+          kind_key: string | null
+          last_success_at: string | null
+          organization_id: string | null
+          parent_external_id: string | null
+          resource_type: string | null
+          status: string | null
+          status_rank: number | null
+          sync_enabled: boolean | null
+          sync_state: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_connections_connector_fk"
+            columns: ["connector_key"]
+            isOneToOne: false
+            referencedRelation: "platform_connectors"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "integration_resources_organization_id_connection_id_fkey"
+            columns: ["organization_id", "connection_id"]
+            isOneToOne: false
+            referencedRelation: "integration_connections"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "integration_resources_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_resources_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       opportunity_worklist: {
         Row: {
           amount_minor: number | null
@@ -17693,6 +17810,15 @@ export type Database = {
         }
         Returns: {
           matching: number
+          resource_type: string
+          total: number
+        }[]
+      }
+      integration_source_facets: {
+        Args: { p_organization_id: string }
+        Returns: {
+          connection_id: string
+          kind_key: string
           resource_type: string
           total: number
         }[]

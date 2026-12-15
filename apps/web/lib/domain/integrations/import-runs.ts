@@ -170,6 +170,38 @@ export async function listImportRuns(db: Db, input: { organizationId: string; re
   return (data ?? []).map(toRun);
 }
 
+export const IMPORT_RUN_PAGE_SIZE = 10;
+
+export type ImportRunPage = { rows: ImportRun[]; total: number; page: number; pageSize: number; pageCount: number };
+
+/**
+ * One page of import history, newest first (then id, so runs started together keep one place),
+ * with the exact count. A page past the end reads nothing more and reports the last page, so the
+ * caller can send the reader there.
+ */
+export async function listImportRunPage(db: Db, input: { organizationId: string; page: number; pageSize?: number }): Promise<ImportRunPage> {
+  const pageSize = input.pageSize ?? IMPORT_RUN_PAGE_SIZE;
+  const requested = Number.isSafeInteger(input.page) && input.page >= 1 ? Math.min(input.page, 1_000_000) : 1;
+  const from = (requested - 1) * pageSize;
+  const result = await db
+    .from('import_runs')
+    .select(RUN_COLUMNS, { count: 'exact' })
+    .eq('organization_id', input.organizationId)
+    .order('started_at', { ascending: false })
+    .order('id')
+    .range(from, from + pageSize - 1);
+  if (result.error?.code === 'PGRST103' || (!result.error && (result.data ?? []).length === 0 && requested > 1)) {
+    const counted = await db.from('import_runs').select('id', { count: 'exact', head: true }).eq('organization_id', input.organizationId);
+    if (counted.error) throw fromDatabaseError(counted.error, 'integrations.runs_list_failed');
+    const total = counted.count ?? 0;
+    const last = Math.max(1, Math.ceil(total / pageSize));
+    return { rows: [], total, page: last, pageSize, pageCount: last };
+  }
+  if (result.error) throw fromDatabaseError(result.error, 'integrations.runs_list_failed');
+  const total = result.count ?? 0;
+  return { rows: (result.data ?? []).map(toRun), total, page: requested, pageSize, pageCount: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
 export async function getImportRun(
   db: Db,
   input: { organizationId: string; runId: string },

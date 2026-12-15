@@ -2,8 +2,6 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Pager } from '@/components/patterns/pager';
-import { SourcesTable } from '@/features/integrations/sources/sources-table';
-import type { IntegrationResource } from '@/lib/domain/integrations/resources';
 import { pageHref } from '@/lib/route/pagination';
 import { describeViolations, runAxe } from '@/tests/support/axe';
 
@@ -53,21 +51,5 @@ describe('Pager', () => {
   it('shows nothing for an empty collection, whose empty state already speaks', () => {
     const { container } = render(<Pager label="Sources pages" page={1} pageSize={25} total={0} hrefFor={hrefFor} />);
     expect(container).toBeEmptyDOMElement();
-  });
-});
-
-describe('SourcesTable', () => {
-  const resource = (id: string): IntegrationResource => ({
-    id, connectionId: 'c1', resourceType: 'google_sheet', displayName: `Sheet ${id}`, externalId: id, status: 'active', createdAt: '2026-12-01T00:00:00Z', metadata: {},
-  });
-
-  it('opens each source carrying the page it was opened from', () => {
-    render(<SourcesTable organizationId="org" resources={[resource('r1')]} page={3} connectionLabel={new Map([['c1', 'planning@example.test']])} />);
-    expect(screen.getAllByRole('link', { name: 'Sheet r1' })[0]).toHaveAttribute('href', '/organizations/org/library/sources/r1?page=3');
-  });
-
-  it('opens a source from the first page with a plain address', () => {
-    render(<SourcesTable organizationId="org" resources={[resource('r1')]} connectionLabel={new Map()} />);
-    expect(screen.getAllByRole('link', { name: 'Sheet r1' })[0]).toHaveAttribute('href', '/organizations/org/library/sources/r1');
   });
 });

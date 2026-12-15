@@ -231,7 +231,7 @@ This:
 
 There is no SQL seed: `supabase/config.toml` has the seed turned off, and the demo script is the seed.
 
-The `infra` stack (`pnpm db:start`) is the working development database. Run `db:reset` there only when somebody wants their local data rebuilt. Verification that needs a database to start empty, or that is destructive, runs on a disposable stack instead (see `docs/testing.md`, "clean database run"), never on `infra`.
+The `infra` stack (`pnpm db:start`) is the working development database. Run `db:reset` there only when somebody wants their local data rebuilt. Automated database-backed tests, and any verification that needs a database to start empty or is destructive, run on a disposable stack declared with `GOLD_TEST_STACK=disposable` (see `docs/testing.md`, "Which local database a check may use" and "clean database run"), never on `infra`; the test harness refuses `infra` before connecting.
 
 It does **not** replace the need to restart Supabase after changing runtime configuration.
 

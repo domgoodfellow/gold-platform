@@ -30,7 +30,7 @@ export function e2eEnvironmentProblems(env: Env): string[] {
     const value = env[name];
     if (value && !isLocal(value)) problems.push(`${name} is not on this machine.`);
   }
-  if (!env.SUPABASE_URL) problems.push('SUPABASE_URL is not set; run `pnpm db:start` so .env.test exists.');
+  if (!env.SUPABASE_URL) problems.push('SUPABASE_URL is not set; name a disposable test stack (docs/testing.md, "For a clean database run").');
   if (!isLocal(env.E2E_BASE_URL ?? 'http://localhost:3000')) problems.push('E2E_BASE_URL is not on this machine.');
   for (const name of forbiddenSecretNames(env)) problems.push(`${name} is set; blank it for browser tests.`);
   if (!env.E2E_INSTANCE_TOKEN || env.E2E_INSTANCE_TOKEN.length < 32) {
@@ -66,8 +66,8 @@ function askTarget(base: string, token: string): { status: number; identity: E2e
 }
 
 /**
- * Resolves the run's stack (`tests/support/test-stack.ts`: wholly from this run, or wholly from
- * .env.test), then refuses an unsafe runner or target.
+ * Resolves the run's declared disposable stack (`tests/support/test-stack.ts`: wholly from this run, or
+ * wholly from a .env.test that declares itself disposable), then refuses an unsafe runner or target.
  */
 export function assertLocalE2eEnvironment(): void {
   loadTestStack('browser tests');

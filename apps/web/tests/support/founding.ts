@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { provisionOrganization } from '@/lib/domain/platform/provision';
+import { stackValue } from './test-stack';
 
 /**
  * How a business comes into existence, for every suite that needs one.
@@ -20,11 +21,11 @@ import { provisionOrganization } from '@/lib/domain/platform/provision';
  * second creation path, which is the thing the one-creation-path rule says must never exist.
  */
 
-const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
+const SUPABASE_URL = stackValue('SUPABASE_URL');
 const ANON_KEY = process.env.SUPABASE_ANON_KEY ?? '';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
 const CONNECTION =
-  process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  stackValue('SUPABASE_DB_URL');
 
 /**
  * One staff session per test module, made on first use.

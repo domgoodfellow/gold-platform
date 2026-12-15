@@ -96,9 +96,9 @@ describe('a static fill is a surface, never the hover/selected roles', () => {
 });
 
 describe('Badge: tenant statuses are neutral; GOLD-owned facts may carry a tone', () => {
-  it('the implementation offers success and danger, and Setup Ready uses success', () => {
+  it('the implementation offers success, warning and danger as the spec states, and Setup Ready uses success', () => {
     const badge = read(`${WEB}/components/display/data.tsx`);
-    expect(badge).toContain("'neutral' | 'accent' | 'success' | 'danger'");
+    expect(badge).toContain("'neutral' | 'accent' | 'success' | 'warning' | 'danger'");
     expect(read(`${WEB}/features/setup/setup-cockpit.tsx`)).toContain("tone: 'success'");
   });
 

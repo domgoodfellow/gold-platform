@@ -19,12 +19,13 @@ import { AssistantAccessForm } from './connection-controls';
 import { ConnectionAlerts } from './connection-feedback';
 import {
   accessGroups,
-  RESOURCE_STATUS,
   resourceApp,
   resourceHref,
   resourceTypeLabel,
   type ResourceView,
 } from './connection-presentation';
+import { AVAILABILITY } from '../resources/resource-presentation';
+import { StatusBadge } from '../resources/resource-display';
 
 /**
  * One connection's content: who it signed in as and when, what the account granted and what
@@ -257,10 +258,11 @@ function ResourcesSection({
         />
       ) : null}
 
-      {inventory > 0 ? (
+      {/* The pager says which rows show out of how many; only a filtered view adds how many the whole connection holds. */}
+      {inventory > 0 && filtered ? (
         <p role="status" className="mt-3 text-sm text-muted">
-          <span className="font-medium tabular-nums text-foreground">{NUMBER.format(total)}</span> {total === 1 ? 'resource' : 'resources'}
-          {filtered ? ' match this view' : ''}
+          <span className="font-medium tabular-nums text-foreground">{NUMBER.format(total)}</span> of {NUMBER.format(inventory)}{' '}
+          {inventory === 1 ? 'resource matches' : 'resources match'}
         </p>
       ) : null}
 
@@ -302,7 +304,8 @@ function ResourcesSection({
             {
               key: 'status',
               header: 'Status',
-              cell: (resource) => <Badge tone={RESOURCE_STATUS[resource.status].tone}>{RESOURCE_STATUS[resource.status].label}</Badge>,
+              // Its connection's health included, so nothing on a disconnected account reads as available.
+              cell: (resource) => <StatusBadge status={AVAILABILITY[resource.availability]} />,
             },
             {
               key: 'assistant',
@@ -326,16 +329,14 @@ function ResourcesSection({
         />
       </div>
 
-      {view.pages > 1 ? (
-        <Pager
-          className="mt-3"
-          label="Resource pages"
-          page={applied.page}
-          pageSize={view.pageSize}
-          total={total}
-          hrefFor={(page) => resourceHref(path, { ...applied, page })}
-        />
-      ) : null}
+      <Pager
+        className="mt-3"
+        label="Resource pages"
+        page={applied.page}
+        pageSize={view.pageSize}
+        total={total}
+        hrefFor={(page) => resourceHref(path, { ...applied, page })}
+      />
 
       {inventory > 0 ? (
         <Hint className="mt-2">Connecting does not let the assistant read any of it — turn that on for each resource.</Hint>

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { stackValue } from '@/tests/support/test-stack';
 
 /**
  * The database functions the Python runtime calls, checked against the database it will call them in.
@@ -23,7 +24,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
  */
 
 const CONNECTION =
-  process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  stackValue('SUPABASE_DB_URL');
 const API = fileURLToPath(new URL('../../../../api', import.meta.url));
 
 type Entry = { role: string; callers: string[]; sends: string[]; optional?: string[] };

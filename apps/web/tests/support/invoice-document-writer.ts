@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { stackValue } from './test-stack';
 
 /**
  * `apps/api`'s invoice-document writer, served in-process the way `apps/api/node_dev.mjs` serves
@@ -17,7 +18,7 @@ export const WRITER_ID = '00000000-0000-4000-8000-0000000000c1';
 type Handler = (request: IncomingMessage, response: ServerResponse & { status: (code: number) => ServerResponse; json: (value: unknown) => void }) => Promise<void>;
 
 export async function startInvoiceDocumentWriter(): Promise<{ url: string; close: () => Promise<void> }> {
-  process.env.SUPABASE_URL ??= 'http://127.0.0.1:54321';
+  stackValue('SUPABASE_URL');
   process.env.SUPABASE_JWT_SECRET = LOCAL_JWT_SECRET;
   process.env.SUPABASE_PUBLISHABLE_KEY ??= process.env.SUPABASE_ANON_KEY;
   const { default: handler } = (await import('../../../api/api/commands/finance/invoice_documents.mjs')) as { default: Handler };

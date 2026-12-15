@@ -1,7 +1,7 @@
-import type { IntegrationConnection } from '@/lib/domain/integrations/connections';
 import type { ConnectorApp } from '@/lib/domain/integrations/connectors';
 import { readPageParam } from '@/lib/route/pagination';
-import type { IntegrationResource, ResourcePage, ResourceTypeCount } from '@/lib/domain/integrations/resources';
+import { parentName, type ResourcePage, type ResourceTypeCount, type SourceRecord } from '@/lib/domain/integrations/resources';
+import { appName, resourceApp, resourceTypeLabel } from '@/features/integrations/resources/resource-presentation';
 
 /**
  * How a connection and what it reaches read on screen. Pure presentation over facts the API
@@ -9,67 +9,8 @@ import type { IntegrationResource, ResourcePage, ResourceTypeCount } from '@/lib
  * permission is shown only when the connection actually holds it or discovery actually found it.
  */
 
-export const CONNECTION_STATUS: Record<IntegrationConnection['status'], { label: string; tone: 'success' | 'danger' | 'neutral' }> = {
-  connecting: { label: 'Connecting', tone: 'neutral' },
-  active: { label: 'Connected', tone: 'success' },
-  needs_attention: { label: 'Needs attention', tone: 'danger' },
-  disconnected: { label: 'Disconnected', tone: 'neutral' },
-};
-
-export const RESOURCE_STATUS: Record<IntegrationResource['status'], { label: string; tone: 'success' | 'danger' | 'neutral' }> = {
-  active: { label: 'Available', tone: 'success' },
-  needs_attention: { label: 'Needs attention', tone: 'danger' },
-  // Not found by the last listing: removed, moved out of reach, or no longer shared.
-  disabled: { label: 'No longer found', tone: 'neutral' },
-};
-
-/** A suite's applications by their catalogue key, in the names people know them by. */
-const APP_NAMES: Record<string, Record<string, string>> = {
-  google_workspace: {
-    calendar: 'Google Calendar',
-    drive: 'Google Drive',
-    sheets: 'Google Sheets',
-    gmail: 'Gmail',
-    people: 'Google Contacts',
-  },
-  microsoft_365: { calendar: 'Outlook Calendar', onedrive: 'OneDrive', excel: 'Excel', outlook: 'Outlook' },
-};
-
-/** Each discovered resource type: what to call one, and which application of its suite it belongs to. */
-const RESOURCE_KINDS: Record<string, { label: string; app?: string }> = {
-  google_calendar: { label: 'Calendar', app: 'calendar' },
-  google_drive: { label: 'Drive', app: 'drive' },
-  google_drive_folder: { label: 'Drive folder', app: 'drive' },
-  google_sheet: { label: 'Spreadsheet', app: 'sheets' },
-  microsoft_calendar: { label: 'Calendar', app: 'calendar' },
-  microsoft_drive: { label: 'OneDrive', app: 'onedrive' },
-  microsoft_drive_folder: { label: 'OneDrive folder', app: 'onedrive' },
-  microsoft_workbook: { label: 'Workbook', app: 'excel' },
-  dropbox_folder: { label: 'Folder' },
-  notion_database: { label: 'Database' },
-  slack_channel: { label: 'Channel' },
-  hubspot_pipeline: { label: 'Pipeline' },
-  cloudflare_zone: { label: 'DNS zone' },
-  file_upload: { label: 'Uploaded file' },
-};
-
-const sentence = (value: string) => {
-  const words = value.replace(/_/g, ' ').trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
-
-export function resourceTypeLabel(resourceType: string): string {
-  return RESOURCE_KINDS[resourceType]?.label ?? sentence(resourceType);
-}
-
-/** The application a resource type belongs to, or null for a single-application connector. */
-export function resourceApp(resourceType: string): string | null {
-  return RESOURCE_KINDS[resourceType]?.app ?? null;
-}
-
-export function appName(connectorKey: string, appKey: string, catalogue: readonly ConnectorApp[] = []): string {
-  return APP_NAMES[connectorKey]?.[appKey] ?? catalogue.find((app) => app.key === appKey)?.name ?? sentence(appKey);
-}
+// The vocabulary is shared with Library → Sources; re-exported for this page's existing callers.
+export { CONNECTION_STATUS, RESOURCE_STATUS, appName, resourceApp, resourceTypeLabel } from '@/features/integrations/resources/resource-presentation';
 
 // --- Permissions -------------------------------------------------------------------------
 
@@ -225,13 +166,13 @@ export type ResourceFilters = {
 export type ResourceView = Omit<ResourceFilters, 'applied' | 'resourceTypes'> & {
   /** The query as applied, with the page actually shown (a page past the end is the last page). */
   applied: ResourceQuery;
-  rows: IntegrationResource[];
+  rows: SourceRecord[];
   /** How many match every filter, across all pages. */
   total: number;
   pages: number;
   pageSize: number;
   /** The folder each resource sits in, where discovery recorded it and the folder was found too. */
-  parentName: (resource: IntegrationResource) => string | null;
+  parentName: (resource: SourceRecord) => string | null;
 };
 
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
@@ -278,7 +219,7 @@ export function resourceFilters(counts: readonly ResourceTypeCount[], query: Res
   };
 }
 
-/** The filters, the page the database returned, and the names of the folders its rows sit in, as one view. */
+/** The filters, the page the database returned, and the names of the folders its rows sit in (from `listParentNames`), as one view. */
 export function resourceView(filters: ResourceFilters, page: ResourcePage, parents: ReadonlyMap<string, string>): ResourceView {
   return {
     apps: filters.apps,
@@ -288,10 +229,7 @@ export function resourceView(filters: ResourceFilters, page: ResourcePage, paren
     total: page.total,
     pages: page.pageCount,
     pageSize: page.pageSize,
-    parentName: (resource) => {
-      const id = parentId(resource.metadata);
-      return id ? parents.get(id) ?? null : null;
-    },
+    parentName: (resource) => parentName(parents, resource),
   };
 }
 

@@ -4,6 +4,7 @@ import { Client } from 'pg';
 import type { Db } from '@/lib/db/types';
 import { addMember, listMembers } from '@/lib/domain/tenancy/members';
 import { assignRole } from '@/lib/domain/tenancy/roles';
+import { stackValue } from './test-stack';
 
 /**
  * Keep an authorized peer while a fixture temporarily narrows its owner's role. Restoring access
@@ -11,7 +12,7 @@ import { assignRole } from '@/lib/domain/tenancy/roles';
  * Remove its membership and soft-delete its generated account afterwards, retaining the audit actor.
  */
 export async function retainRoleManager(db: Db, input: { organizationId: string; membershipId: string }): Promise<() => Promise<void>> {
-  const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
+  const url = stackValue('SUPABASE_URL');
   if (!['localhost', '127.0.0.1'].includes(new URL(url).hostname)) throw new Error('Role fixtures are local only.');
   const connection = process.env.SUPABASE_DB_URL;
   if (!connection || !['localhost', '127.0.0.1'].includes(new URL(connection).hostname)) throw new Error('Role fixture cleanup needs local PostgreSQL.');

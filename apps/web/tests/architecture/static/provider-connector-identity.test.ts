@@ -3,12 +3,21 @@ import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BrandMark } from '@/components/display/brand-mark';
+import { BrandMark, scopeMarkIds } from '@/components/display/brand-mark';
 import { ConnectorIcon, isBuiltInConnector } from '@/features/integrations/catalogue/connector-icon';
 import { ConnectorAppIcon } from '@/features/integrations/catalogue/connector-app-icons';
 import { GENERATED_APP_MARKS, GENERATED_MARKS } from '@/features/administration/brand/marks.generated';
 import { importedApplications } from '@/lib/domain/integrations/app-library';
 import { ProviderIcon } from '@/features/administration/providers/provider-icon';
+
+/** The rendered mark is the registry's own markup; each copy carries only its own id suffix (BrandMark). */
+function rendersMark(html: string, body: string): boolean {
+  const first = /\sid="([^"]+)"/.exec(body)?.[1];
+  if (!first) return html.includes(body);
+  const escaped = first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const suffix = new RegExp(`\\sid="${escaped}-([A-Za-z0-9_-]+)"`).exec(html)?.[1];
+  return suffix !== undefined && html.includes(scopeMarkIds(body, suffix));
+}
 
 /**
  * Brand identity (sections 24-26, 39, 55-56) and the four-noun boundary (section 1, 54) as source
@@ -122,10 +131,10 @@ describe('ConnectorAppIcon: resolved by connectorKey + appKey together, never by
     );
 
     // Google's own calendar mark renders for the Google Workspace app...
-    expect(googleHtml).toContain(googleCalendar.body);
+    expect(rendersMark(googleHtml, googleCalendar.body)).toBe(true);
     // Microsoft Calendar uses Outlook's product mark, never Google's Calendar mark.
-    expect(microsoftHtml).not.toContain(googleCalendar.body);
-    expect(microsoftHtml).toContain(GENERATED_APP_MARKS['microsoft_365:calendar'].body);
+    expect(rendersMark(microsoftHtml, googleCalendar.body)).toBe(false);
+    expect(rendersMark(microsoftHtml, GENERATED_APP_MARKS['microsoft_365:calendar'].body)).toBe(true);
   });
 });
 
@@ -246,15 +255,15 @@ describe('catalogue logo coverage', () => {
   it('renders the additional infrastructure, connector and suite-app marks', () => {
     for (const key of ['vercel', 'supabase']) {
       const html = renderToStaticMarkup(createElement(ProviderIcon, { providerKey: key, label: key }));
-      expect(html).toContain(GENERATED_MARKS[key].body);
+      expect(rendersMark(html, GENERATED_MARKS[key].body), key).toBe(true);
     }
     for (const key of ['cloudflare', 'google_business_profile', 'mcp_server']) {
       const html = renderToStaticMarkup(createElement(ConnectorIcon, { connector: { key, name: key }, logoUrl: null }));
-      expect(html).toContain(GENERATED_MARKS[key].body);
+      expect(rendersMark(html, GENERATED_MARKS[key].body), key).toBe(true);
     }
     for (const appKey of ['outlook', 'excel']) {
       const html = renderToStaticMarkup(createElement(ConnectorAppIcon, { connectorKey: 'microsoft_365', appKey, label: appKey }));
-      expect(html).toContain(GENERATED_APP_MARKS[`microsoft_365:${appKey}`].body);
+      expect(rendersMark(html, GENERATED_APP_MARKS[`microsoft_365:${appKey}`].body), appKey).toBe(true);
     }
   });
 

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IntegrationConnection } from '@/lib/domain/integrations/connections';
 import type { Connector, ConnectorApp } from '@/lib/domain/integrations/connectors';
-import type { IntegrationResource } from '@/lib/domain/integrations/resources';
+import type { SourceRecord } from '@/lib/domain/integrations/resources';
 
 /**
  * One connection's page: what a check, a fresh connection and an assistant switch say afterwards,
@@ -160,17 +160,21 @@ describe('the connection body', () => {
     createdAt: '2026-12-01T09:05:00Z',
   } as unknown as IntegrationConnection;
   let next = 0;
-  const resource = (resourceType: string, displayName: string, metadata: unknown = {}, externalId = `x${next + 1}`): IntegrationResource =>
-    ({ id: `r${++next}`, connectionId: 'c1', resourceType, displayName, externalId, status: 'active', createdAt: '2026-12-01T00:00:00Z', metadata });
+  const resource = (resourceType: string, displayName: string, metadata: { parent_id?: string } = {}, externalId = `x${next + 1}`, status: SourceRecord['status'] = 'active'): SourceRecord => ({
+    id: `r${++next}`, connectionId: 'c1', resourceType, kindKey: resourceType, displayName, externalId, status, createdAt: '2026-12-01T00:00:00Z',
+    parentExternalId: metadata.parent_id ?? null, connectorKey: 'google_workspace', accountLabel: 'owner@example.test', connectionStatus: 'active',
+    connectionCreatedAt: '2026-11-01T00:00:00Z', sync: null, availability: status === 'active' ? 'available' : status === 'disabled' ? 'not_found' : 'needs_attention',
+  });
+  const RANK = { needs_attention: 1, active: 2, disabled: 3 } as const;
 
   /**
    * Stands in for the database: per-type counts and one page, filtered the way
    * `listResourceTypeCounts` and `listResourcePage` filter (their own behaviour is proven against
    * Postgres in `resource-pagination.test.ts`). The component is given only what they return.
    */
-  const serverRead = (resources: IntegrationResource[], search: Record<string, string>) => {
+  const serverRead = (resources: SourceRecord[], search: Record<string, string>) => {
     const query = readResourceQuery(search);
-    const matches = (r: IntegrationResource) => r.displayName.toLowerCase().includes(query.q.toLowerCase());
+    const matches = (r: SourceRecord) => r.displayName.toLowerCase().includes(query.q.toLowerCase());
     const resourceCounts = [...new Set(resources.map((r) => r.resourceType))].map((resourceType) => ({
       resourceType,
       total: resources.filter((r) => r.resourceType === resourceType).length,
@@ -179,15 +183,15 @@ describe('the connection body', () => {
     const filters = resourceFilters(resourceCounts, query, 'google_workspace', apps);
     const matching = resources
       .filter((r) => matches(r) && (!filters.resourceTypes || filters.resourceTypes.includes(r.resourceType)))
-      .sort((a, b) => a.status.localeCompare(b.status) || a.displayName.localeCompare(b.displayName) || a.id.localeCompare(b.id));
+      .sort((a, b) => RANK[a.status] - RANK[b.status] || a.displayName.localeCompare(b.displayName) || a.id.localeCompare(b.id));
     const pageCount = Math.max(1, Math.ceil(matching.length / RESOURCE_PAGE_SIZE));
     const page = Math.min(query.page, pageCount);
-    const parents = new Map(resources.flatMap((r) => (r.externalId ? [[r.externalId, r.displayName] as [string, string]] : [])));
+    const parents = new Map(resources.flatMap((r) => (r.externalId ? [[`c1:${r.externalId}`, r.displayName] as [string, string]] : [])));
     const rows = matching.slice((page - 1) * RESOURCE_PAGE_SIZE, page * RESOURCE_PAGE_SIZE);
     return { resourceCounts, view: resourceView(filters, { rows, total: matching.length, page, pageSize: RESOURCE_PAGE_SIZE, pageCount }, parents) };
   };
 
-  const renderBody = (resources: IntegrationResource[], search: Record<string, string> = {}, granted = new Set<string>()) =>
+  const renderBody = (resources: SourceRecord[], search: Record<string, string> = {}, granted = new Set<string>()) =>
     render(
       <ConnectionDetail
         organizationId="org"
@@ -242,7 +246,7 @@ describe('the connection body', () => {
     expect(within(scopes).getAllByRole('link').map((link) => link.textContent)).toEqual(['All 33', 'Google Calendar 1', 'Google Drive 31', 'Google Sheets 1']);
     expect(within(scopes).getByRole('link', { name: /Google Drive/ })).toHaveAttribute('aria-current', 'page');
     expect(within(scopes).getByRole('img', { name: 'Google Sheets' })).toBeInTheDocument();
-    expect(within(section).getByRole('status')).toHaveTextContent('31 resources match this view');
+    expect(within(section).getByRole('status')).toHaveTextContent('31 of 33 resources match');
 
     const pages = within(section).getByRole('navigation', { name: 'Resource pages' });
     expect(pages).toHaveTextContent('26–31 of 31');
@@ -255,13 +259,29 @@ describe('the connection body', () => {
     expect(within(section).getAllByText('Drive folder').length).toBeGreaterThan(0);
   });
 
+  it('lets the pager alone say the range when nothing is filtered, even on one page', () => {
+    renderBody([resource('google_sheet', 'Leads'), resource('google_sheet', 'Stock')]);
+    const section = screen.getByRole('region', { name: 'Resources' });
+    expect(within(section).queryByRole('status')).not.toBeInTheDocument();
+    expect(section).toHaveTextContent('1–2 of 2');
+    expect(within(section).queryByRole('navigation', { name: 'Resource pages' })).not.toBeInTheDocument();
+  });
+
+  it('orders what needs attention first, then what is available, then what is no longer found, each by name', () => {
+    renderBody([resource('google_sheet', 'Alpha', {}, 'a', 'disabled'), resource('google_sheet', 'Bravo'), resource('google_sheet', 'Charlie', {}, 'c', 'needs_attention'), resource('google_sheet', 'Able')]);
+    const section = screen.getByRole('region', { name: 'Resources' });
+    const names = within(section).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('link')[0]!.textContent);
+    expect(names).toEqual(['Charlie', 'Able', 'Bravo', 'Alpha']);
+    expect(within(section).getAllByText('No longer found').length).toBeGreaterThan(0);
+  });
+
   it('keeps search and type together in the toolbar, with removable chips for what is applied', () => {
     const resources = [resource('google_sheet', 'Leads 2026'), resource('google_sheet', 'Stock'), resource('google_calendar', 'Leads calls')];
     renderBody(resources, { q: 'leads', type: 'google_sheet' });
     const section = screen.getByRole('region', { name: 'Resources' });
     const search = within(section).getByRole('search');
     expect(within(search).getByRole('searchbox', { name: 'Search resources' })).toHaveValue('leads');
-    expect(within(section).getByRole('status')).toHaveTextContent('1 resource match this view');
+    expect(within(section).getByRole('status')).toHaveTextContent('1 of 3 resources match');
     const chips = within(section).getByRole('group', { name: 'Active filters' });
     expect(within(chips).getByRole('link', { name: /Type: Spreadsheet/ })).toHaveAttribute('href', `${PATH}?q=leads#resources`);
     expect(within(chips).getByRole('link', { name: 'Reset' })).toHaveAttribute('href', `${PATH}#resources`);

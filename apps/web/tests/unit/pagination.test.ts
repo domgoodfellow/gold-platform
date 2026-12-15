@@ -31,6 +31,12 @@ describe('a link to another page', () => {
     expect(pageHref('/p', { q: 'x', page: '5' }, 1)).toBe('/p?q=x');
   });
 
+  it('leaves out a parameter a submitted form sent empty, and keeps every one with a value', () => {
+    expect(pageHref('/p', { q: '', provider: '', view: 'all', page: '2' }, 3)).toBe('/p?view=all&page=3');
+    expect(pageHref('/p', new URLSearchParams('q=&tag=x&tag=&runs=2'), 1)).toBe('/p?tag=x&runs=2');
+    expect(pageHref('/p', { q: '', sort: '' }, 1)).toBe('/p');
+  });
+
   it('can land on a section and use another parameter name', () => {
     expect(pageHref('/p', { q: 'x' }, 2, { hash: 'resources' })).toBe('/p?q=x&page=2#resources');
     expect(pageHref('/p', { page: '9', runs: '2' }, 3, { param: 'runs' })).toBe('/p?page=9&runs=3');

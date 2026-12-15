@@ -26,7 +26,8 @@ export function readPageParam(value: SearchValue): number {
 
 /**
  * The same address on another page. Every other parameter is kept, in its order and with repeated
- * values; page 1 is written as no page at all, so the first page has one address.
+ * values; page 1 is written as no page at all, so the first page has one address. A parameter with
+ * an empty value (what a GET form sends for a field left blank) says nothing, so it is left out.
  */
 export function pageHref(path: string, params: SearchParams, page: number, options: { param?: string; hash?: string } = {}): string {
   const param = options.param ?? PAGE_PARAM;
@@ -34,7 +35,7 @@ export function pageHref(path: string, params: SearchParams, page: number, optio
   const entries: [string, string][] = params instanceof URLSearchParams
     ? [...params.entries()]
     : Object.entries(params).flatMap(([key, value]) => (Array.isArray(value) ? value : value === undefined ? [] : [value]).map((entry) => [key, entry] as [string, string]));
-  for (const [key, value] of entries) if (key !== param) next.append(key, value);
+  for (const [key, value] of entries) if (key !== param && value !== '') next.append(key, value);
   if (page > 1) next.set(param, String(page));
   const search = next.toString();
   return `${path}${search ? `?${search}` : ''}${options.hash ? `#${options.hash}` : ''}`;

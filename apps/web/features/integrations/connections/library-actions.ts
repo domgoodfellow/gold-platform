@@ -6,6 +6,8 @@ import { callDomainCommand, requireAccessToken } from '@/lib/api/client';
 import { DomainError } from '@/lib/domain/errors';
 import {importedApplications} from '@/lib/domain/integrations/app-library';
 import { librarySourceHref } from '@/lib/route/library';
+import { syncFailure } from '@/lib/domain/integrations/resources';
+import { SYNC_FAILURE } from '@/features/integrations/resources/resource-presentation';
 
 export async function connectLibraryKey(_state: {error:string|null}, form: FormData): Promise<{error:string|null}> {
   const org=String(form.get('organizationId')??'');
@@ -55,6 +57,8 @@ export async function syncLibraryResource(_state:{error:string|null;message:stri
       token:await requireAccessToken(db),timeoutMs:60000,body:{operation:'resource_sync',arguments:{
         resource_id:resourceId,configure:true,enabled:form.get('intent')!=='disable',parameters}}});
     revalidatePath(librarySourceHref(org, resourceId));
-    return {error:answer.error??null,message:answer.error?null:answer.message??(answer.complete?'Synchronization completed.':'Next page is scheduled for synchronization.')};
+    // The runtime answers a failure in the provider's own words; a person reads its category instead.
+    const failure=syncFailure(answer.error);
+    return {error:failure?SYNC_FAILURE[failure].message:null,message:failure?null:answer.message??(answer.complete?'Synchronization completed.':'Next page is scheduled for synchronization.')};
   }catch(error){if(error instanceof DomainError)return {error:error.message,message:null};throw error;}
 }

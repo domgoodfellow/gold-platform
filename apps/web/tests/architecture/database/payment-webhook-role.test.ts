@@ -1,5 +1,6 @@
 import { Client } from 'pg';
 import { describe, expect, it } from 'vitest';
+import { stackValue } from '@/tests/support/test-stack';
 
 /**
  * What the payment webhook's database role can and cannot do. Split out of `adapters.test.ts`,
@@ -7,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  */
 
 const CONNECTION =
-  process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  stackValue('SUPABASE_DB_URL');
 
 /**
  * The writer with no human caller.

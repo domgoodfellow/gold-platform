@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
+import { stackValue } from '@/tests/support/test-stack';
 
 /**
  * Tenant scoping and tenant isolation, enforced for every table that exists — including ones not written yet.
@@ -17,7 +18,7 @@ import { CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
  */
 
 const CONNECTION =
-  process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  stackValue('SUPABASE_DB_URL');
 
 let db: Client;
 

@@ -9,7 +9,7 @@ import {
   resourceView,
 } from '@/features/integrations/connections/connection-presentation';
 import type { ConnectorApp } from '@/lib/domain/integrations/connectors';
-import type { IntegrationResource, ResourceTypeCount } from '@/lib/domain/integrations/resources';
+import type { ResourceTypeCount, SourceRecord } from '@/lib/domain/integrations/resources';
 
 /**
  * A connection page's inventory and access, as presentation over what the API recorded: filters
@@ -19,17 +19,15 @@ import type { IntegrationResource, ResourceTypeCount } from '@/lib/domain/integr
  */
 
 let next = 0;
-const resource = (resourceType: string, displayName: string, extra: Partial<IntegrationResource> = {}): IntegrationResource => ({
-  id: `r${++next}`,
-  connectionId: 'c1',
-  resourceType,
-  displayName,
-  externalId: `x${next}`,
-  status: 'active',
-  createdAt: '2026-12-01T00:00:00Z',
-  metadata: {},
-  ...extra,
-});
+/** A row as `listResourcePage` returns it; `metadata.parent_id` is what discovery recorded, read by the view as `parentExternalId`. */
+const resource = (resourceType: string, displayName: string, extra: Partial<SourceRecord> & { metadata?: { parent_id?: string } } = {}): SourceRecord => {
+  const { metadata, ...rest } = extra;
+  return {
+    id: `r${++next}`, connectionId: 'c1', resourceType, displayName, externalId: `x${next}`, status: 'active', createdAt: '2026-12-01T00:00:00Z',
+    parentExternalId: metadata?.parent_id ?? null, connectorKey: 'google_workspace', accountLabel: null, connectionStatus: 'active',
+    connectionCreatedAt: null, sync: null, availability: 'available', kindKey: resourceType, ...rest,
+  };
+};
 
 const app = (key: string, name: string, displayOrder: number, implementationState: ConnectorApp['implementationState']): ConnectorApp =>
   ({ id: key, key, name, description: '', displayOrder, implementationState, vendorStatus: null, docsUrl: null, features: [] });
@@ -47,7 +45,7 @@ const GOOGLE_APPS = [
 const query = (overrides: Partial<ReturnType<typeof readResourceQuery>> = {}) => ({ q: '', app: '', type: '', page: 1, ...overrides });
 
 /** Per-type counts as the database makes them: every resource of the type, and those whose name contains the search. */
-const countsOf = (resources: readonly IntegrationResource[], search = ''): ResourceTypeCount[] =>
+const countsOf = (resources: readonly SourceRecord[], search = ''): ResourceTypeCount[] =>
   [...new Set(resources.map((r) => r.resourceType))].map((resourceType) => ({
     resourceType,
     total: resources.filter((r) => r.resourceType === resourceType).length,
@@ -108,7 +106,7 @@ describe('the resource inventory', () => {
 
   it('names the folder each item sits in, so two folders with one name can be told apart', () => {
     const rows = inventory.filter((row) => row.displayName.toLowerCase().includes('invoices'));
-    const parents = new Map(inventory.flatMap((row) => (row.externalId ? [[row.externalId, row.displayName] as [string, string]] : [])));
+    const parents = new Map(inventory.flatMap((row) => (row.externalId ? [[`c1:${row.externalId}`, row.displayName] as [string, string]] : [])));
     const view = resourceView(resourceFilters(countsOf(inventory, 'invoices'), query({ q: 'invoices' }), 'google_workspace', GOOGLE_APPS), { rows, total: rows.length, page: 1, pageSize: 25, pageCount: 1 }, parents);
     expect(view.rows.map((row) => [row.displayName, view.parentName(row)])).toEqual([
       ['Invoices', 'Clients'],

@@ -1,13 +1,14 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ButtonLink } from '@/components/controls/button';
 import { ConnectionDetail } from '@/features/integrations/connections/connection-detail';
 import { ConnectionFeedback } from '@/features/integrations/connections/connection-feedback';
-import { parentId, readResourceQuery, resourceFilters, resourceView } from '@/features/integrations/connections/connection-presentation';
+import { readResourceQuery, resourceFilters, resourceView } from '@/features/integrations/connections/connection-presentation';
 import { ConnectionStatusBadge } from '@/features/integrations/connections/connection-status';
 import { CheckConnectionForm, DisconnectForm } from '@/features/integrations/connections/connection-controls';
 import { getConnection } from '@/lib/domain/integrations/connections';
 import { connectorLogoUrl, getConnector, isConnectable, usesSignIn } from '@/lib/domain/integrations/connectors';
-import { listResourceNamesByExternalId, listResourcePage, listResources, listResourceTypeCounts, type ResourcePage } from '@/lib/domain/integrations/resources';
+import { listParentNames, listResourcePage, listResources, listResourceTypeCounts, type ResourcePage } from '@/lib/domain/integrations/resources';
+import { pageHref } from '@/lib/route/pagination';
 import { requireOrganization } from '@/lib/route/organization';
 import { loadConnectorReadiness } from '@/lib/domain/integrations/readiness';
 import { sourceControlReader, type SourceRepository } from '@/lib/adapters/source-control';
@@ -50,12 +51,11 @@ export default async function ConnectionDetailPage({
   const filters = resourceFilters(resourceCounts, query, connection.connectorKey, connector?.apps ?? []);
   const page: ResourcePage = reader
     ? { rows: [], total: 0, page: 1, pageSize: 1, pageCount: 1 }
-    : await listResourcePage(db, { organizationId, connectionId, resourceTypes: filters.resourceTypes, search: query.q, page: query.page, order: 'availability' });
-  const parents = await listResourceNamesByExternalId(db, {
-    organizationId,
-    connectionId,
-    externalIds: page.rows.flatMap((resource) => parentId(resource.metadata) ?? []),
-  });
+    : await listResourcePage(db, { organizationId, connectionId, resourceTypes: filters.resourceTypes, search: query.q, page: query.page, order: 'status', pastEnd: 'report' });
+  // A page past the end (an old link, a shrunk inventory) is sent to the last page, replacing the address
+  // rather than adding to history; everything else in the address is kept. The last page always exists, so this cannot loop.
+  if (page.page !== query.page) redirect(pageHref(path, search, page.page, { hash: 'resources' }));
+  const parents = await listParentNames(db, { organizationId, rows: page.rows });
   const view = resourceView(filters, page, parents);
   const granted = await listGrantedResourceIds(db, { organizationId, resourceIds: view.rows.map((r) => r.id) });
   const mayManage = organization.capabilities.includes('integration.manage');

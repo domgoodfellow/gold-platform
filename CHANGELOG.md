@@ -36,6 +36,10 @@ Entries describe the product or operational change, not every file touched.
 
 - Library → Sources lists every source, 25 to a page, newest first, with "1–25 of 1,153" and Previous and Next. The page is in the address, so a refresh, Back or the Sources breadcrumb on a source returns to it. Before, a business with more than 1,000 sources saw only 1,000, and a source past that point opened as not found.
 - A connection's resources are counted and paged in the database, so its totals, application counts and pages cover every resource, not the first 1,000.
+- Library → Sources compares sources in one table: type, account, availability, synchronization, last synced and first seen, in the business's time zone. It searches, filters (service, account, application, type, availability, connection, synchronization, first-seen and last-synced dates) and sorts in the database before paging, keeps the view in the address through a source and back, and shows each filter as a removable chip with Reset. A source on a disconnected or failing account never shows as available. Same-named accounts are told apart. Import appears only on sources that can be imported.
+- Imports on Sources pages on its own, 10 to a page, and shows the destination, the start time, and skipped and failed rows on every screen size; partly imported and failed runs are marked.
+- A connection's resources list those needing attention first, then available ones, then those disabled or no longer found. Its status line appears only while filtering ("31 of 33 resources match"); the pager owns the range. A page past the end opens the last page.
+- A source's page uses the standard page frame, with its type, account and any availability problem in the header and its sections on separate cards.
 - Calendar's Day and Week views show the hours once, in a column down the left that stays in place while the days scroll sideways. Before, every day repeated the hour labels in its own column. On a wide screen the week now opens on its first day; the board scrolls to today only when today would otherwise be off screen.
 
 ---

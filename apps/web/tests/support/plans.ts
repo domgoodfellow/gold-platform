@@ -3,8 +3,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { foundBusiness } from './founding';
 import { setAsideOperatingOrganization } from './operating-organization';
+import { stackValue } from './test-stack';
 
-const CONNECTION = process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const CONNECTION = stackValue('SUPABASE_DB_URL');
 
 /** Runs `use` on a short-lived database-owner connection, for callers that hold none. */
 export async function withDatabaseOwner<T>(work: (pg: Client) => Promise<T>): Promise<T> {
@@ -239,7 +240,7 @@ export function mapFixtureAgreementPrice(input: { agreementId: string; environme
  * with every Finance permission. `restore` puts the previous designation back.
  */
 export async function designateGildOps(pg: Client, label = 'gildops'): Promise<{ db: SupabaseClient; organizationId: string; userId: string; restore: () => Promise<void> }> {
-  const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
+  const url = stackValue('SUPABASE_URL');
   const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY ?? '', { auth: { autoRefreshToken: false, persistSession: false } });
   const email = `${label}-${randomUUID().slice(0, 8)}@example.test`;
   const password = `pw-${randomUUID()}`;

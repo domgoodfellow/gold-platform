@@ -88,6 +88,8 @@ jobs:
             echo "SUPABASE_ANON_KEY=$ANON_KEY"
             echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
             echo "SUPABASE_DB_URL=$DB_URL"
+            # This runner started the stack fresh: the only place a database test may treat it as disposable.
+            echo "GOLD_TEST_STACK=disposable"
           } > .env.test
       - run: pnpm test:local
 
@@ -133,6 +135,8 @@ jobs:
             echo "SUPABASE_ANON_KEY=$ANON_KEY"
             echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
             echo "SUPABASE_DB_URL=$DB_URL"
+            # This runner started the stack fresh: the only place a database test may treat it as disposable.
+            echo "GOLD_TEST_STACK=disposable"
           } > .env.test
           # Exported, not only written to .env.local: the values must be in the environment of the
           # `next dev` process started below (and of every later step), because the environment wins.

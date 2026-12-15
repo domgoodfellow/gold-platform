@@ -6,13 +6,15 @@ import { cx } from '../class-names';
  * Never coloured by what the value means (`docs/ui-system.md`) — the platform can't tell if a tenant's
  * status word is good or bad. `tone="accent"` is the tenant's own colour, meaning "this one",
  * never "this one is good". `tone="danger"` is for a state the platform itself reports as failing
- * (a connection that needs attention) and never for a word a tenant wrote.
+ * (a connection that needs attention) and never for a word a tenant wrote. `tone="warning"` is the
+ * same kind of platform-reported state when it is degraded rather than failed (an account
+ * disconnected, an import that brought only some rows in).
  */
 export function Badge({
   tone = 'neutral',
   className,
   ...props
-}: ComponentProps<'span'> & { tone?: 'neutral' | 'accent' | 'success' | 'danger' }) {
+}: ComponentProps<'span'> & { tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' }) {
   return (
     <ShadcnBadge
       variant={tone === 'accent' ? 'default' : 'outline'}
@@ -23,6 +25,8 @@ export function Badge({
           ? 'bg-accent text-on-accent'
           : tone === 'success'
             ? 'border-success/30 bg-success/10 text-success'
+          : tone === 'warning'
+            ? 'border-warning/30 bg-warning/10 text-warning'
           : tone === 'danger'
             ? 'border-danger/30 bg-danger/10 text-danger'
           : 'border border-border text-muted',

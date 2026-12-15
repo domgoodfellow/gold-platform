@@ -423,7 +423,7 @@ Empty states are one of four facts and must not be rendered alike: **empty** (a 
 - `ViewModeSwitcher` owns in-place collection presentation, using pressed buttons.
 - `NavigationList` owns destination lists: named `nav`, `ul`, `li` and full-row links, optional icons, supporting text and chevrons, compact or standard spacing. Rows are undivided by default.
 - `DividedList` owns divided record lists, including documents and chronological activity.
-- `DataTable` owns structured comparable records, including financial records. Its optional `select` adds a leading tick column (and a labelled Select all above cards); the caller owns the selection and shows a selection bar (count, actions, Clear) only while something is ticked. A partly ticked Select all shows a dash, never a tick.
+- `DataTable` owns structured comparable records, including financial records. Its optional `select` adds a leading tick column (and a labelled Select all above cards); the caller owns the selection and shows a selection bar (count, actions, Clear) only while something is ticked. A partly ticked Select all shows a dash, never a tick. A column's optional `sort` makes its heading a link that sets the collection's sort in the address, with `aria-sort` on the active one. A dense table may fold columns on a laptop-width container: `wide-table-and-card` columns show from 72rem and in cards, and a `narrow-table` column combines them below 72rem and never shows in cards.
 - `OperationalPanel` owns operational content containers, not navigation or record semantics.
 
 Tabs, ViewNav and interactive selection groups share the server-importable `tab-styles` contract.

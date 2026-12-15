@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { cx } from '../class-names';
 
 /**
@@ -8,6 +8,21 @@ import { cx } from '../class-names';
  * feature-owned (`features/integrations/catalogue/connector-icon.tsx`,
  * `features/administration/providers/provider-icon.tsx`, `features/integrations/catalogue/connector-app-icons.tsx`).
  */
+
+/**
+ * A vendor mark names its gradients and clip paths with fixed ids, so two copies of one mark on a
+ * page (a list of a vendor's resources, or a table and its cards) would share them, and every copy
+ * would draw with the first one's, even where that first one is hidden. Each copy gets its own.
+ */
+export function scopeMarkIds(body: string, scope: string): string {
+  const ids = new Set([...body.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]!));
+  if (ids.size === 0) return body;
+  const suffix = scope.replace(/[^A-Za-z0-9_-]/g, '');
+  return body
+    .replace(/(\sid=")([^"]+)"/g, (_match, start: string, id: string) => `${start}${id}-${suffix}"`)
+    .replace(/url\(#([^)]+)\)/g, (whole, id: string) => (ids.has(id) ? `url(#${id}-${suffix})` : whole))
+    .replace(/((?:xlink:)?href=")#([^"]+)"/g, (whole, start: string, id: string) => (ids.has(id) ? `${start}#${id}-${suffix}"` : whole));
+}
 
 const SIZES = {
   small: 'size-5 text-[10px]',
@@ -44,6 +59,7 @@ export function BrandMark({
   icon?: ReactNode;
   className?: string;
 }) {
+  const scope = useId();
   if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -59,7 +75,7 @@ export function BrandMark({
         viewBox={mark.viewBox}
         className={cx('shrink-0', SIZES[size], className)}
         // The registry's own generated markup — never user input, never fetched at runtime.
-        dangerouslySetInnerHTML={{ __html: mark.body }}
+        dangerouslySetInnerHTML={{ __html: scopeMarkIds(mark.body, scope) }}
       />
     );
   }

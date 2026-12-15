@@ -1,7 +1,8 @@
 import { Client } from 'pg';
+import { stackValue } from './test-stack';
 
 const CONNECTION =
-  process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  stackValue('SUPABASE_DB_URL');
 
 /**
  * A Platform Plan proposal as one existed before catalog proposals (ADR-051). No signed-in

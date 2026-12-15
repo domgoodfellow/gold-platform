@@ -1,5 +1,6 @@
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { stackValue } from '@/tests/support/test-stack';
 
 /**
  * The shape of the voice model, asked of the real local Postgres.
@@ -10,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
  * each is asserted from it.
  */
 
-const CONNECTION = process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const CONNECTION = stackValue('SUPABASE_DB_URL');
 
 let pg: Client;
 beforeAll(async () => {

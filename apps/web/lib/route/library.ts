@@ -44,16 +44,23 @@ export function libraryHref(organizationId: string, key: LibrarySectionKey): str
 }
 
 /**
- * One source's page. `fromPage` is the Sources page it was opened from, carried as `?page=` so the
- * source's breadcrumb returns there; page 1 needs nothing.
+ * One source's page. `view` is the Sources view it was opened from — a page number, or that view's
+ * whole query (search, filters, sort and page) — carried in the address so the source's breadcrumb
+ * returns to exactly that view; the unfiltered first page needs nothing.
  */
-export function librarySourceHref(organizationId: string, resourceId: string, fromPage = 1): string {
-  return `${libraryHref(organizationId, 'sources')}/${resourceId}${fromPage > 1 ? `?page=${fromPage}` : ''}`;
+export function librarySourceHref(organizationId: string, resourceId: string, view: number | string = 1): string {
+  return `${libraryHref(organizationId, 'sources')}/${resourceId}${viewQuery(view)}`;
 }
 
-/** Library → Sources, on the given page. */
-export function librarySourcesHref(organizationId: string, page = 1): string {
-  return `${libraryHref(organizationId, 'sources')}${page > 1 ? `?page=${page}` : ''}`;
+/** Library → Sources: a page number, or a view's whole query as `librarySourceHref` carries it. */
+export function librarySourcesHref(organizationId: string, view: number | string = 1): string {
+  return `${libraryHref(organizationId, 'sources')}${viewQuery(view)}`;
+}
+
+function viewQuery(view: number | string): string {
+  if (typeof view === 'number') return view > 1 ? `?page=${view}` : '';
+  const query = view.replace(/^\?/, '');
+  return query ? `?${query}` : '';
 }
 
 // Imports are Sources' history: their pages live under the Sources area's own path, not a section of their own.

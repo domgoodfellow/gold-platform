@@ -160,6 +160,15 @@ export async function listConnectors(db: Db): Promise<Connector[]> {
   return (data as unknown as Row[]).map(fromRow);
 }
 
+/** Catalogue names for the given connector keys only, for a page that names the providers it shows. */
+export async function listConnectorNames(db: Db, keys: readonly string[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(keys)].filter(Boolean);
+  if (wanted.length === 0) return new Map();
+  const { data, error } = await db.from('platform_connectors').select('key, name').in('key', wanted);
+  if (error) throw fromDatabaseError(error, 'integrations.connectors_list_failed');
+  return new Map((data ?? []).map((row) => [row.key, row.name]));
+}
+
 export async function getConnector(db: Db, key: string): Promise<Connector | null> {
   const { data, error } = await db.from('platform_connectors').select(COLUMNS).eq('key', key).maybeSingle();
   if (error) throw fromDatabaseError(error, 'integrations.connector_get_failed');

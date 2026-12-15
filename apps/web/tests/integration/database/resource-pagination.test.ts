@@ -4,11 +4,11 @@ import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   getResource,
-  listResourceNames,
-  listResourceNamesByExternalId,
+  getSource,
+  listParentNames,
   listResourcePage,
   listResourceTypeCounts,
-  type IntegrationResource,
+  listSourceSummaries,
   type ResourcePageInput,
 } from '@/lib/domain/integrations/resources';
 import { addMember } from '@/lib/domain/tenancy/members';
@@ -100,7 +100,7 @@ async function everyPage(db: SupabaseClient, input: Omit<ResourcePageInput, 'pag
   return pages;
 }
 
-const ids = (rows: IntegrationResource[]) => rows.map((row) => row.id);
+const ids = (rows: readonly { id: string }[]) => rows.map((row) => row.id);
 
 beforeAll(async () => {
   if (!ANON_KEY || !SERVICE_ROLE_KEY) throw new Error('SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY must be set.');
@@ -173,7 +173,9 @@ describe('Library → Sources at 1,153 resources', () => {
   it('opens a resource directly by id, including the ones a 1,000-row read never returned', async () => {
     const last = await listResourcePage(alice.db, { organizationId: alice.organizationId, page: 47, order: 'newest' });
     for (const row of last.rows) {
-      expect(await getResource(alice.db, { organizationId: alice.organizationId, resourceId: row.id })).toEqual(row);
+      const { id, connectionId, resourceType, displayName, externalId, status, createdAt } = row;
+      expect(await getResource(alice.db, { organizationId: alice.organizationId, resourceId: row.id })).toMatchObject({ id, connectionId, resourceType, displayName, externalId, status, createdAt });
+      expect(await getSource(alice.db, { organizationId: alice.organizationId, resourceId: row.id })).toEqual(row);
     }
     const beyond = await listResourcePage(alice.db, { organizationId: alice.organizationId, page: 41, pageSize: 25, order: 'newest' });
     expect((beyond.page - 1) * beyond.pageSize).toBeGreaterThanOrEqual(1000);
@@ -206,15 +208,15 @@ describe('Library → Sources at 1,153 resources', () => {
 
   it('names the resources import runs point at, wherever they sit in the inventory', async () => {
     const last = await listResourcePage(alice.db, { organizationId: alice.organizationId, page: 47 });
-    const names = await listResourceNames(alice.db, { organizationId: alice.organizationId, resourceIds: [...ids(last.rows), 'not-an-id'] });
-    expect(names.size).toBe(3);
-    expect(await listResourceNames(bob.db, { organizationId: alice.organizationId, resourceIds: ids(last.rows) })).toEqual(new Map());
+    const named = await listSourceSummaries(alice.db, { organizationId: alice.organizationId, resourceIds: [...ids(last.rows), 'not-an-id'] });
+    expect(named.size).toBe(3);
+    expect(await listSourceSummaries(bob.db, { organizationId: alice.organizationId, resourceIds: ids(last.rows) })).toEqual(new Map());
   });
 });
 
 describe('a connection with more than 1,000 resources', () => {
   it('pages all 1,100, available first, each by name', async () => {
-    const pages = await everyPage(alice.db, { organizationId: alice.organizationId, connectionId: big, order: 'availability' });
+    const pages = await everyPage(alice.db, { organizationId: alice.organizationId, connectionId: big, order: 'status' });
     expect(pages).toHaveLength(44);
     const seen = pages.flatMap((page) => page.rows);
     expect(new Set(ids(seen)).size).toBe(1100);
@@ -247,10 +249,13 @@ describe('a connection with more than 1,000 resources', () => {
   });
 
   it('names the folder a page\'s rows sit in, read for those rows alone', async () => {
-    const page = await listResourcePage(alice.db, { organizationId: alice.organizationId, connectionId: big, page: 30, order: 'availability' });
-    const names = await listResourceNamesByExternalId(alice.db, { organizationId: alice.organizationId, connectionId: big, externalIds: ['Older item-1'] });
-    expect(names.get('Older item-1')).toBe('Older item 0001');
+    const page = await listResourcePage(alice.db, { organizationId: alice.organizationId, connectionId: big, page: 30, order: 'status' });
     expect(page.rows.length).toBe(25);
+    expect(page.rows.every((row) => row.parentExternalId === 'Older item-1')).toBe(true);
+    const names = await listParentNames(alice.db, { organizationId: alice.organizationId, rows: page.rows });
+    expect([...names]).toEqual([[`${big}:Older item-1`, 'Older item 0001']]);
+    // The other account's folder with the same provider id is never read as this one's.
+    expect(await listParentNames(alice.db, { organizationId: alice.organizationId, rows: [{ connectionId: small, parentExternalId: 'Older item-1' }] })).toEqual(new Map());
   });
 });
 

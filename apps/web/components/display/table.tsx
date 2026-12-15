@@ -1,4 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
+import Link from 'next/link';
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -8,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { cx } from '../class-names';
+import { cx, FOCUS_RING } from '../class-names';
 import { Hint } from '../controls/inputs';
 import { EmptyState } from '../surfaces/section';
 
@@ -29,8 +31,17 @@ export type Column<T> = {
   /**
    * Where the column appears. `table-and-card` is the default. `card-only` keeps it out of the wide
    * table, for columns too wide or too secondary to share a row, while the card still shows it.
+   * `wide-table-and-card` shows it in the table only from a wide container (72rem), and in cards;
+   * `narrow-table` shows it in the table only below that width, and never in cards. Together they let a
+   * table fold two columns into one before it gives way to cards.
    */
-  visibility?: 'table-and-card' | 'card-only';
+  visibility?: 'table-and-card' | 'card-only' | 'wide-table-and-card' | 'narrow-table';
+  /**
+   * Makes the heading a link to the collection sorted by this column, and says the current order to
+   * assistive technology (`aria-sort`). The caller owns the address; a card layout has no headings, so
+   * a collection with sortable columns still offers its sort elsewhere for narrow widths.
+   */
+  sort?: { href: string; direction: 'ascending' | 'descending' | null };
   cell: (row: T) => ReactNode;
   /**
    * The card's value, when it should differ from the table cell. Returning null leaves the line out
@@ -59,6 +70,20 @@ export type DataTableProps<T> = {
 };
 
 // Container breakpoints, spelled out so the class names exist at build time.
+// Which table cells a column draws at which container width (`Column.visibility`).
+const WIDTH_CLASS = { 'wide-table-and-card': 'hidden @min-[72rem]:table-cell', 'narrow-table': '@min-[72rem]:hidden' } as const;
+const widthClass = (column: { visibility?: string }) => WIDTH_CLASS[column.visibility as keyof typeof WIDTH_CLASS];
+
+function SortableHeading({ header, sort }: { header: string; sort: NonNullable<Column<unknown>['sort']> }) {
+  const Icon = sort.direction === 'ascending' ? ArrowUp : sort.direction === 'descending' ? ArrowDown : ChevronsUpDown;
+  return (
+    <Link href={sort.href} aria-label={`Sort by ${header}`} className={cx('inline-flex items-center gap-1 rounded hover:text-foreground', FOCUS_RING)}>
+      {header}
+      <Icon aria-hidden className={cx('size-3.5', sort.direction ? 'text-foreground' : 'text-subtle')} />
+    </Link>
+  );
+}
+
 const TABLE_FROM = { default: { frame: 'hidden @min-[38rem]:block', table: 'overflow-x-auto', cards: '@min-[38rem]:hidden' }, medium: { frame: 'hidden @min-[48rem]:block', table: 'overflow-x-auto', cards: '@min-[48rem]:hidden' }, wide: { frame: 'hidden @min-[64rem]:block', table: 'overflow-x-auto', cards: '@min-[64rem]:hidden' } } as const;
 
 /**
@@ -101,9 +126,10 @@ export function DataTable<T>({
                 <TableHead
                   key={column.key}
                   scope="col"
-                  className={cx('py-2 pr-4 font-medium', column.numeric && 'text-right')}
+                  aria-sort={column.sort?.direction ?? undefined}
+                  className={cx('py-2 pr-4 font-medium', column.numeric && 'text-right', widthClass(column))}
                 >
-                  {column.header}
+                  {column.sort ? <SortableHeading header={column.header} sort={column.sort} /> : column.header}
                 </TableHead>
               ))}
               {actions ? (
@@ -123,6 +149,7 @@ export function DataTable<T>({
                     className={cx(
                       'py-2 pr-4 align-middle',
                       column.numeric && 'text-right tabular-nums',
+                      widthClass(column),
                     )}
                   >
                     {column.cell(row)}
@@ -148,7 +175,7 @@ export function DataTable<T>({
       <ul className="flex flex-col divide-y divide-border">
         {rows.map((row) => {
           const heading = columns.filter((column) => column.emphasis === 'primary');
-          const rest = columns.filter((column) => column.emphasis !== 'primary');
+          const rest = columns.filter((column) => column.emphasis !== 'primary' && column.visibility !== 'narrow-table');
           // A row with nothing to act on draws no empty action strip.
           const rowActions = actions ? actions(row) : null;
 

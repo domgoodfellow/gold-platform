@@ -5,6 +5,7 @@ import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
 import library from '@/lib/contracts/integrations/library.generated.json';
+import { stackValue } from '@/tests/support/test-stack';
 
 /**
  * Every read a connected app offers an agent must say which permission the person asking needs.
@@ -14,7 +15,7 @@ import library from '@/lib/contracts/integrations/library.generated.json';
  * works. This holds the two lists together, and holds the mapped permissions to the real vocabulary.
  */
 
-const CONNECTION = process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const CONNECTION = stackValue('SUPABASE_DB_URL');
 const CONNECTORS = join(fileURLToPath(new URL('../../../../api', import.meta.url)), 'app', 'connectors');
 
 function declaredCapabilities(): string[] {
