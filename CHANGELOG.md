@@ -32,7 +32,13 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-16
+
+- Expense retries now verify the submitted operation and fields before returning a prior posting. A changed draft cannot silently reuse an already committed request, including a reversal whose reason changed.
+
 ## 2026-12-15
+
+- Finance → Expenses records organization expenses through a guarded review/confirmation flow, with per-currency classification totals, searchable/filterable 25-row collections and an inspector with linked correction history. Corrections, reversals and reclassification preserve original postings. Organization categories can be created, renamed and archived without changing historical classifications. Dedicated financial-record permissions and the Expenses feature gate both application and database access independently of invoicing and operator supplier costs.
 
 - Library → Sources lists every source, 25 to a page, newest first, with "1–25 of 1,153" and Previous and Next. The page is in the address, so a refresh, Back or the Sources breadcrumb on a source returns to it. Before, a business with more than 1,000 sources saw only 1,000, and a source past that point opened as not found.
 - A connection's resources are counted and paged in the database, so its totals, application counts and pages cover every resource, not the first 1,000.

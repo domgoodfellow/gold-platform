@@ -91,6 +91,10 @@ Finance → Catalog & Pricing owns price items and optional delivery Work types.
 
 The organization header's Activity control opens recent authorized organization history from any workspace. Global Activity and the page's own Activity retain independent state; closing the global panel reveals an existing page panel without discarding its draft. Canonical history links open owning records, and the organization/service and source/record authorization checks run again on each read. Platform has no global Activity entry.
 
+## Record and classify an expense
+
+An authorized member opens Finance → Expenses, enters supplier/payee, amount and currency, incurred date, classification and category, reviews and confirms. The persisted expense opens in its inspector with notes, external receipt/document references and actor/time history. Classification totals cover the complete filtered set by currency. Correcting, reversing or reclassifying requires a reason and appends linked postings rather than changing history. Manage categories creates, renames or archives categories without changing recorded classifications. This path requires the Expenses entitlement plus `financial_record.read`, with `financial_record.manage` for changes; invoicing and operator Costs access are independent. It records no payment or cash movement.
+
 ## GildOps sells and administers GildOps
 
 GildOps runs on its own operating organization (`{gold}`), with the same shell and workspaces as any business (ADR-057).

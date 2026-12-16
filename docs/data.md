@@ -1,5 +1,11 @@
 # GildOps Data & Persistence
 
+## Manual expense postings
+
+Idempotency keys bind to a SHA-256 fingerprint of the submitted expense operation, source record and fields (`20261216010000_expense_retry_payload.sql`). An identical retry returns the prior posting; reuse with changed fields is refused and directs the operator to inspect the saved expense. This also applies to reversals and corrections. Historical requests predating fingerprints are refused on replay rather than assuming the new payload matches. The fingerprint is retry evidence, not a financial calculation or editable monetary fact.
+
+`expense_categories` owns organization category configuration, optional stable starter keys, archival and creation metadata. `expenses` owns manual incurred-expense postings: positive integer minor units, historical currency, incurred calendar date, supplier/payee, description, explicit classification, category ID/name snapshot, optional external reference/document, notes and attributed creation metadata. No mutable balance or financial total is stored. Updates and deletion of postings are refused. A correction appends a same-organization reversal (`correction_of`) and optional replacement (`replacement_of`), preserving the original root and reason; one reversal/replacement per source is enforced. Reclassification follows the same path and preserves the source's monetary facts. Requests serialize on organization/request ID for safe retry. The collection RPC computes exact counts, complete signed classification totals by currency and deterministic 25-row pages from one filtered set. It reads no Work, supplier-cost or estimated-cost ledger. Base migrations are `20261215145000_finance_expenses.sql`, `20261215150000_expense_integrity.sql` and `20261215160000_expense_document_visibility.sql`; database types are generated from a disposable local stack.
+
 ## Purpose
 
 This document defines the **canonical data-modeling, persistence, integrity, migration and query rules for GildOps**.

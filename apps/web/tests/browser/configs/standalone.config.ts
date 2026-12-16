@@ -19,6 +19,7 @@ export default defineConfig({
   globalSetup: undefined,
   globalTeardown: undefined,
   projects: [
+    { name: 'expenses', use: chrome, testMatch: ['**/finance-expenses.spec.ts'] },
     { name: 'administration', use: chrome, testMatch: ['**/administration-workspace.spec.ts'] },
     { name: 'dialer', use: chrome, testMatch: ['**/dialer-workspace.spec.ts', '**/dialer-console.spec.ts', '**/contact-access.spec.ts'] },
     { name: 'email', use: chrome, testMatch: ['**/email-production.spec.ts'] },

@@ -1,5 +1,9 @@
 # GildOps Architecture
 
+## Expense recording boundary
+
+Organization Finance owns manual Expenses at `/finance/expenses`. Navigation and availability use the canonical workspace and feature registries. `lib/domain/finance/expenses.ts` owns entry/query validation, caller-scoped reads and the mutation RPCs; `features/finance/expenses/actions.ts` proves the operating area and financial-record permissions before invoking those domain commands. The route composes AppPage, CollectionHeader, CollectionToolbar, DataTable and Pager. The feature reuses the guarded Finance transaction dialog/transaction-review grammar and PageDrawer inspector. PostgreSQL owns immutable postings, tenant/reference checks, serialized idempotency, atomic corrections, exact pagination and full filtered classification totals. The calculation foundation in `recorded-profitability.ts` remains unchanged; existing billing, Work costs and operator economics retain their owners. Category configuration never infers or retroactively changes classification.
+
 ## Purpose
 
 Customer delivery notifications reuse Communications messages, email details, conversations,

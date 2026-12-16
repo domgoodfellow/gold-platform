@@ -43,6 +43,8 @@ export const CAPABILITIES = [
   'payment.record',
   'subscription.read',
   'subscription.manage',
+  'financial_record.read',
+  'financial_record.manage',
   'cost.read',
   'cost.manage',
   'automation.manage',
@@ -79,6 +81,8 @@ export const SENSITIVE_CAPABILITIES: ReadonlySet<Capability> = new Set<Capabilit
   'secret.manage',
   'automation.manage',
   'subscription.read',
+  'financial_record.read',
+  'financial_record.manage',
   'cost.read',
   'cost.manage',
 ]);
@@ -89,6 +93,8 @@ export function isCapability(value: string): value is Capability {
 
 /** Describes what the platform does, not tenant terminology — that's a separate, later concern. */
 export const CAPABILITY_LABELS: Record<Capability, string> = {
+  'financial_record.read': 'View expense records and classification totals',
+  'financial_record.manage': 'Record and correct expenses and manage categories',
   'support.read': 'View Support Cases, private history and reports',
   'support.case.create': 'Create Support Cases',
   'support.case.update': 'Edit and escalate Cases and add internal notes',

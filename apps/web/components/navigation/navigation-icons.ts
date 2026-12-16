@@ -113,6 +113,7 @@ export const AREA_ICONS: Record<string, LucideIcon> = {
   'finance-invoices': Receipt,
   'finance-payments': Banknote,
   'finance-costs': Scale,
+  'finance-expenses': Scale,
   'finance-economics': TrendingUp,
   'finance-reports': ChartColumn,
   // Automations

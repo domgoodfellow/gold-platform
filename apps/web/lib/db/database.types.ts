@@ -4374,6 +4374,173 @@ export type Database = {
           },
         ]
       }
+      expense_categories: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          organization_id: string
+          starter_key: string | null
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+          organization_id: string
+          starter_key?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          starter_key?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_categories_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_categories_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          amount_minor: number
+          category_id: string
+          category_name: string
+          classification: string
+          correction_of: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          description: string
+          document_id: string | null
+          id: string
+          incurred_on: string
+          notes: string
+          organization_id: string
+          reason: string
+          replacement_of: string | null
+          request_fingerprint: string | null
+          request_id: string
+          root_id: string
+          source_reference: string | null
+          supplier: string
+        }
+        Insert: {
+          amount_minor: number
+          category_id: string
+          category_name: string
+          classification: string
+          correction_of?: string | null
+          created_at?: string
+          created_by: string
+          currency: string
+          description: string
+          document_id?: string | null
+          id: string
+          incurred_on: string
+          notes?: string
+          organization_id: string
+          reason?: string
+          replacement_of?: string | null
+          request_fingerprint?: string | null
+          request_id: string
+          root_id: string
+          source_reference?: string | null
+          supplier: string
+        }
+        Update: {
+          amount_minor?: number
+          category_id?: string
+          category_name?: string
+          classification?: string
+          correction_of?: string | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          description?: string
+          document_id?: string | null
+          id?: string
+          incurred_on?: string
+          notes?: string
+          organization_id?: string
+          reason?: string
+          replacement_of?: string | null
+          request_fingerprint?: string | null
+          request_id?: string
+          root_id?: string
+          source_reference?: string | null
+          supplier?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_document_same_org"
+            columns: ["organization_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_organization_id_category_id_fkey"
+            columns: ["organization_id", "category_id"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_organization_id_correction_of_fkey"
+            columns: ["organization_id", "correction_of"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_organization_id_replacement_of_fkey"
+            columns: ["organization_id", "replacement_of"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expenses_organization_id_root_id_fkey"
+            columns: ["organization_id", "root_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       external_actors: {
         Row: {
           created_at: string
@@ -17629,6 +17796,10 @@ export type Database = {
           name: string
         }[]
       }
+      expense_collection: {
+        Args: { p_filter?: Json; p_organization_id: string }
+        Returns: Json
+      }
       external_card_payment_availability: {
         Args: { p_invoice_id: string; p_provider: string }
         Returns: {
@@ -18021,6 +18192,15 @@ export type Database = {
       list_page_templates: { Args: never; Returns: Json }
       list_section_patterns: { Args: never; Returns: Json }
       list_site_templates: { Args: never; Returns: Json }
+      manage_expense_category: {
+        Args: {
+          p_archived?: boolean
+          p_id?: string
+          p_name: string
+          p_organization_id: string
+        }
+        Returns: string
+      }
       mark_voice_agent_uncertain: {
         Args: { p_call_id: string }
         Returns: undefined
@@ -18953,6 +19133,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_expense: {
+        Args: {
+          p_confirmed?: boolean
+          p_entry: Json
+          p_mode?: string
+          p_organization_id: string
+          p_original_id?: string
+          p_request_id: string
+        }
+        Returns: string
+      }
       record_external_readings: {
         Args: { p_location_id: string; p_readings: Json }
         Returns: number
@@ -19816,6 +20007,10 @@ export type Database = {
           p_starts_at: string
           p_work_item_id: string
         }
+        Returns: undefined
+      }
+      seed_expense_categories: {
+        Args: { p_organization_id: string }
         Returns: undefined
       }
       service_deliverable_options: {

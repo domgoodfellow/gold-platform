@@ -1,5 +1,14 @@
 import { DomainError } from '@/lib/domain/errors';
 
+/** Lossless inverse of parseMoneyInput for an existing safe integer amount. */
+export function moneyInputText(amountMinor: number, currency: string): string {
+  if (!Number.isSafeInteger(amountMinor)) throw new DomainError('Amount is too large.', 'money.out_of_range');
+  const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  const negative = amountMinor < 0 ? '-' : '';
+  const text = BigInt(amountMinor).toString().replace('-', '').padStart(digits + 1, '0');
+  return `${negative}${digits ? `${text.slice(0, -digits)}.${text.slice(-digits)}` : text}`;
+}
+
 export function parseMoneyInput(raw: string, currency: string): number {
   const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
   const value = raw.trim();

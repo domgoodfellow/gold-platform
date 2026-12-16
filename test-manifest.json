@@ -145,6 +145,11 @@
     ]
   },
   "files": {
+    "apps/web/tests/unit/expense-actions.test.ts": {"category":"unit","concerns":["finance","expenses","authorization","confirmation"]},
+    "apps/web/tests/component/expense-dialog.test.tsx": {"category":"component","concerns":["finance","expenses","confirmation","accessibility"]},
+    "apps/web/tests/browser/finance-expenses.spec.ts": {"category":"playwright-acceptance","concerns":["finance","expenses","security","responsive"]},
+    "apps/web/tests/integration/database/finance-expenses.test.ts": {"category":"database-integration","concerns":["finance","security","expenses","tenant-isolation"]},
+    "apps/web/tests/unit/expense-entry.test.ts": {"category":"unit","concerns":["finance","expenses","money-precision","pagination"]},
     "apps/web/tests/unit/recorded-profitability.test.ts": {"category":"unit","concerns":["finance","reporting","money-precision"]},
     "apps/web/tests/component/number-acquisition.test.tsx": {"category": "component", "concerns": ["administration", "providers", "ui"], "note": "Number acquisition page states: numbers with place, code, capabilities and estimate beside Twilio's price, overlay notice, address-bound numbers not sold, no price when nothing is available, wider places and 'without the digits' as explicit searches, carrier failure vs partial vs unoffered type vs unreadable price, stale and missing estimates, and a criteria form that starts from exactly what was asked with problems beside their fields."},
     "apps/web/tests/component/provider-resource-page.test.tsx": {"category": "component", "concerns": ["providers", "administration", "security", "ui"], "note": "Actual organization Providers page renders formatted numbers, masked public credential identity and recorded lifecycle; secret-bearing resource configuration and generic status mutations never render. Database reads are simulated."},
