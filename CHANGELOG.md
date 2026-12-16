@@ -40,6 +40,11 @@ Entries describe the product or operational change, not every file touched.
 - Imports on Sources pages on its own, 10 to a page, and shows the destination, the start time, and skipped and failed rows on every screen size; partly imported and failed runs are marked.
 - A connection's resources list those needing attention first, then available ones, then those disabled or no longer found. Its status line appears only while filtering ("31 of 33 resources match"); the pager owns the range. A page past the end opens the last page.
 - A source's page uses the standard page frame, with its type, account and any availability problem in the header and its sections on separate cards.
+- Sorting Sources by type follows the names shown (Google Calendar, Google Sheets, Uploaded CSV…), across every page, not the stored type codes.
+- A failed synchronization shows what went wrong in plain words and what to do (for a sign-in that no longer works, Open the account), never the provider's raw reply.
+- A source on a connection that is still connecting or needs attention shows Connection unavailable rather than Available.
+- Vendor logos shown more than once on a page keep their colours; on phones the Google Calendar and similar logos were drawn flat.
+- Automated database and browser tests run only against a test database declared disposable (`GOLD_TEST_STACK=disposable`) and refuse the working local database before connecting.
 - Calendar's Day and Week views show the hours once, in a column down the left that stays in place while the days scroll sideways. Before, every day repeated the hour labels in its own column. On a wide screen the week now opens on its first day; the board scrolls to today only when today would otherwise be off screen.
 
 ---
