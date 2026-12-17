@@ -44,7 +44,7 @@ export function CreateAssetSheetProvider({
       {children}
       <PageDrawer open={open} onOpenChange={setOpen}>
         <PageDrawerContent className="flex flex-col gap-0 p-0">
-          <PageDrawerHeader className="border-b border-border">
+          <PageDrawerHeader>
             <PageDrawerTitle>New asset</PageDrawerTitle>
             <PageDrawerDescription>
               What work is about — machines, vehicles, properties, customer-owned equipment.

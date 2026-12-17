@@ -3,12 +3,17 @@ import { cookies } from 'next/headers';
 import { NAVIGATION_OVERRIDE_COOKIE_PREFIX, NAVIGATION_OVERRIDE_MAX_AGE, resolveNavigationLayout, type NavigationLayout, type NavigationPreference } from '@/lib/navigation/layout-preference';
 
 /**
- * The cookie that holds one account's navigation override in this browser. The name carries a
- * one-way digest of the account id, so two accounts signed in to the same browser in turn each keep
- * their own, and the cookie does not spell out whose it is.
+ * One account's name for its browser-held preferences: a one-way digest of the account id, so two
+ * accounts signed in to the same browser in turn each keep their own, and nothing stored spells out
+ * whose it is. Server only; the shell passes the digest, never the id, to the browser.
  */
+export function accountPreferenceScope(accountId: string): string {
+  return createHash('sha256').update(accountId).digest('hex').slice(0, 16);
+}
+
+/** The cookie that holds one account's navigation override in this browser. */
 export function navigationOverrideCookie(accountId: string): string {
-  return `${NAVIGATION_OVERRIDE_COOKIE_PREFIX}${createHash('sha256').update(accountId).digest('hex').slice(0, 16)}`;
+  return `${NAVIGATION_OVERRIDE_COOKIE_PREFIX}${accountPreferenceScope(accountId)}`;
 }
 
 /**

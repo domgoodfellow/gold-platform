@@ -120,6 +120,7 @@ export default async function SchedulePage({
     <AppPage fill>
       {mayConfigure ? (
         <ConfigureRegistrar
+          widthKey="schedule.configuration"
           title={`${areaLabel('schedule')} settings`}
           settingsHref={`/organizations/${organizationId}/schedule/configuration`}
         >

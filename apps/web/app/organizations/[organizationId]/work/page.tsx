@@ -110,6 +110,8 @@ export default async function WorkPage({ params, searchParams }: PageProps<'/org
       ) : null}
       {mayConfigure ? (
         <ConfigureRegistrar
+          widthKey="work.configuration"
+          size="wide"
           title="Work settings"
           settingsHref={`/organizations/${organizationId}/work/configuration${selectedType ? `?type=${selectedType.id}` : ''}`}
         >

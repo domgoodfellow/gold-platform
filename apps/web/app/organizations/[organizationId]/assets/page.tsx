@@ -61,6 +61,7 @@ export default async function AssetsPage({
         />
         {mayConfigure ? (
           <ConfigureRegistrar
+            widthKey="assets.configuration"
             title="Assets settings"
             settingsHref={`/organizations/${organizationId}/settings/custom-fields`}
           >

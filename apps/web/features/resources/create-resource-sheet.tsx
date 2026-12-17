@@ -49,7 +49,7 @@ export function CreateResourceSheetProvider({
       {children}
       <PageDrawer open={open} onOpenChange={setOpen}>
         <PageDrawerContent className="flex flex-col gap-0 p-0">
-          <PageDrawerHeader className="border-b border-border">
+          <PageDrawerHeader>
             <PageDrawerTitle><BusinessLabel>New resource</BusinessLabel></PageDrawerTitle>
             <PageDrawerDescription>
               People, vehicles, equipment and facilities that work is scheduled against.

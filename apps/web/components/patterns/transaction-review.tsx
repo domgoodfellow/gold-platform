@@ -49,13 +49,18 @@ export function RecordPicker({ legend, search, choices, selected, onSelect, stat
 }
 
 /** The record under review: what it is, who it is for, and a few labelled facts. */
+/**
+ * Who a transaction is with, its facts and its figures. The facts follow the summary's own width,
+ * not the window's, so they balance wherever the summary sits (a dialog, a standard or a wide
+ * drawer): one column when very narrow, two at a standard drawer's width, four once there is room.
+ */
 export function RecordSummary({ title, subtitle, facts = [], action, children }: { title: ReactNode; subtitle?: ReactNode; facts?: { label: ReactNode; value: ReactNode }[]; action?: ReactNode; children?: ReactNode }) {
-  return <Card variant="quiet" className="flex min-w-0 flex-col gap-3 text-sm" data-slot="record-summary">
+  return <Card variant="quiet" className="@container flex min-w-0 flex-col gap-3 text-sm" data-slot="record-summary">
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0"><p className="break-words font-semibold">{title}</p>{subtitle ? <p className="break-words text-muted">{subtitle}</p> : null}</div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
-    {facts.length ? <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">{facts.map((fact, index) => <div key={index} className="min-w-0"><dt className="text-xs text-muted">{fact.label}</dt><dd className="break-words">{fact.value}</dd></div>)}</dl> : null}
+    {facts.length ? <dl className="grid grid-cols-1 gap-x-4 gap-y-2 @3xs:grid-cols-2 @xl:grid-cols-4">{facts.map((fact, index) => <div key={index} className="min-w-0"><dt className="text-xs text-muted">{fact.label}</dt><dd className="break-words">{fact.value}</dd></div>)}</dl> : null}
     {children}
   </Card>;
 }

@@ -25,12 +25,18 @@ export const PAGE_BOTTOM_CLEARANCE = 'h-4 sm:h-6 lg:h-8';
 export const PAGE_BOTTOM_CLEARANCE_WITH_NAV = 'max-md:h-[calc(var(--mobile-nav-height,0px)+1.5rem)]';
 
 /**
- * A drawer's own chrome: one compact band, deliberately thinner than the workspace header, so the
- * form beneath it gets the height. Every drawer and Configure rail reads these and nothing else.
- * The close button is `size-8`, centred in the band by `DRAWER_CLOSE_OFFSET`.
+ * A drawer's own geometry (`PageDrawer`): one compact 48px header band, deliberately thinner than the
+ * workspace header, so the form beneath it gets the height; 16px gutters shared by header, body and
+ * footer; a 12px footer band. Every drawer and Configure rail reads these and nothing else. Header
+ * icon controls (Back, Expand, Close) are `DRAWER_ICON_BUTTON` and sit in the band's row, so the
+ * right gutter is half the left: the Close glyph lines up with the body's edge. The body ends with a
+ * little more room than it starts with, so its last line never sits tight to the footer's divider. The footer's bottom
+ * padding adds a phone's home-indicator inset where no phone bar already stands beneath it.
  */
-export const DRAWER_HEADER = 'min-h-12 py-2 pl-4 pr-14';
-export const DRAWER_CLOSE_OFFSET = 'top-2'; 
+export const DRAWER_HEADER = 'min-h-12 py-2 pl-4 pr-2';
+export const DRAWER_BODY = 'px-4 pt-4 pb-6';
+export const DRAWER_FOOTER = 'px-4 pt-3 pb-[calc(0.75rem_+_max(0px,_env(safe-area-inset-bottom)_-_var(--mobile-nav-height,_0px)))]';
+export const DRAWER_ICON_BUTTON = 'size-8';
 
 /**
  * The persistent phone navigation bar's full height, safe-area inset included. Exposed as

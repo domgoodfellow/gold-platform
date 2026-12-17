@@ -826,7 +826,47 @@ It should reuse the common page-identity system rather than creating a visually 
 
 ### Page drawer layout
 
-`components/panels/page-drawer.tsx` owns the layout of every contextual page drawer. Use `PageDrawerContent` with a direct `PageDrawerHeader` and `PageDrawerTitle`, one body, and an optional direct `PageDrawerFooter`. The shell keeps the header, close control and footer visible while only the body scrolls. It supplies 16px body gutters even for existing callers that omit `PageDrawerBody`; feature forms must not add another outer `p-4` or `px-4 pb-4` wrapper.
+`components/panels/page-drawer.tsx` owns the layout of every contextual page drawer. Use `PageDrawerContent` with a direct `PageDrawerHeader` and `PageDrawerTitle`, one body, and an optional direct `PageDrawerFooter`. The shell keeps the header, navigation and footer visible while only the body scrolls. It supplies 16px body gutters even for existing callers that omit `PageDrawerBody`; feature forms must not add another outer `p-4` or `px-4 pb-4` wrapper.
+
+**Anatomy.** Every drawer has the same regions, and a region it does not use takes no space:
+
+- **Header**, one 48px band (`DRAWER_HEADER`), a step below the 56px workspace header it sits under: leading, Back when there is somewhere to go back to, the title (one line, truncated when long) and an optional compact `status` (a pill or count); trailing, as one tight group, contextual icon `actions`, Expand where the drawer offers it and Close at the far edge. Back, Expand and Close are 32px icon controls (`DRAWER_ICON_BUTTON`) named by their accessible name and a tooltip. The title is not repeated in the body.
+- **Navigation**, only when needed: contextual tabs (`PageDrawerNavigation`, or a view's `navigation`), or the path through views once a drawer is two levels deep. It sits with the header above one divider.
+- **Body** (`PageDrawerBody`): the one scroller, with 16px gutters (`DRAWER_BODY`, 24px at the end so the last line clears the footer), the density's page gap (`--page-gap`) between sections and the slim 4px scrollbar the sidebar uses.
+- **Footer** (`PageDrawerFooter`): persistent actions above one divider, 12px padding (`DRAWER_FOOTER`, plus a phone's home-indicator inset where no phone bar stands beneath it), reachable without scrolling.
+
+**Size.** A drawer names the width it prefers (`size`): compact 360px, standard 448px (the default, every existing drawer), wide 640px or expanded 800px. The rail host decides what fits (`components/panels/drawer-geometry.ts`, read by `PagePanel`), measuring the content area the sidebar and a docked Agent leave. The page beside a drawer should stay useful: at its own size a docked drawer aims to leave the page 640px (`PREFERRED_PAGE_WIDTH`), enough for an ordinary collection to keep its rows and a one-line toolbar. That is a target the geometry works toward, not a minimum width any page is given.
+
+| Screen | Presentation |
+| --- | --- |
+| Desktop (1280px and wider) | Docked beside the page. When the drawer at its width would leave the page under 640px and the sidebar is expanded, the sidebar collapses to its icon rail while drawers are open (below). Otherwise the drawer narrows toward 360px to leave the page 640px; a width the person dragged to is kept while the page still has 480px. Narrower than that, it overlays the page from the right edge of the content area |
+| Tablet (768–1279px) | Overlays the page from the right, at its preferred width or the content area's, whichever is narrower |
+| Phone (below 768px) | A sheet from the bottom, above the phone bar or the open keyboard; a drawer may ask for fullscreen (`phone="fullscreen"`), which fills the area between the header and the phone bar |
+| Expanded (any screen) | Covers the whole content area beneath the header, beside the sidebar and a docked Agent; on a phone, fullscreen. The page beneath is inert until the drawer is restored |
+
+**The sidebar gives way while a drawer needs the room.** Before a drawer docks where it would leave the page under 640px, the rail asks whether collapsing an expanded desktop sidebar to its icon rail (232px more for the page) lets it dock; if so, the sidebar collapses through its own temporary hold (`holdCollapsed` in `components/ui/sidebar.tsx`), never through the saved desktop preference. The collapse lasts while any page drawer is open, including moving between a drawer's views or from one drawer to the next, and ends when the last one closes: the sidebar then shows the person's own choice again. A sidebar the person had collapsed is never expanded. If the person toggles the sidebar while a drawer holds it, that choice is saved as any toggle is and the drawer does not collapse it again; closing changes nothing. The decision is taken only while no collapse is held, so the room a collapse frees never starts another decision, and the drawer is sized for that room from its first frame rather than growing while the sidebar animates. A drawer never grows past the width it asked for because more room appeared. Tablet and phone sidebars are not involved.
+
+**Resizing and Expand are opt-in.** `resizable` puts a handle on the drawer's leading edge (the same `ResizeHandle` Agent uses) on a tablet or desktop: drag it, or focus it and use the arrow keys, Home and End; a double click or Enter restores the preferred size. The width holds while the drawer is open. `widthKey` also remembers it in this browser, as Agent's width is remembered; no database setting is involved. The key is a stable, semantic name for the kind of drawer — `crm.contact.preview`, `finance.invoice.preview`, `work.configuration` — never its title or a record id, and it is stored under the account's one-way digest (`accountPreferenceScope`, the same digest that names the navigation override cookie), so two accounts in one browser keep their own widths and nothing stored names the account. A stored width that is missing, unreadable or outside 320–960px is ignored; restoring the preferred size forgets it; Expand is never stored as a width; a shell that names no account remembers nothing. `expandable` adds Expand to the header; Restore returns to the width before. Neither remounts the content, so form input, scroll, selection, the current view and focus stay as they were. On a phone, a drawer that is already fullscreen offers no Expand. Every Configure panel (`ConfigureRegistrar`) is resizable and expandable under its `<area>.configuration` key; Work settings opens wide. The contact and invoice inspectors open standard, resizable and expandable, and fill a phone's screen under its header.
+
+**Choosing a drawer's presentation.** Decide from the task, not from the space available:
+
+| Choice | Use it for | Example |
+| --- | --- | --- |
+| `size="compact"` | One or two fields, a quick confirmation with a reason | Add to a calling list |
+| `size="standard"` (default) | Quick forms, record inspectors, most Configure panels | Call wrap-up, contact preview, invoice preview |
+| `size="wide"` | Content that needs width to read: side-by-side fields, multi-column settings, document previews | Work settings |
+| `size="expanded"` | Explicit opt-in for a document or editor that is unusable narrower | A document editor |
+| `resizable` | Inspectors and settings whose content people read at different widths; give it a `widthKey` | Contact and invoice inspectors, Configure panels |
+| `expandable` | A drawer whose content sometimes needs the whole content area | Record inspectors, Configure panels |
+| `phone="sheet"` (default) | Short contextual tasks that leave the page in view | Wrap-up, add an action |
+| `phone="fullscreen"` | Record inspectors and anything long enough to scroll | Contact and invoice inspectors |
+| `PageDrawerView` | A task with levels the person moves down and back up | Contact, then Call |
+| Header `actions` | Icon actions about the whole drawer, before Expand and Close | Copy link, Open in new tab |
+| Footer actions | The task's own actions, through `PageDrawerActions` (below) | Cancel and Save changes |
+
+**Going deeper stays in one drawer.** A drawer whose task has levels (settings, then one calendar, then its synchronization; a contact, then calling them) declares each level as a `PageDrawerView` child of `PageDrawerContent`, with its own `title`, optional `status`, `actions`, `navigation` and `footer`. `usePageDrawerViews()` moves between them: `push` goes one level deeper, `back` returns one, and `goTo` returns to an earlier level from the path. One drawer is visible throughout; the header's Back returns one level and Close leaves the whole drawer. Views on the path stay mounted but hidden, so their input and selection are kept and their controls are not reachable twice; Back restores the earlier view's scroll position and focus. `initialView` opens a drawer directly at a view or a path of views. Independent drawers still stack (the newest shows); views are not a routing system and never change the address. The contact preview's Call is a view: Back returns to the contact.
+
+**Footer actions.** `PageDrawerActions` (inside `PageDrawerFooter`, or as a view's `footer`) arranges a footer by meaning: `utility` actions about the drawer's subject itself (Download PDF, Send invoice) at the leading edge; the task's `secondary` actions, then its one `primary`, grouped at the trailing edge, so the primary always ends the row and a lone primary sits at the trailing edge too. In a phone-narrow drawer each action fills its share of the width — secondary and primary side by side when both fit, stacked when they do not — at the default button size, so touch targets stay usable and the filled primary stays identifiable. Contact: `secondary` Open full record, `primary` Call. Invoice: `utility` Download PDF and Send invoice, `secondary` Open Work record, `primary` Record payment. Editing: `secondary` Cancel, `primary` Save changes. Existing footers keep their order until they are moved onto `PageDrawerActions` one by one, with their actions' meaning checked rather than reversed wholesale.
 
 Use an explicit `PageDrawerBody` when body layout needs customization. Its standard padding is the default; `padding="none"` is reserved for a contained full-width surface such as a preview. Put field-group spacing inside the body. Place primary and cancel actions in the footer for focused creation; associate a footer submit button with its form using a unique form id. Drawers keep their own nonmodal docking, stack, Escape dismissal and focus-return behavior. Do not invent route-specific drawers or horizontal overflow to fit content.
 
@@ -841,13 +881,29 @@ The footer must be a direct child of `PageDrawerContent`, outside the scrolling 
     </form>
   </PageDrawerBody>
   <PageDrawerFooter>
-    <Button type="submit" form={formId}>Create form</Button>
-    <PageDrawerClose asChild><Button type="button">Cancel</Button></PageDrawerClose>
+    <PageDrawerActions
+      secondary={<PageDrawerClose asChild><Button type="button" tone="secondary">Cancel</Button></PageDrawerClose>}
+      primary={<Button type="submit" form={formId}>Create form</Button>}
+    />
   </PageDrawerFooter>
 </PageDrawerContent>
 ```
 
-**Unsaved changes in a drawer are opt-in.** An editing form reports whether it differs from what it opened with by calling `usePageDrawerUnsavedChanges(dirty)`, usually with `useFormDirty()` from `components/controls/use-form-dirty.ts`. Once it does, the close control, Escape, `PageDrawerClose` and `usePageDrawerClose()` ask "Discard unsaved changes?" before closing a changed form, and close at once when it is unchanged. The confirmation is the shared Dialog: Keep editing returns focus to where it was in the drawer, Escape closes only the confirmation, and Discard closes the drawer and returns focus to what opened it. An owner closing the drawer after a successful save is never asked. Such a form also keeps Escape working when a submit has left focus on the page body. Drawers that do not opt in — inspection panels, previews, Studio workbench panes — close exactly as before. A refused save keeps what was typed: a drawer form submits through a transition rather than `<form action>`, because React resets an action form after every completed action, refusals included, and moves focus to the refusal. `useDrawerFormSubmit` (`components/controls/use-drawer-form-submit.ts`) owns that lifecycle, single submission and the pending state its footer button reads. Customer fields, New customer, opportunities and follow-ups use it; a read-only follow-up keeps no footer actions. The drawer does not intercept leaving the page: in-page links, browser Back and the workspace switcher are outside its reach, and a form that must survive them keeps its own draft recovery.
+A record inspector, resizable and expandable, with a level beneath it:
+
+```tsx
+<PageDrawer open onOpenChange={onOpenChange} resizable expandable phone="fullscreen" widthKey="crm.contact.preview">
+  <PageDrawerContent>
+    <PageDrawerView name="preview" title={contact.name} status={archivedPill}
+      footer={<PageDrawerActions secondary={<OpenFullRecord />} primary={<CallButton />} />}>
+      {/* Identity, then related sections; a section's own action sits at the end of its heading. */}
+    </PageDrawerView>
+    <PageDrawerView name="call" title={`Call ${contact.name}`}>{/* push('call') from CallButton */}</PageDrawerView>
+  </PageDrawerContent>
+</PageDrawer>
+```
+
+**Unsaved changes in a drawer are opt-in, per form.** An editing form reports whether it differs from what it opened with by calling `usePageDrawerUnsavedChanges(dirty)`, usually with `useFormDirty()` from `components/controls/use-form-dirty.ts`. Each form is tracked on its own: a clean form, a form that unmounts and a form that saves never clear another form's changes. While any form is changed, the close control, Escape, `PageDrawerClose`, `usePageDrawerClose()`, pressing the open support mode's trigger and switching to another support mode ask "Discard unsaved changes?" first, and act at once when nothing is changed; Back asks only about the view it leaves. A drawer that Agent or Activity covers keeps its draft. The confirmation is the shared Dialog: Keep editing returns focus to where it was in the drawer, Escape closes only the confirmation, and Discard closes the drawer and returns focus to what opened it. An owner closing the drawer after a successful save is never asked. Such a form also keeps Escape working when a submit has left focus on the page body. Drawers that do not opt in — inspection panels, previews, Studio workbench panes — close exactly as before. A refused save keeps what was typed: a drawer form submits through a transition rather than `<form action>`, because React resets an action form after every completed action, refusals included, and moves focus to the refusal. `useDrawerFormSubmit` (`components/controls/use-drawer-form-submit.ts`) owns that lifecycle, single submission and the pending state its footer button reads. Customer fields, New customer, opportunities, follow-ups and call wrap-up use it; a read-only follow-up keeps no footer actions. The drawer does not intercept leaving the page: in-page links, browser Back and the workspace switcher are outside its reach, and a form that must survive them keeps its own draft recovery.
 
 **A drawer is not the default container.** A task smaller than its drawer moves to the surface it needs, and the drawer's entry point goes with it:
 
@@ -1124,7 +1180,7 @@ From 768 to 1279 px the sidebar is the icon rail by default, whatever the deskto
 
 Use the persistent sidebar and higher-density page layouts.
 
-From 1280 px the sidebar docks, expanded unless the person collapsed it. That explicit desktop choice is kept in the `sidebar_state` cookie and read on the server. A `sidebar_viewport` cookie records the viewport class the browser last reported, so a reload renders the matching layout without an expanded-then-collapsed flash. The sign-in screens record it too, so the first workspace page after signing in already matches the device. A browser that reaches a workspace with no recorded class (a session kept from before, or cookies cleared), or from a different class of device, renders the desktop layout until it reports its width. Neither cookie holds account information.
+From 1280 px the sidebar docks, expanded unless the person collapsed it. That explicit desktop choice is kept in the `sidebar_state` cookie and read on the server. A page drawer that needs the room may collapse an expanded sidebar while drawers are open (see Page drawer layout); that collapse is temporary, never written to the cookie, and gives way to the person's own toggle. A `sidebar_viewport` cookie records the viewport class the browser last reported, so a reload renders the matching layout without an expanded-then-collapsed flash. The sign-in screens record it too, so the first workspace page after signing in already matches the device. A browser that reaches a workspace with no recorded class (a session kept from before, or cookies cleared), or from a different class of device, renders the desktop layout until it reports its width. Neither cookie holds account information.
 
 ---
 

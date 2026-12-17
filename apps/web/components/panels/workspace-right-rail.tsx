@@ -12,8 +12,6 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -23,6 +21,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { VisualPortalScope } from '@/components/ui/visual-scope';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import { HEADER_HEIGHT_STYLE, MOBILE_NAV_HEIGHT_STYLE } from '../layout/workspace-geometry';
+import { sidebarCollapseGain, useOptionalSidebar } from '@/components/ui/sidebar';
+import { useShellLayout } from '../layout/shell-layout-context';
+import { keyboardInset, preferredDrawerWidth, resolveDrawerGeometry, shouldCollapseSidebar, supportedDrawerWidth, type DrawerPhonePresentation, type DrawerSize, type RailLayout } from './drawer-geometry';
+import { ResizeHandle } from './resize-handle';
 
 /**
  * Agent, page support and organization history share one panel owner with independent state:
@@ -48,8 +50,18 @@ const AGENT_MIN_WIDTH = 320;
 const AGENT_MAX_WIDTH = 600;
 const AGENT_DEFAULT_WIDTH = 380;
 const AGENT_WIDTH_STORAGE_KEY = 'gold.workspace-rail.width';
-const PAGE_DRAWER_WIDTH = 448;
-const RESIZE_STEP = 24;
+/**
+ * A page drawer's remembered width: per account (the shell's one-way digest, never the id or an
+ * email) and per kind of drawer (`PageDrawer widthKey`), in this browser only, like Agent's width.
+ */
+const PAGE_WIDTH_STORAGE_PREFIX = 'gold.page-drawer.width.v1.';
+/** A stable, semantic drawer key such as `finance.invoice.preview`: never a title or a record id. */
+const WIDTH_KEY = /^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+$/;
+
+function widthStorageKey(request: PageDrawerRequest, scope: string | null | undefined): string | null {
+  if (!request.resizable || !request.widthKey || !scope || !WIDTH_KEY.test(request.widthKey)) return null;
+  return `${PAGE_WIDTH_STORAGE_PREFIX}${scope}.${request.widthKey}`;
+}
 
 /**
  * Four layouts by viewport width. `wide` docks both panels beside the page; `docked` docks one
@@ -59,8 +71,6 @@ const RESIZE_STEP = 24;
 const WIDE_BREAKPOINT = 1720;
 const DOCK_BREAKPOINT = 1280;
 const TABLET_BREAKPOINT = 768;
-
-type RailLayout = 'wide' | 'docked' | 'overlay' | 'phone';
 
 function computeLayout(): RailLayout {
   if (window.innerWidth >= WIDE_BREAKPOINT) return 'wide';
@@ -95,6 +105,30 @@ function readStoredWidth(): number {
   return AGENT_DEFAULT_WIDTH;
 }
 
+/** The width this person last gave this kind of drawer here, or null for its preferred size (nothing usable stored). */
+function readRememberedWidth(request: PageDrawerRequest, scope: string | null | undefined): number | null {
+  const key = widthStorageKey(request, scope);
+  if (!key || typeof window === 'undefined') return null;
+  try {
+    return supportedDrawerWidth(window.localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function rememberWidth(request: PageDrawerRequest, width: number | null, scope: string | null | undefined) {
+  const key = widthStorageKey(request, scope);
+  if (!key) return;
+  try {
+    const usable = supportedDrawerWidth(width);
+    // Restoring the preferred size forgets the choice rather than storing today's preferred number.
+    if (usable === null || usable === preferredDrawerWidth(request.size)) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, String(usable));
+  } catch {
+    // Convenience only, as Agent's width is.
+  }
+}
+
 type Panel = 'agent' | 'page' | 'activity';
 
 /** What the page-support rail can show, in the order a page header offers it. */
@@ -112,6 +146,24 @@ const SUPPORT_MODE_LABELS: Record<SupportMode, { label: string; icon: LucideIcon
  * preview). `label` names it in the panel; the rest is passed to the Activity read, which validates it.
  */
 export type ActivityFilter = { label: string; entity?: { type: string; id: string }; area?: string };
+
+/** What an open page drawer asks of the rail host (`PageDrawer`'s presentation props). */
+export type PageDrawerRequest = {
+  size: DrawerSize;
+  resizable: boolean;
+  phone: DrawerPhonePresentation;
+  /** Remembers the width the person chose for this kind of drawer, in this browser. */
+  widthKey?: string;
+};
+
+/** One open page drawer's presentation: what it asked for, and what the person has done to it while open. */
+type PagePresentation = { request: PageDrawerRequest; width: number | null; expanded: boolean };
+
+/**
+ * Asks an open support mode's drawer to let go before the rail shows another mode (or none): it
+ * runs `proceed` at once when nothing is unsaved, and otherwise after the person discards.
+ */
+type SupportGuard = (proceed: () => void) => void;
 
 type RailContextValue = {
   layout: RailLayout;
@@ -135,16 +187,28 @@ type RailContextValue = {
   /** The one open page-support mode, or null. Never two. */
   supportMode: SupportMode | null;
   setSupportMode: (mode: SupportMode | null | ((current: SupportMode | null) => SupportMode | null)) => void;
+  /** Press a support trigger: the open mode's drawer may ask before it is closed or replaced. */
   toggleSupport: (mode: SupportMode) => void;
+  /** Lets the open mode's drawer protect unsaved input from `toggleSupport`. */
+  registerSupportGuard: (mode: SupportMode, guard: SupportGuard) => () => void;
   agent: ReactNode | null;
   registerAgent: (content: ReactNode | null) => void;
   agentWidth: number;
   setAgentWidth: (width: number) => void;
   pageSlot: HTMLElement | null;
   setPageSlot: (element: HTMLElement | null) => void;
+  /** Independent drawers, newest last; only the newest shows. A drawer's own views are not here. */
   pageStack: string[];
-  openPage: (id: string) => void;
+  openPage: (id: string, request?: PageDrawerRequest) => void;
   closePage: (id: string) => void;
+  /** Each open drawer's presentation, by drawer id. */
+  pagePresentations: Readonly<Record<string, PagePresentation>>;
+  /** The width the person dragged a drawer to; null restores its preferred size. */
+  resizePage: (id: string, width: number | null, remember?: boolean) => void;
+  expandPage: (id: string, expanded: boolean) => void;
+  /** True while the shown drawer covers the working page (expanded, or fullscreen on a phone). */
+  pageCovered: boolean;
+  setPageCovered: (covered: boolean) => void;
   showAgent: boolean;
   showPage: boolean;
 };
@@ -153,6 +217,8 @@ const RailContext = createContext<RailContextValue | null>(null);
 
 export function WorkspaceRailProvider({ children, organizationActivity }: { children: ReactNode; organizationActivity?: ReactNode }) {
   const layout = useRailLayout();
+  const preferenceScope = useRef<string | null | undefined>(null);
+  preferenceScope.current = useShellLayout().preferenceScope;
   const [agentOpen, setAgentOpen] = useState(false);
   const [agentLaunch, setAgentLaunch] = useState<{ id: number; prompt: string } | null>(null);
   const [supportMode, setSupportMode] = useState<SupportMode | null>(null);
@@ -212,18 +278,60 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
   const registerAgent = useCallback((content: ReactNode | null) => setAgent(content), []);
 
   const closeAgent = useCallback(() => setAgentOpen(false), []);
-  const toggleSupport = useCallback(
-    (mode: SupportMode) => setSupportMode((current) => (current === mode ? null : mode)),
-    [],
-  );
 
-  const openPage = useCallback((id: string) => {
+  // The open mode's drawer, if it holds unsaved input, is asked before the rail closes or replaces
+  // it — however many times its trigger is pressed. Read through a ref so the trigger's handler
+  // always sees the mode on screen.
+  const supportGuards = useRef(new Map<SupportMode, SupportGuard>());
+  const currentSupport = useRef<SupportMode | null>(null);
+  currentSupport.current = supportMode;
+  const registerSupportGuard = useCallback((mode: SupportMode, guard: SupportGuard) => {
+    supportGuards.current.set(mode, guard);
+    return () => {
+      if (supportGuards.current.get(mode) === guard) supportGuards.current.delete(mode);
+    };
+  }, []);
+  const toggleSupport = useCallback((mode: SupportMode) => {
+    const current = currentSupport.current;
+    const next = current === mode ? null : mode;
+    const guard = current ? supportGuards.current.get(current) : undefined;
+    if (guard) guard(() => setSupportMode(next));
+    else setSupportMode(next);
+  }, []);
+
+  const [pagePresentations, setPagePresentations] = useState<Record<string, PagePresentation>>({});
+  const [pageCovered, setPageCovered] = useState(false);
+  const openPage = useCallback((id: string, request?: PageDrawerRequest) => {
     setPageStack((stack) => (stack.includes(id) ? stack : [...stack, id]));
+    if (request) {
+      setPagePresentations((all) => {
+        const existing = all[id];
+        if (existing) return { ...all, [id]: { ...existing, request } };
+        return { ...all, [id]: { request, width: readRememberedWidth(request, preferenceScope.current), expanded: false } };
+      });
+    }
     setLatest('page');
     setSecondary('page');
   }, []);
   const closePage = useCallback((id: string) => {
     setPageStack((stack) => stack.filter((entry) => entry !== id));
+    // A drawer opens at its preferred (or remembered) width every time; the person's width and
+    // Expand last only while it is open.
+    setPagePresentations((all) => {
+      if (!(id in all)) return all;
+      const { [id]: _closed, ...rest } = all;
+      return rest;
+    });
+  }, []);
+  const presentationsRef = useRef(pagePresentations);
+  presentationsRef.current = pagePresentations;
+  const resizePage = useCallback((id: string, width: number | null, remember = false) => {
+    const request = presentationsRef.current[id]?.request;
+    if (remember && request) rememberWidth(request, width, preferenceScope.current);
+    setPagePresentations((all) => (all[id] ? { ...all, [id]: { ...all[id], width } } : all));
+  }, []);
+  const expandPage = useCallback((id: string, expanded: boolean) => {
+    setPagePresentations((all) => (all[id] ? { ...all, [id]: { ...all[id], expanded } } : all));
   }, []);
 
   const pageOpen = pageStack.length > 0;
@@ -253,6 +361,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
       supportMode,
       setSupportMode,
       toggleSupport,
+      registerSupportGuard,
       agent,
       registerAgent,
       agentWidth,
@@ -262,6 +371,11 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
       pageStack,
       openPage,
       closePage,
+      pagePresentations,
+      resizePage,
+      expandPage,
+      pageCovered,
+      setPageCovered,
       showAgent,
       showPage,
     }),
@@ -274,6 +388,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
       closeAgent,
       supportMode,
       toggleSupport,
+      registerSupportGuard,
       agent,
       registerAgent,
       agentWidth,
@@ -282,6 +397,10 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
       pageStack,
       openPage,
       closePage,
+      pagePresentations,
+      resizePage,
+      expandPage,
+      pageCovered,
       showAgent,
       showPage,
       launchAgent,
@@ -401,40 +520,17 @@ function docked(layout: RailLayout) {
   return layout === 'wide' || layout === 'docked';
 }
 
+/** Agent's leading edge — the same handle every resizable page drawer uses. */
 function AgentResizeHandle() {
   const { agentWidth, setAgentWidth } = useWorkspaceRail();
-
-  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const move = (next: PointerEvent) => setAgentWidth(window.innerWidth - next.clientX);
-    const stop = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
-  };
-
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'ArrowLeft') setAgentWidth(agentWidth + RESIZE_STEP);
-    if (event.key === 'ArrowRight') setAgentWidth(agentWidth - RESIZE_STEP);
-  };
-
   return (
-    <div
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="Resize Agent"
-      aria-valuenow={agentWidth}
-      aria-valuemin={AGENT_MIN_WIDTH}
-      aria-valuemax={AGENT_MAX_WIDTH}
-      tabIndex={0}
-      onPointerDown={onPointerDown}
-      onKeyDown={onKeyDown}
-      className={cx(
-        'absolute inset-y-0 left-0 z-10 w-1 cursor-col-resize touch-none hover:bg-border',
-        FOCUS_RING,
-      )}
+    <ResizeHandle
+      label="Resize Agent"
+      value={agentWidth}
+      min={AGENT_MIN_WIDTH}
+      max={AGENT_MAX_WIDTH}
+      onChange={setAgentWidth}
+      onReset={() => setAgentWidth(AGENT_DEFAULT_WIDTH)}
     />
   );
 }
@@ -509,20 +605,140 @@ function AgentPanel() {
   );
 }
 
+/** The content area the page panel shares with the page: its width and where it sits in the viewport. */
+type ContentArea = { width: number; left: number; right: number };
+
+function useContentArea(element: HTMLElement | null): ContentArea | null {
+  const [area, setArea] = useState<ContentArea | null>(null);
+  useLayoutEffect(() => {
+    const row = element?.parentElement;
+    if (!row) return;
+    const measure = () => {
+      const rect = row.getBoundingClientRect();
+      // A row with no width has not been laid out (hidden, or no layout engine): nothing to fit to yet.
+      if (rect.width === 0) return;
+      const next = { width: Math.round(rect.width), left: Math.round(rect.left), right: Math.round(window.innerWidth - rect.right) };
+      setArea((previous) => previous && previous.width === next.width && previous.left === next.left && previous.right === next.right ? previous : next);
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(row);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [element]);
+  return area;
+}
+
+/**
+ * Where the page panel sits for the drawer on show. Docked takes the panel's own column; overlay
+ * and expanded float over the content area — beneath the header, beside the sidebar, inside a
+ * docked Agent — without reflowing the page under them.
+ */
+function pagePanelClass(presentation: ReturnType<typeof resolveDrawerGeometry>['presentation'], layout: RailLayout, shown: boolean) {
+  if (!shown) return 'hidden';
+  if (presentation === 'docked') return panelClass('page', layout, true);
+  const base = 'flex flex-col overflow-hidden bg-background';
+  if (presentation === 'overlay' || presentation === 'expanded') {
+    return cx(base, 'fixed bottom-0 top-(--header-height) z-40 border-l border-border pr-[env(safe-area-inset-right)]', presentation === 'overlay' && 'shadow-lg');
+  }
+  if (presentation === 'fullscreen') return cx(base, 'fixed inset-x-0 top-(--header-height) z-40 border-t border-border px-[env(safe-area-inset-left)]');
+  return cx(panelClass('page', 'phone', true), 'px-[env(safe-area-inset-left)]');
+}
+
 /** Rendered by `AppShell`, beneath the workspace header and beside the page — never by the rail. */
 export function PagePanel() {
-  const { layout, showPage, setPageSlot } = useWorkspaceRail();
-  const style: CSSProperties | undefined = docked(layout) ? { width: PAGE_DRAWER_WIDTH } : undefined;
+  const { layout, showPage, setPageSlot, pageStack, pagePresentations, resizePage, setPageCovered } = useWorkspaceRail();
+  const [aside, setAside] = useState<HTMLElement | null>(null);
+  const area = useContentArea(aside);
+  const id = pageStack[pageStack.length - 1];
+  const presentation = id ? pagePresentations[id] : undefined;
+  const request = presentation?.request;
+  const drawer = {
+    layout,
+    size: request?.size ?? 'standard',
+    width: presentation?.width ?? null,
+    expanded: presentation?.expanded ?? false,
+    phone: request?.phone ?? 'sheet',
+  } as const;
+
+  // An expanded desktop sidebar collapses for a drawer that would otherwise squeeze the page, through
+  // the sidebar's own temporary hold: never saved, ended by the person's own toggle, let go when the
+  // last drawer closes (the sidebar then shows the person's own choice again). It is decided only
+  // while no hold exists, so the room a collapse frees cannot start another decision.
+  const sidebar = useOptionalSidebar();
+  const holdCollapsed = sidebar?.holdCollapsed;
+  const hold = sidebar?.collapseHold ?? 'none';
+  const gain = sidebar && sidebar.viewport === 'desktop' && sidebar.open ? sidebarCollapseGain() : 0;
+  const collapse = Boolean(showPage && area && hold === 'none' && shouldCollapseSidebar({ ...drawer, available: area.width, gain }));
+  // While the sidebar animates closed, size the drawer for the room it is about to have, so it does not grow in view.
+  const [pending, setPending] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!collapse || !area) return;
+    setPending(area.width + gain);
+    holdCollapsed?.(true);
+  }, [collapse, area, gain, holdCollapsed]);
+  useEffect(() => {
+    if (pending === null) return;
+    if (!area || area.width >= pending - 1 || hold !== 'held') {
+      setPending(null);
+      return;
+    }
+    const settle = window.setTimeout(() => setPending(null), 400);
+    return () => window.clearTimeout(settle);
+  }, [pending, area, hold]);
+  const pageOpen = pageStack.length > 0;
+  useEffect(() => {
+    if (!pageOpen && hold !== 'none') holdCollapsed?.(false);
+  }, [pageOpen, hold, holdCollapsed]);
+
+  const available = area ? (collapse ? area.width + gain : Math.max(area.width, pending ?? 0)) : Number.POSITIVE_INFINITY;
+  // Before the first measurement the panel docks at its preferred width, as it always has.
+  const geometry = resolveDrawerGeometry({ ...drawer, available });
+  const phone = layout === 'phone';
+  const viewport = useSyncExternalStore(subscribeToVisualViewport, visualViewportSnapshot, () => '0:0');
+  const [visualHeight, visualTop] = viewport.split(':').map(Number);
+  const keyboard = phone && visualHeight && typeof window !== 'undefined' ? keyboardInset(window.innerHeight, visualHeight, visualTop) : 0;
+  const covered = showPage && (geometry.presentation === 'expanded' || geometry.presentation === 'fullscreen');
+  useEffect(() => setPageCovered(covered), [covered, setPageCovered]);
+  useEffect(() => () => setPageCovered(false), [setPageCovered]);
+
+  // Above the phone bar, or the keyboard when it is open, so the footer's actions stay in reach.
+  const phoneBottom = `max(var(--mobile-nav-height, 0px), ${keyboard}px)`;
+  const style: CSSProperties | undefined =
+    geometry.presentation === 'docked' ? { width: geometry.width ?? undefined }
+      : geometry.presentation === 'overlay' || geometry.presentation === 'expanded' ? { width: geometry.width ?? undefined, right: area?.right ?? 0 }
+        : geometry.presentation === 'fullscreen' ? { bottom: phoneBottom }
+          : { bottom: phoneBottom, height: `min(85dvh, calc(100dvh - var(--header-height) - ${phoneBottom}))`, maxHeight: 'none' };
+  const resizable = Boolean(request?.resizable && geometry.bounds && id);
+  const slotId = useId();
 
   return (
     <>
       <aside
-        ref={setPageSlot}
+        ref={setAside}
         aria-label="Page panel"
         aria-hidden={!showPage}
-        className={panelClass('page', layout, showPage)}
-        style={style}
-      />
+        data-presentation={showPage ? geometry.presentation : undefined}
+        className={pagePanelClass(geometry.presentation, layout, showPage)}
+        style={showPage ? style : undefined}
+      >
+        {showPage && resizable && geometry.bounds && id ? (
+          <ResizeHandle
+            label="Resize panel"
+            controls={slotId}
+            value={geometry.width ?? preferredDrawerWidth(request?.size ?? 'standard')}
+            min={geometry.bounds.min}
+            max={geometry.bounds.max}
+            onChange={(width) => resizePage(id, width)}
+            onCommit={(width) => resizePage(id, width, true)}
+            onReset={() => resizePage(id, null, true)}
+          />
+        ) : null}
+        <div ref={setPageSlot} id={slotId} className="flex min-h-0 min-w-0 flex-1 flex-col" />
+      </aside>
       <OrganizationActivityPanel />
     </>
   );

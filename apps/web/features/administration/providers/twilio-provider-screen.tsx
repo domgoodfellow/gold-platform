@@ -152,7 +152,7 @@ export function TwilioProviderScreen({ goldId, tab, model, inventory, openConfig
 
       {tab === 'overview' || tab === 'organizations' ? <ProviderOperationHistory goldId={goldId} accounts={accounts} operations={model.operations} /> : null}
 
-      {selected || accounts.length === 0 ? <ConfigureRegistrar title="Twilio account settings" openOnArrival={openConfigure && Boolean(selected)} settingsHref={platformHref(goldId, `providers/twilio/configure${selected ? `?account=${selected.id}` : '?account=new'}`)}>
+      {selected || accounts.length === 0 ? <ConfigureRegistrar widthKey="administration.twilio.configuration" title="Twilio account settings" openOnArrival={openConfigure && Boolean(selected)} settingsHref={platformHref(goldId, `providers/twilio/configure${selected ? `?account=${selected.id}` : '?account=new'}`)}>
         <TwilioConfiguration account={selected} />
       </ConfigureRegistrar> : null}
     </AppPage>

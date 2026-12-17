@@ -356,11 +356,15 @@ describe('the right rail — Agent and the page drawer are independent panels', 
 
   it('a drawer header is one compact band read from the shared tokens, thinner than the workspace header', () => {
     expect(code(appShell)).toContain('PAGE_PADDING');
-    expect(code(pageDrawer)).toContain('DRAWER_HEADER');
-    expect(code(pageDrawer)).toContain('DRAWER_CLOSE_OFFSET');
+    for (const token of ['DRAWER_HEADER', 'DRAWER_BODY', 'DRAWER_FOOTER', 'DRAWER_ICON_BUTTON']) expect(code(pageDrawer)).toContain(token);
     expect(workspaceGeometry).toContain("PAGE_PADDING = 'p-4 sm:p-6 lg:p-8'");
-    expect(workspaceGeometry).toContain("DRAWER_HEADER = 'min-h-12 py-2 pl-4 pr-14'");
-    expect(workspaceGeometry).toContain("DRAWER_CLOSE_OFFSET = 'top-2'");
+    expect(workspaceGeometry).toContain("DRAWER_HEADER = 'min-h-12 py-2 pl-4 pr-2'");
+    expect(workspaceGeometry).toContain("DRAWER_BODY = 'px-4 pt-4 pb-6'");
+    // 12px above and below the footer's actions, plus a phone's home-indicator inset where no phone bar stands beneath it.
+    expect(workspaceGeometry).toContain("DRAWER_FOOTER = 'px-4 pt-3 pb-[calc(0.75rem_+_max(0px,_env(safe-area-inset-bottom)_-_var(--mobile-nav-height,_0px)))]'");
+    expect(workspaceGeometry).toContain("DRAWER_ICON_BUTTON = 'size-8'");
+    // Close sits in the header's row with Back and Expand, never floated over the content.
+    expect(code(pageDrawer)).not.toMatch(/absolute right-/);
   });
 
   it('no page, feature or drawer positions itself against the header with its own offset', () => {
@@ -393,10 +397,38 @@ describe('the right rail — Agent and the page drawer are independent panels', 
     expect(offenders.filter((path) => !path.includes('marketing'))).toEqual([]);
   });
 
-  it('PageDrawer portals into the host slot, sizes nothing itself and accepts no side or width', () => {
+  it('PageDrawer portals into the host slot and only asks for a size: the rail host decides what fits', () => {
     expect(pageDrawer).toContain('createPortal');
     expect(pageDrawer).toContain('aria-modal="false"');
-    expect(code(pageDrawer)).not.toMatch(/max-w-|max-h-|side=/);
+    expect(code(pageDrawer)).not.toMatch(/max-w-|max-h-|side=|width:/);
+    // A drawer names a preset; widths and the fitting rules have one owner, read by `PagePanel`.
+    expect(code(pageDrawer)).toContain('openPage(id, request.current)');
+    expect(code(workspaceRightRail)).toContain('resolveDrawerGeometry(');
+    const geometry = readFileSync(`${WEB}/components/panels/drawer-geometry.ts`, 'utf8');
+    expect(geometry).toContain('export const DRAWER_SIZES = { compact: 360, standard: 448, wide: 640, expanded: 800 } as const;');
+    expect(geometry).toContain('export const MIN_PAGE_WIDTH = 480;');
+    expect(geometry).toContain('export const PREFERRED_PAGE_WIDTH = 640;');
+  });
+
+  it('a drawer collapses the sidebar only through the sidebar’s own temporary hold, which is never saved', () => {
+    expect(code(workspaceRightRail)).toContain('holdCollapsed?.(true)');
+    expect(code(workspaceRightRail)).toContain('holdCollapsed?.(false)');
+    // No second owner: the rail neither calls the saved setter nor writes the sidebar cookie.
+    expect(code(workspaceRightRail)).not.toMatch(/setOpen\(|toggleSidebar|sidebar_state/);
+    const sidebar = readFileSync(`${WEB}/components/ui/sidebar.tsx`, 'utf8');
+    const holdCallback = sidebar.slice(sidebar.indexOf('const holdCollapsed = React.useCallback'), sidebar.indexOf('const toggleSidebar = React.useCallback'));
+    expect(holdCallback).not.toContain('document.cookie');
+  });
+
+  it('a remembered drawer width is keyed by a stable drawer key and the account digest, never a title', () => {
+    expect(code(workspaceRightRail)).toContain('`${PAGE_WIDTH_STORAGE_PREFIX}${scope}.${request.widthKey}`');
+    expect(code(configureRegistrar)).not.toMatch(/widthKey=\{widthKey \?\?|configure\.\$\{title\}/);
+    expect(configureRegistrar).toMatch(/widthKey: string;/);
+  });
+
+  it('Agent and every resizable drawer share one resize handle', () => {
+    expect(code(workspaceRightRail).match(/<ResizeHandle/g)?.length).toBe(2);
+    expect(code(workspaceRightRail)).not.toMatch(/addEventListener\('pointermove'/);
   });
 
   it('Configure is the configure mode of the one support rail, closed when its page unmounts', () => {

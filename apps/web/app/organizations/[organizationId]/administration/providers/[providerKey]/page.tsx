@@ -138,6 +138,7 @@ export default async function ProviderDetailPage({
 
       {canConfigure ? (
         <ConfigureRegistrar
+          widthKey="administration.provider.configuration"
           title={`Edit ${provider.label}`}
           settingsHref={platformHref(goldId, `providers/${providerKey}/configure?account=${account?.id ?? 'new'}`)}
           openOnArrival={configure === '1' && Boolean(account)}

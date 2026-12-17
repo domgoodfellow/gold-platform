@@ -70,6 +70,7 @@ export default async function LocationsPage({
         />
         {mayConfigure ? (
           <ConfigureRegistrar
+            widthKey="locations.configuration"
             title="Locations settings"
             settingsHref={`/organizations/${organizationId}/settings/custom-fields`}
           >

@@ -16,7 +16,7 @@ import { AccountAppearance } from '@/features/appearance/account-appearance';
 import { BusinessVocabulary } from '@/lib/context/business-vocabulary';
 import { serializeLocationAccess } from '@/lib/route/page-location';
 import { readShellLayout } from '@/lib/route/shell-layout';
-import { readNavigationPreference } from '@/lib/route/navigation-layout';
+import { accountPreferenceScope, readNavigationPreference } from '@/lib/route/navigation-layout';
 import { DEFAULT_NAVIGATION_PREFERENCE } from '@/lib/navigation/layout-preference';
 import { getAccountPreferences } from '@/lib/domain/identity/appearance';
 import { readPersonalSetup } from '@/lib/domain/identity/personal-setup';
@@ -119,7 +119,7 @@ export async function OrganizationShell({
   return (
     // `data-brand` sits here rather than on `<html>` — a brand belongs to one business, and this shell is the only thing that knows which.
     <AccountAppearance brand={brand} selection={preferences?.appearance}>
-      <ShellLayoutProvider value={shellLayout}>
+      <ShellLayoutProvider value={{ ...shellLayout, preferenceScope: preferences ? accountPreferenceScope(preferences.accountId) : null }}>
       <BusinessVocabulary profile={businessProfile}>
       <OrganizationFrame organizationActivity={<OrganizationActivity organizationId={organizationId} timezone={organization.timezone}/>}
         organizationId={organizationId}

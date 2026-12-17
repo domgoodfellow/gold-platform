@@ -60,9 +60,28 @@ type SidebarContextProps = {
   closeOverlay: (returnFocus?: boolean) => void
   mobileTriggerRef: React.RefObject<HTMLButtonElement | null>
   toggleSidebar: () => void
+  /**
+   * A desktop collapse held for something else on screen (a wide page drawer), never saved. `held`
+   * collapses an expanded sidebar; `released` means the person chose a state while it was held, so
+   * the hold does not come back until whoever asked lets it go (`holdCollapsed(false)`).
+   */
+  collapseHold: "none" | "held" | "released"
+  holdCollapsed: (hold: boolean) => void
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
+
+/** The same context, or null outside a `SidebarProvider` (a panel rendered in isolation). */
+function useOptionalSidebar() {
+  return React.useContext(SidebarContext)
+}
+
+/** How much wider the page gets when an expanded desktop sidebar collapses to its icon rail, in pixels. */
+function sidebarCollapseGain(): number {
+  if (typeof window === "undefined") return 0
+  const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16
+  return Math.round((parseFloat(SIDEBAR_WIDTH) - parseFloat(SIDEBAR_WIDTH_ICON)) * rem)
+}
 
 function useSidebar() {
   const context = React.useContext(SidebarContext)
@@ -107,7 +126,10 @@ function SidebarProvider({
     setOverlayIn(null)
   }
   const overlay = viewport === "tablet" && overlayIn === "tablet"
-  const open = viewport === "tablet" ? overlay : desktopOpen
+  // A temporary desktop collapse for a wide drawer. It changes what shows, never the saved preference.
+  const [collapseHold, setCollapseHold] = React.useState<"none" | "held" | "released">("none")
+  const held = viewport === "desktop" && collapseHold === "held"
+  const open = viewport === "tablet" ? overlay : desktopOpen && !held
 
   const closeOverlay = React.useCallback((returnFocus = false) => {
     setOverlayIn(null)
@@ -122,6 +144,8 @@ function SidebarProvider({
         setOverlayIn(openState ? "tablet" : null)
         return
       }
+      // The person's own choice ends a temporary collapse, and it is not taken again while the drawer that asked stays open.
+      setCollapseHold((hold) => (hold === "held" ? "released" : hold))
       if (setOpenProp) {
         setOpenProp(openState)
       } else {
@@ -140,6 +164,10 @@ function SidebarProvider({
   }, [viewport])
 
   // Helper to toggle the sidebar.
+  const holdCollapsed = React.useCallback((hold: boolean) => {
+    setCollapseHold((current) => (hold ? (current === "none" ? "held" : current) : "none"))
+  }, [])
+
   const toggleSidebar = React.useCallback(() => {
     return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)
   }, [isMobile, setOpen, setOpenMobile])
@@ -177,8 +205,10 @@ function SidebarProvider({
       setOpenMobile,
       toggleSidebar,
       mobileTriggerRef,
+      collapseHold,
+      holdCollapsed,
     }),
-    [state, open, setOpen, isMobile, viewport, overlay, closeOverlay, openMobile, setOpenMobile, toggleSidebar]
+    [state, open, setOpen, isMobile, viewport, overlay, closeOverlay, openMobile, setOpenMobile, toggleSidebar, collapseHold, holdCollapsed]
   )
 
   return (
@@ -854,4 +884,6 @@ export {
   SidebarSeparator,
   SidebarTrigger,
   useSidebar,
+  useOptionalSidebar,
+  sidebarCollapseGain,
 }

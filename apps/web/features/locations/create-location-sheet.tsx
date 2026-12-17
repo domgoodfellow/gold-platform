@@ -43,7 +43,7 @@ export function CreateLocationSheetProvider({
       {children}
       <PageDrawer open={open} onOpenChange={setOpen}>
         <PageDrawerContent className="flex flex-col gap-0 p-0">
-          <PageDrawerHeader className="border-b border-border">
+          <PageDrawerHeader>
             <PageDrawerTitle><BusinessLabel>New location</BusinessLabel></PageDrawerTitle>
             <PageDrawerDescription>Places where this organization works.</PageDrawerDescription>
           </PageDrawerHeader>

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PagePanel, useWorkspaceRail, WorkspaceRailProvider } from '@/components/panels/workspace-right-rail';
 import { ContactInspector, ContactInspectorFocusReturn, ContactPreviewLink } from '@/features/crm/customers/contact-inspector';
 import type { InspectedContact } from '@/lib/application/crm/contact-inspector';
+import { formatPhoneForDisplay } from '@/lib/display/phone';
 import type { Contact } from '@/lib/domain/contacts/contacts';
 
 /**
@@ -110,5 +111,51 @@ describe('the contact panel and organization Activity', () => {
     render(<WorkspaceRailProvider><ContactInspector organizationId="org" inspected={inspected(ADA, 'Ada Lovelace')} closeHref="/organizations/org/crm/contacts" mayCall={false} timezone="UTC" /><PagePanel /></WorkspaceRailProvider>);
     await screen.findByRole('dialog', { name: 'Ada Lovelace' });
     expect(screen.queryByRole('button', { name: 'View all activity' })).toBeNull();
+  });
+});
+
+describe('the contact panel’s composition', () => {
+  const unclassified = (): InspectedContact => ({
+    ...inspected(ADA, 'Ada Lovelace'),
+    contact: { id: ADA, name: 'Ada Lovelace', contactType: 'unspecified', archivedAt: null, companyId: null, companyName: null, phone: '+14165550142', email: 'ada@example.test' } as unknown as Contact,
+    classification: [{ label: 'Lifecycle', value: 'Unclassified' }],
+  });
+  const open = (mayCall = true) => render(<WorkspaceRailProvider><ContactInspector organizationId="org" inspected={unclassified()} closeHref="/organizations/org/crm/contacts" mayCall={mayCall} timezone="UTC" /><PagePanel /></WorkspaceRailProvider>);
+  const innerWidth = window.innerWidth;
+  afterEach(() => Object.defineProperty(window, 'innerWidth', { configurable: true, value: innerWidth }));
+
+  it('labels the contact’s type and its lifecycle separately, so an unset type never reads as an unset lifecycle', async () => {
+    open();
+    const details = await screen.findByLabelText('Contact details');
+    const pairs = [...details.querySelectorAll('dt')].map((term) => `${term.textContent}: ${term.nextElementSibling?.textContent}`);
+    expect(pairs).toEqual(['Type: Needs classification', `Phone: ${formatPhoneForDisplay('+14165550142')}`, 'Email: ada@example.test', 'Lifecycle: Unclassified']);
+  });
+
+  it('ends the footer with Call, after Open full record', async () => {
+    open();
+    await screen.findByRole('dialog', { name: 'Ada Lovelace' });
+    const footer = document.querySelector<HTMLElement>('[data-drawer-footer]')!;
+    expect([...footer.querySelectorAll('a, button')].map((control) => control.textContent)).toEqual(['Open full record', 'Call']);
+  });
+
+  it('keeps Open full record at the trailing edge when calling is not available', async () => {
+    open(false);
+    await screen.findByRole('dialog', { name: 'Ada Lovelace' });
+    const task = document.querySelector<HTMLElement>('[data-footer-task]')!;
+    expect([...task.children].map((control) => control.textContent)).toEqual(['Open full record']);
+  });
+
+  it('is resizable and expandable beside the directory, and the whole screen on a phone with no Expand to offer', async () => {
+    const view = open();
+    await screen.findByRole('dialog', { name: 'Ada Lovelace' });
+    expect(screen.getByRole('separator', { name: 'Resize panel' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expand panel' })).toBeInTheDocument();
+    view.unmount();
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    open();
+    await screen.findByRole('dialog', { name: 'Ada Lovelace' });
+    expect(document.querySelector('aside[aria-label="Page panel"]')).toHaveAttribute('data-presentation', 'fullscreen');
+    expect(screen.queryByRole('button', { name: 'Expand panel' })).toBeNull();
+    expect(screen.queryByRole('separator', { name: 'Resize panel' })).toBeNull();
   });
 });

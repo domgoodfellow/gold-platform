@@ -66,8 +66,9 @@ export function RetryInvoiceEmail({ organizationId, invoiceId, invoiceEmailId }:
   </>;
 }
 
+/** A document action in the inspector's footer, beside Download PDF: secondary, so recording money stays the footer's one primary. */
 export function SendInvoiceDialog({ organizationId, invoiceId, sendAgain, inboxOpen }: { organizationId: string; invoiceId: string; sendAgain: boolean; inboxOpen: boolean }) {
-  return <TransactionDialog label={sendAgain ? 'Send again' : 'Send invoice'} icon={<Mail aria-hidden className="size-4" />} tone={sendAgain ? 'secondary' : 'primary'} size="small">
+  return <TransactionDialog label={sendAgain ? 'Send again' : 'Send invoice'} icon={<Mail aria-hidden className="size-4" />} tone="secondary" size="default">
     {close => <SendInvoiceBody organizationId={organizationId} invoiceId={invoiceId} sendAgain={sendAgain} inboxOpen={inboxOpen} close={close} />}
   </TransactionDialog>;
 }

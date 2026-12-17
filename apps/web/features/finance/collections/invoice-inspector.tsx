@@ -5,8 +5,9 @@ import { useEffect, useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Download, ExternalLink, Mail } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/controls/button';
+import { cx, FOCUS_RING } from '@/components/class-names';
 import { createInvoiceDocument } from '@/features/finance/actions';
-import { PageDrawer, PageDrawerBody, PageDrawerContent, PageDrawerFooter, PageDrawerHeader, PageDrawerTitle } from '@/components/panels/page-drawer';
+import { PageDrawer, PageDrawerActions, PageDrawerBody, PageDrawerContent, PageDrawerFooter, PageDrawerHeader, PageDrawerTitle } from '@/components/panels/page-drawer';
 import { LineItems, MoneyTotals, RecordSummary } from '@/components/patterns/transaction-review';
 import type { FinanceInvoiceRow } from '@/lib/domain/billing/finance-reads';
 import type { Invoice } from '@/lib/domain/billing/invoices';
@@ -50,7 +51,8 @@ export function InspectorFocusReturn() {
  * Work, so this inspector is where it is read, and a proposal invoice links back as Open proposal. Recording money
  * opens the same payment dialog as everywhere else rather than a form in here. The open state is the
  * `?invoice=` address, so Back and Forward open and close it and closing keeps the collection's
- * search, filters, sort and page. Focus returns to the row's Preview control.
+ * search, filters, sort and page. Focus returns to the row's Preview control. The header carries
+ * the invoice's number and standing once; the summary beneath starts at who was billed.
  */
 export function InvoiceInspector({ organizationId, row, invoice, timezone, today, closeHref, mayRecord, document, email }: {
   organizationId: string; row: FinanceInvoiceRow; invoice: Invoice; timezone: string; today: string; closeHref: string; mayRecord: boolean;
@@ -67,12 +69,13 @@ export function InvoiceInspector({ organizationId, row, invoice, timezone, today
     try { sessionStorage.setItem(RETURN_KEY, row.id); } catch { /* Focus simply stays where the browser puts it. */ }
     router.push(closeHref, { scroll: false });
   };
-  return <PageDrawer open onOpenChange={open => { if (!open) close(); }}>
+  // Standard, so the collection keeps its rows beside it; the person may resize it (the width is kept
+  // for the next invoice) or expand it. A record, so on a phone it is the whole screen under the header.
+  return <PageDrawer open onOpenChange={open => { if (!open) close(); }} size="standard" resizable expandable phone="fullscreen" widthKey="finance.invoice.preview">
     <PageDrawerContent>
-      <PageDrawerHeader><PageDrawerTitle>Invoice #{row.number}</PageDrawerTitle></PageDrawerHeader>
+      <PageDrawerHeader status={<InvoiceStandingBadge row={row} />}><PageDrawerTitle>Invoice #{row.number}</PageDrawerTitle></PageDrawerHeader>
       <PageDrawerBody><div className="flex flex-col gap-4">
-        <RecordSummary title={<span className="flex flex-wrap items-center gap-2">Invoice #{row.number} <InvoiceStandingBadge row={row} /></span>}
-          subtitle={row.customerId ? <Link className="underline-offset-4 hover:underline" href={`/organizations/${organizationId}/crm/contacts/${row.customerId}`}>{row.billedTo}</Link> : row.billedTo}
+        <RecordSummary title={row.customerId ? <Link className="underline-offset-4 hover:underline" href={`/organizations/${organizationId}/crm/contacts/${row.customerId}`}>{row.billedTo}</Link> : row.billedTo}
           facts={[{ label: 'Source', value: SOURCE_LABEL[row.source] }, ...(invoice.periodStart && invoice.periodEnd ? [{ label: 'Period', value: `${invoice.periodStart} to ${invoice.periodEnd}` }] : []), ...(invoice.providerNumber ? [{ label: 'Stripe number', value: invoice.providerNumber }] : []), { label: 'Issued', value: date(row.issuedAt) }, { label: 'Due', value: date(row.dueAt) }, { label: 'Currency', value: row.currency }]}>
           <MoneyTotals label="Invoice balance" rows={[
             { label: 'Total', value: row.total ? money(row.total.totalMinor) : '—' },
@@ -91,18 +94,25 @@ export function InvoiceInspector({ organizationId, row, invoice, timezone, today
         <InvoiceDocumentState organizationId={organizationId} invoiceId={row.id} number={row.number} document={document} />
         <InvoiceEmailHistory organizationId={organizationId} invoiceId={row.id} email={email} date={iso => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))} />
       </div></PageDrawerBody>
+      {/* The document's own actions lead; the records it came from, then recording money, end the row. */}
       <PageDrawerFooter>
-        {document.available ? <ButtonLink href={documentHref(organizationId, row.id)} tone="secondary" size="small" prefetch={false} download><Download aria-hidden className="size-4" />Download PDF</ButtonLink> : null}
-        {document.available && email.may ? email.senderProblem
-          ? <Button type="button" tone="secondary" size="small" disabled aria-describedby="inspector-email-unavailable"><Mail aria-hidden className="size-4" />Send invoice</Button>
-          : <SendInvoiceDialog organizationId={organizationId} invoiceId={row.id} sendAgain={email.sends.length > 0} inboxOpen={email.inboxOpen} /> : null}
-        {row.workItemId ? <ButtonLink href={workHref(organizationId, row.workItemId)} tone="secondary" size="small"><ExternalLink aria-hidden className="size-4" />Open Work record</ButtonLink> : null}
-        {row.subscriptionId ? <ButtonLink href={`/organizations/${organizationId}/finance/subscriptions/${row.subscriptionId}`} tone="secondary" size="small"><ExternalLink aria-hidden className="size-4" />Open subscription</ButtonLink> : null}
-        {invoice.providerUrl ? <ButtonLink href={invoice.providerUrl} tone="secondary" size="small" target="_blank" rel="noreferrer"><ExternalLink aria-hidden className="size-4" />Open in Stripe</ButtonLink> : null}
-        {row.proposalId && row.customerId ? <ButtonLink href={proposalHref(organizationId, row.customerId)} tone="secondary" size="small"><ExternalLink aria-hidden className="size-4" />Open proposal</ButtonLink> : null}
-        {mayRecord ? row.settled
-          ? <PaymentDialog organizationId={organizationId} invoiceId={row.id} today={today} entry="correction" label="Record correction" size="small" />
-          : <PaymentDialog organizationId={organizationId} invoiceId={row.id} today={today} label="Record payment" tone="primary" size="small" /> : null}
+        <PageDrawerActions
+          utility={document.available ? <>
+            <ButtonLink href={documentHref(organizationId, row.id)} tone="secondary" prefetch={false} download><Download aria-hidden className="size-4" />Download PDF</ButtonLink>
+            {email.may ? email.senderProblem
+              ? <Button type="button" tone="secondary" disabled aria-describedby="inspector-email-unavailable"><Mail aria-hidden className="size-4" />Send invoice</Button>
+              : <SendInvoiceDialog organizationId={organizationId} invoiceId={row.id} sendAgain={email.sends.length > 0} inboxOpen={email.inboxOpen} /> : null}
+          </> : null}
+          secondary={<>
+            {row.workItemId ? <ButtonLink href={workHref(organizationId, row.workItemId)} tone="secondary"><ExternalLink aria-hidden className="size-4" />Open Work record</ButtonLink> : null}
+            {row.subscriptionId ? <ButtonLink href={`/organizations/${organizationId}/finance/subscriptions/${row.subscriptionId}`} tone="secondary"><ExternalLink aria-hidden className="size-4" />Open subscription</ButtonLink> : null}
+            {invoice.providerUrl ? <ButtonLink href={invoice.providerUrl} tone="secondary" target="_blank" rel="noreferrer"><ExternalLink aria-hidden className="size-4" />Open in Stripe</ButtonLink> : null}
+            {row.proposalId && row.customerId ? <ButtonLink href={proposalHref(organizationId, row.customerId)} tone="secondary"><ExternalLink aria-hidden className="size-4" />Open proposal</ButtonLink> : null}
+          </>}
+          primary={mayRecord ? row.settled
+            ? <PaymentDialog organizationId={organizationId} invoiceId={row.id} today={today} entry="correction" label="Record correction" size="default" />
+            : <PaymentDialog organizationId={organizationId} invoiceId={row.id} today={today} label="Record payment" tone="primary" size="default" /> : null}
+        />
       </PageDrawerFooter>
     </PageDrawerContent>
   </PageDrawer>;
@@ -142,7 +152,10 @@ function InvoiceEmailHistory({ organizationId, invoiceId, email, date }: { organ
   if (!email.sends.length && !(email.may && email.senderProblem)) return null;
   return <section aria-labelledby="inspector-email"><h3 id="inspector-email" className="mb-1 text-sm font-semibold">Email</h3>
     <div className="flex flex-col gap-2">
-      {email.may && email.senderProblem ? <p id="inspector-email-unavailable" className="text-sm text-muted">Invoices cannot be emailed yet. {email.senderProblem} <Link className="underline underline-offset-4" href={`/organizations/${organizationId}/settings/email`}>Open Settings → Email</Link></p> : null}
+      {email.may && email.senderProblem ? <div className="flex flex-col items-start gap-1 text-sm">
+        <p id="inspector-email-unavailable" className="text-muted">Invoices cannot be emailed yet. {email.senderProblem}</p>
+        <Link className={cx('rounded underline underline-offset-4', FOCUS_RING)} href={`/organizations/${organizationId}/settings/email`}>Open Settings → Email</Link>
+      </div> : null}
       {email.sends.map(send => <InvoiceEmailStatus key={send.id} state={send.state} label={`${send.sentAgain ? 'Sent again' : 'Sent'} ${date(send.createdAt)} to ${send.recipient}: ${send.label}`} detail={[`From ${send.fromAddress}.`, send.detail].filter(Boolean).join(' ')}>
         {email.inboxOpen ? <ButtonLink href={conversationHref(organizationId, send.conversationId)} tone="secondary" size="small">Open conversation</ButtonLink> : null}
         {email.may && (send.state === 'queued' || send.state === 'not_sent') ? <RetryInvoiceEmail organizationId={organizationId} invoiceId={invoiceId} invoiceEmailId={send.id} /> : null}

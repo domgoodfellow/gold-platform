@@ -382,6 +382,35 @@ describe('Invoice documents', () => {
     expect(screen.queryByRole('button', { name: /Create PDF/ })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Download PDF' })).toBeNull();
   });
+
+  it('leads the footer with the document’s actions and ends it with Open Work record, then Record payment', async () => {
+    render(<WorkspaceRailProvider><InvoiceInspector organizationId="org" row={row} invoice={{ ...invoice(), customerId: 'c1', proposalId: null }} timezone="America/Toronto" today="2026-10-25" closeHref="/organizations/org/finance/invoices" mayRecord document={{ available: true, mayCreate: true }} email={{ may: true, inboxOpen: true, senderProblem: 'This business has no default sender address.', sends: [] }} /><PagePanel /></WorkspaceRailProvider>);
+    await screen.findByRole('dialog', { name: 'Invoice #7' });
+    const labels = (selector: string) => [...document.querySelector<HTMLElement>(selector)!.children].map((control) => control.textContent);
+    expect(labels('[data-footer-utility]')).toEqual(['Download PDF', 'Send invoice']);
+    expect(labels('[data-footer-task]')).toEqual(['Open Work record', 'Record payment']);
+    // Why sending is unavailable stays readable, and the way to fix it is its own link rather than the end of a sentence.
+    expect(screen.getByRole('button', { name: 'Send invoice' })).toHaveAccessibleDescription('Invoices cannot be emailed yet. This business has no default sender address.');
+    expect(screen.getByRole('link', { name: 'Open Settings → Email' })).toHaveAttribute('href', '/organizations/org/settings/email');
+  });
+
+  it('opens at the standard width, resizable and expandable, and fills a phone’s screen under its header', async () => {
+    const view = inspector({ available: true, mayCreate: true });
+    await screen.findByRole('dialog', { name: 'Invoice #7' });
+    expect(screen.getByRole('separator', { name: 'Resize panel' })).toHaveAttribute('aria-valuenow', '448');
+    expect(screen.getByRole('button', { name: 'Expand panel' })).toBeInTheDocument();
+    view.unmount();
+    const innerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    try {
+      inspector({ available: true, mayCreate: true });
+      await screen.findByRole('dialog', { name: 'Invoice #7' });
+      expect(document.querySelector('aside[aria-label="Page panel"]')).toHaveAttribute('data-presentation', 'fullscreen');
+      expect(screen.queryByRole('button', { name: 'Expand panel' })).toBeNull();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: innerWidth });
+    }
+  });
 });
 
 describe('emailing an issued invoice from its inspector', () => {

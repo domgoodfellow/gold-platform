@@ -5,7 +5,7 @@ import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sideb
 import { usePathname } from 'next/navigation';
 import { cx } from '../class-names';
 import { PAGE_BOTTOM_CLEARANCE, PAGE_BOTTOM_CLEARANCE_WITH_NAV, PAGE_PADDING } from './workspace-geometry';
-import { PagePanel } from '../panels/workspace-right-rail';
+import { PagePanel, useOptionalWorkspaceRail } from '../panels/workspace-right-rail';
 import { useShellLayout } from './shell-layout-context';
 import { ApplicationCanvasBackground } from '../display/background-treatment';
 
@@ -43,6 +43,8 @@ export function AppShell({
   children: ReactNode;
 }) {
   const layout = useShellLayout();
+  // An expanded drawer (or a phone's fullscreen one) covers the page: what is under it takes no focus or clicks.
+  const pageCovered = useOptionalWorkspaceRail()?.pageCovered ?? false;
   return (
     <SidebarProvider className="h-svh overflow-hidden" defaultOpen={layout.open} defaultViewport={layout.viewport}>
       <MobileNavigationDismissal>
@@ -66,7 +68,7 @@ export function AppShell({
                 instead of growing it — and a flex container's own bottom padding is not part of that
                 overflow, so the last control sat flush against the scroll edge. The clearance is a real
                 trailing child instead, which is always part of what scrolls. */}
-            <div className={cx('flex min-h-0 min-w-0 flex-1 flex-col', PAGE_PADDING, 'pb-0 sm:pb-0 lg:pb-0')}>
+            <div inert={pageCovered || undefined} className={cx('flex min-h-0 min-w-0 flex-1 flex-col', PAGE_PADDING, 'pb-0 sm:pb-0 lg:pb-0')}>
               {children}
               <div aria-hidden className={cx('shrink-0', PAGE_BOTTOM_CLEARANCE, bottomBar ? PAGE_BOTTOM_CLEARANCE_WITH_NAV : undefined)} />
             </div>

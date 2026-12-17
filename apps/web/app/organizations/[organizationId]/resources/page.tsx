@@ -69,6 +69,7 @@ export default async function ResourcesPage({
         />
         {mayConfigure ? (
           <ConfigureRegistrar
+            widthKey="resources.configuration"
             title="Resources settings"
             settingsHref={`/organizations/${organizationId}/settings/custom-fields`}
           >
