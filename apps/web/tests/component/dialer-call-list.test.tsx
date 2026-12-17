@@ -18,7 +18,7 @@ import { chooseOption, optionLabels, optionValues } from '../support/select-fiel
 
 const actions = vi.hoisted(() => ({
   removeFromCallListAction: vi.fn(), loadCallListAction: vi.fn(), nextCallListEntryAction: vi.fn(), callListEntryAction: vi.fn(),
-  completeCallTaskAction: vi.fn(), rescheduleCallTaskAction: vi.fn(), reassignCallTaskAction: vi.fn(), scheduleCallbackAction: vi.fn(), callTaskEditOptions: vi.fn(),
+  completeCallTaskAction: vi.fn(), rescheduleCallTaskAction: vi.fn(), reassignCallTaskAction: vi.fn(), scheduleCallbackAction: vi.fn(), callTaskEditOptions: vi.fn(), callbackContextAction: vi.fn(),
 }));
 const refresh = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -42,6 +42,7 @@ const entry = (id: string, name: string, phone: string | null = `+1416555${Strin
   task: { id, customerId: id, customerName: name, title: `Call ${name}`, notes: null, dueAt: '2026-10-17T12:00:00Z', kind: 'call', status: 'open', opportunityId: null, opportunityTitle: null, ownerMembershipId: ownerName ? `member-${ownerName}` : null, ownerName, completedAt: null, createdAt: '2026-10-16T12:00:00Z' },
   customer: { id, name, phone, email: null },
   standing: { mine: false, due: true, overdue: false, callback: false, ...standing },
+  origin: null,
 });
 const counts = (over: Partial<CallListCounts> = {}): CallListCounts => ({ all: 0, mine: 0, due: 0, overdue: 0, upcoming: 0, callbacks: 0, ...over });
 const page = (items: DialerQueueEntry[], over: Partial<CallListCounts> = {}, selected?: DialerQueueEntry | null) => {
@@ -98,6 +99,24 @@ describe('call list views, counts and pages', () => {
     // The heading's count is the chosen view's own count, not the size of the whole list.
     expect(within(screen.getByRole('region', { name: 'Call list' })).getByText('6')).toBeVisible();
     expect(screen.getByText('Showing 1 of 6')).toBeVisible();
+  });
+
+  it('shows a callback nobody has linked as an unknown caller on the call’s own number, with its call record and no contact', async () => {
+    const user = userEvent.setup();
+    const stranger: DialerQueueEntry = {
+      task: { ...alice.task, id: 'stranger', customerId: null, customerName: null, title: 'Wants a quote' },
+      customer: null,
+      standing: { mine: false, due: true, overdue: false, callback: true },
+      origin: { callId: 'origin', startedAt: '2026-11-15T13:40:00Z', direction: 'inbound', status: 'no_answer', returnNumber: '+16475550188' },
+    };
+    render(<Dialer queue={[stranger, alice]} />);
+    const unknown = row('Unknown caller');
+    expect(within(unknown).getByText(/^Callback · Wants a quote · called /)).toBeVisible();
+    expect(within(unknown).getByText(/\(647\) ?555-0188/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Actions for Unknown caller' }));
+    expect(await screen.findByRole('menuitem', { name: 'Open call record' })).toHaveAttribute('href', '/organizations/tenant/calls/origin');
+    expect(screen.queryByRole('menuitem', { name: 'Open contact' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Task details' })).not.toBeInTheDocument();
   });
 
   it('loads the next page from the server and adds it, without repeating a call', async () => {
@@ -349,39 +368,60 @@ describe('what follows a call', () => {
     expect(within(workspace()).getByRole('button', { name: 'Complete call task' })).toBeVisible();
   });
 
-  it('schedules a callback by moving the contact’s open call task, asking for no new reason', async () => {
+  const callbackContext = (entry: { id: string; title: string } | null) => ({
+    error: null,
+    options: { timezone: 'America/Toronto', dueAt: '2026-11-15T09:00', members: [] },
+    context: {
+      callId: 'call', direction: 'outbound', status: 'completed', startedAt: '2026-11-15T13:55:00Z', externalNumber: '+14165550101', returnNumber: '+14165550101',
+      contact: { id: 'alice', name: 'Alice', archived: false }, callback: null, attempts: 0, dismissedAt: null,
+      entry: entry ? { ...entry, dueAt: '2026-11-14T15:00:00Z', ownerMembershipId: null, ownerName: null } : null,
+    },
+  });
+
+  it('shows the contact’s call list entry before moving it, and moves it only when chosen', async () => {
     const user = userEvent.setup();
     telephone.value = { ...telephone.value, ended: endedCall };
     callContext.mockResolvedValue({ callId: 'call', contact: alice.customer, recentCalls: [], task: alice });
-    actions.callTaskEditOptions.mockResolvedValue({ timezone: 'America/Toronto', dueAt: '2026-11-15T09:00', members: [] });
-    actions.scheduleCallbackAction.mockResolvedValue({ error: null });
+    actions.callbackContextAction.mockResolvedValue(callbackContext({ id: 'alice', title: 'Call Alice' }));
+    actions.scheduleCallbackAction.mockResolvedValue({ error: null, result: 'moved', dueAt: '2026-11-18T19:30:00.000Z' });
     render(<Dialer queue={[alice]} outcomes={[]} mayManageTasks />);
     await user.click(await within(workspace()).findByRole('button', { name: 'Schedule callback' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Schedule a callback for Alice' });
-    expect(within(dialog).queryByLabelText(/Reason for calling/)).not.toBeInTheDocument();
-    await waitFor(() => expect(within(dialog).getByLabelText(/Call back/)).toHaveValue('2026-11-15T09:00'));
-    fireEvent.change(within(dialog).getByLabelText(/Call back/), { target: { value: '2026-11-18T14:30' } });
-    await user.click(within(dialog).getByRole('button', { name: 'Schedule callback' }));
-    await waitFor(() => expect(actions.scheduleCallbackAction).toHaveBeenCalledWith('tenant', 'call', '2026-11-18T14:30', undefined));
-    expect(toast.success).toHaveBeenCalledWith('Callback scheduled for Alice.');
+    const dialog = await screen.findByRole('dialog', { name: 'Schedule callback' });
+    expect(await within(dialog).findByText('Alice is already on the call list')).toBeVisible();
+    expect(within(dialog).getByText('Call Alice')).toBeVisible();
+    const submit = within(dialog).getByRole('button', { name: 'Schedule callback' });
+    // Nothing is moved until someone says so.
+    expect(submit).toBeDisabled();
+    await user.click(within(dialog).getByLabelText(/Move that call/));
+    expect(within(dialog).queryByLabelText(/Reason for callback/)).not.toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText('Date'), { target: { value: '2026-11-18' } });
+    fireEvent.change(within(dialog).getByLabelText('Time'), { target: { value: '14:30' } });
+    await user.click(submit);
+    await waitFor(() => expect(actions.scheduleCallbackAction).toHaveBeenCalledWith('tenant', 'call', expect.objectContaining({ dueAt: '2026-11-18T14:30', moveTaskId: 'alice', reason: undefined, afterClosed: false })));
+    expect(toast.success).toHaveBeenCalledWith('Callback scheduled for 18 Nov, 14:30.');
     expect(actions.completeCallTaskAction).not.toHaveBeenCalled();
   });
 
-  it('asks for the reason when the contact has no open call task, and never invents one', async () => {
+  it('asks for the reason for a separate callback, and never invents one', async () => {
     const user = userEvent.setup();
     telephone.value = { ...telephone.value, ended: endedCall };
     callContext.mockResolvedValue({ callId: 'call', contact: alice.customer, recentCalls: [], task: null });
-    actions.callTaskEditOptions.mockResolvedValue({ timezone: 'America/Toronto', dueAt: '2026-11-15T09:00', members: [] });
-    actions.scheduleCallbackAction.mockResolvedValue({ error: null });
+    actions.callbackContextAction.mockResolvedValue(callbackContext(null));
+    actions.scheduleCallbackAction.mockResolvedValue({ error: null, result: 'scheduled', dueAt: '2026-11-15T15:00:00.000Z' });
     render(<Dialer queue={[bob]} outcomes={[]} mayManageTasks />);
     await user.click(await within(workspace()).findByRole('button', { name: 'Schedule callback' }));
     const dialog = await screen.findByRole('dialog');
-    const submit = within(dialog).getByRole('button', { name: 'Schedule callback' });
-    await waitFor(() => expect(within(dialog).getByLabelText(/Call back/)).toHaveValue('2026-11-15T09:00'));
+    const submit = await within(dialog).findByRole('button', { name: 'Schedule callback' });
+    // In 1 hour is the starting choice, from the business's own clock.
+    expect(within(dialog).getByLabelText('Date')).toHaveValue('2026-11-15');
+    expect(within(dialog).getByLabelText('Time')).toHaveValue('10:00');
+    expect(within(dialog).getByText('America/Toronto')).toBeVisible();
     expect(submit).toBeDisabled();
-    await user.type(within(dialog).getByLabelText(/Reason for calling/), 'Asked to be rung after lunch');
+    await user.click(within(dialog).getByRole('button', { name: 'In 15 minutes' }));
+    expect(within(dialog).getByLabelText('Time')).toHaveValue('09:15');
+    await user.type(within(dialog).getByLabelText(/Reason for callback/), 'Asked to be rung after lunch');
     await user.click(submit);
-    await waitFor(() => expect(actions.scheduleCallbackAction).toHaveBeenCalledWith('tenant', 'call', '2026-11-15T09:00', 'Asked to be rung after lunch'));
+    await waitFor(() => expect(actions.scheduleCallbackAction).toHaveBeenCalledWith('tenant', 'call', expect.objectContaining({ dueAt: '2026-11-15T09:15', reason: 'Asked to be rung after lunch', moveTaskId: undefined })));
     // There was no open call task to complete for them.
     expect(within(workspace()).queryByRole('button', { name: 'Complete call task' })).not.toBeInTheDocument();
   });
@@ -389,15 +429,35 @@ describe('what follows a call', () => {
   it('keeps the dialog open with the reason when the server refuses the callback', async () => {
     const user = userEvent.setup();
     telephone.value = { ...telephone.value, ended: endedCall };
-    callContext.mockResolvedValue({ callId: 'call', contact: alice.customer, recentCalls: [], task: alice });
-    actions.callTaskEditOptions.mockResolvedValue({ timezone: 'America/Toronto', dueAt: '2026-11-15T09:00', members: [] });
+    callContext.mockResolvedValue({ callId: 'call', contact: alice.customer, recentCalls: [], task: null });
+    actions.callbackContextAction.mockResolvedValue(callbackContext(null));
     actions.scheduleCallbackAction.mockResolvedValue({ error: 'Your role cannot manage tasks.' });
     render(<Dialer queue={[alice]} outcomes={[]} mayManageTasks />);
     await user.click(await within(workspace()).findByRole('button', { name: 'Schedule callback' }));
     const dialog = await screen.findByRole('dialog');
-    await waitFor(() => expect(within(dialog).getByLabelText(/Call back/)).toHaveValue('2026-11-15T09:00'));
+    await user.type(await within(dialog).findByLabelText(/Reason for callback/), 'Wants a quote');
     await user.click(within(dialog).getByRole('button', { name: 'Schedule callback' }));
     expect(await within(dialog).findByText('Your role cannot manage tasks.')).toBeVisible();
+    expect(within(dialog).getByLabelText(/Reason for callback/)).toHaveValue('Wants a quote');
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('shows who already scheduled this call’s callback instead of scheduling a second one', async () => {
+    const user = userEvent.setup();
+    telephone.value = { ...telephone.value, ended: endedCall };
+    callContext.mockResolvedValue({ callId: 'call', contact: alice.customer, recentCalls: [], task: null });
+    actions.callbackContextAction.mockResolvedValue(callbackContext(null));
+    const theirs = callbackContext(null).context;
+    actions.scheduleCallbackAction.mockResolvedValue({ error: null, result: 'existing', dueAt: '2026-11-16T14:00:00Z', context: { ...theirs,
+      callback: { id: 'theirs', title: 'Quote', notes: null, dueAt: '2026-11-16T14:00:00Z', status: 'open', ownerMembershipId: 'm2', ownerName: 'Priya', cancelReason: null, completedAt: null } } });
+    render(<Dialer queue={[alice]} outcomes={[]} mayManageTasks />);
+    await user.click(await within(workspace()).findByRole('button', { name: 'Schedule callback' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(await within(dialog).findByLabelText(/Reason for callback/), 'Wants a quote');
+    await user.click(within(dialog).getByRole('button', { name: 'Schedule callback' }));
+    expect(await within(dialog).findByText(/A callback was already scheduled for 16 Nov, 09:00, assigned to Priya/)).toBeVisible();
+    // The dialog now edits that callback; nothing was overwritten.
+    expect(within(dialog).getByRole('button', { name: 'Save changes' })).toBeVisible();
     expect(toast.success).not.toHaveBeenCalled();
   });
 });
@@ -466,7 +526,7 @@ describe('a selection that has gone stale', () => {
     const app = render(<Dialer queue={[alice, bob]} />);
     expect(within(workspace()).getByText('(416)555-0101')).toBeVisible();
     // Someone corrected Alice's number and rescheduled Bob away meanwhile.
-    const moved = { ...alice, customer: { ...alice.customer, phone: '+14165550177' } };
+    const moved = { ...alice, customer: { ...alice.customer!, phone: '+14165550177' } };
     app.rerender(<Dialer queue={[moved]} />);
     expect(within(workspace()).getByText('(416)555-0177')).toBeVisible();
     expect(rows('Bob')).toHaveLength(0);

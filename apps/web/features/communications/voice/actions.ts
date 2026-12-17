@@ -6,15 +6,14 @@ import { DomainError } from '@/lib/domain/errors';
 import { requireAccessToken } from '@/lib/api/client';
 import { wrapUpCall } from '@/lib/api/voice';
 import { createCallOutcome } from '@/lib/domain/reception/outcomes';
-import { linkCallCustomer, recordCall } from '@/lib/domain/reception/calls';
+import { dismissCallFollowUp, linkCallCustomer, recordCall } from '@/lib/domain/reception/calls';
 import { setCallingNumber } from '@/lib/domain/reception/telephony';
 import { requireOrganization } from '@/lib/route/organization';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 import { callContact, callTiming, dialerContactCandidates, getCall, listCallPage, type CallContact } from '@/lib/domain/reception/calls';
 import { recentCallRows, type RecentCallRow } from '@/features/communications/voice/format';
-import { listTasks } from '@/lib/domain/tasks/tasks';
 import { listContacts } from '@/lib/domain/contacts/contacts';
-import { listCallListEntries, type CallListEntry } from '@/lib/domain/tasks/call-list';
+import { contactCallListEntry, listCallListEntries, type CallListEntry } from '@/lib/domain/tasks/call-list';
 
 export async function matchDialerContact(organizationId: string, number: string): Promise<{ state: 'matched'; contact: CallContact } | { state: 'none' | 'ambiguous' | 'unavailable' }> {
   try {
@@ -47,7 +46,11 @@ export type CallContactContext = {
   callId: string;
   contact: CallContact | null;
   recentCalls: RecentCallRow[];
-  /** The contact's open Call task, when they have one: a contact has at most one. */
+  /**
+   * The Call task the call is about: the entry it was placed for when it was placed from the call
+   * list (a callback attempt included, with or without a contact), otherwise the contact's ordinary
+   * call list entry. Never a callback the call was not placed for.
+   */
   task?: CallListEntry | null;
 };
 
@@ -59,15 +62,16 @@ export type CallContactContext = {
 export async function callContactContext(organizationId: string, callId: string): Promise<CallContactContext | null> {
   try {
     const { db, organization } = await requireOperatingArea(organizationId, 'calls');
-    const contact = await callContact(db, { organizationId, callId });
-    if (!contact) return { callId, contact: null, recentCalls: [], task: null };
-    const [recent, open] = await Promise.all([
+    const [contact, call] = await Promise.all([callContact(db, { organizationId, callId }), getCall(db, { organizationId, callId })]);
+    // An attempt at a list entry: that entry, while it is still open, whoever it is for.
+    const [attemptOf] = call?.callTaskId ? await listCallListEntries(db, { organizationId, taskIds: [call.callTaskId], limit: 1 }) : [];
+    if (!contact) return { callId, contact: null, recentCalls: [], task: attemptOf ?? null };
+    const [recent, entry] = await Promise.all([
       listCallPage(db, { organizationId, filter: { customerId: contact.id }, limit: CALL_CONTEXT_RECENT }),
-      // Their open Call task is found by the contact (there is at most one), not by what is highlighted.
-      listTasks(db, { organizationId, customerId: contact.id, status: 'open', kind: 'call', limit: 1 }),
+      // Otherwise their ordinary entry, found by the contact (there is at most one), not by what is highlighted.
+      attemptOf ? Promise.resolve(null) : contactCallListEntry(db, { organizationId, customerId: contact.id }),
     ]);
-    const [task] = open[0] ? await listCallListEntries(db, { organizationId, taskIds: [open[0].id], limit: 1 }) : [];
-    return { callId, contact, recentCalls: recentCallRows(recent.items, organization.timezone), task: task ?? null };
+    return { callId, contact, recentCalls: recentCallRows(recent.items, organization.timezone), task: attemptOf ?? entry };
   } catch (error) { if (error instanceof DomainError) return null; throw error; }
 }
 
@@ -227,4 +231,10 @@ export async function linkCallContact(organizationId: string, callId: string, cu
   const db = await getDb();
   await requireOrganization(organizationId);
   return attempt(organizationId, `/calls/${callId}`, () => linkCallCustomer(db, { organizationId, callId, customerId }));
+}
+
+/** A missed call nobody needs to return: it stops waiting for review. Its status and history are unchanged. */
+export async function dismissCallFollowUpAction(organizationId: string, callId: string): Promise<FormState> {
+  const { db } = await requireOperatingArea(organizationId, 'calls');
+  return attempt(organizationId, `/calls/${callId}`, () => dismissCallFollowUp(db, { organizationId, callId }));
 }

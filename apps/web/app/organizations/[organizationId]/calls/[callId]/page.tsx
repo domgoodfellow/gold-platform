@@ -6,8 +6,12 @@ import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { ButtonLink } from '@/components/controls/button';
 import { Badge, DefinitionList, Detail } from '@/components/display/data';
+import { CallFollowUpActions } from '@/features/communications/voice/call-follow-up';
+import { callListOpen, callListRemovalAvailable } from '@/lib/application/communications/call-list';
+import { callbackContext } from '@/lib/domain/tasks/call-list';
+import { UNKNOWN_CALLER } from '@/lib/domain/tasks/call-list-views';
 import { Hint } from '@/components/controls/inputs';
-import { CompactEmptyState, OperationalPanel } from '@/components/operational/primitives';
+import { CompactEmptyState, OperationalPanel, StatePill } from '@/components/operational/primitives';
 import { Card } from '@/components/surfaces/card';
 import { LinkCallContact } from '@/features/communications/voice/link-call-contact';
 import { WrapUpCallForm } from '@/features/communications/voice/wrap-up-form';
@@ -48,13 +52,26 @@ export default async function CallDetailPage({
   const mayCall = organization.capabilities.includes('call.place');
   const mayPlay = mayCall || organization.capabilities.includes('organization.manage');
   const mayLink = mayCall && organization.capabilities.includes('customer.read');
+  const mayCreateContact = organization.capabilities.includes('customer.create');
   // Call back rings a number the business heard from, or a contact the member may view; any other
   // number needs Dial any phone number (`open_call` decides; this only avoids offering a refusal).
   const mayCallBack = mayCall && (call.direction === 'inbound' || organization.capabilities.includes('call.dial_manual') || (call.customerId !== null && organization.capabilities.includes('customer.read')));
-  const [number, outcomes] = await Promise.all([
+  const mayReadFollowUp = mayCall || organization.capabilities.includes('customer.read');
+  const [number, outcomes, followUp, listOpen, mayCancel] = await Promise.all([
     call.phoneNumberId ? getPhoneNumber(db, { organizationId, phoneNumberId: call.phoneNumberId }) : Promise.resolve(null),
     listCallOutcomes(db, { organizationId }),
+    mayReadFollowUp ? callbackContext(db, { organizationId, callId }) : Promise.resolve(null),
+    callListOpen(db, organization),
+    callListRemovalAvailable(db, organization),
   ]);
+  const mayManageCallbacks = listOpen && organization.capabilities.includes('follow_up.manage');
+  // The number a call back would ring, derived by the database from this call: none for a withheld or unusable number.
+  const returnNumber = followUp ? followUp.returnNumber : call.externalNumber;
+  const missed = call.direction === 'inbound' && (call.status === 'no_answer' || call.status === 'busy' || call.status === 'failed');
+  const callback = followUp?.callback ?? null;
+  const openCallback = callback?.status === 'open' ? callback : null;
+  const callbackOverdue = openCallback ? new Date(openCallback.dueAt) < new Date() : false;
+  const awaitingReview = missed && !call.outcome && !callback && !call.followUpDismissedAt;
 
   const timeZone = organization.timezone;
   const live = call.status === 'ringing' || call.status === 'in_progress';
@@ -65,7 +82,7 @@ export default async function CallDetailPage({
   return (
     <AppPage>
       <PageHeader
-        title={callerName(call)}
+        title={call.customerId ? callerName(call) : UNKNOWN_CALLER}
         crumbs={[
           ...workspaceAncestry(organizationId, 'calls'),
           { label: areaLabel('calls'), href: `/organizations/${organizationId}/calls` },
@@ -77,8 +94,8 @@ export default async function CallDetailPage({
             <span className="tabular-nums">{formatCallTime(call.startedAt, timeZone)}{call.answeredAt ? ` · ${formatCallDuration(call.durationSeconds)}` : ''}</span>
           </span>
         }
-        actions={mayCallBack && call.externalNumber && !live ? (
-          <ButtonLink href={`/organizations/${organizationId}/calls?to=${encodeURIComponent(call.externalNumber)}`} tone="secondary"><Phone aria-hidden /> Call back</ButtonLink>
+        actions={mayCallBack && returnNumber && !live ? (
+          <ButtonLink href={`/organizations/${organizationId}/calls?to=${encodeURIComponent(returnNumber)}`} tone="secondary"><Phone aria-hidden /> Call back</ButtonLink>
         ) : undefined}
       />
 
@@ -93,9 +110,36 @@ export default async function CallDetailPage({
       <div className="@container">
         <div className="grid items-start gap-(--page-gap) @min-[56rem]:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
           <div className="flex min-w-0 flex-col gap-(--page-gap)">
-            <OperationalPanel title="Wrap-up">
-              {mayCall && call.status === 'completed' ? (
-                <WrapUpCallForm organizationId={organizationId} callId={call.id} outcomes={outcomes} note={call.note} outcomeId={call.outcome?.id ?? null} askDuration={handRecorded} />
+            {followUp && !live && (missed || callback) ? (
+              <OperationalPanel title="Callback" action={awaitingReview ? <StatePill tone="warning">Needs review</StatePill> : openCallback ? (callbackOverdue ? <StatePill tone="danger">Overdue</StatePill> : <StatePill>Scheduled</StatePill>) : undefined}>
+                <div className="flex flex-col gap-3">
+                  {callback ? (
+                    <DefinitionList className="sm:grid-cols-[minmax(6.5rem,auto)_1fr]">
+                      <Detail label="Reason">{callback.title}</Detail>
+                      {callback.status === 'open' ? <>
+                        <Detail label="Due">{formatCallTime(callback.dueAt, timeZone)}</Detail>
+                        <Detail label="Assigned to">{callback.ownerName ?? 'Unassigned'}</Detail>
+                      </> : callback.status === 'completed' ? (
+                        <Detail label="Completed">{callback.completedAt ? formatCallTime(callback.completedAt, timeZone) : 'Completed'}</Detail>
+                      ) : (
+                        <Detail label="Cancelled">{callback.cancelReason ?? 'Cancelled'}</Detail>
+                      )}
+                      <Detail label="Calls made">{followUp.attempts}</Detail>
+                      {!returnNumber ? <Detail label="Number">No number to call back</Detail> : null}
+                    </DefinitionList>
+                  ) : call.followUpDismissedAt ? (
+                    <p className="text-sm text-muted">No further action needed · {formatCallTime(call.followUpDismissedAt, timeZone)}</p>
+                  ) : null}
+                  <CallFollowUpActions organizationId={organizationId} callId={call.id} callbackId={openCallback?.id ?? null}
+                    mayManage={mayManageCallbacks}
+                    mayCancel={mayCancel} mayDismiss={mayCall && awaitingReview} />
+                </div>
+              </OperationalPanel>
+            ) : null}
+
+            <OperationalPanel title={missed ? 'Outcome' : 'Wrap-up'}>
+              {mayCall && (call.status === 'completed' || missed) ? (
+                <WrapUpCallForm organizationId={organizationId} callId={call.id} outcomes={outcomes} note={call.note} outcomeId={call.outcome?.id ?? null} askDuration={handRecorded && call.status === 'completed'} />
               ) : (
                 <DefinitionList>
                   <Detail label="Outcome">{call.outcome?.name ?? <span className="text-subtle">Not written up</span>}</Detail>
@@ -119,6 +163,7 @@ export default async function CallDetailPage({
                     <p className="text-sm text-muted">No linked contact</p>
                   </div>
                   {mayLink ? <LinkCallContact organizationId={organizationId} callId={call.id} /> : null}
+                  {mayCreateContact ? <ButtonLink href={`/organizations/${organizationId}/crm/contacts?create=1&type=person`} tone="text" size="small">Create contact</ButtonLink> : null}
                 </div>
               )}
             </OperationalPanel>

@@ -378,7 +378,7 @@ describe('an outbound call resolves its sender on the server', () => {
 
   it('refuses a malformed number without opening a call', async () => {
     const before = (await pg.query(`select count(*)::int as n from public.calls where organization_id = $1`, [mine.organizationId])).rows[0].n;
-    await expect(placeCall(mine.db as never, { organizationId: mine.organizationId, toNumber: '4165550142' })).rejects.toMatchObject({ code: 'calls.number_invalid' });
+    await expect(placeCall(mine.db as never, { organizationId: mine.organizationId, toNumber: '416555' })).rejects.toMatchObject({ code: 'phone.invalid' });
     expect((await pg.query(`select count(*)::int as n from public.calls where organization_id = $1`, [mine.organizationId])).rows[0].n).toBe(before);
   });
 });

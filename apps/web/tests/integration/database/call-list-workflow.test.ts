@@ -138,11 +138,11 @@ describe('views, counts and pages across more than one page of calls', () => {
 
   it('separates due now, overdue and upcoming by the due time and the business’s day', async () => {
     const [dueNow, late, later] = await Promise.all([view(owner, { view: 'due' }), view(owner, { view: 'overdue' }), view(owner, { view: 'upcoming' })]);
-    expect(new Set(late.map(entry => entry.customer.id))).toEqual(new Set(overdue));
+    expect(new Set(late.map(entry => entry.customer!.id))).toEqual(new Set(overdue));
     // Due now is everything that can be called now: today's and the overdue ones.
-    expect(new Set(dueNow.map(entry => entry.customer.id))).toEqual(new Set([...overdue, ...dueToday]));
-    expect(new Set(later.map(entry => entry.customer.id))).toEqual(new Set([...upcoming, ...mine]));
-    expect(dueNow.find(entry => entry.customer.id === dueToday[0])!.standing).toMatchObject({ due: true, overdue: false });
+    expect(new Set(dueNow.map(entry => entry.customer!.id))).toEqual(new Set([...overdue, ...dueToday]));
+    expect(new Set(later.map(entry => entry.customer!.id))).toEqual(new Set([...upcoming, ...mine]));
+    expect(dueNow.find(entry => entry.customer!.id === dueToday[0])!.standing).toMatchObject({ due: true, overdue: false });
     expect(late[0].standing).toMatchObject({ due: true, overdue: true });
     expect(later[0].standing).toMatchObject({ due: false, overdue: false });
   });
@@ -151,7 +151,7 @@ describe('views, counts and pages across more than one page of calls', () => {
     // Assignment is not visibility: a member who works the list sees calls owned by others and by nobody.
     for (const person of [owner, tasker, caller, viewer]) expect((await counts(person)).all).toBe(30);
     const taskers = await view(tasker, { view: 'mine' });
-    expect(new Set(taskers.map(entry => entry.customer.id))).toEqual(new Set(mine));
+    expect(new Set(taskers.map(entry => entry.customer!.id))).toEqual(new Set(mine));
     expect(taskers.every(entry => entry.standing.mine && entry.task.ownerMembershipId === tasker.membershipId && entry.task.ownerName)).toBe(true);
     expect((await counts(tasker)).mine).toBe(4);
     // The same calls are not the owner's, nor the list caller's.
@@ -162,10 +162,10 @@ describe('views, counts and pages across more than one page of calls', () => {
   });
 
   it('searches the whole list by contact name, phone number, business and reason, and treats wildcards as text', async () => {
-    expect((await view(owner, { search: 'overdue07' })).map(entry => entry.customer.name)).toEqual([`Overdue07 ${tag}`]);
+    expect((await view(owner, { search: 'overdue07' })).map(entry => entry.customer!.name)).toEqual([`Overdue07 ${tag}`]);
     // Beyond the first page of 25: found because the server searches, not the browser.
-    expect((await view(owner, { search: 'Mine03' })).map(entry => entry.customer.id)).toEqual([mine[3]]);
-    expect((await view(owner, { search: '(416) 500-2005' })).map(entry => entry.customer.id)).toEqual([upcoming[5]]);
+    expect((await view(owner, { search: 'Mine03' })).map(entry => entry.customer!.id)).toEqual([mine[3]]);
+    expect((await view(owner, { search: '(416) 500-2005' })).map(entry => entry.customer!.id)).toEqual([upcoming[5]]);
     expect((await view(owner, { search: '4165002' })).length).toBe(12);
     expect((await view(owner, { search: 'quote follow' })).length).toBe(4);
     expect(await view(owner, { search: '%' })).toEqual([]);
@@ -178,7 +178,7 @@ describe('views, counts and pages across more than one page of calls', () => {
     await addToCallList(as(owner), { organizationId, target: { customerIds: [person] }, reason: 'Trade account', dueAt: new Date(now + 5 * DAY).toISOString() });
     const [byBusiness] = await view(owner, { search: `northwind supply ${tag}` });
     expect(byBusiness.customer).toMatchObject({ id: person, companyId: company, companyName: `Northwind Supply ${tag}`, title: 'Purchasing lead', contactType: 'person' });
-    expect((await view(owner, { search: 'purchasing lead' })).map(entry => entry.customer.id)).toContain(person);
+    expect((await view(owner, { search: 'purchasing lead' })).map(entry => entry.customer!.id)).toContain(person);
     await cancelCallTask(as(owner), { organizationId, taskId: (await taskOf(person)).id });
   });
 
@@ -273,11 +273,14 @@ describe('callbacks', () => {
     callId = await callWith(contact, number(8, 0));
   });
 
-  it('moves the contact’s one open call task and marks it a callback, without a second task', async () => {
+  it('moves the contact’s ordinary entry only when it is named, and marks it a callback, without a second task', async () => {
     const before = await taskOf(contact);
     const when = new Date(Date.now() + 2 * DAY).toISOString();
-    const task = await scheduleCallback(as(tasker), { organizationId, callId, dueAt: when });
-    expect(task).toBe(before.id);
+    // Not named and no reason: nothing is moved behind anyone's back (20261216120000).
+    await expect(scheduleCallback(as(tasker), { organizationId, callId, dueAt: when })).rejects.toThrow('Enter the reason for calling.');
+    expect(Date.parse((await taskOf(contact)).dueAt)).toBe(Date.parse(before.dueAt));
+    const task = await scheduleCallback(as(tasker), { organizationId, callId, dueAt: when, moveTaskId: before.id });
+    expect(task).toEqual({ taskId: before.id, result: 'moved' });
     const after = await openCalls(contact);
     expect(after).toHaveLength(1);
     // The same task: its reason and owner are kept; only when it is due changed.
@@ -296,7 +299,7 @@ describe('callbacks', () => {
     const wordy = await createContact(as(owner), { organizationId, name: `Wordy ${tag}`, phone: number(8, 1) });
     await addToCallList(as(owner), { organizationId, target: { customerIds: [wordy] }, reason: 'Callback requested: ring back after lunch', dueAt: new Date(Date.now() + DAY).toISOString() });
     const callbacks = await view(owner, { view: 'callbacks' });
-    expect(callbacks.map(entry => entry.customer.id)).toEqual([contact]);
+    expect(callbacks.map(entry => entry.customer!.id)).toEqual([contact]);
     expect((await view(owner, { search: 'Wordy' }))[0].standing.callback).toBe(false);
     expect((await counts(owner)).callbacks).toBe(1);
   });
@@ -309,7 +312,8 @@ describe('callbacks', () => {
     await expect(scheduleCallback(as(tasker), { organizationId, callId: call, dueAt: when, reason: '   ' })).rejects.toThrow('Enter the reason for calling.');
     expect(await openCalls(fresh)).toEqual([]);
     const task = await scheduleCallback(as(tasker), { organizationId, callId: call, dueAt: when, reason: ' Asked to be rung tomorrow ' });
-    expect(await openCalls(fresh)).toMatchObject([{ id: task, title: 'Asked to be rung tomorrow', kind: 'call', ownerMembershipId: null }]);
+    expect(task.result).toBe('scheduled');
+    expect(await openCalls(fresh)).toMatchObject([{ id: task.taskId, title: 'Asked to be rung tomorrow', kind: 'call', ownerMembershipId: null }]);
     expect((await view(owner, { view: 'callbacks', search: 'Fresh Fay' }))).toHaveLength(1);
   });
 
@@ -318,14 +322,15 @@ describe('callbacks', () => {
     const call = await callWith(raced, number(8, 3));
     const when = new Date(Date.now() + DAY).toISOString();
     const tasks = await Promise.all([owner, tasker, owner, tasker].map(person => scheduleCallback(as(person), { organizationId, callId: call, dueAt: when, reason: 'Race' })));
-    expect(new Set(tasks).size).toBe(1);
+    expect(new Set(tasks.map(task => task.taskId)).size).toBe(1);
+    // One scheduled it; everyone else found it already there, unchanged.
+    expect(tasks.filter(task => task.result === 'scheduled')).toHaveLength(1);
     expect(await openCalls(raced)).toHaveLength(1);
   });
 
-  it('refuses a call linked to nobody, an archived contact, a role without task permission and another business', async () => {
+  // A call linked to nobody is no longer refused: callbacks-without-contact.test.ts.
+  it('refuses an archived contact, a role without task permission and another business', async () => {
     const when = new Date(Date.now() + DAY).toISOString();
-    const unlinked = await callWith(null, '+14165559998');
-    await expect(scheduleCallback(as(owner), { organizationId, callId: unlinked, dueAt: when, reason: 'Nobody' })).rejects.toThrow('This call is not linked to a contact.');
     const archived = await createContact(as(owner), { organizationId, name: `Archived Ari ${tag}`, phone: number(8, 4) });
     const archivedCall = await callWith(archived, number(8, 4));
     await archiveContact(as(owner), { organizationId, contactId: archived });
@@ -568,7 +573,7 @@ describe('the call list never crosses businesses or roles', () => {
     const theirs = await createContact(as(outsider), { organizationId: otherOrg, name: `Private ${tag}`, phone: number(11, 0) });
     await addToCallList(as(outsider), { organizationId: otherOrg, target: { customerIds: [theirs] }, reason: 'Private call' });
     const [privateTask] = await listTasks(as(outsider), { organizationId: otherOrg, customerId: theirs, status: 'open', kind: 'call' });
-    expect((await listCallListEntries(as(outsider), { organizationId: otherOrg })).map(entry => entry.customer.id)).toEqual([theirs]);
+    expect((await listCallListEntries(as(outsider), { organizationId: otherOrg })).map(entry => entry.customer!.id)).toEqual([theirs]);
     expect(await view(owner, { search: `Private ${tag}` })).toEqual([]);
     // Naming their task does not read it, move it or reassign it.
     expect(await listCallListEntries(as(owner), { organizationId, taskIds: [privateTask.id] })).toEqual([]);

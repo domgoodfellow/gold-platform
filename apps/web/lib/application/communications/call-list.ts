@@ -28,12 +28,28 @@ export type CallListAddResult = { added: number; alreadyOnList: number; noPhone:
 export type CallListReviewEntry = CallListCandidate & { standing: CallListStanding };
 export type CallListTaskDraft = { dueAt: string; ownerMembershipId: string; notes: string };
 
-/** Whether the business has the Dialer (the Communications calling area) and Tasks at all. */
-async function callListIncluded(db: Db, organization: Pick<Organization, 'id' | 'capabilities'>): Promise<boolean> {
+/** Whether the business has the Dialer (the Communications calling area) and, when asked, Tasks. */
+async function callListIncluded(db: Db, organization: Pick<Organization, 'id' | 'capabilities'>, needsTasks = true): Promise<boolean> {
   const states = await organizationResolvedFeatureStates(db, { organizationId: organization.id });
   const features = availableFeatureKeys(states);
-  if (!features.has('follow_ups')) return false;
+  if (needsTasks && !features.has('follow_ups')) return false;
   return areaAvailable('calls', { enabled: activeModuleKeys(states), capabilities: new Set(organization.capabilities), featureAvailability: features });
+}
+
+/**
+ * Whether the business has a call list at all: it comes with the Dialer. Callbacks are telephone
+ * work, so a business with the Dialer and without CRM's Tasks still works, reschedules, reassigns,
+ * completes and cancels the Call tasks on its list; only putting contacts on it needs Tasks
+ * (`callListAvailable`). Member permissions apply as everywhere else, and the database checks them.
+ */
+export async function callListOpen(db: Db, organization: Pick<Organization, 'id' | 'capabilities'>): Promise<boolean> {
+  return callListIncluded(db, organization, false);
+}
+
+/** Refuses unless the business has the call list and the member may manage tasks: changing a Call task on it. */
+export async function assertCallTaskManagement(db: Db, organization: Pick<Organization, 'id' | 'capabilities'>): Promise<void> {
+  if (!organization.capabilities.includes('follow_up.manage')) throw new DomainError('Your role cannot manage tasks.', 'follow_ups.forbidden');
+  if (!await callListOpen(db, organization)) throw new DomainError('This business does not have the Dialer, so there is no call list.', 'call_list.unavailable');
 }
 
 /**
@@ -57,13 +73,13 @@ export async function assertCallListAccess(db: Db, organization: Pick<Organizati
  */
 export async function callListRemovalAvailable(db: Db, organization: Pick<Organization, 'id' | 'capabilities'>): Promise<boolean> {
   if (!organization.capabilities.includes('call_list.remove')) return false;
-  return callListIncluded(db, organization);
+  return callListOpen(db, organization);
 }
 
-/** Takes the contact behind one Call task off the call list. Nothing else about them changes. */
-export async function removeFromCallList(db: Db, organization: Pick<Organization, 'id' | 'capabilities'>, taskId: string): Promise<void> {
+/** Takes one entry off the call list (cancelling a callback says why). Nothing else about the contact or call changes. */
+export async function removeFromCallList(db: Db, organization: Pick<Organization, 'id' | 'capabilities'>, taskId: string, reason?: string): Promise<void> {
   if (!await callListRemovalAvailable(db, organization)) throw new DomainError('Your role cannot remove contacts from the call list.', 'call_list.remove_forbidden');
-  await cancelCallTask(db, { organizationId: organization.id, taskId });
+  await cancelCallTask(db, { organizationId: organization.id, taskId, reason });
 }
 
 /**

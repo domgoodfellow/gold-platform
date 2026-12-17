@@ -23,3 +23,22 @@ export const CALL_LIST_PAGE_SIZE = 25;
 export const CALL_LIST_READ_LIMIT = 100;
 /** The longest search the call list accepts. */
 export const CALL_LIST_SEARCH_MAX = 120;
+
+/** What a caller nobody has identified is called on the call list and wherever a callback is shown. */
+export const UNKNOWN_CALLER = 'Unknown caller';
+
+type EntryLike = { customer: { name: string; phone: string | null } | null; origin: { returnNumber: string | null } | null };
+
+/** Who an entry is for: the contact's name, or Unknown caller for a callback nobody has linked. */
+export function callListEntryName(entry: EntryLike): string {
+  return entry.customer?.name ?? UNKNOWN_CALLER;
+}
+
+/**
+ * The number an entry is called on: the contact's recorded number, or, for a callback with no
+ * contact (or a contact with no number), the number its originating call came from. Never typed
+ * in, so editing a callback cannot change who is rung.
+ */
+export function callListEntryNumber(entry: EntryLike): string | null {
+  return entry.customer?.phone || entry.origin?.returnNumber || null;
+}

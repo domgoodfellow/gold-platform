@@ -3,17 +3,16 @@ import { revalidatePath } from 'next/cache';
 import { requireOrganization } from '@/lib/route/organization';
 import { DomainError } from '@/lib/domain/errors';
 import {
-  addToCallList, assertCallListAccess, findCallListCandidates, planCallListAdd, removeFromCallList, reviewCallListAdd,
+  addToCallList, assertCallListAccess, assertCallTaskManagement, findCallListCandidates, planCallListAdd, removeFromCallList, reviewCallListAdd,
   type CallListCandidate, type CallListOutcome, type CallListReviewEntry, type CallListTarget, type CallListTaskDraft,
 } from '@/lib/application/communications/call-list';
 import { listFieldDefinitions, type FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import { listMembers } from '@/lib/domain/tenancy/members';
-import { localDateTimeToInstant } from '@/lib/domain/scheduling/window';
+import { exactLocalDateTimeToInstant, localDateTimeToInstant } from '@/lib/domain/scheduling/window';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
-import { assertTaskManagement, followUpsAvailable } from '@/lib/application/crm/follow-ups';
 import { CALL_LIST_PAGE_SIZE } from '@/lib/domain/tasks/call-list-views';
 import { callListQuery, loadCallList, nextCallListEntry, type CallListPage, type CallListQuery, type DialerQueueEntry } from '@/lib/application/communications/dialer-queue';
-import { listCallListEntries, reassignCallTask, rescheduleCallTask, scheduleCallback } from '@/lib/domain/tasks/call-list';
+import { callbackContext, listCallListEntries, reassignCallTask, rescheduleCallTask, scheduleCallback, type CallbackContext, type ScheduleCallbackResult } from '@/lib/domain/tasks/call-list';
 import { changeTaskStatus } from '@/lib/domain/tasks/tasks';
 import { listCallPage } from '@/lib/domain/reception/calls';
 import { recentCallRows, type RecentCallRow } from '@/features/communications/voice/format';
@@ -41,7 +40,7 @@ export async function callListTaskOptions(organizationId: string) {
 /** The same choices for changing a call already on the list: its time and its owner. Needs task permission. */
 export async function callTaskEditOptions(organizationId: string) {
   const { db, organization } = await requireOrganization(organizationId);
-  await assertTaskManagement(db, organization);
+  await assertCallTaskManagement(db, organization);
   return taskOptions(db, organization);
 }
 
@@ -106,11 +105,11 @@ export async function addToCallListAction(organizationId: string, target: CallLi
   }
 }
 
-/** Takes one contact off the call list by cancelling their open Call task. Needs `call_list.remove`. */
-export async function removeFromCallListAction(organizationId: string, taskId: string): Promise<{ error: string | null }> {
+/** Takes one entry off the call list by cancelling its open Call task; a callback is cancelled with its reason. Needs `call_list.remove`. */
+export async function removeFromCallListAction(organizationId: string, taskId: string, reason?: string): Promise<{ error: string | null }> {
   try {
     const { db, organization } = await requireOrganization(organizationId);
-    await removeFromCallList(db, organization, taskId);
+    await removeFromCallList(db, organization, taskId, reason);
     revalidatePath(`/organizations/${organizationId}`, 'layout');
     return { error: null };
   } catch (error) {
@@ -122,11 +121,9 @@ export async function removeFromCallListAction(organizationId: string, taskId: s
 const EMPTY_COUNTS = { all: 0, mine: 0, due: 0, overdue: 0, upcoming: 0, callbacks: 0 };
 export type CallListLoad = CallListPage & { error: string | null };
 
-/** The Dialer and Tasks, for someone who may open the Dialer at all. */
+/** The call list comes with the Dialer: for someone who may open the Dialer at all. */
 async function callListContext(organizationId: string) {
-  const context = await requireOperatingArea(organizationId, 'calls');
-  if (!await followUpsAvailable(context.db, organizationId)) throw new DomainError('Tasks are not included for this business, so there is no call list.', 'call_list.unavailable');
-  return context;
+  return requireOperatingArea(organizationId, 'calls');
 }
 
 /**
@@ -167,7 +164,9 @@ export async function callListEntryAction(organizationId: string, taskId: string
     const { db, organization } = await callListContext(organizationId);
     const [entry] = await listCallListEntries(db, { organizationId, taskIds: [taskId], limit: 1 });
     if (!entry) return { error: null, entry: null, recentCalls: [] };
-    const recent = await listCallPage(db, { organizationId, filter: { customerId: entry.customer.id }, limit: RECENT_CALLS_PER_CONTACT });
+    // A caller nobody has identified: the calls from the number the callback will ring, never a guess at who they are.
+    const filter = entry.customer ? { customerId: entry.customer.id } : entry.origin?.returnNumber ? { search: entry.origin.returnNumber } : null;
+    const recent = filter ? await listCallPage(db, { organizationId, filter, limit: RECENT_CALLS_PER_CONTACT }) : { items: [] };
     return { error: null, entry, recentCalls: recentCallRows(recent.items, organization.timezone) };
   } catch (error) {
     if (error instanceof DomainError) return { error: error.message, entry: null, recentCalls: [] };
@@ -178,7 +177,7 @@ export async function callListEntryAction(organizationId: string, taskId: string
 async function changeCallTask(organizationId: string, run: (context: Awaited<ReturnType<typeof requireOrganization>>) => Promise<unknown>): Promise<{ error: string | null }> {
   try {
     const context = await requireOrganization(organizationId);
-    await assertTaskManagement(context.db, context.organization);
+    await assertCallTaskManagement(context.db, context.organization);
     await run(context);
     revalidatePath(`/organizations/${organizationId}`, 'layout');
     return { error: null };
@@ -190,7 +189,11 @@ async function changeCallTask(organizationId: string, run: (context: Awaited<Ret
 
 /** Moves a call to another time (given in the business's timezone). The same task; nothing is duplicated. */
 export async function rescheduleCallTaskAction(organizationId: string, taskId: string, dueAt: string): Promise<{ error: string | null }> {
-  return changeCallTask(organizationId, ({ db, organization }) => rescheduleCallTask(db, { organizationId, taskId, dueAt: localDateTimeToInstant(dueAt, organization.timezone) }));
+  return changeCallTask(organizationId, ({ db, organization }) => {
+    const instant = exactLocalDateTimeToInstant(dueAt, organization.timezone);
+    if (!instant) throw new DomainError(`That time does not exist in ${organization.timezone}. Choose another.`, 'call_list.due_invalid');
+    return rescheduleCallTask(db, { organizationId, taskId, dueAt: instant });
+  });
 }
 
 /** Gives a call to another member, or to nobody. */
@@ -203,7 +206,53 @@ export async function completeCallTaskAction(organizationId: string, taskId: str
   return changeCallTask(organizationId, ({ db }) => changeTaskStatus(db, { organizationId, id: taskId, status: 'completed' }));
 }
 
-/** Schedules the callback a call ended with: the contact's one open Call task moves, or is opened with the reason given. */
-export async function scheduleCallbackAction(organizationId: string, callId: string, dueAt: string, reason?: string): Promise<{ error: string | null }> {
-  return changeCallTask(organizationId, ({ db, organization }) => scheduleCallback(db, { organizationId, callId, dueAt: localDateTimeToInstant(dueAt, organization.timezone), reason }));
+/** A callback as the form sends it: the time is a wall time in the business's timezone. */
+export type ScheduleCallbackDraft = {
+  dueAt: string; reason?: string; ownerMembershipId?: string; notes?: string;
+  /** The contact's ordinary entry the person was shown and chose to move. */
+  moveTaskId?: string;
+  /** Another callback for a call whose callback was already closed. */
+  afterClosed?: boolean;
+};
+export type ScheduleCallbackOutcome = { error: string | null; result?: ScheduleCallbackResult['result']; dueAt?: string; context?: CallbackContext | null };
+
+/**
+ * Schedules a callback for a call: with or without a contact, never by moving an entry the person
+ * did not choose, and never twice for one call. When someone else scheduled this call's callback
+ * first, the result is `existing` with that callback as it stands, so it is shown, not overwritten.
+ * A time that does not exist in the business's timezone (clocks going forward) is refused.
+ */
+export async function scheduleCallbackAction(organizationId: string, callId: string, draft: ScheduleCallbackDraft): Promise<ScheduleCallbackOutcome> {
+  try {
+    const { db, organization } = await requireOrganization(organizationId);
+    await assertCallTaskManagement(db, organization);
+    const dueAt = exactLocalDateTimeToInstant(draft.dueAt, organization.timezone);
+    if (!dueAt) return { error: `That time does not exist in ${organization.timezone}. Choose another.` };
+    const scheduled = await scheduleCallback(db, {
+      organizationId, callId, dueAt, reason: draft.reason, ownerMembershipId: draft.ownerMembershipId || null, notes: draft.notes,
+      moveTaskId: draft.moveTaskId || null, afterClosed: draft.afterClosed ?? false,
+    });
+    revalidatePath(`/organizations/${organizationId}`, 'layout');
+    const context = scheduled.result === 'existing' ? await callbackContext(db, { organizationId, callId }) : null;
+    return { error: null, result: scheduled.result, dueAt: context?.callback?.dueAt ?? dueAt, context };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message };
+    throw error;
+  }
+}
+
+export type CallbackFormContext = { error: string | null; context: CallbackContext | null; options: Awaited<ReturnType<typeof taskOptions>> | null };
+
+/** What the schedule callback form opens with: the call's callback context, the members and the business's timezone. */
+export async function callbackContextAction(organizationId: string, callId: string): Promise<CallbackFormContext> {
+  try {
+    const { db, organization } = await requireOrganization(organizationId);
+    await assertCallTaskManagement(db, organization);
+    const [context, options] = await Promise.all([callbackContext(db, { organizationId, callId }), taskOptions(db, organization)]);
+    if (!context) return { error: 'That call could not be found.', context: null, options: null };
+    return { error: null, context, options };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message, context: null, options: null };
+    throw error;
+  }
 }

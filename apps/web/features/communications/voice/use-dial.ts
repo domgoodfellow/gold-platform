@@ -24,6 +24,8 @@ export function useDial(organizationId: string) {
     contactLabel: string;
     customerId?: string | null;
     phoneNumberId?: string | null;
+    /** The call list entry this call is placed for, recorded on the call as an attempt at it. */
+    callTaskId?: string | null;
   }): Promise<boolean> => {
     setDialing(true);
     setError(null);
@@ -35,6 +37,7 @@ export function useDial(organizationId: string) {
         customerId: input.customerId,
         toNumber,
         phoneNumberId: input.phoneNumberId,
+        callTaskId: input.callTaskId,
       });
       if (!placed.ok) {
         setError(placed.error);

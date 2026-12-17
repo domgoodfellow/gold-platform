@@ -142,6 +142,12 @@ export type Call = {
   hasRecording: boolean;
   /** The people from this business who were on it. */
   handledBy: { membershipId: string; name: string }[];
+  /** The open Call task this outbound call was placed for, when it was placed from the call list. */
+  callTaskId: string | null;
+  /** When someone said this missed call needs no further action; its status is unchanged. */
+  followUpDismissedAt: string | null;
+  /** Whether a callback, open or closed, follows this call. */
+  hasCallback: boolean;
 };
 
 /**
@@ -163,10 +169,11 @@ export function callTiming(call: Pick<Call, 'startedAt' | 'answeredAt' | 'endedA
 // level, so a string built by concatenation is `string` to the compiler and every row comes back
 // as an error type. Hinted with the constraint names because every reference here is composite.
 const CALL_SELECT =
-  'id, customer_id, direction, status, from_number, to_number, phone_number_id, note, started_at, answered_at, ended_at, duration_seconds, recording_available_at, ' +
+  'id, customer_id, direction, status, from_number, to_number, phone_number_id, note, started_at, answered_at, ended_at, duration_seconds, recording_available_at, call_task_id, follow_up_dismissed_at, ' +
   'outcome:call_outcomes!calls_outcome_same_org (id, name, reached), ' +
   'customer:contacts!calls_customer_same_org (name), ' +
-  'legs:call_participants!call_participants_call_same_org (membership_id, party, membership:memberships!call_participants_membership_same_org (display_name))';
+  'legs:call_participants!call_participants_call_same_org (membership_id, party, membership:memberships!call_participants_membership_same_org (display_name)), ' +
+  'callbacks:crm_tasks!crm_tasks_callback_call (id)';
 
 function one<T>(value: T | T[] | null): T | undefined {
   if (value === null) return undefined;
@@ -187,9 +194,12 @@ type CallRow = {
   ended_at: string | null;
   duration_seconds: number | null;
   recording_available_at: string | null;
+  call_task_id: string | null;
+  follow_up_dismissed_at: string | null;
   outcome: { id: string; name: string; reached: boolean } | { id: string; name: string; reached: boolean }[] | null;
   customer: { name: string } | { name: string }[] | null;
   legs: { membership_id: string | null; party: string; membership: { display_name: string } | { display_name: string }[] | null }[] | null;
+  callbacks: { id: string }[] | null;
 };
 
 function toCall(row: CallRow): Call {
@@ -222,6 +232,9 @@ function toCall(row: CallRow): Call {
     durationSeconds: row.duration_seconds,
     hasRecording: row.recording_available_at !== null,
     handledBy,
+    callTaskId: row.call_task_id,
+    followUpDismissedAt: row.follow_up_dismissed_at,
+    hasCallback: (row.callbacks ?? []).length > 0,
   };
 }
 
@@ -298,6 +311,10 @@ export type CallFilter = {
   customerId?: string;
   /** Only conversations that have not been written up with an outcome yet — a call nobody answered has nothing to say. */
   needsWrapUp?: boolean;
+  /**
+   * Missed inbound calls still waiting for review: no outcome, no callback ever scheduled for them
+   * and not marked as needing no further action. The call's own status is what it always was.
+   */
   needsFollowUp?: boolean;
   since?: string;
   until?: string;
@@ -331,10 +348,10 @@ export async function listCallPage(
   const limit = Math.min(Math.max(input.limit ?? CALL_PAGE_SIZE, 1), 100);
 
   // `!inner` makes the embedded filter narrow the calls themselves rather than just the legs shown.
-  const select = filter.membershipId
+  const legs = filter.membershipId
     ? CALL_SELECT.replace('legs:call_participants!call_participants_call_same_org', 'legs:call_participants!call_participants_call_same_org!inner')
     : CALL_SELECT;
-  let query = db.from('calls').select(select, { count: 'exact' }).eq('organization_id', input.organizationId);
+  let query = db.from('calls').select(legs, { count: 'exact' }).eq('organization_id', input.organizationId);
   const search = filter.search?.replace(/[^\p{L}\p{N} @+._-]/gu, '').slice(0, 100).trim();
   if (search) query = query.or(`from_number.ilike.%${search}%,to_number.ilike.%${search}%,note.ilike.%${search}%`);
 
@@ -345,7 +362,12 @@ export async function listCallPage(
   if (filter.phoneNumberId) query = query.eq('phone_number_id', filter.phoneNumberId);
   if (filter.customerId) query = query.eq('customer_id', filter.customerId);
   if (filter.needsWrapUp) query = query.is('outcome_id', null).eq('status', 'completed');
-  if (filter.needsFollowUp) query = query.is('outcome_id', null).eq('direction', 'inbound').in('status', ['no_answer', 'busy', 'failed']);
+  // A call any callback follows, open or closed, has been followed up: the callbacks embed is null
+  // only for calls nobody scheduled one for, which is what this keeps.
+  if (filter.needsFollowUp) {
+    query = query.is('outcome_id', null).eq('direction', 'inbound').in('status', ['no_answer', 'busy', 'failed'])
+      .is('follow_up_dismissed_at', null).filter('callbacks', 'is', null);
+  }
   if (filter.since) query = query.gte('started_at', filter.since);
   if (filter.until) query = query.lt('started_at', filter.until);
   if (filter.membershipId) query = query.eq('legs.membership_id', filter.membershipId);
@@ -471,7 +493,7 @@ export async function getCall(
  */
 export async function placeCall(
   db: Db,
-  input: { organizationId: string; customerId?: string | null; toNumber: string; phoneNumberId?: string | null },
+  input: { organizationId: string; customerId?: string | null; toNumber: string; phoneNumberId?: string | null; callTaskId?: string | null },
 ): Promise<{ callId: string; room: string; fromNumber: string }> {
   await requireActor(db);
 
@@ -532,6 +554,13 @@ export async function placeCall(
   }
 
   const placedCallId = callId as string;
+  // Placed from the call list: the call records which Call task it was an attempt at. The task is
+  // never changed by it, so an unanswered attempt leaves the commitment open. The database accepts
+  // it only for an open Call task whose own number this is; a refusal costs the link, not the call.
+  if (input.callTaskId) {
+    const { error: attemptError } = await db.rpc('record_call_attempt', { p_organization_id: input.organizationId, p_call_id: placedCallId, p_task_id: input.callTaskId });
+    if (attemptError) console.warn(`[calls.attempt_unrecorded] ${attemptError.code ?? ''}`);
+  }
   const failAttempt = () =>
     db.rpc('fail_call_attempt', { p_organization_id: input.organizationId, p_call_id: placedCallId });
 
@@ -682,6 +711,18 @@ export async function recordCall(
   });
 
   return data.id;
+}
+
+/**
+ * A missed inbound call that needs no further action. It stops waiting for review; its status,
+ * outcome and history stay as recorded. Refused for a call with an open callback.
+ */
+export async function dismissCallFollowUp(db: Db, input: { organizationId: string; callId: string }): Promise<void> {
+  await requireActor(db);
+  const { error } = await db.rpc('dismiss_call_follow_up', { p_organization_id: input.organizationId, p_call_id: input.callId });
+  if (!error) return;
+  if (error.code === '42501') throw new DomainError('Your role cannot change this call.', 'calls.dismiss_forbidden');
+  throw fromDatabaseError(error, 'calls.dismiss_failed');
 }
 
 /** Say who an unknown caller was. Only a call with no customer yet, and only to one of this business's own. */

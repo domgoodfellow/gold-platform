@@ -10,6 +10,9 @@ import { evaluateWorkItems, describeShortfall } from '@/lib/domain/work-items/re
 import { RESOURCE_CLASS_LABELS } from '@/lib/domain/resources/resource-class';
 import { workOperations } from '@/lib/application/work/operations';
 import { listCallPage } from '@/lib/domain/reception/calls';
+import { memberDisplayNames } from '@/lib/domain/tenancy/members';
+import { UNKNOWN_CALLER } from '@/lib/domain/tasks/call-list-views';
+import { formatPhoneForDisplay } from '@/lib/display/phone';
 import { listInbox } from '@/lib/domain/reception/inbox';
 import { readFinanceInvoices, readFinanceSummary } from '@/lib/domain/billing/finance-reads';
 import { readFinancialTotals } from '@/lib/domain/reporting/financials';
@@ -185,6 +188,39 @@ export async function readSupportHome(c: ReadContext): Promise<HomeSourceData> {
   return d;
 }
 
+/**
+ * Callbacks due by the end of today (or overdue, in Overdue) that CRM's tasks do not already count:
+ * callbacks to a caller nobody has linked to a contact, and, for a business without Tasks (the
+ * Dialer alone), every callback. Each obligation is therefore in exactly one source's list and
+ * total. Items keep CRM's identity for the task (`CRM:follow-up:{id}`) so they could never be listed
+ * twice. A missed call with a callback is no longer awaiting review (`needsFollowUp`), so the call
+ * and its callback are not both listed either.
+ */
+async function readCallbacks(c: ReadContext, d: HomeSourceData) {
+  const base = `/organizations/${c.organizationId}`, day = zonedDayRange(c.date, c.timezone);
+  const cutoff = c.query.attention === 'all' ? day.endsAt : c.now;
+  let query = c.db.from('crm_tasks')
+    .select('id, title, due_at, owner_membership_id, customer:contacts!crm_follow_ups_organization_id_customer_id_fkey(name), origin:calls!crm_tasks_callback_call(direction, from_number, to_number)', { count: 'exact' })
+    .eq('organization_id', c.organizationId).eq('status', 'open').eq('kind', 'call').not('callback_of_call_id', 'is', null).lt('due_at', cutoff);
+  if (c.features.has('follow_ups')) query = query.is('customer_id', null);
+  if (c.query.scope === 'mine') query = query.eq('owner_membership_id', c.membershipId);
+  const { data, error, count } = await query.order('due_at').order('id').limit(LIMIT);
+  if (error || count === null) throw new DomainError('Callback count unavailable.', 'home.count_unavailable');
+  const names = data.some(row => row.owner_membership_id) ? await memberDisplayNames(c.db, c.organizationId) : new Map<string, string>();
+  for (const row of data) {
+    const contact = Array.isArray(row.customer) ? row.customer[0] : row.customer;
+    const origin = Array.isArray(row.origin) ? row.origin[0] : row.origin;
+    const number = origin ? (origin.direction === 'inbound' ? origin.from_number : origin.to_number) : null;
+    const who = contact?.name ?? (number ? `${UNKNOWN_CALLER} · ${formatPhoneForDisplay(number)}` : UNKNOWN_CALLER);
+    d.attention.push(attentionItem(c, 'Communications', 'callback', row.id, row.title, `Callback · ${who}`, `${base}/calls`, {
+      key: `CRM:follow-up:${row.id}`, dueAt: row.due_at, ownerMembershipId: row.owner_membership_id,
+      ownerName: row.owner_membership_id ? names.get(row.owner_membership_id) ?? 'Member' : 'Unassigned',
+      overdue: row.due_at < c.now, urgency: row.due_at < c.now ? 'high' : 'normal',
+    }));
+  }
+  d.categories.push({ key: 'callback', label: c.query.attention === 'all' ? 'Callbacks due by today' : 'Overdue callbacks', total: count, href: `${base}/calls` });
+}
+
 export async function readCommunications(c: ReadContext): Promise<HomeSourceData> {
   const operationalPeriod = homePeriod(c.date, c.timezone, 'today');
   const d = emptySource('Communications'), base = `/organizations/${c.organizationId}`;
@@ -209,6 +245,7 @@ export async function readCommunications(c: ReadContext): Promise<HomeSourceData
       d.metrics.push({ key: 'missed', label: 'Missed inbound calls', value: missed.total, definition: 'Inbound no-answer, busy or failed · today', href: `${base}/calls?state=missed&from=${operationalPeriod.from}&to=${operationalPeriod.to}` });
     }
     if (missed) d.activity.push(...missed.items.map(call => ({ key: `Communications:call:${call.id}`, source: 'Communications' as const, title: 'Missed inbound call', at: call.startedAt, href: `${base}/calls/${call.id}`, recordKey: `Communications:call:${call.id}` })));
+    await readCallbacks(c, d);
   }
   if (c.capabilities.has('message.send') && ['inbound_sms', 'outbound_sms', 'sending'].some(f => c.features.has(f))) {
     const [unread, mine, waiting, unassigned] = await Promise.all([

@@ -11,7 +11,7 @@ import { OperationalPanel, PanelState, StatePill } from '@/components/operationa
 import { formatPhoneForDisplay } from '@/lib/display/phone';
 import type { DialerQueueEntry } from '@/lib/application/communications/dialer-queue';
 import type { CallContact } from '@/lib/domain/reception/calls';
-import { CALL_LIST_SEARCH_MAX, CALL_LIST_VIEWS, type CallListCounts, type CallListView } from '@/lib/domain/tasks/call-list-views';
+import { CALL_LIST_SEARCH_MAX, CALL_LIST_VIEWS, callListEntryName, callListEntryNumber, type CallListCounts, type CallListView } from '@/lib/domain/tasks/call-list-views';
 import { CallListEntryActions } from './call-list-entry-actions';
 import type { CallingMode, CallingSession } from './calling-session';
 
@@ -120,7 +120,7 @@ export function CallListPanel({
         <div className="shrink-0 space-y-2 border-b border-border p-3">
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <TextInput type="search" aria-label="Search call list" placeholder="Search name, business or number" maxLength={CALL_LIST_SEARCH_MAX} value={session.search} onChange={event => onSession({ search: event.target.value })} className="pl-8" />
+            <TextInput type="search" aria-label="Search call list" placeholder="Search name, number or reason" maxLength={CALL_LIST_SEARCH_MAX} value={session.search} onChange={event => onSession({ search: event.target.value })} className="pl-8" />
           </div>
           {/* Side by side where both fit; stacked in a narrow column, so neither cuts its words or count. */}
           <div className="flex flex-wrap gap-2">
@@ -144,8 +144,9 @@ export function CallListPanel({
         ) : items.length === 0 ? <PanelState>{loading ? 'Loading calls…' : searching ? 'No calls match.' : `No calls in ${VIEW_LABEL[session.view]}.`}</PanelState> : (
           <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto" aria-label="Calls" aria-busy={loading}>
             {items.map(entry => {
-              const { task, customer, standing } = entry;
-              const name = customer.name;
+              const { task, customer, standing, origin } = entry;
+              const name = callListEntryName(entry);
+              const number = callListEntryNumber(entry);
               const chosen = selectedId === task.id;
               const business = contactBusiness(customer);
               return <li key={task.id} className={cx('flex items-start', chosen && 'bg-selected')}>
@@ -153,21 +154,21 @@ export function CallListPanel({
                   <Avatar className="mt-0.5 size-9 shrink-0"><AvatarFallback className="bg-secondary text-xs font-semibold text-muted">{contactInitials(name)}</AvatarFallback></Avatar>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-2"><span className="truncate text-sm font-semibold">{name}</span>{customer.archived ? <StatePill tone="warning">Archived</StatePill> : null}</span>
+                      <span className="flex min-w-0 items-center gap-2"><span className={cx('truncate text-sm font-semibold', !customer && 'italic')}>{name}</span>{customer?.archived ? <StatePill tone="warning">Archived</StatePill> : null}</span>
                       <span title={fullDate.format(new Date(task.dueAt))} className="shrink-0 text-xs tabular-nums text-muted">{when(task.dueAt)}</span>
                     </span>
                     {business ? <span data-slot="contact-business" className="block truncate text-xs">{business}</span> : null}
-                    <span className="block truncate text-xs text-muted">{standing.callback ? 'Callback · ' : ''}{task.title}</span>
+                    <span className="block truncate text-xs text-muted">{standing.callback ? 'Callback · ' : ''}{task.title}{!customer && origin ? ` · called ${when(origin.startedAt)}` : ''}</span>
                     <span className="block truncate text-xs tabular-nums text-muted">
                       {standing.overdue || standing.due ? <><span data-slot="call-due" data-standing={standing.overdue ? 'overdue' : 'due'} className={cx('font-medium', standing.overdue ? 'text-danger' : 'text-warning')}>{standing.overdue ? 'Overdue' : 'Due now'}</span> · </> : <span data-slot="call-due" data-standing="upcoming" hidden />}
-                      {customer.phone ? formatPhoneForDisplay(customer.phone) : 'No phone number'}{task.ownerName ? ` · ${task.ownerName}` : ''}{called.has(task.id) ? ' · Called' : ''}
+                      {number ? formatPhoneForDisplay(number) : customer ? 'No phone number' : 'No return number'}{task.ownerName ? ` · ${task.ownerName}` : ''}{called.has(task.id) ? ' · Called' : ''}
                     </span>
                   </span>
                 </button>
                 <div className="shrink-0 py-2 pr-1">
                   <CallListEntryActions
                     organizationId={organizationId} timezone={timezone}
-                    entry={{ taskId: task.id, customerId: customer.id, name, dueAt: task.dueAt, ownerMembershipId: task.ownerMembershipId }}
+                    entry={{ taskId: task.id, customerId: customer?.id ?? null, name, dueAt: task.dueAt, ownerMembershipId: task.ownerMembershipId, originCallId: origin?.callId ?? null }}
                     mayViewContacts={mayViewContacts} mayManageTasks={mayManageTasks} mayRemove={mayRemoveFromList}
                     onSkip={() => onSkip(entry)} onChanged={onChanged}
                   />

@@ -281,7 +281,8 @@ describe('a call', () => {
     expect(calls[0].outcome).toBeNull();
   });
 
-  it('refuses a number with no country on it', async () => {
+  // A domestic number takes the Canada (+1) dialing default (docs/data.md); one that is not a number under it is refused.
+  it('refuses a number that is not a valid number', async () => {
     const customerId = await createCustomer(floor.db, {
       organizationId: floor.organizationId,
       name: 'Bad Number Ltd',
@@ -292,7 +293,7 @@ describe('a call', () => {
         organizationId: floor.organizationId,
         customerId,
         direction: 'outbound',
-        fromNumber: '4165550100',
+        fromNumber: '416555',
         toNumber: '+14165550142',
       }),
     ).rejects.toThrow(/country code/);

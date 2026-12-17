@@ -185,6 +185,31 @@ export function localDateTimeToInstant(value: string, timeZone: string): string 
 }
 
 /**
+ * A `datetime-local` value as the instant it means in the tenant's zone, or null when that wall
+ * time does not exist there (the hour skipped when clocks go forward) or the value is not a date
+ * and a time. Where clocks go back and a time happens twice, the earlier of the two is meant.
+ * For commitments a person schedules, where a silently shifted time would be a broken promise.
+ */
+export function exactLocalDateTimeToInstant(value: string, timeZone: string): string | null {
+  const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const naive = Date.parse(`${match[1]}T${match[2]}:00Z`);
+  if (!Number.isFinite(naive)) return null;
+  const wall = (instant: number) => {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(instant));
+    const part = (key: string) => parts.find((item) => item.type === key)?.value ?? '';
+    return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
+  };
+  const wanted = `${match[1]}T${match[2]}`;
+  // The zone's own offsets either side of this time (a change of clocks is never a day wide), each
+  // tried as the one meant; the earliest instant that shows this wall time wins.
+  const offsetAt = (instant: number) => Date.parse(`${wall(instant)}:00Z`) - Math.floor(instant / 60_000) * 60_000;
+  const offsets = new Set([-1, 0, 1].map((days) => offsetAt(naive + days * 86_400_000)));
+  const candidates = [...offsets].map((offset) => naive - offset).filter((instant) => wall(instant) === wanted).sort((a, b) => a - b);
+  return candidates.length ? new Date(candidates[0]).toISOString() : null;
+}
+
+/**
  * ISO 8601 day of the week: 1 is Monday through 7 is Sunday. No zone involved — the date string
  * is already the tenant's own calendar date. A number, never a name — which days a business
  * works is configuration; what to call them is the reader's locale.

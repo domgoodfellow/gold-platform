@@ -1563,6 +1563,7 @@ export type Database = {
       calls: {
         Row: {
           answered_at: string | null
+          call_task_id: string | null
           conference_name: string | null
           created_at: string
           created_by: string
@@ -1570,6 +1571,8 @@ export type Database = {
           direction: string
           duration_seconds: number | null
           ended_at: string | null
+          follow_up_dismissed_at: string | null
+          follow_up_dismissed_by: string | null
           from_number: string | null
           id: string
           note: string
@@ -1584,6 +1587,7 @@ export type Database = {
         }
         Insert: {
           answered_at?: string | null
+          call_task_id?: string | null
           conference_name?: string | null
           created_at?: string
           created_by: string
@@ -1591,6 +1595,8 @@ export type Database = {
           direction: string
           duration_seconds?: number | null
           ended_at?: string | null
+          follow_up_dismissed_at?: string | null
+          follow_up_dismissed_by?: string | null
           from_number?: string | null
           id?: string
           note?: string
@@ -1605,6 +1611,7 @@ export type Database = {
         }
         Update: {
           answered_at?: string | null
+          call_task_id?: string | null
           conference_name?: string | null
           created_at?: string
           created_by?: string
@@ -1612,6 +1619,8 @@ export type Database = {
           direction?: string
           duration_seconds?: number | null
           ended_at?: string | null
+          follow_up_dismissed_at?: string | null
+          follow_up_dismissed_by?: string | null
           from_number?: string | null
           id?: string
           note?: string
@@ -1625,6 +1634,20 @@ export type Database = {
           to_number?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "calls_call_task"
+            columns: ["organization_id", "call_task_id"]
+            isOneToOne: false
+            referencedRelation: "crm_follow_ups"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "calls_call_task"
+            columns: ["organization_id", "call_task_id"]
+            isOneToOne: false
+            referencedRelation: "crm_tasks"
+            referencedColumns: ["organization_id", "id"]
+          },
           {
             foreignKeyName: "calls_customer_same_org"
             columns: ["organization_id", "customer_id"]
@@ -2789,11 +2812,12 @@ export type Database = {
       crm_tasks: {
         Row: {
           callback_of_call_id: string | null
+          cancel_reason: string | null
           completed_at: string | null
           completed_by: string | null
           created_at: string
           created_by: string
-          customer_id: string
+          customer_id: string | null
           due_at: string
           id: string
           kind: string
@@ -2806,11 +2830,12 @@ export type Database = {
         }
         Insert: {
           callback_of_call_id?: string | null
+          cancel_reason?: string | null
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string
           created_by: string
-          customer_id: string
+          customer_id?: string | null
           due_at: string
           id?: string
           kind: string
@@ -2823,11 +2848,12 @@ export type Database = {
         }
         Update: {
           callback_of_call_id?: string | null
+          cancel_reason?: string | null
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string
           created_by?: string
-          customer_id?: string
+          customer_id?: string | null
           due_at?: string
           id?: string
           kind?: string
@@ -16892,13 +16918,21 @@ export type Database = {
           notes: string
           opportunity_id: string
           opportunity_title: string
+          origin_direction: string
+          origin_started_at: string
+          origin_status: string
           owner_membership_id: string
+          return_number: string
           title: string
         }[]
       }
       call_recording_reference: {
         Args: { p_call_id: string; p_organization_id: string }
         Returns: string
+      }
+      callback_context: {
+        Args: { p_call_id: string; p_organization_id: string }
+        Returns: Json
       }
       caller_operating_organization_id: { Args: never; Returns: string }
       can_manage_custom_domains: {
@@ -17718,6 +17752,10 @@ export type Database = {
       }
       disconnect_integration: {
         Args: { p_connection_id: string; p_organization_id: string }
+        Returns: undefined
+      }
+      dismiss_call_follow_up: {
+        Args: { p_call_id: string; p_organization_id: string }
         Returns: undefined
       }
       due_integration_resource_syncs: {
@@ -19026,6 +19064,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_call_attempt: {
+        Args: {
+          p_call_id: string
+          p_organization_id: string
+          p_task_id: string
+        }
+        Returns: undefined
+      }
       record_call_event: {
         Args: {
           p_duration: number
@@ -19698,7 +19744,11 @@ export type Database = {
         Returns: undefined
       }
       remove_from_call_list: {
-        Args: { p_organization_id: string; p_task_id: string }
+        Args: {
+          p_organization_id: string
+          p_reason?: string
+          p_task_id: string
+        }
         Returns: undefined
       }
       remove_membership: { Args: { p_membership_id: string }; Returns: string }
@@ -19993,12 +20043,19 @@ export type Database = {
       }
       schedule_callback: {
         Args: {
+          p_after_closed?: boolean
           p_call_id: string
           p_due_at: string
+          p_move_task_id?: string
+          p_notes?: string
           p_organization_id: string
+          p_owner_membership_id?: string
           p_reason?: string
         }
-        Returns: string
+        Returns: {
+          result: string
+          task_id: string
+        }[]
       }
       schedule_work_item: {
         Args: {

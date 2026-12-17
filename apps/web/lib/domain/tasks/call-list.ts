@@ -15,7 +15,15 @@ export { CALL_LIST_VIEWS, isCallListView, type CallListCounts, type CallListView
 
 /** Where one entry stands, as the database computed it when the list was read. */
 export type CallListStanding = { mine: boolean; due: boolean; overdue: boolean; callback: boolean };
-export type CallListEntry = { task: CrmTask; customer: CallContact; standing: CallListStanding };
+/**
+ * The call a callback follows, as the call records it. `returnNumber` is the only number a callback
+ * to a caller nobody has identified can ring: the database derives it from that call, and it is
+ * null for a withheld, missing or malformed number.
+ */
+export type CallbackOrigin = { callId: string; startedAt: string; direction: 'inbound' | 'outbound'; status: string; returnNumber: string | null };
+/** A Call task as the call list reads it. A callback to an unidentified caller has no contact. */
+export type CallListTask = Omit<CrmTask, 'customerId' | 'customerName'> & { customerId: string | null; customerName: string | null };
+export type CallListEntry = { task: CallListTask; customer: CallContact | null; standing: CallListStanding; origin: CallbackOrigin | null };
 
 export type CallListFilter = {
   organizationId: string;
@@ -54,19 +62,38 @@ export async function listCallListEntries(db: Db, input: CallListFilter & { limi
   if (error) throw refused(error, 'call_list.read_failed');
   const rows = data ?? [];
   const names = rows.some(row => row.owner_membership_id) ? await memberDisplayNames(db, input.organizationId) : new Map<string, string>();
+  // The generated row type cannot say which columns a function leaves null; a callback with no
+  // contact has no contact columns, and an ordinary entry has no originating call.
   return rows.map(row => ({
     task: {
-      id: row.id, customerId: row.customer_id, customerName: row.contact_name, opportunityId: row.opportunity_id, opportunityTitle: row.opportunity_title,
+      id: row.id, customerId: row.customer_id ?? null, customerName: row.contact_name ?? null, opportunityId: row.opportunity_id, opportunityTitle: row.opportunity_title,
       kind: 'call', title: row.title, notes: row.notes, dueAt: row.due_at, ownerMembershipId: row.owner_membership_id,
       ownerName: row.owner_membership_id ? names.get(row.owner_membership_id) ?? 'Member' : null,
       status: 'open', completedAt: null, createdAt: row.created_at,
     },
-    customer: {
+    customer: row.customer_id ? {
       id: row.customer_id, name: row.contact_name, email: row.contact_email, phone: row.contact_phone, archived: row.contact_archived,
       contactType: row.contact_type as CallContact['contactType'], companyId: row.company_id, companyName: row.company_name, title: row.contact_title,
-    },
+    } : null,
     standing: { mine: row.is_mine, due: row.is_due, overdue: row.is_overdue, callback: row.callback_of_call_id !== null },
+    origin: row.callback_of_call_id ? {
+      callId: row.callback_of_call_id, startedAt: row.origin_started_at, direction: row.origin_direction as CallbackOrigin['direction'],
+      status: row.origin_status, returnNumber: row.return_number ?? null,
+    } : null,
   }));
+}
+
+/**
+ * A contact's ordinary call list entry (the Call task that is not a callback; a contact has at most
+ * one), as the call list shows it, or null when they have none.
+ */
+export async function contactCallListEntry(db: Db, input: { organizationId: string; customerId: string }): Promise<CallListEntry | null> {
+  const { data, error } = await db.from('crm_tasks').select('id').eq('organization_id', input.organizationId).eq('customer_id', input.customerId)
+    .eq('status', 'open').eq('kind', 'call').is('callback_of_call_id', null).limit(1);
+  if (error) throw fromDatabaseError(error, 'call_list.read_failed');
+  if (!data[0]) return null;
+  const [entry] = await listCallListEntries(db, { organizationId: input.organizationId, taskIds: [data[0].id], limit: 1 });
+  return entry ?? null;
 }
 
 /** How many calls each view holds for this search, with the same tasks left out. */
@@ -103,20 +130,91 @@ export async function reassignCallTask(db: Db, input: { organizationId: string; 
   await changeOpenCallTask(db, input, { owner_membership_id: input.ownerMembershipId || null });
 }
 
+export type ScheduleCallbackInput = {
+  organizationId: string; callId: string; dueAt: string; reason?: string; ownerMembershipId?: string | null; notes?: string;
+  /** The contact's ordinary entry the person was shown and chose to move into this callback. */
+  moveTaskId?: string | null;
+  /** Schedules another callback for a call whose callback was already completed or cancelled. */
+  afterClosed?: boolean;
+};
+/** `existing`: the call already had an open callback, returned unchanged. */
+export type ScheduleCallbackResult = { taskId: string; result: 'scheduled' | 'moved' | 'existing' };
+
 /**
- * Schedules the callback a call ended with. The contact's one open Call task is moved to the new
- * time and marked as following that call; when they have none, one is opened with the reason
- * given. Never a second open Call task. Returns the task.
+ * Schedules a callback for a call, with or without a contact. Never moves an entry it was not told
+ * to, never creates a second open callback for the same call, and never reopens a closed one unless
+ * `afterClosed` says so. The number it will ring is the call's own, never one given here.
  */
-export async function scheduleCallback(db: Db, input: { organizationId: string; callId: string; dueAt: string; reason?: string }): Promise<string> {
+export async function scheduleCallback(db: Db, input: ScheduleCallbackInput): Promise<ScheduleCallbackResult> {
   await requireActor(db);
   if (!Number.isFinite(Date.parse(input.dueAt))) throw new DomainError('Enter when to call back.', 'call_list.due_invalid');
   const { data, error } = await db.rpc('schedule_callback', {
     p_organization_id: input.organizationId, p_call_id: input.callId, p_due_at: new Date(input.dueAt).toISOString(),
     p_reason: input.reason?.trim() || undefined,
+    p_owner_membership_id: input.ownerMembershipId || undefined,
+    p_notes: input.notes?.trim() || undefined,
+    p_move_task_id: input.moveTaskId || undefined,
+    p_after_closed: input.afterClosed ?? false,
   });
-  if (!error) return data as string;
+  if (!error) {
+    const row = (data ?? [])[0];
+    if (!row) throw new DomainError('The callback could not be scheduled.', 'call_list.callback_failed');
+    return { taskId: row.task_id, result: row.result as ScheduleCallbackResult['result'] };
+  }
   if (error.code === '42501') throw new DomainError('Your role cannot schedule callbacks.', 'call_list.callback_forbidden');
   if (error.code === 'P0002') throw new DomainError('That call could not be found.', 'call_list.call_missing');
   throw fromDatabaseError(error, 'call_list.callback_failed');
+}
+
+/** A call's callback, open or the latest closed one. */
+export type CallbackRecord = {
+  id: string; title: string; notes: string | null; dueAt: string; status: 'open' | 'completed' | 'cancelled';
+  ownerMembershipId: string | null; ownerName: string | null; cancelReason: string | null; completedAt: string | null;
+};
+/**
+ * What scheduling a callback for a call would meet, read before anything is written: who called
+ * as the call records them, the call's own callback, and the contact's ordinary call list entry,
+ * so an existing commitment is shown before anything is moved.
+ */
+export type CallbackContext = {
+  callId: string; direction: 'inbound' | 'outbound'; status: string; startedAt: string;
+  externalNumber: string | null; returnNumber: string | null;
+  contact: { id: string; name: string; archived: boolean } | null;
+  callback: CallbackRecord | null;
+  entry: { id: string; title: string; dueAt: string; ownerMembershipId: string | null; ownerName: string | null } | null;
+  attempts: number;
+  dismissedAt: string | null;
+};
+
+type ContextRow = {
+  call_id: string; direction: string; status: string; started_at: string; external_number: string | null; return_number: string | null;
+  contact: { id: string; name: string; archived: boolean } | null;
+  callback: { id: string; title: string; notes: string | null; due_at: string; status: string; owner_membership_id: string | null; cancel_reason: string | null; completed_at: string | null } | null;
+  entry: { id: string; title: string; due_at: string; owner_membership_id: string | null } | null;
+  attempts: number; dismissed_at: string | null;
+};
+
+export async function callbackContext(db: Db, input: { organizationId: string; callId: string }): Promise<CallbackContext | null> {
+  const { data, error } = await db.rpc('callback_context', { p_organization_id: input.organizationId, p_call_id: input.callId });
+  if (error) {
+    if (error.code === 'P0002') return null;
+    throw refused(error, 'call_list.callback_context_failed');
+  }
+  const row = data as unknown as ContextRow | null;
+  if (!row) return null;
+  const owners = [row.callback?.owner_membership_id, row.entry?.owner_membership_id].filter(Boolean);
+  const names = owners.length ? await memberDisplayNames(db, input.organizationId) : new Map<string, string>();
+  const owner = (id: string | null | undefined) => (id ? names.get(id) ?? 'Member' : null);
+  return {
+    callId: row.call_id, direction: row.direction as CallbackContext['direction'], status: row.status, startedAt: row.started_at,
+    externalNumber: row.external_number, returnNumber: row.return_number, contact: row.contact,
+    callback: row.callback ? {
+      id: row.callback.id, title: row.callback.title, notes: row.callback.notes, dueAt: row.callback.due_at,
+      status: row.callback.status as CallbackRecord['status'], ownerMembershipId: row.callback.owner_membership_id,
+      ownerName: owner(row.callback.owner_membership_id), cancelReason: row.callback.cancel_reason, completedAt: row.callback.completed_at,
+    } : null,
+    entry: row.entry ? { id: row.entry.id, title: row.entry.title, dueAt: row.entry.due_at, ownerMembershipId: row.entry.owner_membership_id, ownerName: owner(row.entry.owner_membership_id) } : null,
+    attempts: Number(row.attempts ?? 0),
+    dismissedAt: row.dismissed_at,
+  };
 }

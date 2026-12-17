@@ -28,8 +28,13 @@ function writeFailure(error: { code?: string; message: string }): never {
   if (error.code === '42501' && error.message.includes('call list')) throw new DomainError('Your role cannot remove contacts from the call list.', 'call_list.remove_forbidden');
   failure(error.message);
 }
+/**
+ * CRM's tasks: those for a contact. A callback to a caller nobody has linked to a contact belongs
+ * to the Dialer's call list until someone links it, so it is never read here (nor on the calendar,
+ * Home's CRM figures or a contact's record, which all read through this).
+ */
 export async function listTasks(db: Db, input: TaskFilter): Promise<Counted<CrmTask>> {
-  let query = db.from('crm_tasks').select(SELECT, { count: 'exact' }).eq('organization_id', input.organizationId);
+  let query = db.from('crm_tasks').select(SELECT, { count: 'exact' }).eq('organization_id', input.organizationId).not('customer_id', 'is', null);
   if (input.id) query = query.eq('id',input.id);
   if (input.status) query = query.eq('status', input.status);
   if (input.kind) query = query.eq('kind', input.kind);
@@ -46,7 +51,7 @@ export async function listTasks(db: Db, input: TaskFilter): Promise<Counted<CrmT
   const { data, error, count } = await query.order(input.recent ? 'completed_at' : 'due_at', { ascending: !input.recent, nullsFirst: false }).order('id').range(offset, offset + limit - 1);
   if (error) failure(error.message);
   const names = await memberDisplayNames(db, input.organizationId);
-  return counted((data ?? []).map(row => ({ id: row.id, customerId: row.customer_id, customerName: row.customer?.name ?? 'Contact',
+  return counted((data ?? []).map(row => ({ id: row.id, customerId: row.customer_id as string, customerName: row.customer?.name ?? 'Contact',
     opportunityId: row.opportunity_id, opportunityTitle: row.opportunity?.title ?? null, kind: row.kind as TaskKind,
     title: row.title, notes: row.notes, dueAt: row.due_at, ownerMembershipId: row.owner_membership_id,
     ownerName: row.owner_membership_id ? names.get(row.owner_membership_id) ?? 'Member' : null,
@@ -72,7 +77,7 @@ export async function openCallCustomerIds(db: Db, input: { organizationId: strin
   const { data, error } = await db.from('crm_tasks').select('customer_id').eq('organization_id', input.organizationId)
     .eq('status', 'open').eq('kind', 'call').in('customer_id', [...input.customerIds]);
   if (error) failure(error.message);
-  return new Set((data ?? []).map(row => row.customer_id));
+  return new Set((data ?? []).flatMap(row => row.customer_id ? [row.customer_id] : []));
 }
 /**
  * One open Call task per contact, in one statement. The database keeps one open Call task per
@@ -91,14 +96,16 @@ export async function createCallTasks(db: Db, input: { organizationId: string; c
   return (data ?? []) as string[];
 }
 /**
- * Takes one contact off the call list by cancelling their open Call task. The contact, completed
+ * Takes one entry off the call list by cancelling its open Call task. The contact, completed
  * calls, notes and history stay, and a call in progress is not a task, so it is not touched.
- * Needs `call_list.remove`, which the database checks.
+ * Needs `call_list.remove`, which the database checks. Cancelling a callback needs a reason, which
+ * is kept on the task.
  */
-export async function removeFromCallList(db: Db, input: { organizationId: string; taskId: string }): Promise<void> {
+export async function removeFromCallList(db: Db, input: { organizationId: string; taskId: string; reason?: string }): Promise<void> {
   await requireActor(db);
-  const { error } = await db.rpc('remove_from_call_list', { p_organization_id: input.organizationId, p_task_id: input.taskId });
+  const { error } = await db.rpc('remove_from_call_list', { p_organization_id: input.organizationId, p_task_id: input.taskId, p_reason: input.reason?.trim() || undefined });
   if (!error) return;
+  if (error.code === '22023') throw new DomainError(error.message, 'call_list.reason_required');
   if (error.code === 'P0002') throw new DomainError('This contact is no longer on the call list.', 'call_list.not_listed');
   if (error.code === '42501') throw new DomainError('Your role cannot remove contacts from the call list.', 'call_list.remove_forbidden');
   failure(error.message);

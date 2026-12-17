@@ -12,7 +12,7 @@ import { FormError, FormField } from '@/components/controls/form';
 import { TextInput } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';
 import {
-  callTaskEditOptions, reassignCallTaskAction, removeFromCallListAction, rescheduleCallTaskAction, scheduleCallbackAction,
+  callTaskEditOptions, reassignCallTaskAction, removeFromCallListAction, rescheduleCallTaskAction,
 } from '@/features/communications/voice/call-list-actions';
 
 type EditOptions = Awaited<ReturnType<typeof callTaskEditOptions>>;
@@ -38,7 +38,11 @@ function useEditOptions(organizationId: string, open: boolean) {
   return loaded;
 }
 
-export type CallListEntryTarget = { taskId: string; customerId: string; name: string; dueAt: string; ownerMembershipId: string | null };
+export type CallListEntryTarget = {
+  taskId: string; customerId: string | null; name: string; dueAt: string; ownerMembershipId: string | null;
+  /** The call a callback follows; a callback is cancelled with a reason, never just removed. */
+  originCallId?: string | null;
+};
 
 /**
  * One call list entry's actions. Each is offered only to a member who may do it, and the server
@@ -64,6 +68,9 @@ export function CallListEntryActions({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const { name, taskId } = entry;
+  const callback = !!entry.originCallId;
+  const [reason, setReason] = useState('');
+  const reasonId = useId();
   const open = (next: typeof dialog) => { setError(null); setDialog(next); };
   const run = (action: () => Promise<{ error: string | null }>, done: string) => startTransition(async () => {
     setError(null);
@@ -88,11 +95,12 @@ export function CallListEntryActions({
         </Tooltip>
       </TooltipProvider>
       <DropdownMenuContent align="end">
-        {mayViewContacts ? <>
+        {mayViewContacts && entry.customerId ? <>
           <DropdownMenuItem asChild><Link href={`/organizations/${organizationId}/crm/contacts/${entry.customerId}`}>Open contact</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link href={`/organizations/${organizationId}/crm/tasks?status=open&kind=call&selected=${taskId}`}>Task details</Link></DropdownMenuItem>
-          <DropdownMenuSeparator />
         </> : null}
+        {entry.originCallId ? <DropdownMenuItem asChild><Link href={`/organizations/${organizationId}/calls/${entry.originCallId}`}>Open call record</Link></DropdownMenuItem> : null}
+        {(mayViewContacts && entry.customerId) || entry.originCallId ? <DropdownMenuSeparator /> : null}
         {mayManageTasks ? <>
           <DropdownMenuItem onSelect={() => open('reschedule')}>Reschedule</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => open('reassign')}>Reassign</DropdownMenuItem>
@@ -100,7 +108,7 @@ export function CallListEntryActions({
         <DropdownMenuItem onSelect={onSkip}>Skip for this session</DropdownMenuItem>
         {mayRemove ? <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => open('remove')}>Remove from list</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { setReason(''); open('remove'); }}>{callback ? 'Cancel callback' : 'Remove from list'}</DropdownMenuItem>
         </> : null}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -112,7 +120,7 @@ export function CallListEntryActions({
       <ReassignDialog organizationId={organizationId} name={name} ownerMembershipId={entry.ownerMembershipId} error={error} pending={pending} onOpenChange={close}
         onSubmit={owner => run(() => reassignCallTaskAction(organizationId, taskId, owner), owner ? `Reassigned the call to ${name}.` : `The call to ${name} is unassigned.`)} />
     ) : null}
-    <Dialog open={dialog === 'remove'} onOpenChange={close}>
+    <Dialog open={dialog === 'remove' && !callback} onOpenChange={close}>
       <DialogContent role="alertdialog" showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>Remove {name} from the call list?</DialogTitle>
@@ -123,6 +131,22 @@ export function CallListEntryActions({
           <Button type="button" tone="secondary" size="small" disabled={pending} onClick={() => setDialog(null)}>Cancel</Button>
           <Button type="button" tone="danger" size="small" disabled={pending} onClick={() => run(() => removeFromCallListAction(organizationId, taskId), `Removed ${name} from the call list.`)}>{pending ? 'Removing…' : 'Remove from list'}</Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={dialog === 'remove' && callback} onOpenChange={close}>
+      <DialogContent role="alertdialog" showCloseButton={false}>
+        <form className="contents" onSubmit={event => { event.preventDefault(); if (reason.trim()) run(() => removeFromCallListAction(organizationId, taskId, reason), `Callback to ${name} cancelled.`); }}>
+          <DialogHeader>
+            <DialogTitle>Cancel the callback to {name}?</DialogTitle>
+            <DialogDescription>The call it follows, its history and any calls already made are kept.</DialogDescription>
+          </DialogHeader>
+          <FormField id={reasonId} label="Reason">{props => <TextInput {...props} required maxLength={200} value={reason} onChange={event => setReason(event.target.value)} />}</FormField>
+          <FormError>{error}</FormError>
+          <DialogFooter>
+            <Button type="button" tone="secondary" size="small" disabled={pending} onClick={() => setDialog(null)}>Keep callback</Button>
+            <Button type="submit" tone="danger" size="small" disabled={pending || !reason.trim()}>{pending ? 'Cancelling…' : 'Cancel callback'}</Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   </>;
@@ -177,49 +201,4 @@ function ReassignDialog({ organizationId, name, ownerMembershipId, error, pendin
   );
 }
 
-/**
- * Schedule the callback a call ended with. The contact's one open Call task moves to the chosen
- * time; when they have none, the reason for the new one is asked for, never invented.
- */
-export function ScheduleCallback({ organizationId, timezone, callId, name, hasOpenTask, onScheduled }: {
-  organizationId: string; timezone: string; callId: string; name: string;
-  /** Whether the contact already has an open Call task to move. */
-  hasOpenTask: boolean;
-  onScheduled: () => void;
-}) {
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState('');
-  const [reason, setReason] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-  const { options, error: loadError } = useEditOptions(organizationId, open);
-  const due = value || options?.dueAt || '';
-  const submit = () => startTransition(async () => {
-    setError(null);
-    const result = await scheduleCallbackAction(organizationId, callId, due, hasOpenTask ? undefined : reason);
-    if (result.error) { setError(result.error); return; }
-    setOpen(false);
-    toast.success(`Callback scheduled for ${name}.`);
-    onScheduled();
-  });
-  return <>
-    <Button type="button" tone="secondary" onClick={() => { setError(null); setOpen(true); }}>Schedule callback</Button>
-    <Dialog open={open} onOpenChange={next => { if (!pending) setOpen(next); }}>
-      <DialogContent>
-        <form className="contents" onSubmit={event => { event.preventDefault(); if (due) submit(); }}>
-          <DialogHeader><DialogTitle>Schedule a callback for {name}</DialogTitle></DialogHeader>
-          <FormField id={`${id}-due`} label="Call back" hint={options?.timezone ?? timezone}>{props => <TextInput {...props} type="datetime-local" required value={due} onChange={event => setValue(event.target.value)} />}</FormField>
-          {hasOpenTask ? null : (
-            <FormField id={`${id}-reason`} label="Reason for calling">{props => <TextInput {...props} required maxLength={200} value={reason} onChange={event => setReason(event.target.value)} />}</FormField>
-          )}
-          <FormError>{error ?? loadError}</FormError>
-          <DialogFooter>
-            <Button type="button" tone="secondary" size="small" disabled={pending} onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" size="small" disabled={pending || !due || (!hasOpenTask && !reason.trim())}>{pending ? 'Saving…' : 'Schedule callback'}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  </>;
-}
+export { ScheduleCallback } from './schedule-callback';

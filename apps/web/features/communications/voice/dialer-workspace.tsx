@@ -34,7 +34,7 @@ import { RecentCallRows } from './recent-call-rows';
 import { callContactContext, endedCallRecord, matchDialerContact, type CallContactContext, type EndedCallRecord } from '@/features/communications/voice/actions';
 import { callListEntryAction, completeCallTaskAction, nextCallListEntryAction } from '@/features/communications/voice/call-list-actions';
 import type { CallContact } from '@/lib/domain/reception/calls';
-import type { CallListCounts } from '@/lib/domain/tasks/call-list-views';
+import { callListEntryName, callListEntryNumber, type CallListCounts } from '@/lib/domain/tasks/call-list-views';
 import type { RecentCallRow } from './format';
 import { Card } from '@/components/surfaces/card';
 
@@ -228,7 +228,7 @@ export function DialerWorkspace({
   const [sideTab, setSideTab] = useState<SideTab>(historyOpen && history ? 'history' : 'contact');
   const [region, setRegion] = useState<Region>(historyOpen && history ? 'side' : 'call');
   const [returned, setReturned] = useState<(Draft & { at: number }) | null>(null);
-  const [numberDraft, setNumberDraft] = useState(first ? first.customer.phone ?? '' : prefill);
+  const [numberDraft, setNumberDraft] = useState(first ? callListEntryNumber(first) ?? '' : prefill);
   const [lookup, setLookup] = useState<{ number: string; result: Awaited<ReturnType<typeof matchDialerContact>> } | null>(null);
   const [dialed, setDialed] = useState<CallContact | null>(null);
   const [record, setRecord] = useState<EndedCallRecord | null>(null);
@@ -246,7 +246,7 @@ export function DialerWorkspace({
     setChosen(current => {
       if (!current) return current;
       if (entry) return entry.task.id === current.task.id ? entry : current;
-      setGone(current.customer.name);
+      setGone(callListEntryName(current));
       return null;
     });
   }, []);
@@ -276,12 +276,15 @@ export function DialerWorkspace({
   // In Manual nobody is selected, by definition. Otherwise the entry as the list last read it.
   const selected = callingMode === 'manual' || session.selectionCleared ? undefined : chosen ? list.items.find(entry => entry.task.id === chosen.task.id) ?? chosen : undefined;
   const selectedId = selected?.task.id ?? null;
-  const customerPhone = selected?.customer.phone ?? null;
+  // The contact's number, or for a callback to an unidentified caller the number its call came from.
+  const customerPhone = selected ? callListEntryNumber(selected) : null;
   const formNumber = returned?.toNumber ?? (selected ? customerPhone ?? '' : prefill);
   // The list entry stays the subject only while the number is still theirs: the one the list now
   // reads for them, or the one held from when they were chosen, until the form takes the new one.
-  const selectedTask = selected && (numberDraft === (normalizePhoneNumber(customerPhone ?? '') ?? customerPhone ?? '') || numberDraft === (normalizePhoneNumber(chosen?.customer.phone ?? '') ?? chosen?.customer.phone ?? '')) ? selected : null;
+  const selectedTask = selected && (numberDraft === (normalizePhoneNumber(customerPhone ?? '') ?? customerPhone ?? '') || numberDraft === (normalizePhoneNumber((chosen && callListEntryNumber(chosen)) ?? '') ?? (chosen && callListEntryNumber(chosen)) ?? '')) ? selected : null;
   const formCustomer = selected?.customer && customerPhone && formNumber === customerPhone ? selected.customer : undefined;
+  // The entry a call from the form would be an attempt at: only while its own number is the one shown.
+  const formTaskId = selectedTask && customerPhone && formNumber === customerPhone ? selectedTask.task.id : undefined;
   const currentLookup = !selectedTask && lookup?.number === numberDraft ? lookup.result : null;
   const draftContact: CallContact | null = selectedTask ? selectedTask.customer : currentLookup?.state === 'matched' ? currentLookup.contact : null;
   useEffect(() => {
@@ -312,7 +315,7 @@ export function DialerWorkspace({
   const callCustomerId = callContext ? callContext.contact?.id ?? null : activeCall ? activeCall.customerId : ended?.customerId;
   const callContactNow = callContext ? callContext.contact : contactById(callCustomerId);
   // The call's own open Call task, as the server found it by the contact; until that read returns, the selected entry when it is theirs.
-  const taskFor = (id: string | null | undefined) => (callContext?.task !== undefined ? callContext.task : id && selected?.customer.id === id ? selected : null);
+  const taskFor = (id: string | null | undefined) => (callContext?.task !== undefined ? callContext.task : id && selected?.customer?.id === id ? selected : null);
   const contextCustomer = afterCall ? (incoming ? null : callContactNow) : draftContact;
   const task = afterCall ? (incoming ? null : taskFor(callCustomerId)) : selectedTask;
 
@@ -385,7 +388,8 @@ export function DialerWorkspace({
     setChosen(entry);
     setReturned(null);
     setGone(null);
-    setNumberDraft(entry ? normalizePhoneNumber(entry.customer.phone ?? '') ?? entry.customer.phone ?? '' : prefill);
+    const number = entry ? callListEntryNumber(entry) ?? '' : '';
+    setNumberDraft(entry ? normalizePhoneNumber(number) ?? number : prefill);
   };
   const deselect = () => {
     if (live) return;
@@ -512,6 +516,7 @@ export function DialerWorkspace({
       phoneNumberId={returned?.phoneNumberId}
       customerId={formCustomer?.id}
       customerName={formCustomer?.name}
+      callTaskId={formTaskId}
       resolvedContact={draftContact ? { ...draftContact, number: numberDraft } : undefined}
       blockedReason={blocker?.reason}
       blockedDescriptionId={blocker ? 'dialer-readiness' : undefined}
@@ -523,13 +528,13 @@ export function DialerWorkspace({
     />
   );
 
-  // What may still follow a call for its contact's task: scheduling a callback, or completing the task.
-  const nextAction = mayManageTasks && queueAvailable && !!callContactNow && !!ended?.callId;
+  // What may still follow a call: scheduling a callback (whether or not anyone knows who it was), or completing its task.
+  const nextAction = mayManageTasks && queueAvailable && !!ended?.callId;
   const [completing, startCompleting] = useTransition();
   const completeTask = (entry: DialerQueueEntry) => startCompleting(async () => {
     const result = await completeCallTaskAction(organizationId, entry.task.id).catch(() => ({ error: 'The call task could not be completed.' }));
     if (result.error) { toast.error(result.error); void reloadList(); return; }
-    toast.success(`Call task completed for ${entry.customer.name}.`);
+    toast.success(`Call task completed for ${callListEntryName(entry)}.`);
     if (chosen?.task.id === entry.task.id) setChosen(null);
     if (callId) void callContactContext(organizationId, callId).then(next => { if (next) setCallInfo(next); }).catch(() => undefined);
     refreshPage.current();
@@ -588,8 +593,8 @@ export function DialerWorkspace({
           </section>
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
-          {nextAction && ended.callId && callContactNow ? (
-            <ScheduleCallback organizationId={organizationId} timezone={timezone} callId={ended.callId} name={callContactNow.name} hasOpenTask={!!task} onScheduled={() => { refreshPage.current(); outcomeResolved(); }} />
+          {nextAction && ended.callId ? (
+            <ScheduleCallback organizationId={organizationId} callId={ended.callId} onScheduled={() => { refreshPage.current(); outcomeResolved(); }} />
           ) : null}
           {mayManageTasks && task ? <Button type="button" tone="secondary" disabled={completing} onClick={() => completeTask(task)}>Complete call task</Button> : null}
           {ended.callId ? <ButtonLink href={`/organizations/${organizationId}/calls/${ended.callId}`} tone="secondary">Open call record</ButtonLink> : null}
@@ -600,7 +605,7 @@ export function DialerWorkspace({
       </div>
     );
   } else if (selectedTask) {
-    const name = selectedTask.customer?.name ?? selectedTask.task.customerName;
+    const name = callListEntryName(selectedTask);
     surface = (
       <div className={cx(pad, 'flex flex-col gap-5')}>
         <div className="flex min-w-0 items-start gap-4">
@@ -722,11 +727,15 @@ export function DialerWorkspace({
   // A call's label is only a number when it parses as one; a name it was placed with says nothing about who it is linked to.
   const unlinkedNumber = contextCustomer ? null
     : afterCall ? (incoming ? null : normalizePhoneNumber(activeCall?.contactLabel ?? ended?.contactLabel ?? ''))
-    : state === 'manual' ? normalizePhoneNumber(numberDraft) : null;
-  const mayLink = !!callId && afterCall && !incoming && mayMatchContacts && mayViewContacts;
+    : state === 'manual' ? normalizePhoneNumber(numberDraft)
+    : selectedTask && !selectedTask.customer ? callListEntryNumber(selectedTask) : null;
+  // The call to link: the one just had, or the call a prepared callback to an unidentified caller follows.
+  const linkCallId = afterCall ? callId : selectedTask && !selectedTask.customer ? selectedTask.origin?.callId ?? null : null;
+  const mayLink = !!linkCallId && (!afterCall || !incoming) && mayMatchContacts && mayViewContacts;
   const refreshCallContact = () => {
     if (callId) void callContactContext(organizationId, callId).then(next => { if (next) setCallInfo(next); }).catch(() => undefined);
     refreshPage.current();
+    void reloadList();
   };
   const contactDetails = contextCustomer ? (
     <div className="space-y-5">
@@ -761,10 +770,10 @@ export function DialerWorkspace({
         <p className="text-lg font-semibold tabular-nums tracking-tight">{formatPhoneForDisplay(unlinkedNumber)}</p>
         <p className="text-sm text-muted">No linked contact</p>
       </div>
-      {mayLink && callId ? (
+      {mayLink && linkCallId ? (
         <section aria-labelledby="dialer-link-contact">
           <h3 id="dialer-link-contact" className="mb-2 text-sm font-medium">Link contact</h3>
-          <LinkCallContact organizationId={organizationId} callId={callId} onLinked={refreshCallContact} />
+          <LinkCallContact key={linkCallId} organizationId={organizationId} callId={linkCallId} onLinked={refreshCallContact} />
         </section>
       ) : null}
     </div>

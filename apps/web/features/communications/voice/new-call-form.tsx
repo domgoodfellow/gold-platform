@@ -41,6 +41,7 @@ export function NewCallForm({
   phoneNumberId: initialPhoneNumberId = '',
   customerId,
   customerName,
+  callTaskId,
   resolvedContact,
   presentation = 'console',
   destination = 'entry',
@@ -62,6 +63,8 @@ export function NewCallForm({
   phoneNumberId?: string;
   customerId?: string;
   customerName?: string;
+  /** The call list entry the number belongs to; the call is recorded as an attempt at it while the number is unchanged. */
+  callTaskId?: string;
   resolvedContact?: { id: string; name: string; number: string };
   /** `window` is the pop-out: it reports each edit to the window's draft and opens with its keypad out. */
   presentation?: 'console' | 'window';
@@ -126,7 +129,7 @@ export function NewCallForm({
     const matched = resolvedContact?.number === canonicalNumber ? resolvedContact : null;
     const contact = matched ? { id: matched.id, name: matched.name } : matchesCustomer && customerId ? { id: customerId, name: customerName ?? toNumber } : null;
     onDial?.(contact);
-    void dial({ toNumber: canonicalNumber, contactLabel: contact?.name ?? canonicalNumber, customerId: contact?.id, phoneNumberId: phoneNumberId || null }).then((placed) => { if (!placed) onRefused?.(); });
+    void dial({ toNumber: canonicalNumber, contactLabel: contact?.name ?? canonicalNumber, customerId: contact?.id, phoneNumberId: phoneNumberId || null, callTaskId: matchesCustomer ? callTaskId : null }).then((placed) => { if (!placed) onRefused?.(); });
   };
 
   // One number needs no choosing: Automatic is that number.

@@ -39,6 +39,7 @@ const entry = (id: string, name: string, phone: string | null, customerId = id):
   customer: { id: customerId, name, phone, email: null },
   // Due on 17 October 2026: past, and before today, whenever these run.
   standing: { mine: false, due: true, overdue: true, callback: false },
+  origin: null,
 });
 /** Counts as the server would give them for a whole list of these entries. */
 const countsOf = (queue: DialerQueueEntry[], total = queue.length): CallListCounts => ({

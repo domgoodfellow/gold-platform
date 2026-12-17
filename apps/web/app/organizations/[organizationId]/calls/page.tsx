@@ -18,9 +18,9 @@ import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 
 import { callingSetupDoor, loadCallingOptions } from '@/lib/application/communications/calling-options';
 import { loadCallList } from '@/lib/application/communications/dialer-queue';
-import { followUpsAvailable } from '@/lib/application/crm/follow-ups';
 import { DialerWorkspace } from '@/features/communications/voice/dialer-workspace';
-import { callListAvailable, callListRemovalAvailable } from '@/lib/application/communications/call-list';
+import { ScheduleCallback } from '@/features/communications/voice/schedule-callback';
+import { callListAvailable, callListOpen, callListRemovalAvailable } from '@/lib/application/communications/call-list';
 import { DomainError } from '@/lib/domain/errors';
 
 export const dynamic = 'force-dynamic';
@@ -48,11 +48,13 @@ export default async function CallsPage({ params, searchParams }: PageProps<'/or
     listPhoneNumbers(db, { organizationId }),
     listMembers(db, { organizationId }),
     loadCallingOptions(db, { organizationId, mayCall, mayDialManually }),
-    followUpsAvailable(db, organizationId),
+    // The call list comes with the Dialer; only putting contacts on it needs Tasks (`mayAddToList`).
+    callListOpen(db, organization),
     workspaceConfigureDoors(organizationId, 'communications'),
     mayCall ? listCallPage(db, { organizationId, filter: { needsWrapUp: true }, limit: WRAP_UP_PREVIEW }) : null,
   ]);
 
+  const mayScheduleCallbacks = queueAvailable && organization.capabilities.includes('follow_up.manage');
   const numberById = new Map(numbers.map((entry) => [entry.id, { e164: entry.e164, label: entry.label }]));
   // The first page of the default view. Any other view, a search or a further page is read by the list itself.
   const noCalls = { items: [], total: 0, counts: { all: 0, mine: 0, due: 0, overdue: 0, upcoming: 0, callbacks: 0 } };
@@ -79,7 +81,12 @@ export default async function CallsPage({ params, searchParams }: PageProps<'/or
         calls={page.items}
         numbers={numberById}
         empty={filtered ? 'No calls match these filters.' : 'No calls yet. They appear here as they are made and taken.'}
-        renderWrapUp={mayCall ? (call) => (call.status === 'completed' ? <WrapUpCallSheet organizationId={organizationId} call={call} outcomes={outcomes} /> : null) : undefined}
+        renderWrapUp={mayCall || mayScheduleCallbacks ? (call) => (
+          mayCall && call.status === 'completed' ? <WrapUpCallSheet organizationId={organizationId} call={call} outcomes={outcomes} />
+            // A missed call still waiting for review (no outcome, callback or dismissal): the same callback dialog as everywhere else.
+            : mayScheduleCallbacks && call.direction === 'inbound' && call.status !== 'ringing' && call.status !== 'in_progress' && !call.outcome && !call.followUpDismissedAt && !call.hasCallback
+              ? <ScheduleCallback organizationId={organizationId} callId={call.id} size="small" /> : null
+        ) : undefined}
       />
       {cursor || page.nextCursor ? (
         <nav className="flex flex-wrap items-center gap-2" aria-label="Pages of calls">
