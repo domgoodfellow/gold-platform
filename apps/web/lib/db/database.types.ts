@@ -1577,10 +1577,12 @@ export type Database = {
           id: string
           note: string
           organization_id: string
+          outbound_use: string | null
           outcome_id: string | null
           phone_number_id: string | null
           recording_available_at: string | null
           recording_url: string | null
+          requested_phone_number_id: string | null
           started_at: string
           status: string
           to_number: string
@@ -1601,10 +1603,12 @@ export type Database = {
           id?: string
           note?: string
           organization_id: string
+          outbound_use?: string | null
           outcome_id?: string | null
           phone_number_id?: string | null
           recording_available_at?: string | null
           recording_url?: string | null
+          requested_phone_number_id?: string | null
           started_at?: string
           status?: string
           to_number: string
@@ -1625,10 +1629,12 @@ export type Database = {
           id?: string
           note?: string
           organization_id?: string
+          outbound_use?: string | null
           outcome_id?: string | null
           phone_number_id?: string | null
           recording_available_at?: string | null
           recording_url?: string | null
+          requested_phone_number_id?: string | null
           started_at?: string
           status?: string
           to_number?: string
@@ -1700,6 +1706,20 @@ export type Database = {
           {
             foreignKeyName: "calls_phone_number_same_org"
             columns: ["organization_id", "phone_number_id"]
+            isOneToOne: false
+            referencedRelation: "phone_numbers"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "calls_requested_phone_number_same_org"
+            columns: ["organization_id", "requested_phone_number_id"]
+            isOneToOne: false
+            referencedRelation: "phone_number_readiness"
+            referencedColumns: ["organization_id", "phone_number_id"]
+          },
+          {
+            foreignKeyName: "calls_requested_phone_number_same_org"
+            columns: ["organization_id", "requested_phone_number_id"]
             isOneToOne: false
             referencedRelation: "phone_numbers"
             referencedColumns: ["organization_id", "id"]
@@ -9422,7 +9442,12 @@ export type Database = {
           lifecycle: string
           organization_id: string
           origin: string
+          outbound_restricted_at: string | null
+          outbound_restricted_by: string | null
+          outbound_restriction_reason: string | null
           outbound_shared: boolean
+          outbound_uses: string[]
+          outbound_uses_reviewed: boolean
           provider_resource_id: string | null
           purpose: string
           sms_inbound_enabled: boolean
@@ -9440,7 +9465,12 @@ export type Database = {
           lifecycle?: string
           organization_id: string
           origin?: string
+          outbound_restricted_at?: string | null
+          outbound_restricted_by?: string | null
+          outbound_restriction_reason?: string | null
           outbound_shared?: boolean
+          outbound_uses: string[]
+          outbound_uses_reviewed?: boolean
           provider_resource_id?: string | null
           purpose?: string
           sms_inbound_enabled?: boolean
@@ -9458,7 +9488,12 @@ export type Database = {
           lifecycle?: string
           organization_id?: string
           origin?: string
+          outbound_restricted_at?: string | null
+          outbound_restricted_by?: string | null
+          outbound_restriction_reason?: string | null
           outbound_shared?: boolean
+          outbound_uses?: string[]
+          outbound_uses_reviewed?: boolean
           provider_resource_id?: string | null
           purpose?: string
           sms_inbound_enabled?: boolean
@@ -16858,6 +16893,15 @@ export type Database = {
           title: string
         }[]
       }
+      call_leg_permitted: {
+        Args: {
+          p_from_number: string
+          p_organization_id: string
+          p_room: string
+          p_to_number: string
+        }
+        Returns: boolean
+      }
       call_list_contacts: {
         Args: { p_customer_ids: string[]; p_organization_id: string }
         Returns: {
@@ -17192,6 +17236,7 @@ export type Database = {
         Args: {
           p_label: string
           p_organization_id: string
+          p_outbound_uses?: string[]
           p_phone_number_id: string
           p_purpose: string
           p_sms_inbound: boolean
@@ -17282,6 +17327,22 @@ export type Database = {
           p_name: string
           p_organization_id: string
           p_phone: string
+        }
+        Returns: string
+      }
+      create_contact_for_call: {
+        Args: {
+          p_call_id: string
+          p_company_id?: string
+          p_contact_type: string
+          p_custom: Json
+          p_email: string
+          p_lead_temperature?: string
+          p_lifecycle?: string
+          p_name: string
+          p_organization_id: string
+          p_phone: string
+          p_title?: string
         }
         Returns: string
       }
@@ -18273,10 +18334,12 @@ export type Database = {
       }
       open_call: {
         Args: {
+          p_call_task_id?: string
           p_conference_name: string
           p_customer_id: string
           p_from_number: string
           p_organization_id: string
+          p_requested_phone_number_id?: string
           p_to_number: string
         }
         Returns: string
@@ -18532,12 +18595,21 @@ export type Database = {
         }[]
       }
       outbound_number_options: {
-        Args: { p_organization_id: string }
+        Args: {
+          p_call_task_id?: string
+          p_organization_id: string
+          p_to_number?: string
+        }
         Returns: {
           automatic: boolean
           e164: string
+          eligible: boolean
           label: string
+          outbound_use: string
           phone_number_id: string
+          purpose: string
+          refusal: string
+          restriction_reason: string
           source: string
         }[]
       }
@@ -19816,9 +19888,15 @@ export type Database = {
         Returns: Json
       }
       resolve_outbound_number: {
-        Args: { p_organization_id: string; p_phone_number_id?: string }
+        Args: {
+          p_call_task_id?: string
+          p_organization_id: string
+          p_phone_number_id?: string
+          p_to_number?: string
+        }
         Returns: {
           e164: string
+          outbound_use: string
           phone_number_id: string
           source: string
         }[]
@@ -20281,6 +20359,14 @@ export type Database = {
           p_muted: boolean
           p_organization_id: string
           p_participant_id: string
+        }
+        Returns: undefined
+      }
+      set_phone_number_outbound_restriction: {
+        Args: {
+          p_organization_id: string
+          p_phone_number_id: string
+          p_reason: string
         }
         Returns: undefined
       }

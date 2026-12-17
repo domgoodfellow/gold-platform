@@ -36,6 +36,8 @@ export async function createCustomerAction(
       custom: customValuesFromFormData(formData),
       lifecycle: CONTACT_LIFECYCLES.includes(String(formData.get('lifecycle')) as ContactLifecycle) ? String(formData.get('lifecycle')) as ContactLifecycle : undefined,
       leadTemperature: LEAD_TEMPERATURES.includes(String(formData.get('leadTemperature')) as LeadTemperature) ? String(formData.get('leadTemperature')) as LeadTemperature : undefined,
+      // Create and link, from a call nobody has identified; the database checks the call and the link.
+      linkCallId: String(formData.get('linkCallId') ?? '') || undefined,
     });
   } catch (error) {
     if (error instanceof DomainError) {
@@ -49,6 +51,8 @@ export async function createCustomerAction(
   // the caller does not belong to, so tampering produces a refusal rather than a leak.
   revalidatePath(`/organizations/${organizationId}/crm/contacts`);
   revalidatePath(`/organizations/${organizationId}/crm`);
+  // A linked call moves its callbacks: the call, the call list, history and Home all read it again.
+  if (formData.get('linkCallId')) revalidatePath(`/organizations/${organizationId}`, 'layout');
   return { error: null, created: true, id, contactType, name: String(formData.get('name') ?? '').trim() };
 }
 

@@ -615,6 +615,21 @@ A Phone Number may have:
 
 The organization must not forge provider-observed facts.
 
+These facts about a number are kept apart, and none is derived from another (ADR-067):
+
+- **origin:** provisioned, external, browser or SIP;
+- **ownership:** GildOps holds it, or the business brought it;
+- **purpose:** General, Main line, Reception, Sales or Support, which is what the business calls it;
+- **assignment and sharing:** who dials from it;
+- **channel switches:** takes or places calls or texts;
+- **permitted outbound uses:** return calls and callbacks, calls to customers, sales calls;
+- **provider readiness:** derived from the provider, never stored;
+- **an operational pause:** stops outbound calls, with a reason;
+- **reputation observations:** none are recorded yet;
+- **inbound routing:** its own resolver.
+
+A purpose only recommends uses. Which use a call is (return call, customer call, sales call) is derived by the server from the call list entry and the destination, never declared by a caller.
+
 ---
 
 ### Customer delivery notifications

@@ -212,7 +212,7 @@ async function readCallbacks(c: ReadContext, d: HomeSourceData) {
     const origin = Array.isArray(row.origin) ? row.origin[0] : row.origin;
     const number = origin ? (origin.direction === 'inbound' ? origin.from_number : origin.to_number) : null;
     const who = contact?.name ?? (number ? `${UNKNOWN_CALLER} · ${formatPhoneForDisplay(number)}` : UNKNOWN_CALLER);
-    d.attention.push(attentionItem(c, 'Communications', 'callback', row.id, row.title, `Callback · ${who}`, `${base}/calls`, {
+    d.attention.push(attentionItem(c, 'Communications', 'callback', row.id, row.title, `Callback · ${who}`, `${base}/calls?entry=${row.id}`, {
       key: `CRM:follow-up:${row.id}`, dueAt: row.due_at, ownerMembershipId: row.owner_membership_id,
       ownerName: row.owner_membership_id ? names.get(row.owner_membership_id) ?? 'Member' : 'Unassigned',
       overdue: row.due_at < c.now, urgency: row.due_at < c.now ? 'high' : 'normal',

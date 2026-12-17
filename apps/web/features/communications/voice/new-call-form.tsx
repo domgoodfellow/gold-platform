@@ -11,8 +11,9 @@ import { useDial } from './use-dial';
 import { useDialerPopout } from './dialer-popout-context';
 import { useTelephoneDevice } from './telephone-device';
 import { SelectField } from '@/components/controls/select-field';
-import type { OutboundLine } from '@/lib/application/communications/calling-options';
-import { AUTOMATIC_REASON, LINE_GROUP_LABEL, lineLabel } from './outbound-line';
+import type { CallingOptions, OutboundLine } from '@/lib/application/communications/calling-options';
+import { loadDialerAction } from './dialer-actions';
+import { AUTOMATIC_REASON, LINE_GROUP_LABEL, OUTBOUND_USE_LABEL, lineLabel, lineRefusal } from './outbound-line';
 
 /**
  * Start a call. The form owns the two things a call is placed with, the number to ring and the
@@ -25,6 +26,12 @@ import { AUTOMATIC_REASON, LINE_GROUP_LABEL, lineLabel } from './outbound-line';
  * checks again when the call is placed. This form adds no selection rule of its own. A chosen
  * number that stops being offered (an assignment released, sharing ended) falls back to Automatic,
  * and a call the server refuses asks whoever drew the form to read the options again.
+ *
+ * **The kind of call is the server's.** Once the number to ring is known, the form asks the server
+ * which numbers may place a call to it, and why Automatic picks the one it does: a return call
+ * prefers the number the caller reached, and a number not used for sales calls is shown, marked,
+ * and not offered for one. A number the person chose and that may not place this call stays chosen
+ * and the call is held, with the reason; it is never swapped for another behind their back.
  *
  * **The number.** With `destination="contact"` the number is the selected contact's and is shown,
  * not edited; `onChangeNumber` is how the operator asks for manual entry instead. Otherwise the
@@ -94,10 +101,38 @@ export function NewCallForm({
   const canonicalNumber = normalizePhoneNumber(toNumber);
   const [chosenLine, setPhoneNumberId] = useState(initialPhoneNumberId);
   const [keypad, setKeypad] = useState(inWindow);
-  // A choice is an intent, not a grant: one the server no longer offers is not sent.
-  const phoneNumberId = numbers.some((number) => number.id === chosenLine) ? chosenLine : '';
 
-  const unavailable = numbers.length === 0 && defaultNumber === null;
+  // The numbers for this destination, as the server reads it. Until it answers, or with no number
+  // typed, the numbers drawn with the form stand.
+  const attemptFor = canonicalNumber && canonicalNumber === normalizePhoneNumber(initialToNumber) ? callTaskId : undefined;
+  const destinationKey = canonicalNumber ? `${canonicalNumber}|${attemptFor ?? ''}` : '';
+  const [forDestination, setForDestination] = useState<{ key: string; options: CallingOptions } | null>(null);
+  const baseUnavailable = numbers.length === 0 && defaultNumber === null;
+  useEffect(() => {
+    if (!destinationKey || baseUnavailable) return;
+    let current = true;
+    const [toNumber, task] = destinationKey.split('|');
+    const timer = setTimeout(() => {
+      loadDialerAction(organizationId, { toNumber, callTaskId: task || null })
+        .then((options) => { if (current) setForDestination({ key: destinationKey, options }); })
+        .catch(() => undefined);
+    }, 250);
+    return () => { current = false; clearTimeout(timer); };
+  }, [organizationId, destinationKey, baseUnavailable]);
+  const known = forDestination?.key === destinationKey && destinationKey ? forDestination.options : null;
+  // Only the number decisions apply here; the role, plan and account were read with the form.
+  const decided = known && (known.blocker === null || known.blocker.code === 'no-number-for-this-call' || known.blocker.code === 'numbers-restricted') ? known : null;
+  const lines = decided ? decided.numbers : numbers;
+  const automaticLine = decided ? decided.defaultNumber : defaultNumber;
+  const outboundUse = decided?.outboundUse ?? null;
+
+  // A choice is an intent, not a grant: one the server no longer offers is not sent.
+  const chosen = lines.find((number) => number.id === chosenLine) ?? null;
+  const phoneNumberId = chosen ? chosenLine : '';
+  // Chosen, but not for this call: held, with why, rather than replaced.
+  const chosenRefusal = chosen ? lineRefusal(chosen, outboundUse) : null;
+
+  const unavailable = baseUnavailable;
   const busy = dialing || activeCall !== null || incoming !== null;
   const fixed = destination === 'contact';
   const updateDraft = popout?.updateDraft;
@@ -108,12 +143,15 @@ export function NewCallForm({
     onDraftChange?.({ toNumber, phoneNumberId });
   }, [onDraftChange, toNumber, phoneNumberId]);
 
-  const noLine = !defaultNumber && !phoneNumberId;
-  const disabledCall = busy || !!blockedReason || unavailable || !canonicalNumber || noLine;
+  const noLine = !automaticLine && !phoneNumberId;
+  const destinationRefusal = !phoneNumberId && decided?.blocker ? decided.blocker.reason : null;
+  const lineRefused = chosenRefusal ? `${chosenRefusal}. Choose another number.` : destinationRefusal;
+  const disabledCall = busy || !!blockedReason || unavailable || !canonicalNumber || noLine || !!lineRefused;
   const disabledReason = blockedReason
     ?? (unavailable ? 'No outbound line is available.'
       : !toNumber ? (fixed ? null : 'Enter a number to call.')
       : !canonicalNumber ? PHONE_INPUT_ERROR
+      : lineRefused ? lineRefused
       : noLine ? 'Choose an outbound line.'
       : busy && !dialing ? 'Finish the current call before starting another.'
       : null);
@@ -132,9 +170,14 @@ export function NewCallForm({
     void dial({ toNumber: canonicalNumber, contactLabel: contact?.name ?? canonicalNumber, customerId: contact?.id, phoneNumberId: phoneNumberId || null, callTaskId: matchesCustomer ? callTaskId : null }).then((placed) => { if (!placed) onRefused?.(); });
   };
 
-  // One number needs no choosing: Automatic is that number.
-  const alternatives = numbers.length > 1 ? numbers : [];
-  const lineNote = unavailable ? null : phoneNumberId ? null : defaultNumber ? AUTOMATIC_REASON[defaultNumber.source] : null;
+  // One number needs no choosing: Automatic is that number. A number that cannot place this call is
+  // listed, marked and not selectable, so a missing number is never a mystery.
+  const alternatives = lines.length > 1 || lines.some((line) => !line.eligible) ? lines : [];
+  const useNote = outboundUse ? OUTBOUND_USE_LABEL[outboundUse] : null;
+  const lineNote = unavailable ? null
+    : phoneNumberId ? useNote
+    : automaticLine ? [useNote, AUTOMATIC_REASON[automaticLine.source]].filter(Boolean).join(' · ')
+    : null;
 
   return (
     <form id={formId} data-destination={destination} className="@container flex w-full flex-col gap-4" onSubmit={submit}>
@@ -178,8 +221,11 @@ export function NewCallForm({
             className="h-11 w-full"
             aria-describedby={lineNote ? `${id}-line-note` : undefined}
             options={[
-              { value: '', label: defaultNumber ? `Automatic · ${lineLabel(defaultNumber)}` : unavailable ? 'No outbound number' : 'Select a number', disabled: !defaultNumber },
-              ...alternatives.map((number) => ({ value: number.id, label: lineLabel(number), group: LINE_GROUP_LABEL[number.group] })),
+              { value: '', label: automaticLine ? `Automatic · ${lineLabel(automaticLine)}` : unavailable ? 'No outbound number' : 'Select a number', disabled: !automaticLine },
+              ...alternatives.map((number) => {
+                const refusal = lineRefusal(number, outboundUse);
+                return { value: number.id, label: refusal ? `${lineLabel(number)} · ${refusal}` : lineLabel(number), group: LINE_GROUP_LABEL[number.group], disabled: !!refusal && number.id !== phoneNumberId };
+              }),
             ]}
           />
           {lineNote ? <p id={`${id}-line-note`} data-slot="line-note" className="text-xs text-muted">{lineNote}</p> : null}

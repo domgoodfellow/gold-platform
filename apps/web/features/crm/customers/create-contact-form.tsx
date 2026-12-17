@@ -35,8 +35,12 @@ export function IdentityChoice({ value, checked, onChange, label, description, I
  * them (or into the inline company step and back) never loses a typed value. Saving is possible
  * from either stage; the canonical `createCustomerAction` returns the new contact's id.
  */
-export function CreateContactForm({ organizationId, definitions, initialType = '', onCreated }: {
+export function CreateContactForm({ organizationId, definitions, initialType = '', onCreated, phone = '', linkCallId }: {
   organizationId: string; definitions: FieldDefinition[]; initialType?: Identity; onCreated: (created: CreateCustomerState) => void;
+  /** A number to start the Phone field with, for the member to keep or change. */
+  phone?: string;
+  /** Create and link: the call the new contact is linked to when it is saved, in the same transaction. */
+  linkCallId?: string;
 }) {
   const onCancel = useGuardedDialogClose();
   const formId = useId();
@@ -60,10 +64,11 @@ export function CreateContactForm({ organizationId, definitions, initialType = '
   return <>
     <div hidden={stage === 'company'} className={stage === 'company' ? undefined : 'contents'}>
       {/* One dialog title at a time: the inline company step supplies its own while this stage is hidden. */}
-      {stage !== 'company' ? <StepHeader title="Add a contact" steps={['Essentials', 'Additional information']} current={stage === 'details' ? 1 : 0} /> : null}
+      {stage !== 'company' ? <StepHeader title={linkCallId ? 'Create and link contact' : 'Add a contact'} steps={['Essentials', 'Additional information']} current={stage === 'details' ? 1 : 0} /> : null}
       <DialogBody>
         <form id={formId} ref={ref} onSubmit={onSubmit} onChange={onChange} onClick={onChange} className="flex flex-col gap-5" noValidate={false}>
           <input type="hidden" name="organizationId" value={organizationId} />
+          {linkCallId ? <input type="hidden" name="linkCallId" value={linkCallId} /> : null}
           <div hidden={stage !== 'essentials'} className="flex flex-col gap-5">
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-sm font-medium">Is this a person or a company?</legend>
@@ -75,7 +80,7 @@ export function CreateContactForm({ organizationId, definitions, initialType = '
             {identity ? <div data-slot="field-group" className="grid gap-3 sm:grid-cols-2">
               <FormField id={`${formId}-name`} label={company ? 'Company name' : 'Name'} className="sm:col-span-2">{field => <TextInput {...field} name="name" required maxLength={200} autoComplete="off" />}</FormField>
               <FormField id={`${formId}-email`} label={company ? 'General email' : 'Email'} optional>{field => <TextInput {...field} name="email" type="email" />}</FormField>
-              <FormField id={`${formId}-phone`} label="Phone" optional>{field => <PhoneInput {...field} name="phone" type="tel" />}</FormField>
+              <FormField id={`${formId}-phone`} label="Phone" optional>{field => <PhoneInput {...field} name="phone" type="tel" defaultValue={phone} />}</FormField>
               {person ? <>
                 <FormField id={`${formId}-company`} label="Company" optional hint={companiesError || undefined}>{field => <div className="flex gap-2">
                   <SelectField {...field} name="companyId" value={companyId} onValueChange={(next) => { setCompanyId(next); onChange(); }} className="min-w-0 flex-1" options={[{ value: '', label: 'No company' }, ...companies.map((option) => ({ value: option.id, label: option.name }))]} />
@@ -100,7 +105,7 @@ export function CreateContactForm({ organizationId, definitions, initialType = '
         </form>
       </DialogBody>
       <DialogFooterBar>
-        <Button type="submit" form={formId} disabled={pending || !identity}>{pending ? 'Saving…' : 'Save contact'}</Button>
+        <Button type="submit" form={formId} disabled={pending || !identity}>{pending ? 'Saving…' : linkCallId ? 'Create and link' : 'Save contact'}</Button>
         {stage === 'essentials'
           ? <Button type="button" tone="secondary" disabled={!identity} onClick={() => setStage('details')}>Add more details</Button>
           : <Button type="button" tone="secondary" onClick={() => setStage('essentials')}>Back to essentials</Button>}

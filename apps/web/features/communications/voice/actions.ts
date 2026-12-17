@@ -226,11 +226,33 @@ export async function findContactsToLink(organizationId: string, search: string)
   }
 }
 
+/**
+ * Contacts already holding the number a call came from, offered before Create and link so a member
+ * chooses between linking one and creating another. Matched by the canonical number, never merged;
+ * at most two, enough to tell one from several. Browsing the directory, so it needs `customer.read`.
+ */
+export async function callContactMatches(organizationId: string, callId: string): Promise<{ error: string | null; contacts: LinkableContact[] }> {
+  try {
+    const { db, organization } = await requireOperatingArea(organizationId, 'calls');
+    if (!organization.capabilities.includes('customer.read') || !organization.capabilities.includes('call.place')) return { error: null, contacts: [] };
+    const call = await getCall(db, { organizationId, callId });
+    if (!call || call.customerId || !call.externalNumber) return { error: null, contacts: [] };
+    const found = await dialerContactCandidates(db, { organizationId, number: call.externalNumber });
+    return { error: null, contacts: found.map((contact) => ({ id: contact.id, name: contact.name, phone: contact.phone, email: contact.email })) };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message, contacts: [] };
+    throw error;
+  }
+}
+
 /** Say who an unknown caller was, from a control rather than a form. The database refuses a call that already has a contact. */
 export async function linkCallContact(organizationId: string, callId: string, customerId: string): Promise<FormState> {
   const db = await getDb();
   await requireOrganization(organizationId);
-  return attempt(organizationId, `/calls/${callId}`, () => linkCallCustomer(db, { organizationId, callId, customerId }));
+  const result = await attempt(organizationId, `/calls/${callId}`, () => linkCallCustomer(db, { organizationId, callId, customerId }));
+  // The call's callbacks moved with it: the call list, history, Home and the contact read it again.
+  if (!result.error) revalidatePath(`/organizations/${organizationId}`, 'layout');
+  return result;
 }
 
 /** A missed call nobody needs to return: it stops waiting for review. Its status and history are unchanged. */

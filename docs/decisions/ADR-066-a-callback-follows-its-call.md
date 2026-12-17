@@ -17,7 +17,7 @@ A callback was the contact's one open Call task, moved to a new time and marked 
 4. **Identity is confirmed by a member.** Linking a call to a contact (which needs `customer.read`) carries its open callbacks to the contact. GildOps never creates or links a contact on its own.
 5. **Separate lifecycles stay separate.** Who called, why, the call's outcome, the callback's status and any sale are different records. An attempt is recorded on the outbound call (`calls.call_task_id`) and leaves the callback open; a missed call can be marked as needing no further action (`calls.follow_up_dismissed_at`) without an outcome; the call's status is never changed by any of these.
 6. **Returning a call uses the existing destination rule.** No permission is broadened: a member with `call.place` rings the originating call's real number; any other number still needs `call.dial_manual`. The received-caller branch now excludes the carrier's stand-ins for withheld callers.
-7. **The call list comes with the Dialer.** A business with the Dialer and without Tasks works its callbacks; putting contacts on the list still needs Tasks and `customer.read`.
+7. **The call list comes with the Dialer.** A business with the Dialer and without Tasks works its callbacks; putting contacts on the list still needs Tasks and `customer.read`. The database enforces the Dialer for callbacks as the application does (owner work order "GildOps — Callback foundation finalization", 2026-12-16; `20261216140000`), by the resolver's own rule rather than a separate callback entitlement.
 
 ## Alternatives considered
 
@@ -28,5 +28,6 @@ A callback was the contact's one open Call task, moved to a new time and marked 
 ## Consequences
 
 - CRM's task list and dashboard leave out callbacks with no contact until they are linked; the Dialer's call list and Home show them. Home counts each callback in exactly one source.
-- A calling session's Auto-advance never prepares a callback with no contact; those are chosen by hand.
+- A calling session's Auto-advance never prepares a callback with no contact, or one not yet due; those are chosen by hand.
+- Completed under the owner's work order "GildOps — Callback foundation completion and regression coverage" (2026-12-16), within decisions 4 and 5: an attempt is recorded in the same transaction as its call (`open_call`), from the page and the pop-out window alike, and the server checks the entry rather than trusting it; Create and link creates a contact and links the call in one transaction, after offering any contacts already holding the number, and never merges (`20261216130000`).
 - Future voicemail, transcription and AI receptionist sources may only suggest a caller, reason or time for a member to confirm; they cannot create, reopen or dial (`docs/surfaces/communications.md`, Callbacks).

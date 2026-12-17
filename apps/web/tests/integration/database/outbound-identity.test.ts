@@ -24,6 +24,9 @@ import { setCallingNumber } from '@/lib/domain/reception/telephony';
 import { addMember } from '@/lib/domain/tenancy/members';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
+import { holdDialer } from '@/tests/support/dialer';
+import { scheduleCallback } from '@/lib/domain/tasks/call-list';
+import { setOutboundRestriction, type NumberPurpose, type OutboundUse } from '@/lib/domain/reception/numbers';
 
 /**
  * Outbound identity against real Postgres with real RLS: which of a business's numbers a person
@@ -111,10 +114,15 @@ async function seedNumber(tenant: Tenant, e164 = phone()): Promise<SeededNumber>
   const resourceId = await recordProviderResource(staff, { organizationId: tenant.organizationId, providerKey: 'twilio', resourceType: 'twilio_phone_number', externalId: `PN${randomUUID().replace(/-/g, '').slice(0, 32)}` });
   const { data, error } = await staff.rpc('sync_phone_number', { p_organization_id: tenant.organizationId, p_provider_resource_id: resourceId, p_e164: e164 });
   if (error) throw error;
+  // The calls here ring numbers that belong to nobody, which are sales calls; the business has
+  // decided its numbers may place them. Which numbers may place which calls is 'number usage policy'.
+  await pg.query("update public.phone_numbers set outbound_uses = array['callback','service','sales'], outbound_uses_reviewed = true where id = $1", [data]);
   return { id: data as string, e164, resourceId };
 }
 
-const options = (person: Person, tenant: Tenant) => listOutboundNumberOptions(db(person), { organizationId: tenant.organizationId });
+/** The resolver's identity answer, without the usage policy's columns, which have their own describe. */
+const options = async (person: Person, tenant: Tenant) => (await listOutboundNumberOptions(db(person), { organizationId: tenant.organizationId })).options
+  .map(({ phoneNumberId, e164, label, source, automatic }) => ({ phoneNumberId, e164, label, source, automatic }));
 const resolve = (person: Person, tenant: Tenant, phoneNumberId?: string) => resolveOutboundNumber(db(person), { organizationId: tenant.organizationId, phoneNumberId });
 const assign = (tenant: Tenant, number: SeededNumber, member: Person, isDefault = false) => assignPhoneNumber(db(tenant), { organizationId: tenant.organizationId, phoneNumberId: number.id, memberId: member.membershipId, isDefault });
 const share = (tenant: Tenant, number: SeededNumber, shared = true) => setOutboundSharing(db(tenant), { organizationId: tenant.organizationId, phoneNumberId: number.id, shared });
@@ -138,7 +146,8 @@ describe('Automatic', () => {
     const number = await seedNumber(tenant);
     await assign(tenant, number, tenant);
     expect(await options(tenant, tenant)).toEqual([{ phoneNumberId: number.id, e164: number.e164, label: null, source: 'member', automatic: true }]);
-    expect(await resolve(tenant, tenant)).toEqual({ phoneNumberId: number.id, e164: number.e164, source: 'member' });
+    // Asked with no destination, no kind of call is assumed.
+    expect(await resolve(tenant, tenant)).toEqual({ phoneNumberId: number.id, e164: number.e164, source: 'member', outboundUse: null });
     const call = await place(tenant, tenant);
     expect(call.fromNumber).toBe(number.e164);
     expect(carrier.rung).toMatchObject([{ from: number.e164 }]);
@@ -354,7 +363,7 @@ describe('another business', () => {
     await assign(stranger, theirs, stranger, true);
 
     // Asking about this business as a member of another answers nothing.
-    expect(await listOutboundNumberOptions(db(stranger), { organizationId: tenant.organizationId })).toEqual([]);
+    expect(await listOutboundNumberOptions(db(stranger), { organizationId: tenant.organizationId })).toEqual({ options: [], outboundUse: null });
     expect(await resolveOutboundNumber(db(stranger), { organizationId: tenant.organizationId })).toBeNull();
     for (const number of [assigned, pooled]) {
       expect(await resolveOutboundNumber(db(stranger), { organizationId: tenant.organizationId, phoneNumberId: number.id })).toBeNull();
@@ -392,7 +401,7 @@ describe('what the Dialer is told about calling readiness', () => {
     await share(tenant, number);
     const ready = await load(tenant, tenant);
     expect(ready.blocker).toBeNull();
-    expect(ready.numbers).toEqual([{ id: number.id, e164: number.e164, label: 'Front desk', source: 'shared', group: 'shared' }]);
+    expect(ready.numbers).toEqual([{ id: number.id, e164: number.e164, label: 'Front desk', purpose: 'general', source: 'shared', group: 'shared', eligible: true, refusal: null, restrictionReason: null }]);
     expect(ready.defaultNumber).toEqual(ready.numbers[0]);
 
     for (const [status, code] of [['provisioning', 'calling-account-setting-up'], ['failed', 'calling-account-fault'], ['suspended', 'calling-account-suspended']] as const) {
@@ -486,5 +495,338 @@ describe('who a call is with', () => {
     try {
       expect(await callContact(db(caller), { organizationId: tenant.organizationId, callId })).toMatchObject({ id: person, companyId: null, companyName: null, title: null });
     } finally { await pg.query('update public.contact_affiliations set active = true where person_id = $1', [person]); }
+  });
+});
+
+
+/*
+ * Number usage policy (20261217100000, ADR-067): which kinds of call each number may place. The
+ * kind of call is the server's reading of the records — a callback entry or a number that called
+ * the business is a return call, a customer's number is a customer call, anything else is a sales
+ * call — and is never taken from the caller.
+ */
+const ALL_USES: OutboundUse[] = ['callback', 'service', 'sales'];
+const configure = (tenant: Tenant, number: SeededNumber, purpose: NumberPurpose, outboundUses?: OutboundUse[]) =>
+  configurePhoneNumber(db(tenant), { organizationId: tenant.organizationId, phoneNumberId: number.id, label: '', purpose, voiceInbound: true, voiceOutbound: true, smsInbound: true, smsOutbound: true, outboundUses });
+/** A number with the purpose's recommended uses, as a business that has not changed them has. */
+async function purposeNumber(tenant: Tenant, purpose: NumberPurpose): Promise<SeededNumber> {
+  const number = await seedNumber(tenant);
+  await pg.query('update public.phone_numbers set purpose = $2, outbound_uses = app.default_outbound_uses($2), outbound_uses_reviewed = false where id = $1', [number.id, purpose]);
+  return number;
+}
+const placeTo = (person: Person, tenant: Tenant, toNumber: string, phoneNumberId?: string, callTaskId?: string) =>
+  placeCall(db(person), { organizationId: tenant.organizationId, toNumber, phoneNumberId, callTaskId });
+const forCall = async (person: Person, tenant: Tenant, toNumber: string, callTaskId?: string) =>
+  listOutboundNumberOptions(db(person), { organizationId: tenant.organizationId, toNumber, callTaskId });
+const callsOf = async (tenant: Tenant) => (await pg.query("select count(*)::int as n from public.calls where organization_id = $1 and direction = 'outbound'", [tenant.organizationId])).rows[0].n as number;
+const userOf = async (person: Person) => (await pg.query('select user_id from public.memberships where id = $1', [person.membershipId])).rows[0].user_id as string;
+/** A call the business received from `from` on `number`. */
+async function received(tenant: Tenant, from: string, number: SeededNumber): Promise<string> {
+  const { rows } = await pg.query(
+    `insert into public.calls (organization_id, direction, status, from_number, to_number, phone_number_id, created_by, started_at, ended_at)
+     values ($1, 'inbound', 'no_answer', $2, $3, $4, $5, now() - interval '1 hour', now() - interval '1 hour') returning id`,
+    [tenant.organizationId, from, number.e164, number.id, await userOf(tenant)]);
+  return rows[0].id;
+}
+async function contactAt(tenant: Tenant, lifecycle: 'lead' | 'prospect' | 'customer', number = phone()): Promise<{ id: string; phone: string }> {
+  const id = await createContact(db(tenant), { organizationId: tenant.organizationId, name: `${lifecycle} ${randomUUID().slice(0, 6)}`, phone: number });
+  await pg.query('update public.contacts set lifecycle = $2 where id = $1', [id, lifecycle]);
+  return { id, phone: number };
+}
+const openDirectly = (person: Person, tenant: Tenant, from: string, to: string, extra: Record<string, unknown> = {}) =>
+  person.db.rpc('open_call', { p_organization_id: tenant.organizationId, p_customer_id: null as unknown as string, p_conference_name: `gold-${randomUUID()}`, p_from_number: from, p_to_number: to, ...extra });
+
+describe('number usage policy: recommended uses', () => {
+  it('gives each purpose its recommended uses, leaves a general number for the business to decide, and switches nothing off', async () => {
+    const tenant = await newTenant('uses-defaults');
+    const rows: Record<string, { outbound_uses: string[]; outbound_uses_reviewed: boolean; voice_outbound_enabled: boolean; voice_inbound_enabled: boolean }> = {};
+    for (const purpose of ['general', 'main', 'reception', 'sales', 'support']) {
+      const { rows: [row] } = await pg.query(
+        `insert into public.phone_numbers (organization_id, e164, origin, purpose, voice_inbound_enabled, sms_inbound_enabled)
+         values ($1, $2, 'external', $3, false, false) returning outbound_uses, outbound_uses_reviewed, voice_outbound_enabled, voice_inbound_enabled`,
+        [tenant.organizationId, phone(), purpose]);
+      rows[purpose] = row;
+    }
+    expect(Object.fromEntries(Object.entries(rows).map(([purpose, row]) => [purpose, row.outbound_uses]))).toEqual({
+      general: ['callback', 'service'], main: ['callback', 'service'], reception: ['callback', 'service'],
+      sales: ['callback', 'service', 'sales'], support: ['callback', 'service'],
+    });
+    for (const row of Object.values(rows)) expect([row.outbound_uses_reviewed, row.voice_outbound_enabled]).toEqual([false, true]);
+    // The same recommendation is what the database computes for any number of that purpose.
+    const { rows: [computed] } = await pg.query("select app.default_outbound_uses('main') as main, app.default_outbound_uses('sales') as sales");
+    expect(computed).toEqual({ main: ['callback', 'service'], sales: ['callback', 'service', 'sales'] });
+  });
+});
+
+describe('number usage policy: what kind of call it is', () => {
+  let tenant: Tenant;
+  let pool: SeededNumber, reception: SeededNumber;
+  beforeAll(async () => {
+    tenant = await newTenant('uses-kind');
+    await holdDialer(pg, tenant.organizationId);
+    [pool, reception] = await Promise.all([seedNumber(tenant), purposeNumber(tenant, 'reception')]);
+    await Promise.all([share(tenant, pool), share(tenant, reception)]);
+  }, 90_000);
+
+  it('is a sales call for a number that belongs to nobody, and for a lead or a prospect', async () => {
+    expect((await forCall(tenant, tenant, phone())).outboundUse).toBe('sales');
+    expect((await forCall(tenant, tenant, (await contactAt(tenant, 'lead')).phone)).outboundUse).toBe('sales');
+    expect((await forCall(tenant, tenant, (await contactAt(tenant, 'prospect')).phone)).outboundUse).toBe('sales');
+  });
+
+  it('is a customer call for a customer’s number', async () => {
+    expect((await forCall(tenant, tenant, (await contactAt(tenant, 'customer')).phone)).outboundUse).toBe('service');
+  });
+
+  it('is a return call for a number that called the business, and for an open callback entry for its number', async () => {
+    const caller = phone();
+    const callId = await received(tenant, caller, reception);
+    expect((await forCall(tenant, tenant, caller)).outboundUse).toBe('callback');
+    const { taskId } = await scheduleCallback(db(tenant), { organizationId: tenant.organizationId, callId, dueAt: new Date().toISOString(), reason: 'Asked us to call back' });
+    expect((await forCall(tenant, tenant, caller, taskId)).outboundUse).toBe('callback');
+  });
+
+  it('ignores an entry that is not for the number being called, so naming one changes nothing', async () => {
+    const caller = phone();
+    const { taskId } = await scheduleCallback(db(tenant), { organizationId: tenant.organizationId, callId: await received(tenant, caller, reception), dueAt: new Date().toISOString(), reason: 'Call back' });
+    expect((await forCall(tenant, tenant, phone(), taskId)).outboundUse).toBe('sales');
+  });
+});
+
+describe('number usage policy: sales calls', () => {
+  let tenant: Tenant, caller: Person;
+  let main: SeededNumber, pool: SeededNumber;
+  beforeAll(async () => {
+    tenant = await newTenant('uses-sales');
+    await holdDialer(pg, tenant.organizationId);
+    caller = await colleague(tenant, DIALS_ANY_NUMBER);
+    [main, pool] = await Promise.all([purposeNumber(tenant, 'main'), purposeNumber(tenant, 'sales')]);
+    await assign(tenant, main, caller, true);
+    await share(tenant, pool);
+  }, 90_000);
+
+  it('are placed from a number that may make them, ahead of the caller’s own protected default', async () => {
+    const { options: listed, outboundUse } = await forCall(caller, tenant, phone());
+    expect(outboundUse).toBe('sales');
+    expect(listed.map(option => [option.phoneNumberId, option.automatic, option.eligible, option.refusal])).toEqual([
+      [pool.id, true, true, null], [main.id, false, false, 'use_not_permitted'],
+    ]);
+    const call = await placeTo(caller, tenant, phone());
+    expect(call.fromNumber).toBe(pool.e164);
+    expect(carrier.rung).toMatchObject([{ from: pool.e164 }]);
+  });
+
+  it('refuse a main number that was chosen by name, say why and who can change it, and ring nobody', async () => {
+    const before = await callsOf(tenant);
+    expect(await resolveOutboundNumber(db(caller), { organizationId: tenant.organizationId, phoneNumberId: main.id, toNumber: phone() })).toBeNull();
+    await expect(placeTo(caller, tenant, phone(), main.id)).rejects.toMatchObject({
+      code: 'calls.number_not_for_this_call',
+      message: `${main.e164} is not used for sales calls. Choose another number, or ask a manager to allow it under Numbers.`,
+    });
+    expect(carrier.rung).toEqual([]);
+    expect(await callsOf(tenant)).toBe(before);
+  });
+
+  it('are refused, with no protected number put in their place, when no number may make them', async () => {
+    await share(tenant, pool, false);
+    try {
+      expect(await resolveOutboundNumber(db(caller), { organizationId: tenant.organizationId, toNumber: phone() })).toBeNull();
+      await expect(placeTo(caller, tenant, phone())).rejects.toMatchObject({ code: 'calls.no_number_for_this_call', message: 'None of your numbers is used for sales calls. Ask a manager to allow it on a number under Numbers.' });
+      expect(carrier.rung).toEqual([]);
+      // The protected number still returns calls and calls customers.
+      expect((await placeTo(caller, tenant, (await contactAt(tenant, 'customer')).phone)).fromNumber).toBe(main.e164);
+    } finally { await share(tenant, pool); }
+  });
+
+  it('are refused by the database too, when open_call is asked directly from a protected number', async () => {
+    const before = await callsOf(tenant);
+    const refused = await openDirectly(caller, tenant, main.e164, phone());
+    expect(refused.error).toMatchObject({ code: '42501', message: 'That number is not used for sales calls.' });
+    // Naming a callback entry for some other number does not make it a return call.
+    const reception = await purposeNumber(tenant, 'reception');
+    const { taskId } = await scheduleCallback(db(tenant), { organizationId: tenant.organizationId, callId: await received(tenant, phone(), reception), dueAt: new Date().toISOString(), reason: 'Call back' });
+    const relabelled = await openDirectly(caller, tenant, main.e164, phone(), { p_call_task_id: taskId });
+    expect(relabelled.error).toMatchObject({ code: '42501', message: 'That number is not used for sales calls.' });
+    expect(await callsOf(tenant)).toBe(before);
+  });
+});
+
+describe('number usage policy: return calls and customer calls', () => {
+  it('return a call from the number the caller reached, ahead of the caller’s own default, and record it as a return call', async () => {
+    const tenant = await newTenant('uses-return');
+    const caller = await colleague(tenant, ['call.place']);
+    const [reception, pool] = await Promise.all([purposeNumber(tenant, 'reception'), purposeNumber(tenant, 'sales')]);
+    await assign(tenant, pool, caller, true);
+    await share(tenant, reception);
+    const customer = phone();
+    await received(tenant, customer, reception);
+
+    expect(await resolveOutboundNumber(db(caller), { organizationId: tenant.organizationId, toNumber: customer })).toEqual({ phoneNumberId: reception.id, e164: reception.e164, source: 'original', outboundUse: 'callback' });
+    const call = await placeTo(caller, tenant, customer);
+    expect(call.fromNumber).toBe(reception.e164);
+    const { rows } = await pg.query('select outbound_use, requested_phone_number_id, phone_number_id from public.calls where id = $1', [call.callId]);
+    expect(rows[0]).toEqual({ outbound_use: 'callback', requested_phone_number_id: null, phone_number_id: reception.id });
+  });
+
+  it('do not reach a number the caller may not otherwise use: the original is preferred, never granted', async () => {
+    const tenant = await newTenant('uses-return-ungranted');
+    const caller = await colleague(tenant, ['call.place']);
+    const [reception, own] = await Promise.all([purposeNumber(tenant, 'reception'), purposeNumber(tenant, 'support')]);
+    await assign(tenant, own, caller, true);
+    const customer = phone();
+    await received(tenant, customer, reception);
+    expect(await resolveOutboundNumber(db(caller), { organizationId: tenant.organizationId, toNumber: customer })).toMatchObject({ phoneNumberId: own.id, source: 'member_default', outboundUse: 'callback' });
+    const refused = await openDirectly(caller, tenant, reception.e164, customer);
+    expect(refused.error).toMatchObject({ code: '42501', message: 'You cannot call from that number.' });
+  });
+
+  it('call an existing customer from a support number, and record what was asked for', async () => {
+    const tenant = await newTenant('uses-service');
+    const support = await purposeNumber(tenant, 'support');
+    await assign(tenant, support, tenant, true);
+    const customer = await contactAt(tenant, 'customer');
+    const call = await placeTo(tenant, tenant, customer.phone, support.id);
+    const { rows } = await pg.query('select outbound_use, requested_phone_number_id, customer_id from public.calls where id = $1', [call.callId]);
+    expect(rows[0]).toEqual({ outbound_use: 'service', requested_phone_number_id: support.id, customer_id: customer.id });
+  });
+});
+
+describe('number usage policy: the business decides', () => {
+  it('lets a business run on one number by allowing sales calls on it, and records the decision', async () => {
+    const tenant = await newTenant('uses-single');
+    const only = await purposeNumber(tenant, 'main');
+    await assign(tenant, only, tenant, true);
+    await expect(placeTo(tenant, tenant, phone())).rejects.toMatchObject({ code: 'calls.no_number_for_this_call' });
+
+    await configure(tenant, only, 'main', ALL_USES);
+    const { rows: [row] } = await pg.query('select outbound_uses, outbound_uses_reviewed from public.phone_numbers where id = $1', [only.id]);
+    expect(row).toEqual({ outbound_uses: ALL_USES, outbound_uses_reviewed: true });
+    expect((await placeTo(tenant, tenant, phone())).fromNumber).toBe(only.e164);
+    expect((await placeTo(tenant, tenant, (await contactAt(tenant, 'customer')).phone)).fromNumber).toBe(only.e164);
+    const { rows: [event] } = await pg.query("select payload from public.events where entity_id = $1 and action = 'phone_number.configured' order by occurred_at desc limit 1", [only.id]);
+    expect(event.payload).toMatchObject({ purpose: 'main', outbound_uses: ALL_USES, previous_outbound_uses: ['callback', 'service'] });
+  });
+
+  it('gives a new purpose its recommendation unless uses are chosen, and refuses a use it does not know', async () => {
+    const tenant = await newTenant('uses-configure');
+    const number = await seedNumber(tenant);
+    await configure(tenant, number, 'support');
+    expect((await listPhoneNumbers(db(tenant), { organizationId: tenant.organizationId }))[0]).toMatchObject({ purpose: 'support', outboundUses: ['callback', 'service'], outboundUsesReviewed: false });
+    await configure(tenant, number, 'support', ['sales', 'callback']);
+    expect((await listPhoneNumbers(db(tenant), { organizationId: tenant.organizationId }))[0]).toMatchObject({ outboundUses: ['callback', 'sales'], outboundUsesReviewed: true });
+    // Saving the purpose again without uses keeps the decision.
+    await configure(tenant, number, 'support');
+    expect((await listPhoneNumbers(db(tenant), { organizationId: tenant.organizationId }))[0]).toMatchObject({ outboundUses: ['callback', 'sales'], outboundUsesReviewed: true });
+
+    await expect(configure(tenant, number, 'support', ['robocalls' as OutboundUse])).rejects.toMatchObject({ code: 'numbers.use_invalid' });
+    const direct = await tenant.db.rpc('configure_phone_number', { p_organization_id: tenant.organizationId, p_phone_number_id: number.id, p_label: '', p_purpose: 'support', p_voice_inbound: true, p_voice_outbound: true, p_sms_inbound: true, p_sms_outbound: true, p_outbound_uses: ['robocalls'] });
+    expect(direct.error?.code).toBe('22023');
+  });
+
+  it('is the business’s alone: a member who does not manage it cannot change uses, pause a number or write either directly', async () => {
+    const tenant = await newTenant('uses-authority');
+    const caller = await colleague(tenant, DIALS_ANY_NUMBER);
+    const number = await seedNumber(tenant);
+    await expect(configurePhoneNumber(db(caller), { organizationId: tenant.organizationId, phoneNumberId: number.id, label: '', purpose: 'sales', voiceInbound: true, voiceOutbound: true, smsInbound: true, smsOutbound: true, outboundUses: ALL_USES })).rejects.toMatchObject({ message: 'Your role cannot change how this number is used.' });
+    await expect(setOutboundRestriction(db(caller), { organizationId: tenant.organizationId, phoneNumberId: number.id, reason: 'No' })).rejects.toMatchObject({ message: 'Your role cannot pause outbound calls on this number.' });
+    const written = await tenant.db.from('phone_numbers').update({ outbound_uses: ALL_USES, outbound_restriction_reason: null }).eq('id', number.id).select('id');
+    expect(written.error !== null || (written.data ?? []).length === 0).toBe(true);
+    const stranger = await newTenant('uses-stranger');
+    await expect(setOutboundRestriction(db(stranger), { organizationId: tenant.organizationId, phoneNumberId: number.id, reason: 'No' })).rejects.toMatchObject({ code: 'numbers.restriction_failed' });
+  });
+});
+
+describe('number usage policy: pausing outbound calls', () => {
+  it('stops new calls from the number with its reason, and leaves calls coming in and calls in progress alone', async () => {
+    const tenant = await newTenant('uses-pause');
+    const [number, other] = await Promise.all([seedNumber(tenant), seedNumber(tenant)]);
+    await assign(tenant, number, tenant, true);
+    await share(tenant, other);
+    const live = await openDirectly(tenant, tenant, number.e164, phone());
+    expect(live.error).toBeNull();
+    const { rows: [liveCall] } = await pg.query('select conference_name, from_number, to_number from public.calls where id = $1', [live.data]);
+
+    await expect(setOutboundRestriction(db(tenant), { organizationId: tenant.organizationId, phoneNumberId: number.id, reason: 'x'.repeat(201) })).rejects.toMatchObject({ message: 'Keep the reason under 200 characters.' });
+    await setOutboundRestriction(db(tenant), { organizationId: tenant.organizationId, phoneNumberId: number.id, reason: 'Reported as spam' });
+
+    const { options: listed } = await forCall(tenant, tenant, phone());
+    expect(listed.map(option => [option.phoneNumberId, option.automatic, option.refusal, option.restrictionReason])).toEqual([
+      [other.id, true, null, null], [number.id, false, 'restricted', 'Reported as spam'],
+    ]);
+    expect((await placeTo(tenant, tenant, phone())).fromNumber).toBe(other.e164);
+    await expect(placeTo(tenant, tenant, phone(), number.id)).rejects.toMatchObject({ code: 'calls.number_restricted', message: `Outbound calls from ${number.e164} are paused: Reported as spam. Choose another number.` });
+    expect((await openDirectly(tenant, tenant, number.e164, phone())).error).toMatchObject({ code: '42501', message: 'Outbound calls from that number are paused.' });
+
+    // Inbound is untouched, and the call already in progress can still bring its customer in.
+    const { rows: [row] } = await pg.query('select voice_inbound_enabled, voice_outbound_enabled, outbound_restricted_at is not null as paused from public.phone_numbers where id = $1', [number.id]);
+    expect(row).toEqual({ voice_inbound_enabled: true, voice_outbound_enabled: true, paused: true });
+    expect((await tenant.db.rpc('call_leg_permitted', { p_organization_id: tenant.organizationId, p_room: liveCall.conference_name, p_from_number: liveCall.from_number, p_to_number: liveCall.to_number })).data).toBe(true);
+
+    await setOutboundRestriction(db(tenant), { organizationId: tenant.organizationId, phoneNumberId: number.id, reason: null });
+    expect((await placeTo(tenant, tenant, phone(), number.id)).fromNumber).toBe(number.e164);
+    const { rows: actions } = await pg.query("select action, payload->>'reason' as reason from public.events where entity_id = $1 and action like 'phone_number.outbound_%' order by occurred_at", [number.id]);
+    expect(actions).toEqual([{ action: 'phone_number.outbound_restricted', reason: 'Reported as spam' }, { action: 'phone_number.outbound_restriction_lifted', reason: null }]);
+  });
+});
+
+describe('number usage policy: the source of a call is checked where the call is opened', () => {
+  it('refuses a number of another business, a number nobody holds, and a chosen number that is not the one named', async () => {
+    const tenant = await newTenant('source-direct');
+    const stranger = await newTenant('source-stranger');
+    const [mine, theirs] = await Promise.all([seedNumber(tenant), seedNumber(stranger)]);
+    await share(tenant, mine);
+    for (const from of [theirs.e164, '+14165550999']) {
+      expect((await openDirectly(tenant, tenant, from, phone())).error).toMatchObject({ code: '42501', message: 'You cannot call from that number.' });
+    }
+    expect((await openDirectly(tenant, tenant, mine.e164, phone(), { p_requested_phone_number_id: theirs.id })).error).toMatchObject({ code: '42501' });
+    expect(await callsOf(tenant)).toBe(0);
+  });
+
+  it('keeps the destination rule apart: a caller who may not dial any number is refused an unknown number from any of them', async () => {
+    const tenant = await newTenant('source-destination');
+    const caller = await colleague(tenant, ['call.place']);
+    const number = await seedNumber(tenant);
+    await share(tenant, number);
+    expect((await openDirectly(caller, tenant, number.e164, phone())).error).toMatchObject({ code: '42501', message: 'manual dialing is not permitted for this member' });
+  });
+
+  it('no longer lets a member write a carrier room into the call history directly', async () => {
+    const tenant = await newTenant('source-room');
+    const number = await seedNumber(tenant);
+    await share(tenant, number);
+    const created = await tenant.db.from('calls').insert({ organization_id: tenant.organizationId, direction: 'outbound', status: 'ringing', from_number: '+14165550999', to_number: phone(), conference_name: `gold-${randomUUID()}`, created_by: await userOf(tenant) });
+    expect(created.error).not.toBeNull();
+    // Writing down a call made on a mobile is unchanged.
+    const logged = await tenant.db.from('calls').insert({ organization_id: tenant.organizationId, direction: 'outbound', status: 'completed', from_number: '+14165550999', to_number: phone(), created_by: await userOf(tenant) });
+    expect(logged.error).toBeNull();
+  });
+});
+
+describe('number usage policy: a leg is rung only as the call allows', () => {
+  it('from the call’s own number, to its customer or a participant recorded first, while the call is live', async () => {
+    const tenant = await newTenant('legs');
+    const stranger = await newTenant('legs-stranger');
+    const number = await seedNumber(tenant);
+    await share(tenant, number);
+    const customer = phone();
+    const opened = await openDirectly(tenant, tenant, number.e164, customer);
+    expect(opened.error).toBeNull();
+    const { rows: [call] } = await pg.query('select conference_name from public.calls where id = $1', [opened.data]);
+    const permitted = async (who: Tenant, from: string, to: string) =>
+      who.db.rpc('call_leg_permitted', { p_organization_id: tenant.organizationId, p_room: call.conference_name, p_from_number: from, p_to_number: to });
+
+    expect((await permitted(tenant, number.e164, customer)).data).toBe(true);
+    expect((await permitted(tenant, '+14165550999', customer)).data).toBe(false);
+    const transferTarget = phone();
+    expect((await permitted(tenant, number.e164, transferTarget)).data).toBe(false);
+    const added = await tenant.db.rpc('add_call_participant', { p_organization_id: tenant.organizationId, p_call_id: opened.data as string, p_party: 'transfer_target' });
+    expect(added.error).toBeNull();
+    expect((await permitted(tenant, number.e164, transferTarget)).data).toBe(true);
+    // Another number still cannot be introduced through the participant.
+    expect((await permitted(tenant, '+14165550999', transferTarget)).data).toBe(false);
+    expect((await permitted(stranger, number.e164, customer)).error).toMatchObject({ code: '42501' });
+
+    await pg.query("update public.calls set status = 'completed', ended_at = now() where id = $1", [opened.data]);
+    expect((await permitted(tenant, number.e164, transferTarget)).data).toBe(false);
   });
 });

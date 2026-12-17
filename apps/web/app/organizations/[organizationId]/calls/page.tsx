@@ -20,8 +20,10 @@ import { callingSetupDoor, loadCallingOptions } from '@/lib/application/communic
 import { loadCallList } from '@/lib/application/communications/dialer-queue';
 import { DialerWorkspace } from '@/features/communications/voice/dialer-workspace';
 import { ScheduleCallback } from '@/features/communications/voice/schedule-callback';
+import { CallHistoryCallBack } from '@/features/communications/voice/call-history-call-back';
 import { callListAvailable, callListOpen, callListRemovalAvailable } from '@/lib/application/communications/call-list';
 import { DomainError } from '@/lib/domain/errors';
+import { listCallListEntries } from '@/lib/domain/tasks/call-list';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,9 +36,15 @@ export default async function CallsPage({ params, searchParams }: PageProps<'/or
   const query = await searchParams;
   const { params: callParams, cursor } = parseCallParams(query);
   const prefill = typeof query.to === 'string' && /^\+[1-9][0-9]{7,14}$/.test(query.to) ? query.to : '';
+  // A call list entry to open on, from a link such as a call record's Call back: read through the same disclosure as the list.
+  const entryId = typeof query.entry === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query.entry) ? query.entry : null;
   const day = zonedDayRange(todayInZone(organization.timezone), organization.timezone);
   const mayCall = organization.capabilities.includes('call.place');
   const mayDialManually = mayCall && organization.capabilities.includes('call.dial_manual');
+  // The call record's rule: a number the business heard from, a contact the member may view, or any number with manual dialing.
+  const mayCallBack = (call: { direction: string; customerId: string | null; externalNumber: string | null; status: string }) =>
+    mayCall && call.externalNumber !== null && call.status !== 'ringing' && call.status !== 'in_progress'
+    && (call.direction === 'inbound' || mayDialManually || (call.customerId !== null && organization.capabilities.includes('customer.read')));
   const [mayAddToList, mayRemoveFromList] = await Promise.all([callListAvailable(db, organization), callListRemovalAvailable(db, organization)]);
   const base = `/organizations/${organizationId}/calls`;
 
@@ -64,6 +72,12 @@ export default async function CallsPage({ params, searchParams }: PageProps<'/or
     throw error;
   }) : noCalls;
   const filtered = Object.keys(callParams).length > 0;
+  const [chosenEntry] = queueAvailable && entryId
+    ? await listCallListEntries(db, { organizationId, taskIds: [entryId], limit: 1 }).catch((error: unknown) => {
+      if (error instanceof DomainError) return [];
+      throw error;
+    })
+    : [];
 
   // The history is the Dialer's right-hand pane: today's figures, filters, rows and pages, in that order.
   const history = (
@@ -81,12 +95,15 @@ export default async function CallsPage({ params, searchParams }: PageProps<'/or
         calls={page.items}
         numbers={numberById}
         empty={filtered ? 'No calls match these filters.' : 'No calls yet. They appear here as they are made and taken.'}
-        renderWrapUp={mayCall || mayScheduleCallbacks ? (call) => (
-          mayCall && call.status === 'completed' ? <WrapUpCallSheet organizationId={organizationId} call={call} outcomes={outcomes} />
+        renderWrapUp={mayCall || mayScheduleCallbacks ? (call) => {
+          const followUp = mayCall && call.status === 'completed' ? <WrapUpCallSheet organizationId={organizationId} call={call} outcomes={outcomes} />
             // A missed call still waiting for review (no outcome, callback or dismissal): the same callback dialog as everywhere else.
             : mayScheduleCallbacks && call.direction === 'inbound' && call.status !== 'ringing' && call.status !== 'in_progress' && !call.outcome && !call.followUpDismissedAt && !call.hasCallback
-              ? <ScheduleCallback organizationId={organizationId} callId={call.id} size="small" /> : null
-        ) : undefined}
+              ? <ScheduleCallback organizationId={organizationId} callId={call.id} size="small" /> : null;
+          // Call back: whom the call record offers it to, for a finished call with a number. It prepares the call in this Dialer.
+          const callBack = mayCallBack(call) ? <CallHistoryCallBack organizationId={organizationId} callId={call.id} /> : null;
+          return callBack && followUp ? <div className="flex flex-wrap items-start justify-end gap-2">{callBack}{followUp}</div> : callBack ?? followUp;
+        } : undefined}
       />
       {cursor || page.nextCursor ? (
         <nav className="flex flex-wrap items-center gap-2" aria-label="Pages of calls">
@@ -109,6 +126,7 @@ export default async function CallsPage({ params, searchParams }: PageProps<'/or
         queueAvailable={queueAvailable}
         options={options}
         prefill={prefill}
+        entry={chosenEntry ?? null}
         setup={callingSetupDoor(options.blocker, doors)}
         mayAddToList={mayAddToList}
         mayCreateContacts={organization.capabilities.includes('customer.create')}

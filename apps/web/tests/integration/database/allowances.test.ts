@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { holdCallingNumber } from '@/tests/support/dialer';
 import { setPlanQuota } from '@/lib/domain/catalogue/plans';
 import { recordPlanQuotaOverride } from '@/lib/domain/catalogue/organization-plans';
 import { allowanceDecision, organizationAllowanceStates } from '@/lib/domain/commercial/allowances';
@@ -94,6 +95,8 @@ async function newTenant(label: string, timezone = 'UTC'): Promise<Tenant> {
     currency: CURRENCY,
     timezone,
   });
+  // Calls are opened only from a number the caller may use for that kind of call (20261217100000).
+  await holdCallingNumber(pg, organizationId, '+14165550101');
   return { db, organizationId, userId, email };
 }
 

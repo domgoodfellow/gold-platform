@@ -390,7 +390,7 @@ describe('one live presentation owns the call', () => {
       activeCall: { status: 'in_progress', direction: 'outgoing', muted: false, startedAt: Date.now(), callId: CALL, contactLabel: 'Ada Lovelace' },
       incoming: null, prepare: vi.fn(), ringHere: false, ringState: 'off', setRingHere: vi.fn(), connectToRoom: vi.fn(), ...device,
     } as TelephoneDeviceContextValue;
-    const popout = { container: null, error: null, open: vi.fn(), close: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
+    const popout = { container: null, error: null, open: vi.fn(), close: vi.fn(), follow: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
     const { container } = render(
       <TelephoneDeviceContext.Provider value={value}>
         <DialerPopoutContext.Provider value={popout}>

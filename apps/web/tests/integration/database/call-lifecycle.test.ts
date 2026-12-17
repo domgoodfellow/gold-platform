@@ -121,7 +121,11 @@ function callingAccountOf(tenant: Tenant): string {
   return callingAccounts.get(tenant.organizationId)!;
 }
 
-/** A real provisioned number, through the one staff door that creates one. */
+/**
+ * A real provisioned number, through the one staff door that creates one. These calls go to
+ * numbers that belong to nobody, which are sales calls, so the business has decided its numbers
+ * may place every kind of call (ADR-067); which number may place which call is outbound-identity's.
+ */
 async function seedNumber(tenant: Tenant, e164 = phone()): Promise<{ id: string; e164: string; resourceId: string }> {
   // A business calls only from a calling account of its own, so the one a number lives in is active.
   await activateCallingAccount(staff, { organizationId: tenant.organizationId, accountSid: callingAccountOf(tenant) });
@@ -137,6 +141,7 @@ async function seedNumber(tenant: Tenant, e164 = phone()): Promise<{ id: string;
     p_e164: e164,
   });
   if (error) throw error;
+  await pg.query(`update public.phone_numbers set outbound_uses = array['callback','service','sales'], outbound_uses_reviewed = true where id = $1`, [data]);
   return { id: data as string, e164, resourceId };
 }
 

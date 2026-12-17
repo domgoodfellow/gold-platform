@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { Client } from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCustomer } from '@/lib/domain/customers/customers';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import { addMember } from '@/lib/domain/tenancy/members';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdCallingNumber } from '@/tests/support/dialer';
 
 /**
  * Work Order 4's backend half: participant operations on a conference that already exists. Every
@@ -45,6 +47,8 @@ async function newTenant(label: string): Promise<Tenant> {
   // this suite is about participant operations, not credit, so it stays on a currency nothing
   // prices (`communications.test.ts` owns the credit-gating assertions themselves).
   const organizationId = await foundBusiness({ ownerEmail: email, name: `${label} ${randomUUID().slice(0, 8)}`, currency: 'XXX' });
+  // Calls are opened only from a number the caller may use for that kind of call (20261217100000).
+  await holdCallingNumber(pg, organizationId, '+14165550100');
   return { db, email, userId, organizationId };
 }
 
@@ -65,14 +69,19 @@ async function openCall(tenant: Tenant, customerId: string): Promise<string> {
   return data as string;
 }
 
+let pg: Client;
 let mine: Tenant;
 let other: Tenant;
 let customerId: string;
 
 beforeAll(async () => {
+  pg = new Client({ connectionString: process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' });
+  await pg.connect();
   [mine, other] = await Promise.all([newTenant('conf-a'), newTenant('conf-b')]);
   customerId = await createCustomer(mine.db, { organizationId: mine.organizationId, name: 'Ada Customer' });
 }, 60_000);
+
+afterAll(async () => { await pg.end(); });
 
 describe('a conference already exists; a participant is one operation on it', () => {
   it('adds a fourth party and reads the row back, tenant-scoped', async () => {

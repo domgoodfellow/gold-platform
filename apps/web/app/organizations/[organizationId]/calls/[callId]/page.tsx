@@ -14,6 +14,7 @@ import { Hint } from '@/components/controls/inputs';
 import { CompactEmptyState, OperationalPanel, StatePill } from '@/components/operational/primitives';
 import { Card } from '@/components/surfaces/card';
 import { LinkCallContact } from '@/features/communications/voice/link-call-contact';
+import { CreateCallContact } from '@/features/communications/voice/create-call-contact';
 import { WrapUpCallForm } from '@/features/communications/voice/wrap-up-form';
 import {
   NAMELESS_LABEL,
@@ -95,7 +96,8 @@ export default async function CallDetailPage({
           </span>
         }
         actions={mayCallBack && returnNumber && !live ? (
-          <ButtonLink href={`/organizations/${organizationId}/calls?to=${encodeURIComponent(returnNumber)}`} tone="secondary"><Phone aria-hidden /> Call back</ButtonLink>
+          // With an open callback the Dialer opens on it, so the call is recorded as an attempt at it.
+          <ButtonLink href={`/organizations/${organizationId}/calls?${openCallback && listOpen ? `entry=${openCallback.id}` : `to=${encodeURIComponent(returnNumber)}`}`} tone="secondary"><Phone aria-hidden /> Call back</ButtonLink>
         ) : undefined}
       />
 
@@ -163,7 +165,9 @@ export default async function CallDetailPage({
                     <p className="text-sm text-muted">No linked contact</p>
                   </div>
                   {mayLink ? <LinkCallContact organizationId={organizationId} callId={call.id} /> : null}
-                  {mayCreateContact ? <ButtonLink href={`/organizations/${organizationId}/crm/contacts?create=1&type=person`} tone="text" size="small">Create contact</ButtonLink> : null}
+                  {mayLink && mayCreateContact ? <CreateCallContact organizationId={organizationId} callId={call.id} number={returnNumber} />
+                    // Without the link's permissions: CRM's own Create contact, unchanged.
+                    : mayCreateContact ? <ButtonLink href={`/organizations/${organizationId}/crm/contacts?create=1&type=person`} tone="text" size="small">Create contact</ButtonLink> : null}
                 </div>
               )}
             </OperationalPanel>

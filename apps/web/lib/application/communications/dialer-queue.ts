@@ -53,3 +53,16 @@ export async function nextCallListEntry(db: Db, organizationId: string, query: C
   });
   return next ?? null;
 }
+
+/**
+ * How many calls in the operator's view and search a calling session leaves for them to choose:
+ * not skipped or already called, and not something Auto-advance prepares (a caller with no contact,
+ * a callback not yet due, a contact with no number). Read when Auto-advance finds nobody, so the
+ * operator is told the list is not empty when it is not. Counted up to the list's read limit.
+ */
+export async function callListEntriesLeftByHand(db: Db, organizationId: string, query: CallListQuery, passed: readonly string[]): Promise<number> {
+  const left = await listCallListEntries(db, {
+    organizationId, view: query.view, search: query.search, exclude: [...query.skipped, ...passed], limit: CALL_LIST_READ_LIMIT,
+  });
+  return left.length;
+}

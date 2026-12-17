@@ -1,4 +1,4 @@
-import type { NumberPurpose, NumberReadiness, PhoneNumber, PhoneNumberOrigin } from '@/lib/domain/reception/numbers';
+import { usesUndecided, type NumberPurpose, type NumberReadiness, type OutboundUse, type PhoneNumber, type PhoneNumberOrigin } from '@/lib/domain/reception/numbers';
 
 /** The words a business sees for what a number is and whether it works — never a carrier's. */
 
@@ -53,4 +53,24 @@ export function capabilitySummary(number: Pick<PhoneNumber, 'voiceInboundEnabled
   if (number.smsInboundEnabled) words.push('Takes texts');
   if (number.smsOutboundEnabled) words.push('Sends texts');
   return words;
+}
+
+/** The kinds of outbound call a number may place, as the Usage section names them. */
+export const OUTBOUND_USE_NAME: Record<OutboundUse, string> = {
+  callback: 'Return calls and callbacks',
+  service: 'Calls to customers',
+  sales: 'Sales calls',
+};
+
+/**
+ * What a number may be used to call, in one or two words for a list: paused, waiting for a
+ * decision, or the uses it allows.
+ */
+export function outboundSummary(number: Pick<PhoneNumber, 'purpose' | 'voiceOutboundEnabled' | 'outboundUses' | 'outboundUsesReviewed' | 'outboundRestriction'>): { text: string; tone: 'neutral' | 'danger' | 'warning' } {
+  if (!number.voiceOutboundEnabled) return { text: 'Places no calls', tone: 'neutral' };
+  if (number.outboundRestriction) return { text: 'Paused', tone: 'danger' };
+  if (usesUndecided(number)) return { text: 'No sales calls · Decide', tone: 'warning' };
+  if (number.outboundUses.includes('sales')) return { text: 'Sales allowed', tone: 'neutral' };
+  if (number.outboundUses.length === 0) return { text: 'No outbound use', tone: 'neutral' };
+  return { text: 'No sales calls', tone: 'neutral' };
 }

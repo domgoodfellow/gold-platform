@@ -119,3 +119,30 @@ describe('a number names where it came from', () => {
     expect(error).not.toBeNull();
   });
 });
+
+describe('a number’s usage policy', () => {
+  it('starts a newly provisioned number on its purpose’s recommendation, undecided, paused for nobody', async () => {
+    const e164 = `+1416555${Math.floor(1000 + Math.random() * 8999)}`;
+    const id = await provisionOneNumber(mine.organizationId, e164);
+    const number = await getPhoneNumber(mine.db, { organizationId: mine.organizationId, phoneNumberId: id });
+    expect(number).toMatchObject({ purpose: 'general', outboundUses: ['callback', 'service'], outboundUsesReviewed: false, outboundRestriction: null, voiceOutboundEnabled: true });
+  });
+
+  it('is changed only through the business’s own configuration commands, never written directly', async () => {
+    const e164 = `+1416555${Math.floor(1000 + Math.random() * 8999)}`;
+    const id = await provisionOneNumber(mine.organizationId, e164);
+    const written = await mine.db.from('phone_numbers')
+      .update({ outbound_uses: ['callback', 'service', 'sales'], outbound_uses_reviewed: true, outbound_restriction_reason: 'x', outbound_restricted_at: new Date().toISOString() })
+      .eq('id', id)
+      .select('id');
+    expect(written.error !== null || (written.data ?? []).length === 0).toBe(true);
+    expect(await getPhoneNumber(mine.db, { organizationId: mine.organizationId, phoneNumberId: id })).toMatchObject({ outboundUses: ['callback', 'service'], outboundRestriction: null });
+  });
+
+  it('is not readable by another business, whatever organization id it names', async () => {
+    const e164 = `+1416555${Math.floor(1000 + Math.random() * 8999)}`;
+    const id = await provisionOneNumber(mine.organizationId, e164);
+    const { data } = await other.db.from('phone_numbers').select('outbound_uses, outbound_restriction_reason').eq('id', id);
+    expect(data ?? []).toEqual([]);
+  });
+});

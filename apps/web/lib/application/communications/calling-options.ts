@@ -1,6 +1,15 @@
 import type { Db } from '@/lib/db/types';
 import { availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
-import { listOutboundNumberOptions, listPhoneNumbers, type OutboundNumberSource } from '@/lib/domain/reception/numbers';
+import {
+  listOutboundNumberOptions,
+  listPhoneNumbers,
+  outboundRefusal,
+  type NumberPurpose,
+  type OutboundDestination,
+  type OutboundNumberSource,
+  type OutboundRefusal,
+  type OutboundUse,
+} from '@/lib/domain/reception/numbers';
 import { callingAccountState } from '@/lib/domain/reception/provider-readiness';
 import { callingRuntimeConfigured } from './calling-runtime';
 
@@ -22,7 +31,9 @@ export type CallingBlockerCode =
   | 'no-numbers'
   | 'numbers-not-enabled'
   | 'numbers-not-ready'
-  | 'no-eligible-number';
+  | 'no-eligible-number'
+  | 'numbers-restricted'
+  | 'no-number-for-this-call';
 
 export type CallingBlocker = {
   kind: 'restricted' | 'not-configured' | 'unavailable';
@@ -35,13 +46,26 @@ export type CallingBlocker = {
 /**
  * A number this person may call from, with why. `group` is how it is offered: `assigned` is a
  * number held by this member; `shared` is one the business lets every caller use (its default
- * number or a shared number).
+ * number or a shared number). `eligible` says whether it may place this call; when it may not,
+ * `refusal` says why, so it is shown and explained rather than left out.
  */
-export type OutboundLine = { id: string; e164: string; label: string | null; source: OutboundNumberSource; group: 'assigned' | 'shared' };
+export type OutboundLine = {
+  id: string;
+  e164: string;
+  label: string | null;
+  purpose: NumberPurpose;
+  source: OutboundNumberSource;
+  group: 'assigned' | 'shared';
+  eligible: boolean;
+  refusal: OutboundRefusal | null;
+  restrictionReason: string | null;
+};
 
 export type CallingOptions = {
-  /** Every number the server would accept from this person, in the resolver's order. */
+  /** Every number this person holds, eligible ones first, in the resolver's order. */
   numbers: OutboundLine[];
+  /** What kind of call the server says this is, when the destination is known. */
+  outboundUse?: OutboundUse | null;
   /** What a call uses when no number is named: Automatic. */
   defaultNumber: OutboundLine | null;
   unavailableReason: string | null;
@@ -77,7 +101,7 @@ const ACCOUNT_BLOCKER: Record<'absent' | 'provisioning' | 'failed' | 'suspended'
  * The numbers are the database resolver's own candidates (`outbound_number_options`), never a list
  * filtered here, so the Dialer, the pop-out window and a placed call agree on what is allowed.
  */
-export async function loadCallingOptions(db: Db, input: { organizationId: string; mayCall: boolean; mayDialManually?: boolean }): Promise<CallingOptions> {
+export async function loadCallingOptions(db: Db, input: { organizationId: string; mayCall: boolean; mayDialManually?: boolean } & OutboundDestination): Promise<CallingOptions> {
   const manualDialing = input.mayCall && !!input.mayDialManually;
   const blocked = (kind: CallingBlocker['kind'], code: CallingBlockerCode, reason: string, setup: CallingBlocker['setup'] = null): CallingOptions =>
     ({ numbers: [], defaultNumber: null, unavailableReason: reason, blocker: { kind, code, reason, setup }, manualDialing });
@@ -90,7 +114,10 @@ export async function loadCallingOptions(db: Db, input: { organizationId: string
   if (account !== 'active') return blocked('unavailable', ...ACCOUNT_BLOCKER[account]);
   if (!await callingRuntimeConfigured(db, { organizationId: input.organizationId, mayCall: true })) return blocked('unavailable', 'service-unavailable', 'Calling is temporarily unavailable.');
 
-  const [inventory, options] = await Promise.all([listPhoneNumbers(db, input), listOutboundNumberOptions(db, input)]);
+  const [inventory, { options, outboundUse }] = await Promise.all([
+    listPhoneNumbers(db, input),
+    listOutboundNumberOptions(db, { organizationId: input.organizationId, toNumber: input.toNumber, callTaskId: input.callTaskId }),
+  ]);
   if (!options.length) {
     if (!inventory.length) return blocked('not-configured', 'no-numbers', 'This business has no phone numbers.', 'phone-numbers');
     const outbound = inventory.filter(number => number.lifecycle === 'active' && number.voiceOutboundEnabled && (number.origin === 'provisioned' || number.origin === 'external'));
@@ -99,10 +126,16 @@ export async function loadCallingOptions(db: Db, input: { organizationId: string
     return blocked('not-configured', 'no-eligible-number', 'No outbound number is assigned to you or shared in this business.', 'phone-numbers');
   }
 
-  const numbers = options.map(({ phoneNumberId, e164, label, source }): OutboundLine => ({
-    id: phoneNumberId, e164, label, source,
+  const numbers = options.map(({ phoneNumberId, e164, label, purpose, source, eligible, refusal, restrictionReason }): OutboundLine => ({
+    id: phoneNumberId, e164, label, purpose, source, eligible, refusal, restrictionReason,
     group: source === 'shared' || source === 'organization_default' ? 'shared' : 'assigned',
   }));
+  // Numbers are held, but none may place this call: a business decision, said as one.
+  const refused = outboundRefusal({ options, outboundUse });
+  if (refused) {
+    const code: CallingBlockerCode = refused.code === 'calls.number_restricted' ? 'numbers-restricted' : 'no-number-for-this-call';
+    return { numbers, defaultNumber: null, outboundUse, unavailableReason: refused.message, blocker: { kind: 'not-configured', code, reason: refused.message, setup: 'phone-numbers' }, manualDialing };
+  }
   const automatic = options.findIndex(option => option.automatic);
-  return { numbers, defaultNumber: numbers[automatic] ?? null, unavailableReason: null, blocker: null, manualDialing };
+  return { numbers, defaultNumber: numbers[automatic] ?? null, outboundUse, unavailableReason: null, blocker: null, manualDialing };
 }

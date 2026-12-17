@@ -13,6 +13,8 @@ export type PopoutCallDraft = {
   phoneNumberId: string;
   customerId?: string;
   customerName?: string;
+  /** The call list entry the number is for: a call to that number is recorded as an attempt at it. */
+  callTaskId?: string;
   /** Whether this member may type in any number. Without it the window calls only the number it was opened with. */
   manualDialing?: boolean;
   /** Why calling cannot start, when whoever opened the window already knows. */
@@ -24,6 +26,8 @@ export const DialerPopoutContext = createContext<{
   container: HTMLElement | null;
   error: string | null;
   open: (draft?: PopoutCallDraft) => void;
+  /** While the window is open, replace what it is prepared to call: the main window chose someone else. */
+  follow: (draft: PopoutCallDraft) => void;
   close: () => void;
   updateDraft: (draft: { toNumber: string; phoneNumberId: string }) => void;
   /** True while the Dialer page itself draws the live call controls, so the organization dock steps aside. */

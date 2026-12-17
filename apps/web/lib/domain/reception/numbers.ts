@@ -25,6 +25,20 @@ export type PhoneNumberOrigin = 'provisioned' | 'external' | 'browser' | 'sip';
 export const NUMBER_PURPOSES = ['general', 'main', 'reception', 'sales', 'support'] as const;
 export type NumberPurpose = (typeof NUMBER_PURPOSES)[number];
 
+/**
+ * The kinds of outbound call a number may place: `callback` returns a call or works a callback,
+ * `service` calls an existing customer, `sales` is everything else. Separate from the purpose (what
+ * the business calls the number), the channel switches, readiness and a restriction. Which kind a
+ * call is, is decided by the server from the records (`app.outbound_call_use`), never by the caller.
+ */
+export const OUTBOUND_USES = ['callback', 'service', 'sales'] as const;
+export type OutboundUse = (typeof OUTBOUND_USES)[number];
+
+/** What the business is recommended to allow for each purpose; a general number has no recommendation for sales. */
+export function recommendedOutboundUses(purpose: NumberPurpose): OutboundUse[] {
+  return purpose === 'sales' ? ['callback', 'service', 'sales'] : ['callback', 'service'];
+}
+
 /** Derived on every read from the provider's state; never stored (see `phone_number_readiness`). */
 export type NumberReadiness = 'ready' | 'setup_required' | 'degraded' | 'unavailable';
 
@@ -40,13 +54,24 @@ export type PhoneNumber = {
   smsOutboundEnabled: boolean;
   /** Anyone in the business who may place calls may dial from it. */
   outboundShared: boolean;
+  /** The kinds of outbound call it may place. */
+  outboundUses: OutboundUse[];
+  /** Whether the business set the uses itself, rather than taking the purpose's recommendation. */
+  outboundUsesReviewed: boolean;
+  /** Set while the business has stopped outbound calls from it, with why. */
+  outboundRestriction: { reason: string; since: string } | null;
   readiness: NumberReadiness;
   origin: PhoneNumberOrigin;
   createdBy: string | null;
 };
 
+/** A general number whose uses nobody has decided: it places no sales calls until someone does. */
+export function usesUndecided(number: Pick<PhoneNumber, 'purpose' | 'outboundUsesReviewed'>): boolean {
+  return number.purpose === 'general' && !number.outboundUsesReviewed;
+}
+
 const NUMBER_COLUMNS =
-  'id, e164, label, lifecycle, purpose, voice_inbound_enabled, voice_outbound_enabled, sms_inbound_enabled, sms_outbound_enabled, outbound_shared, origin, created_by';
+  'id, e164, label, lifecycle, purpose, voice_inbound_enabled, voice_outbound_enabled, sms_inbound_enabled, sms_outbound_enabled, outbound_shared, outbound_uses, outbound_uses_reviewed, outbound_restriction_reason, outbound_restricted_at, origin, created_by';
 
 type NumberRow = {
   id: string;
@@ -59,6 +84,10 @@ type NumberRow = {
   sms_inbound_enabled: boolean;
   sms_outbound_enabled: boolean;
   outbound_shared: boolean;
+  outbound_uses: string[];
+  outbound_uses_reviewed: boolean;
+  outbound_restriction_reason: string | null;
+  outbound_restricted_at: string | null;
   origin: string;
   created_by: string | null;
 };
@@ -75,6 +104,11 @@ function toPhoneNumber(row: NumberRow, readiness: NumberReadiness): PhoneNumber 
     smsInboundEnabled: row.sms_inbound_enabled,
     smsOutboundEnabled: row.sms_outbound_enabled,
     outboundShared: row.outbound_shared,
+    outboundUses: row.outbound_uses.filter((use): use is OutboundUse => (OUTBOUND_USES as readonly string[]).includes(use)),
+    outboundUsesReviewed: row.outbound_uses_reviewed,
+    outboundRestriction: row.outbound_restriction_reason && row.outbound_restricted_at
+      ? { reason: row.outbound_restriction_reason, since: row.outbound_restricted_at }
+      : null,
     readiness,
     origin: row.origin as PhoneNumberOrigin,
     createdBy: row.created_by,
@@ -133,10 +167,18 @@ export async function configurePhoneNumber(
     voiceOutbound: boolean;
     smsInbound: boolean;
     smsOutbound: boolean;
+    /**
+     * The kinds of outbound call it may place. Left out, the uses stay as they are, or take the new
+     * purpose's recommendation when the purpose changes.
+     */
+    outboundUses?: OutboundUse[];
   },
 ): Promise<void> {
   if (!NUMBER_PURPOSES.includes(input.purpose)) {
     throw new DomainError('That is not something a number can be used for.', 'numbers.purpose_invalid');
+  }
+  if (input.outboundUses?.some((use) => !OUTBOUND_USES.includes(use))) {
+    throw new DomainError('That is not a kind of call a number can be used for.', 'numbers.use_invalid');
   }
   const { error } = await db.rpc('configure_phone_number', {
     p_organization_id: input.organizationId,
@@ -147,6 +189,7 @@ export async function configurePhoneNumber(
     p_voice_outbound: input.voiceOutbound,
     p_sms_inbound: input.smsInbound,
     p_sms_outbound: input.smsOutbound,
+    ...(input.outboundUses ? { p_outbound_uses: input.outboundUses } : {}),
   });
   if (error) {
     throw new DomainError(
@@ -217,52 +260,112 @@ export async function setOutboundSharing(
 }
 
 /**
- * Why a person may dial from a number, in the order the resolver prefers them: the number they
- * chose as theirs, their default, another number assigned to them, the business's default number,
- * then a number the business shares.
+ * Stop outbound calls from a number, with why, or lift that with a blank reason. Inbound calls and
+ * calls already in progress carry on.
  */
-export type OutboundNumberSource = 'preference' | 'member_default' | 'member' | 'organization_default' | 'shared';
-
-export type OutboundNumber = { phoneNumberId: string; e164: string; source: OutboundNumberSource };
-
-/** One number this person may dial from. `automatic` marks the one a call uses when none is named. */
-export type OutboundNumberOption = OutboundNumber & { label: string | null; automatic: boolean };
-
-/**
- * Every number this person may dial from, in the resolver's order. It reads the same candidates
- * `resolveOutboundNumber` does, so nothing listed here is refused when a call names it, and
- * nothing a call would accept is missing.
- */
-export async function listOutboundNumberOptions(db: Db, input: { organizationId: string }): Promise<OutboundNumberOption[]> {
-  const { data, error } = await db.rpc('outbound_number_options', { p_organization_id: input.organizationId });
-  if (error) throw fromDatabaseError(error, 'numbers.options_failed');
-  return (data ?? []).map((row) => ({
-    phoneNumberId: row.phone_number_id,
-    e164: row.e164,
-    label: row.label,
-    source: row.source as OutboundNumberSource,
-    automatic: row.automatic,
-  }));
+export async function setOutboundRestriction(
+  db: Db,
+  input: { organizationId: string; phoneNumberId: string; reason: string | null },
+): Promise<void> {
+  const { error } = await db.rpc('set_phone_number_outbound_restriction', {
+    p_organization_id: input.organizationId,
+    p_phone_number_id: input.phoneNumberId,
+    p_reason: input.reason ?? '',
+  });
+  if (error) {
+    throw new DomainError(
+      error.code === '42501' ? 'Your role cannot pause outbound calls on this number.' : error.message,
+      'numbers.restriction_failed',
+    );
+  }
 }
 
 /**
- * The number this person dials from: their preference, their default, another number assigned to
- * them, the business's default, then a shared number. The only answer to the question: the Dialer,
- * the pop-out window, a contact's page and the number page all ask the database function and none
- * re-derives it. Naming a number asks whether this person may use that one; it never widens what
- * they may use. Null when nothing usable is configured, which is an ordinary state and not a fault.
+ * Why a person may dial from a number, in the order the resolver prefers them: the number the call
+ * being returned used, the number they chose as theirs, their default, another number assigned to
+ * them, the business's default number, then a number the business shares.
+ */
+export type OutboundNumberSource = 'original' | 'preference' | 'member_default' | 'member' | 'organization_default' | 'shared';
+
+export type OutboundNumber = { phoneNumberId: string; e164: string; source: OutboundNumberSource; outboundUse: OutboundUse | null };
+
+/** Why a number this person holds cannot be used for this call. */
+export type OutboundRefusal = 'restricted' | 'use_not_permitted';
+
+/**
+ * One number this person may dial from. `automatic` marks the one a call uses when none is named.
+ * A number they hold that cannot be used for this call is still listed, with `refusal`, so the
+ * screen can say why rather than leave it out.
+ */
+export type OutboundNumberOption = Omit<OutboundNumber, 'outboundUse'> & {
+  label: string | null;
+  purpose: NumberPurpose;
+  automatic: boolean;
+  eligible: boolean;
+  refusal: OutboundRefusal | null;
+  restrictionReason: string | null;
+};
+
+/** Who is being called, when it is known: the server decides from it what kind of call this is. */
+export type OutboundDestination = { toNumber?: string | null; callTaskId?: string | null };
+
+const destinationArguments = (destination: OutboundDestination) => ({
+  ...(destination.toNumber ? { p_to_number: destination.toNumber } : {}),
+  ...(destination.toNumber && destination.callTaskId ? { p_call_task_id: destination.callTaskId } : {}),
+});
+
+/**
+ * Every number this person may dial from, in the resolver's order, eligible ones first. It reads
+ * the same candidates `resolveOutboundNumber` does, so an eligible number listed here is not refused
+ * when a call names it, and nothing a call would accept is missing. With a destination, the kind of
+ * call is the server's own reading of the records, returned as `outboundUse`.
+ */
+export async function listOutboundNumberOptions(
+  db: Db,
+  input: { organizationId: string } & OutboundDestination,
+): Promise<{ options: OutboundNumberOption[]; outboundUse: OutboundUse | null }> {
+  const { data, error } = await db.rpc('outbound_number_options', { p_organization_id: input.organizationId, ...destinationArguments(input) });
+  if (error) throw fromDatabaseError(error, 'numbers.options_failed');
+  const rows = data ?? [];
+  return {
+    outboundUse: (rows[0]?.outbound_use as OutboundUse | null | undefined) ?? null,
+    options: rows.map((row) => ({
+      phoneNumberId: row.phone_number_id,
+      e164: row.e164,
+      label: row.label,
+      purpose: row.purpose as NumberPurpose,
+      source: row.source as OutboundNumberSource,
+      automatic: row.automatic,
+      eligible: row.eligible,
+      refusal: (row.refusal as OutboundRefusal | null) ?? null,
+      restrictionReason: row.restriction_reason ?? null,
+    })),
+  };
+}
+
+/**
+ * The number this person dials from: for a returned call, the number it used; then their
+ * preference, their default, another number assigned to them, the business's default, then a
+ * shared number — of those that may be used for this kind of call. The only answer to the question:
+ * the Dialer, the pop-out window, a contact's page and the number page all ask the database
+ * function and none re-derives it. Naming a number asks whether this person may use that one for
+ * this call; it never widens what they may use and is never swapped for another. Null when nothing
+ * eligible is configured, which is an ordinary state and not a fault.
  */
 export async function resolveOutboundNumber(
   db: Db,
-  input: { organizationId: string; phoneNumberId?: string | null },
+  input: { organizationId: string; phoneNumberId?: string | null } & OutboundDestination,
 ): Promise<OutboundNumber | null> {
   const { data, error } = await db.rpc('resolve_outbound_number', {
     p_organization_id: input.organizationId,
     p_phone_number_id: input.phoneNumberId ?? undefined,
+    ...destinationArguments(input),
   });
   if (error) throw fromDatabaseError(error, 'numbers.resolve_failed');
   const row = (data ?? [])[0];
-  return row ? { phoneNumberId: row.phone_number_id, e164: row.e164, source: row.source as OutboundNumberSource } : null;
+  return row
+    ? { phoneNumberId: row.phone_number_id, e164: row.e164, source: row.source as OutboundNumberSource, outboundUse: (row.outbound_use as OutboundUse | null) ?? null }
+    : null;
 }
 
 export type PhoneNumberAssignment = {
@@ -308,4 +411,46 @@ export async function setOutboundPreference(
       'numbers.preference_failed',
     );
   }
+}
+
+/** A kind of call in the words a refusal uses. */
+export const OUTBOUND_USE_CALLS: Record<OutboundUse, string> = {
+  callback: 'return calls',
+  service: 'calls to customers',
+  sales: 'sales calls',
+};
+
+function numberName(option: Pick<OutboundNumberOption, 'label' | 'e164'>): string {
+  return option.label ? `${option.label} (${option.e164})` : option.e164;
+}
+
+/**
+ * Why no number can place this call, in words that say who can fix it. Read from the same options
+ * the resolver used, so the reason given is the reason it refused. Null when a number is eligible.
+ */
+export function outboundRefusal(
+  input: { options: OutboundNumberOption[]; outboundUse: OutboundUse | null; phoneNumberId?: string | null },
+): { code: 'calls.no_calling_number' | 'calls.number_restricted' | 'calls.number_not_for_this_call' | 'calls.no_number_for_this_call'; message: string } | null {
+  const { options, outboundUse } = input;
+  if (input.phoneNumberId) {
+    const named = options.find((option) => option.phoneNumberId === input.phoneNumberId);
+    if (!named) return { code: 'calls.no_calling_number', message: 'You can no longer call from that number. Choose another, or use Automatic.' };
+    if (named.eligible) return null;
+    if (named.refusal === 'restricted') {
+      return { code: 'calls.number_restricted', message: `Outbound calls from ${numberName(named)} are paused${named.restrictionReason ? `: ${named.restrictionReason}` : ''}. Choose another number.` };
+    }
+    return {
+      code: 'calls.number_not_for_this_call',
+      message: `${numberName(named)} is not used for ${OUTBOUND_USE_CALLS[outboundUse ?? 'sales']}. Choose another number, or ask a manager to allow it under Numbers.`,
+    };
+  }
+  if (options.some((option) => option.eligible)) return null;
+  if (!options.length) return { code: 'calls.no_calling_number', message: 'No outbound number is assigned to you or shared in this business.' };
+  if (options.every((option) => option.refusal === 'restricted')) {
+    return { code: 'calls.number_restricted', message: 'Outbound calls are paused on every number you may call from.' };
+  }
+  return {
+    code: 'calls.no_number_for_this_call',
+    message: `None of your numbers is used for ${OUTBOUND_USE_CALLS[outboundUse ?? 'sales']}. Ask a manager to allow it on a number under Numbers.`,
+  };
 }

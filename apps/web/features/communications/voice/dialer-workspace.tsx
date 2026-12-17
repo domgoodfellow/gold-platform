@@ -28,8 +28,10 @@ import { useCallingSession, type CallingSession } from './calling-session';
 import { useCallList } from './use-call-list';
 import { WrapUpCallForm } from './wrap-up-form';
 import { LinkCallContact } from './link-call-contact';
+import { CreateCallContact } from './create-call-contact';
 import { useTelephoneDevice } from './telephone-device';
-import { useDialerPopout } from './dialer-popout-context';
+import { useDialerPopout, type PopoutCallDraft } from './dialer-popout-context';
+import { DialerReturnContext, type DialerReturnTarget } from './dialer-return-context';
 import { RecentCallRows } from './recent-call-rows';
 import { callContactContext, endedCallRecord, matchDialerContact, type CallContactContext, type EndedCallRecord } from '@/features/communications/voice/actions';
 import { callListEntryAction, completeCallTaskAction, nextCallListEntryAction } from '@/features/communications/voice/call-list-actions';
@@ -158,6 +160,7 @@ export function DialerWorkspace({
   queueAvailable,
   options,
   prefill = '',
+  entry: openOn = null,
   history,
   historyOpen = false,
   settings = [],
@@ -182,6 +185,8 @@ export function DialerWorkspace({
   options: CallingOptions;
   /** A number to dial, from a link such as Call back. Chosen over the call list only when no one in it is selected. */
   prefill?: string;
+  /** A call list entry to open on, from a link such as a callback's Call back; chosen over the calling session's own choice. */
+  entry?: DialerQueueEntry | null;
   /**
    * The call history, drawn by the route: today's figures, its filters, its rows and pages. It is
    * the right-hand pane's Call history tab, so looking through it never moves the live call.
@@ -213,13 +218,21 @@ export function DialerWorkspace({
   const refreshPage = useRef(() => {});
   useEffect(() => { refreshPage.current = () => router.refresh(); });
   const [session, updateSession] = useCallingSession(organizationId);
-  const first = prefill || session.mode === 'manual' || session.selectionCleared ? undefined : queue[0];
+  const first = openOn ?? (prefill || session.mode === 'manual' || session.selectionCleared ? undefined : queue[0]);
   const [chosen, setChosen] = useState<DialerQueueEntry | null>(first ?? null);
+  // Opened on an entry: whatever the session last chose, this one is being prepared.
+  const openedOn = useRef(openOn?.task.id ?? null);
+  useEffect(() => {
+    if (!openedOn.current) return;
+    openedOn.current = null;
+    updateSession(current => ({ selectionCleared: false, ...(current.mode === 'manual' ? { mode: 'preview' as const } : {}) }));
+  }, [updateSession]);
   const selectionIntent = useRef(0);
   const manualDialing = options.manualDialing ?? false;
   // A session that asks for Manual is Preview for a member who may not type a number.
   const callingMode = session.mode === 'manual' && !manualDialing ? 'preview' : session.mode;
-  const [sessionOver, setSessionOver] = useState(false);
+  // Auto-advance found nobody to prepare; `byHand` is how many are still listed for the operator to choose.
+  const [sessionOver, setSessionOver] = useState<false | { byHand: number }>(false);
   const [gone, setGone] = useState<string | null>(null);
   const [entryInfo, setEntryInfo] = useState<{ taskId: string; recentCalls: RecentCallRow[] } | null>(null);
   const [advancing, startAdvance] = useTransition();
@@ -229,6 +242,8 @@ export function DialerWorkspace({
   const [region, setRegion] = useState<Region>(historyOpen && history ? 'side' : 'call');
   const [returned, setReturned] = useState<(Draft & { at: number }) | null>(null);
   const [numberDraft, setNumberDraft] = useState(first ? callListEntryNumber(first) ?? '' : prefill);
+  // A number handed to the Dialer to return a call: by a link (Call back) or by Call back in call history.
+  const [handed, setHanded] = useState(prefill);
   const [lookup, setLookup] = useState<{ number: string; result: Awaited<ReturnType<typeof matchDialerContact>> } | null>(null);
   const [dialed, setDialed] = useState<CallContact | null>(null);
   const [record, setRecord] = useState<EndedCallRecord | null>(null);
@@ -278,7 +293,7 @@ export function DialerWorkspace({
   const selectedId = selected?.task.id ?? null;
   // The contact's number, or for a callback to an unidentified caller the number its call came from.
   const customerPhone = selected ? callListEntryNumber(selected) : null;
-  const formNumber = returned?.toNumber ?? (selected ? customerPhone ?? '' : prefill);
+  const formNumber = returned?.toNumber ?? (selected ? customerPhone ?? '' : handed);
   // The list entry stays the subject only while the number is still theirs: the one the list now
   // reads for them, or the one held from when they were chosen, until the form takes the new one.
   const selectedTask = selected && (numberDraft === (normalizePhoneNumber(customerPhone ?? '') ?? customerPhone ?? '') || numberDraft === (normalizePhoneNumber((chosen && callListEntryNumber(chosen)) ?? '') ?? (chosen && callListEntryNumber(chosen)) ?? '')) ? selected : null;
@@ -302,7 +317,7 @@ export function DialerWorkspace({
   const contactById = (id: string | null | undefined): CallContact | null => (id ? [...list.items.map(entry => entry.customer), selected?.customer, dialed].find(contact => contact?.id === id) ?? null : null);
   const mayType = manualDialing;
   const state: CallingState = poppedOut ? 'popped-out' : incoming ? 'incoming' : activeCall ? 'live' : ended ? 'ended' : selectedTask ? 'contact'
-    : sessionOver && callingMode === 'auto' ? 'complete' : mayType || prefill ? 'manual' : 'idle';
+    : sessionOver && callingMode === 'auto' ? 'complete' : mayType || handed ? 'manual' : 'idle';
   const callId = activeCall ? activeCall.callId : ended?.callId ?? null;
   const afterCall = live || state === 'ended';
   useEffect(() => {
@@ -389,7 +404,7 @@ export function DialerWorkspace({
     setReturned(null);
     setGone(null);
     const number = entry ? callListEntryNumber(entry) ?? '' : '';
-    setNumberDraft(entry ? normalizePhoneNumber(number) ?? number : prefill);
+    setNumberDraft(entry ? normalizePhoneNumber(number) ?? number : handed);
   };
   const deselect = () => {
     if (live) return;
@@ -431,7 +446,7 @@ export function DialerWorkspace({
       if (!result || result.error) { toast.error(result?.error ?? 'The next call could not be loaded.'); return; }
       dismissEnded?.();
       prepare(result.entry);
-      setSessionOver(!result.entry);
+      setSessionOver(result.entry ? false : { byHand: result.byHand ?? 0 });
       setRegion('call');
     });
   };
@@ -459,21 +474,65 @@ export function DialerWorkspace({
     if (poppedOut) popout?.close();
     setMode(next);
   };
-  const openPopout = () => {
-    if (!popout) return;
-    const current = draft.current;
-    const forCustomer = draftContact && (normalizePhoneNumber(current.toNumber) ?? current.toNumber) === numberDraft;
-    popout.open({
+  // What the window is prepared to call: the number, and the contact and call list entry it belongs
+  // to only while it is still their number. The entry travels with it, so a call placed from the
+  // window is an attempt at the same entry as one placed here.
+  const popoutDraft = (toNumber: string, phoneNumberId: string): PopoutCallDraft => {
+    const theirs = (normalizePhoneNumber(toNumber) ?? toNumber) === numberDraft;
+    return {
       numbers: options.numbers,
       defaultNumber: options.defaultNumber,
-      toNumber: current.toNumber,
-      phoneNumberId: current.phoneNumberId,
-      customerId: forCustomer ? draftContact.id : undefined,
-      customerName: forCustomer ? draftContact.name : undefined,
+      toNumber,
+      phoneNumberId,
+      customerId: theirs && draftContact ? draftContact.id : undefined,
+      customerName: theirs && draftContact ? draftContact.name : undefined,
+      callTaskId: theirs ? formTaskId : undefined,
       manualDialing,
       blocker: blocker ? { kind: blocker.kind, reason: blocker.reason, setup: blocker.setup ? setup : null } : null,
       onReturn: (back) => { setReturned({ ...back, at: Date.now() }); setNumberDraft(normalizePhoneNumber(back.toNumber) ?? back.toNumber); },
-    });
+    };
+  };
+  const latestPopoutDraft = useRef(popoutDraft);
+  useEffect(() => { latestPopoutDraft.current = popoutDraft; });
+  // Who the window was last prepared for; choosing someone else here while it is open (and no call
+  // is live) prepares the window for them, so it never keeps calling for the previous entry.
+  const poppedFor = useRef<string | null>(null);
+  const openPopout = () => {
+    if (!popout) return;
+    poppedFor.current = selectedId;
+    popout.open(popoutDraft(draft.current.toNumber, draft.current.phoneNumberId));
+  };
+  const followPopout = popout?.follow;
+  useEffect(() => {
+    if (!poppedOut || live || poppedFor.current === selectedId) return;
+    poppedFor.current = selectedId;
+    followPopout?.(latestPopoutDraft.current(formNumber, draft.current.phoneNumberId));
+  }, [poppedOut, live, selectedId, formNumber, followPopout]);
+
+  // Call back from a call history row: the entry is prepared as if chosen from the list, or the
+  // number alone as if handed over by a link, so no call list entry is attached to it. Nothing is
+  // dialed, the history pane keeps its filters, and a live call is never replaced.
+  const callBackFrom = (target: DialerReturnTarget) => {
+    if (live) return;
+    selectionIntent.current++;
+    setSessionOver(false);
+    dismissEnded?.();
+    if ('entry' in target) {
+      prepare(target.entry);
+      if (callingMode === 'manual') updateSession({ mode: 'preview' });
+    } else {
+      const number = normalizePhoneNumber(target.number) ?? target.number;
+      setHanded(number);
+      prepare(null);
+      setNumberDraft(number);
+      setLookup(null);
+      // An open window is prepared for the number alone, with no contact or entry of the last one.
+      if (poppedOut) {
+        poppedFor.current = null;
+        followPopout?.({ ...latestPopoutDraft.current(number, draft.current.phoneNumberId), customerId: undefined, customerName: undefined, callTaskId: undefined });
+      }
+    }
+    setRegion('call');
   };
   const regionClass = (key: Region, shownOnDesktop: boolean) => cx(!focus && region === key ? 'flex' : 'hidden', shownOnDesktop ? '@min-[64rem]/dialer:flex' : '@min-[64rem]/dialer:hidden');
 
@@ -498,7 +557,7 @@ export function DialerWorkspace({
   const pad = 'p-4 @sm/calling:p-5';
   const callForm = (
     <NewCallForm
-      key={returned ? `returned-${returned.at}` : selected ? `${selected.task.id}:${customerPhone ?? ''}` : `manual-${prefill}`}
+      key={returned ? `returned-${returned.at}` : selected ? `${selected.task.id}:${customerPhone ?? ''}` : `manual-${handed}`}
       formId={FORM_ID}
       destination={selectedTask || !mayType ? 'contact' : 'entry'}
       onChangeNumber={manualDialing && selectedTask ? dialAnother : undefined}
@@ -632,8 +691,11 @@ export function DialerWorkspace({
   } else if (state === 'complete') {
     surface = (
       <div className={cx(pad, 'flex flex-col gap-3')}>
-        <h2 className="text-base font-semibold tracking-tight">No more calls in this view</h2>
-        <p className="text-sm text-muted">{session.skipped.length ? `${session.skipped.length} skipped this session.` : 'Every call here has been called or has no phone number.'}</p>
+        <h2 className="text-base font-semibold tracking-tight">{sessionOver && sessionOver.byHand ? 'No more calls to prepare' : 'No more calls in this view'}</h2>
+        <p className="text-sm text-muted">{[
+          sessionOver && sessionOver.byHand ? `${sessionOver.byHand} to choose from the list: ${sessionOver.byHand === 1 ? 'it is' : 'they are'} not prepared automatically.` : null,
+          session.skipped.length ? `${session.skipped.length} skipped this session.` : null,
+        ].filter(Boolean).join(' ') || 'Every call here has been called.'}</p>
         <div className="flex flex-wrap items-center gap-2">
           {session.skipped.length ? <Button type="button" tone="secondary" onClick={() => changeSession({ skipped: [] })}>Restore skipped</Button> : null}
           {session.called.length ? <Button type="button" tone="secondary" onClick={() => changeSession({ called: [] })}>Start again</Button> : null}
@@ -774,6 +836,7 @@ export function DialerWorkspace({
         <section aria-labelledby="dialer-link-contact">
           <h3 id="dialer-link-contact" className="mb-2 text-sm font-medium">Link contact</h3>
           <LinkCallContact key={linkCallId} organizationId={organizationId} callId={linkCallId} onLinked={refreshCallContact} />
+          {mayCreateContacts ? <div className="mt-3"><CreateCallContact key={linkCallId} organizationId={organizationId} callId={linkCallId} number={unlinkedNumber} onLinked={refreshCallContact} /></div> : null}
         </section>
       ) : null}
     </div>
@@ -813,7 +876,7 @@ export function DialerWorkspace({
 
   // Pane-wide controls stay in their panes; this row holds only what changes the whole Dialer.
   const regionPressed = (key: 'queue' | 'call' | SideTab) => key === 'queue' || key === 'call' ? region === key : region === 'side' && sideTab === key;
-  return <div data-presentation={focus ? 'focus' : poppedOut ? 'pop-out' : 'standard'} className="peer @container/dialer flex flex-col gap-3">
+  return <DialerReturnContext.Provider value={{ live, callBack: callBackFrom }}><div data-presentation={focus ? 'focus' : poppedOut ? 'pop-out' : 'standard'} className="peer @container/dialer flex flex-col gap-3">
     <div role="group" aria-label="Dialer toolbar" className="flex flex-wrap items-center gap-x-4 gap-y-2">
       {!blocker ? <RingThisBrowser /> : null}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
@@ -867,5 +930,5 @@ export function DialerWorkspace({
       </div>
       {!focus ? <div className={cx(regionClass('side', true), 'min-h-0 min-w-0 flex-col')}>{sidePane}</div> : null}
     </div>
-  </div>;
+  </div></DialerReturnContext.Provider>;
 }

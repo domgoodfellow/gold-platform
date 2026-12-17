@@ -10,8 +10,9 @@ import { listFieldDefinitions, type FieldDefinition } from '@/lib/domain/fields/
 import { listMembers } from '@/lib/domain/tenancy/members';
 import { exactLocalDateTimeToInstant, localDateTimeToInstant } from '@/lib/domain/scheduling/window';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
-import { CALL_LIST_PAGE_SIZE } from '@/lib/domain/tasks/call-list-views';
-import { callListQuery, loadCallList, nextCallListEntry, type CallListPage, type CallListQuery, type DialerQueueEntry } from '@/lib/application/communications/dialer-queue';
+import { CALL_LIST_PAGE_SIZE, callListEntryNumber } from '@/lib/domain/tasks/call-list-views';
+import { normalizePhoneNumber } from '@/lib/phone';
+import { callListEntriesLeftByHand, callListQuery, loadCallList, nextCallListEntry, type CallListPage, type CallListQuery, type DialerQueueEntry } from '@/lib/application/communications/dialer-queue';
 import { callbackContext, listCallListEntries, reassignCallTask, rescheduleCallTask, scheduleCallback, type CallbackContext, type ScheduleCallbackResult } from '@/lib/domain/tasks/call-list';
 import { changeTaskStatus } from '@/lib/domain/tasks/tasks';
 import { listCallPage } from '@/lib/domain/reception/calls';
@@ -141,12 +142,45 @@ export async function loadCallListAction(organizationId: string, query: Partial<
 }
 
 /** Who a calling session moves to next; `passed` are the calls already made this session. */
-export async function nextCallListEntryAction(organizationId: string, query: Partial<CallListQuery>, passed: string[]): Promise<{ error: string | null; entry: DialerQueueEntry | null }> {
+export async function nextCallListEntryAction(organizationId: string, query: Partial<CallListQuery>, passed: string[]): Promise<{ error: string | null; entry: DialerQueueEntry | null; byHand?: number }> {
   try {
     const { db } = await callListContext(organizationId);
-    return { error: null, entry: await nextCallListEntry(db, organizationId, callListQuery(query), passed) };
+    const asked = callListQuery(query);
+    const entry = await nextCallListEntry(db, organizationId, asked, passed);
+    // Nobody to prepare: say how many are still there to be chosen by hand.
+    return { error: null, entry, byHand: entry ? 0 : await callListEntriesLeftByHand(db, organizationId, asked, passed) };
   } catch (error) {
     if (error instanceof DomainError) return { error: error.message, entry: null };
+    throw error;
+  }
+}
+
+export type CallBackChoices = { error: string | null; number: string | null; own: DialerQueueEntry | null; others: DialerQueueEntry[] };
+
+/**
+ * What Call back on a call history row may prepare, read on the server: the call's own return
+ * number (none for a withheld caller), its own open callback, and otherwise every open call list
+ * entry rung on that same number, for the member to choose between. Nothing is placed here.
+ */
+export async function callBackChoicesAction(organizationId: string, callId: string): Promise<CallBackChoices> {
+  const none = { number: null, own: null, others: [] };
+  try {
+    const { db, organization } = await callListContext(organizationId);
+    if (!organization.capabilities.includes('call.place')) return { error: 'Your role cannot place calls.', ...none };
+    const context = await callbackContext(db, { organizationId, callId });
+    if (!context) return { error: 'This call is no longer here.', ...none };
+    const number = context.returnNumber;
+    if (!number) return { error: 'There is no number to call back.', ...none };
+    const [own] = context.callback?.status === 'open' ? await listCallListEntries(db, { organizationId, taskIds: [context.callback.id], limit: 1 }) : [];
+    if (own) return { error: null, number, own, others: [] };
+    const listed = await listCallListEntries(db, { organizationId, search: number, limit: CALL_LIST_PAGE_SIZE });
+    const others = listed.filter((entry) => {
+      const entryNumber = callListEntryNumber(entry);
+      return entryNumber !== null && (normalizePhoneNumber(entryNumber) ?? entryNumber) === number;
+    });
+    return { error: null, number, own: null, others };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message, ...none };
     throw error;
   }
 }

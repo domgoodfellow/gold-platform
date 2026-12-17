@@ -1582,6 +1582,32 @@ Staff buy numbers from the organization's page in Administration; businesses can
 
 Every confirmed operation is recorded with `record_provider_operation` in GildOps' operating organization's `events`. The record holds identifiers only; payload keys that could hold a credential are refused.
 
+### Telephone numbers and reputation
+
+Which calls a number may place is the business's decision, recorded on the number (purpose, permitted outbound uses, a pause with a reason; `docs/surfaces/communications.md`, Numbers; ADR-067). Nothing about it is a provider fact, and nothing is read from the carrier to decide it.
+
+What GildOps controls, and what it does not:
+
+- It asks the carrier to present the number a call is placed from (`From` on each leg) and checks that number before the carrier is asked. What a handset, a carrier's network or a caller-name service displays is outside its control. A business's own (external) number is presented only where the carrier accepts it as a caller ID.
+- It records no reputation score, spam label, caller-name registration or branded-calling status, because no provider reports one to GildOps. None is estimated or shown.
+- It never rotates numbers, and has no pool that spreads calls across numbers to avoid being labelled. A number being labelled is paused by the business, with the reason, while inbound calls carry on.
+
+Before reputation or registration is shown or used, a provider integration must:
+
+- read the status from the provider, recording when it was observed and by which provider, as a Provider Resource observation and never as a business setting;
+- keep observations apart from the business's own pause: an observation may prompt a pause, recorded as the business's or a platform operator's decision with its reason, and never silently changes a number's uses;
+- show the business only plain states it can act on, never a score GildOps cannot explain;
+- treat registration (for example STIR/SHAKEN attestation or caller-name registration) as the provider's evidence, distinct from readiness.
+
+Live carrier acceptance still owed (none of this has been placed through a real carrier; local tests replace the carrier with a recorder):
+
+1. A sales call from a sales number reaches a mobile and presents that number.
+2. A return call from a reception number reaches the caller and presents the number they rang.
+3. A refused sales call from a main number never reaches the carrier (no carrier request in the subaccount's logs).
+4. A paused number still receives inbound calls and routes them as before; an outbound call already in progress on it continues to the end.
+5. A transfer and an added participant during a live call present the call's own number, and a request naming another number never reaches the carrier.
+6. A business's own (external) number is accepted or refused as a caller ID by the carrier, and a refusal is shown to the member as the carrier's.
+
 ---
 
 ## Email providers

@@ -8,6 +8,7 @@ import {
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { LIST_LIMIT, counted, type Counted } from '@/lib/domain/counted';
 import { requireActor } from '@/lib/domain/tenancy/actor';
+import { dialerRefusal } from '@/lib/domain/tasks/call-list';
 
 import type { ContactLifecycle, LeadTemperature } from '../customers/classification';
 export { CONTACT_LIFECYCLES, LEAD_TEMPERATURES, classificationLabel, type ContactLifecycle, type LeadTemperature } from '../customers/classification';
@@ -303,6 +304,12 @@ export async function createContact(
     affiliationTitle?: string;
     lifecycle?: ContactLifecycle | null;
     leadTemperature?: LeadTemperature;
+    /**
+     * Create and link: the call this contact is being created from. The contact is created and the
+     * call linked to it in one transaction (`create_contact_for_call`), carrying the call's open
+     * callbacks with it, or neither happens. Needs a person or company, and the link's own permissions.
+     */
+    linkCallId?: string;
   },
 ): Promise<string> {
   await requireActor(db);
@@ -347,11 +354,20 @@ export async function createContact(
     p_lifecycle: input.lifecycle as string,
     p_lead_temperature: input.leadTemperature as string,
   };
-  const { data, error } = input.contactType && input.contactType !== 'unspecified'
-    ? await db.rpc('create_crm_contact', {...args,p_contact_type:input.contactType,p_company_id:input.companyId as string,p_title:input.affiliationTitle as string})
+  const classified = input.contactType && input.contactType !== 'unspecified' ? input.contactType : null;
+  if (input.linkCallId && !classified) throw new DomainError('Choose Person or Company.', 'customers.type_required');
+  const crm = classified ? { ...args, p_contact_type: classified, p_company_id: input.companyId as string, p_title: input.affiliationTitle as string } : null;
+  const { data, error } = crm && input.linkCallId
+    ? await db.rpc('create_contact_for_call', { ...crm, p_call_id: input.linkCallId })
+    : crm ? await db.rpc('create_crm_contact', crm)
     : await db.rpc('create_contact',args);
 
   if (error) {
+    if (input.linkCallId && error.code === '55000') throw new DomainError(error.message, 'calls.already_linked');
+    const dialer = input.linkCallId ? dialerRefusal(error) : null;
+    if (dialer) throw dialer;
+    if (input.linkCallId && error.code === '42501') throw new DomainError('Your role cannot create a contact and link this call to it.', 'calls.link_failed');
+    if (input.linkCallId && error.code === 'P0002') throw new DomainError('This call is no longer here.', 'calls.not_found');
     // 23505 is the unique index doing its job. The message names the tenant-scoped rule,
     // because "duplicate key" is true and useless.
     if (error.code === '23505') {

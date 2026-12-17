@@ -30,7 +30,7 @@ vi.mock('@/features/communications/voice/add-to-call-list', () => ({ AddToCallLi
 vi.mock('@/features/communications/voice/wrap-up-sheet', () => ({ WrapUpCallSheet: () => null }));
 vi.mock('next/navigation', async (original) => ({ ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ refresh: vi.fn() }) }));
 
-const number: OutboundLine = { id: 'number-1', e164: '+14385550194', label: 'Main line', source: 'member_default', group: 'assigned' };
+const number: OutboundLine = { id: 'number-1', e164: '+14385550194', label: 'Main line', source: 'member_default', group: 'assigned', purpose: 'general', eligible: true, refusal: null, restrictionReason: null };
 const loadOptions = vi.hoisted(() => vi.fn());
 vi.mock('@/features/communications/voice/dialer-actions', () => ({ loadDialerAction: loadOptions }));
 const device: TelephoneDeviceContextValue = {
@@ -93,7 +93,7 @@ describe('compact dialer pop-out', () => {
 
   it('shows the same Automatic number and reason in the window as on the page', async () => {
     const { popup } = fakePopup();
-    const shared: OutboundLine = { id: 'pool', e164: '+14385550111', label: 'Sales line', source: 'shared', group: 'shared' };
+    const shared: OutboundLine = { id: 'pool', e164: '+14385550111', label: 'Sales line', source: 'shared', group: 'shared', purpose: 'general', eligible: true, refusal: null, restrictionReason: null };
     render(
       <TelephoneDeviceContext.Provider value={device}>
         <DialerPopoutProvider organizationId="org-1">

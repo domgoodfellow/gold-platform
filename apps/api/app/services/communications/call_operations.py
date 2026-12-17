@@ -11,6 +11,13 @@ act inside its own calling account and nowhere else; and a recording's reference
 same account before it is fetched. A person in one business cannot reach another's calls by
 choosing arguments.
 
+**A leg is the call's, never the request's.** Before anyone is rung into a room, the database is
+asked (`call_leg_permitted`, under the person's token) whether the room is a live call of this
+business, the number rung from is the one that call already has, and the person rung is its
+customer or a participant it recorded first. Which number a call may be placed from at all is
+decided when it is opened (`open_call`); this keeps a transfer or an added participant from
+introducing another.
+
 **Where the carrier reports to is this runtime's own address, never an argument.** A caller able
 to choose it could have every later report about a call, recording address included, sent to a
 server of their own.
@@ -45,6 +52,13 @@ class CallingUnavailableError(DomainError):
 
     status = 409
     code = "calling_unavailable"
+
+
+class LegRefusedError(DomainError):
+    """A leg the call does not account for: another number to ring from, or someone not recorded."""
+
+    status = 403
+    code = "leg_refused"
 
 
 @dataclass(frozen=True)
@@ -141,6 +155,22 @@ def operate(settings: ProviderOperationsSettings, *, token: str, command: CallCo
         if not report_to.startswith("https://"):
             raise CallingUnavailableError("This deployment has no public address for the carrier to report to.")
         _caller(settings, token=token, organization_id=organization_id, places_calls=True)
+        # The numbers are the call's, not the request's: a leg is rung from the number the call
+        # already has, to its own customer or to a participant the database recorded first. Without
+        # this, anyone who may place calls could ring any number from any number of the business.
+        permitted = _rpc(
+            settings,
+            token=token,
+            function="call_leg_permitted",
+            arguments={
+                "p_organization_id": organization_id,
+                "p_room": room,
+                "p_from_number": from_number,
+                "p_to_number": to_number,
+            },
+        )
+        if permitted is not True:
+            raise LegRefusedError("That number cannot be rung from this call.")
         credential = _credential(settings, organization_id)
         try:
             return carrier.add_to_room(

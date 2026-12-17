@@ -5,12 +5,15 @@ import { getDb } from '@/lib/db/server';
 import { DomainError } from '@/lib/domain/errors';
 import {
   NUMBER_PURPOSES,
+  OUTBOUND_USES,
   assignPhoneNumber,
   configurePhoneNumber,
   releasePhoneNumberAssignment,
   setOutboundPreference,
+  setOutboundRestriction,
   setOutboundSharing,
   type NumberPurpose,
+  type OutboundUse,
 } from '@/lib/domain/reception/numbers';
 import { requireOrganization } from '@/lib/route/organization';
 
@@ -20,7 +23,8 @@ import { requireOrganization } from '@/lib/route/organization';
  * whether it exists — that is provisioning, and it is not reachable from here.
  */
 
-export type NumberFormState = { error: string | null };
+/** `savedAt` changes on every successful save, so a form can say so once. */
+export type NumberFormState = { error: string | null; savedAt?: number };
 
 async function attempt(organizationId: string, phoneNumberId: string, run: () => Promise<unknown>): Promise<NumberFormState> {
   try {
@@ -33,7 +37,7 @@ async function attempt(organizationId: string, phoneNumberId: string, run: () =>
   revalidatePath(`/organizations/${organizationId}/comms/configuration/numbers/${phoneNumberId}`);
   // Who may call from a number changes what the Dialer offers.
   revalidatePath(`/organizations/${organizationId}/calls`);
-  return { error: null };
+  return { error: null, savedAt: Date.now() };
 }
 
 export async function configureNumberAction(_previous: NumberFormState, formData: FormData): Promise<NumberFormState> {
@@ -54,6 +58,10 @@ export async function configureNumberAction(_previous: NumberFormState, formData
       voiceOutbound: formData.get('voiceOutbound') !== null,
       smsInbound: formData.get('smsInbound') !== null,
       smsOutbound: formData.get('smsOutbound') !== null,
+      // Sent only by a form that showed the uses; every unticked use is absent, so none ticked is none.
+      ...(formData.get('outboundUsesShown') !== null
+        ? { outboundUses: formData.getAll('outboundUses').map(String).filter((use): use is OutboundUse => (OUTBOUND_USES as readonly string[]).includes(use)) }
+        : {}),
     });
   });
 }
@@ -105,5 +113,17 @@ export async function useNumberAsMineAction(_previous: NumberFormState, formData
   return attempt(organizationId, phoneNumberId, async () => {
     const db = await getDb();
     await setOutboundPreference(db, { organizationId, phoneNumberId });
+  });
+}
+
+/** Pause outbound calls from a number with a reason, or resume them with a blank one. */
+export async function restrictNumberAction(_previous: NumberFormState, formData: FormData): Promise<NumberFormState> {
+  const organizationId = String(formData.get('organizationId') ?? '');
+  const phoneNumberId = String(formData.get('phoneNumberId') ?? '');
+  await requireOrganization(organizationId);
+
+  return attempt(organizationId, phoneNumberId, async () => {
+    const db = await getDb();
+    await setOutboundRestriction(db, { organizationId, phoneNumberId, reason: String(formData.get('reason') ?? '') });
   });
 }

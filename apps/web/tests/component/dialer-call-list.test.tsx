@@ -26,6 +26,9 @@ const dial = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 const endedRecord = vi.hoisted(() => vi.fn());
 const callContext = vi.hoisted(() => vi.fn());
 const telephone = vi.hoisted(() => ({ value: { activeCall: null as unknown, incoming: null as unknown, ended: null as unknown, dismissEnded: vi.fn(), status: 'offline', error: null, prepare: vi.fn(), ringHere: false, ringState: 'off', setRingHere: vi.fn() } }));
+// The call form asks the server which numbers may place a call to the number it holds; here that
+// answer never arrives, so the numbers each test draws the form with stand.
+vi.mock('@/features/communications/voice/dialer-actions', () => ({ loadDialerAction: () => new Promise(() => undefined) }));
 vi.mock('@/features/communications/voice/call-list-actions', () => actions);
 vi.mock('@/features/communications/voice/actions', () => ({ matchDialerContact: vi.fn().mockResolvedValue({ state: 'none' }), endedCallRecord: endedRecord, callContactContext: callContext }));
 vi.mock('next/navigation', async (original) => ({ ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ refresh }) }));
@@ -49,7 +52,7 @@ const page = (items: DialerQueueEntry[], over: Partial<CallListCounts> = {}, sel
   const all = counts({ all: items.length, ...over });
   return { error: null, items, counts: all, total: items.length, ...(selected !== undefined ? { selected } : {}) };
 };
-const office: OutboundLine = { id: 'office', e164: '+14165550100', label: 'Office', source: 'member_default', group: 'assigned' };
+const office: OutboundLine = { id: 'office', e164: '+14165550100', label: 'Office', source: 'member_default', group: 'assigned', purpose: 'general', eligible: true, refusal: null, restrictionReason: null };
 /** A member who works the call list and may not type in a number. */
 const listOnly: CallingOptions = { numbers: [office], defaultNumber: office, unavailableReason: null, blocker: null, manualDialing: false };
 const anyNumber: CallingOptions = { ...listOnly, manualDialing: true };

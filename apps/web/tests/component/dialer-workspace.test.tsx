@@ -18,6 +18,9 @@ const listActions = vi.hoisted(() => ({
   loadCallListAction: vi.fn(), nextCallListEntryAction: vi.fn(), callListEntryAction: vi.fn(), completeCallTaskAction: vi.fn(),
   rescheduleCallTaskAction: vi.fn(), reassignCallTaskAction: vi.fn(), scheduleCallbackAction: vi.fn(), callTaskEditOptions: vi.fn(),
 }));
+// The call form asks the server which numbers may place a call to the number it holds; here that
+// answer never arrives, so the numbers each test draws the form with stand.
+vi.mock('@/features/communications/voice/dialer-actions', () => ({ loadDialerAction: () => new Promise(() => undefined) }));
 vi.mock('@/features/communications/voice/call-list-actions', () => ({ removeFromCallListAction: removal, ...listActions }));
 vi.mock('next/navigation', async (original) => ({ ...(await original<typeof import('next/navigation')>()), useRouter: () => ({ refresh }) }));
 vi.mock('sonner', () => ({ toast }));
@@ -56,7 +59,7 @@ function Dialer({ queueCounts, ...props }: DialerProps) {
 const page = (items: DialerQueueEntry[], total = items.length, selected?: DialerQueueEntry | null) => ({ error: null, items, total, counts: countsOf(items, total), ...(selected !== undefined ? { selected } : {}) });
 /** What reading one entry again answers when the server cannot be asked: the Dialer keeps what it holds. */
 const unread = { error: 'unavailable', entry: null, recentCalls: [] };
-const office: OutboundLine = { id: 'office', e164: '+14165550100', label: 'Office', source: 'member_default', group: 'assigned' };
+const office: OutboundLine = { id: 'office', e164: '+14165550100', label: 'Office', source: 'member_default', group: 'assigned', purpose: 'general', eligible: true, refusal: null, restrictionReason: null };
 // Most cases here are a member who may type in any number; the cases about that permission say otherwise.
 const options: CallingOptions = { numbers: [office], defaultNumber: office, unavailableReason: null, blocker: null, manualDialing: true };
 const blocked = (kind: 'restricted' | 'not-configured' | 'unavailable', reason: string, setup: 'phone-numbers' | null = null): CallingOptions => ({ numbers: [], defaultNumber: null, unavailableReason: reason, blocker: { kind, code: kind === 'restricted' ? 'no-permission' : kind === 'not-configured' ? 'no-eligible-number' : 'service-unavailable', reason, setup }, manualDialing: true });
@@ -320,7 +323,7 @@ describe('dialer console presentation', () => {
   });
   it('carries the current draft into the pop-out and takes it back on return', () => {
     const open = vi.fn();
-    const value = { container: null, error: null, open, close: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
+    const value = { container: null, error: null, open, close: vi.fn(), follow: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
     render(<DialerPopoutContext.Provider value={value}><Dialer {...common} queue={[entry('alice', 'Alice', '+14165550101')]} /></DialerPopoutContext.Provider>);
     expect(screen.getAllByRole('button', { name: 'Pop out dialer' })).toHaveLength(1);
     expect(within(screen.getByRole('group', { name: 'Presentation' })).queryByRole('button', { name: /Pop/ })).not.toBeInTheDocument();
@@ -329,7 +332,7 @@ describe('dialer console presentation', () => {
   });
   it('shows the separate window state while popped out, and Standard brings the dialer back', () => {
     const close = vi.fn();
-    const value = { container: document.createElement('div'), error: null, open: vi.fn(), close, updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
+    const value = { container: document.createElement('div'), error: null, open: vi.fn(), close, follow: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
     render(<DialerPopoutContext.Provider value={value}><Dialer {...common} queue={[entry('alice', 'Alice', '+14165550101')]} /></DialerPopoutContext.Provider>);
     expect(screen.getByRole('button', { name: 'Show dialer window' })).not.toHaveAttribute('aria-pressed');
     expect(screen.getByRole('button', { name: 'Standard' })).toHaveAttribute('aria-pressed', 'true');
@@ -614,9 +617,9 @@ describe('the business a contact belongs to', () => {
 
 describe('the outbound number a call will use', () => {
   const queue = [entry('alice', 'Alice', '+14165550101')];
-  const mine: OutboundLine = { id: 'mine', e164: '+14165550111', label: null, source: 'member', group: 'assigned' };
-  const front: OutboundLine = { id: 'front', e164: '+14165550122', label: 'Front desk', source: 'organization_default', group: 'shared' };
-  const pool: OutboundLine = { id: 'pool', e164: '+14165550133', label: 'Sales line', source: 'shared', group: 'shared' };
+  const mine: OutboundLine = { id: 'mine', e164: '+14165550111', label: null, source: 'member', group: 'assigned', purpose: 'general', eligible: true, refusal: null, restrictionReason: null };
+  const front: OutboundLine = { id: 'front', e164: '+14165550122', label: 'Front desk', source: 'organization_default', group: 'shared', purpose: 'general', eligible: true, refusal: null, restrictionReason: null };
+  const pool: OutboundLine = { id: 'pool', e164: '+14165550133', label: 'Sales line', source: 'shared', group: 'shared', purpose: 'general', eligible: true, refusal: null, restrictionReason: null };
   const several: CallingOptions = { numbers: [office, mine, front, pool], defaultNumber: office, unavailableReason: null, blocker: null };
 
   it.each([
@@ -682,7 +685,7 @@ describe('the outbound number a call will use', () => {
 
   it('hands the pop-out window the same numbers, the chosen one and the blocker with its permitted link', async () => {
     const open = vi.fn();
-    const value = { container: null, error: null, open, close: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
+    const value = { container: null, error: null, open, close: vi.fn(), follow: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
     const app = render(<DialerPopoutContext.Provider value={value}><Dialer {...common} options={several} queue={queue} /></DialerPopoutContext.Provider>);
     await chooseOption(screen.getByLabelText('Call from'), 'front');
     fireEvent.click(screen.getByRole('button', { name: 'Pop out dialer' }));
@@ -749,8 +752,8 @@ describe('dialer toolbar composition', () => {
   });
   it('carries an edited number and caller selection in both directions without customer attribution', async () => {
     const open = vi.fn();
-    const value = { container: null, error: null, open, close: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
-    render(<DialerPopoutContext.Provider value={value}><Dialer {...common} options={{ ...options, numbers: [...options.numbers, { id: 'other-line', e164: '+14165550999', label: 'Other', source: 'shared', group: 'shared' }] }} queue={[entry('alice', 'Alice', '+14165550101')]} /></DialerPopoutContext.Provider>);
+    const value = { container: null, error: null, open, close: vi.fn(), follow: vi.fn(), updateDraft: vi.fn(), inlineHost: true, setInlineHost: vi.fn() };
+    render(<DialerPopoutContext.Provider value={value}><Dialer {...common} options={{ ...options, numbers: [...options.numbers, { id: 'other-line', e164: '+14165550999', label: 'Other', source: 'shared', group: 'shared', purpose: 'general', eligible: true, refusal: null, restrictionReason: null }] }} queue={[entry('alice', 'Alice', '+14165550101')]} /></DialerPopoutContext.Provider>);
     fireEvent.click(screen.getByRole('button', { name: 'Dial a number' }));
     fireEvent.change(screen.getByLabelText('Number to call'), { target: { value: '+14165550199' } });
     await chooseOption(screen.getByLabelText('Call from'), 'other-line');

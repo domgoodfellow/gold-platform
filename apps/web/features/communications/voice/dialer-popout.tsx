@@ -24,6 +24,8 @@ export function DialerPopoutProvider({ organizationId, children }: { organizatio
   const [inlineHost, setInlineHost] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadedBlocker, setLoadedBlocker] = useState<PopoutBlocker | null>(null);
+  // Bumped when the main window chooses someone else, so the form starts again from the new draft.
+  const [drafts, setDrafts] = useState(0);
   const opener = useRef<HTMLElement | null>(null);
   const draftRef = useRef<PopoutCallDraft | undefined>(undefined);
   const popupWindow = useRef<Window | null>(null);
@@ -33,6 +35,13 @@ export function DialerPopoutProvider({ organizationId, children }: { organizatio
   }, []);
 
   const close = useCallback(() => setContainer(null), []);
+  const follow = useCallback((next: PopoutCallDraft) => {
+    if (!popupWindow.current || popupWindow.current.closed) return;
+    draftRef.current = { ...next };
+    setDraft(next);
+    setLoading(false);
+    setDrafts((count) => count + 1);
+  }, []);
   const open = useCallback((draft?: PopoutCallDraft) => {
     if (popupWindow.current && !popupWindow.current.closed) {
       popupWindow.current.focus();
@@ -140,7 +149,7 @@ export function DialerPopoutProvider({ organizationId, children }: { organizatio
 
   const blocker = loadedBlocker ?? draft?.blocker ?? null;
   return (
-    <DialerPopoutContext.Provider value={{ container, error, open, close, updateDraft, inlineHost, setInlineHost }}>
+    <DialerPopoutContext.Provider value={{ container, error, open, close, follow, updateDraft, inlineHost, setInlineHost }}>
       {children}
       {container ? createPortal(
         <>
@@ -164,7 +173,7 @@ export function DialerPopoutProvider({ organizationId, children }: { organizatio
                 <p className="text-sm text-muted">Select a contact from the call list in GildOps.</p>
               ) : draft ? (
                 <NewCallForm
-                  key={organizationId}
+                  key={`${organizationId}:${drafts}`}
                   organizationId={organizationId}
                   presentation="window"
                   destination={draft.manualDialing === false && !blocker ? 'contact' : 'entry'}
@@ -174,6 +183,7 @@ export function DialerPopoutProvider({ organizationId, children }: { organizatio
                   phoneNumberId={draft.phoneNumberId}
                   customerId={draft.customerId}
                   customerName={draft.customerName}
+                  callTaskId={draft.callTaskId}
                   blockedReason={blocker?.reason}
                   blockedDescriptionId={blocker ? 'dialer-window-readiness' : undefined}
                 />

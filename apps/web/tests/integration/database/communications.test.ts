@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { holdCallingNumber } from '@/tests/support/dialer';
 import { createCustomer } from '@/lib/domain/customers/customers';
 import { communicationsAccount, creditBalance } from '@/lib/domain/communications/credits';
 import { recordCall } from '@/lib/domain/reception/calls';
@@ -67,6 +68,8 @@ async function newTenant(label: string, currency: string): Promise<Tenant> {
   });
   // Every business here holds the suite's plan, whose item carries the price.
   await assignFixturePlan({ organizationId, planId, periodStart: '2020-01-01', periodEnd: '9999-12-31' });
+  // Calls are opened only from a number the caller may use for that kind of call (20261217100000).
+  await holdCallingNumber(pg, organizationId, '+14165550100');
 
   return { db, organizationId };
 }

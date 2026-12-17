@@ -6,16 +6,17 @@ const reads = vi.hoisted(() => ({ features: vi.fn(), runtime: vi.fn(), account: 
 vi.mock('@/lib/domain/catalogue/organization-plans', () => ({ organizationResolvedFeatureStates: reads.features, availableFeatureKeys: (keys: string[]) => new Set(keys) }));
 vi.mock('@/lib/application/communications/calling-runtime', () => ({ callingRuntimeConfigured: reads.runtime }));
 vi.mock('@/lib/domain/reception/provider-readiness', () => ({ callingAccountState: reads.account }));
-vi.mock('@/lib/domain/reception/numbers', () => ({ listPhoneNumbers: reads.numbers, listOutboundNumberOptions: reads.options }));
+vi.mock('@/lib/domain/reception/numbers', async (original) => ({ ...(await original<typeof import('@/lib/domain/reception/numbers')>()), listPhoneNumbers: reads.numbers, listOutboundNumberOptions: reads.options }));
 const db = {} as Db;
 const number = { id: 'ready', e164: '+14165550101', label: 'Office', voiceOutboundEnabled: true, readiness: 'ready', lifecycle: 'active', origin: 'provisioned' };
-const option = (id: string, source: string, automatic = false) => ({ phoneNumberId: id, e164: `+1416555${id}`, label: null, source, automatic });
+const option = (id: string, source: string, automatic = false, refusal: 'restricted' | 'use_not_permitted' | null = null) => ({ phoneNumberId: id, e164: `+1416555${id}`, label: null, purpose: 'general', source, automatic, eligible: refusal === null, refusal, restrictionReason: refusal === 'restricted' ? 'Reported as spam' : null });
+const offered = (options: ReturnType<typeof option>[], outboundUse: 'callback' | 'service' | 'sales' | null = null) => ({ options, outboundUse });
 const load = () => loadCallingOptions(db, { organizationId: 'tenant', mayCall: true });
 
 beforeEach(() => {
   vi.clearAllMocks();
   reads.features.mockResolvedValue(['outbound_calling']); reads.runtime.mockResolvedValue(true); reads.account.mockResolvedValue('active');
-  reads.numbers.mockResolvedValue([number]); reads.options.mockResolvedValue([option('0101', 'member_default', true)]);
+  reads.numbers.mockResolvedValue([number]); reads.options.mockResolvedValue(offered([option('0101', 'member_default', true)]));
 });
 
 describe('calling options admission', () => {
@@ -55,7 +56,7 @@ describe('calling options admission', () => {
 });
 
 describe('why no outbound number is available', () => {
-  beforeEach(() => reads.options.mockResolvedValue([]));
+  beforeEach(() => reads.options.mockResolvedValue(offered([])));
 
   it('says the business has no numbers', async () => {
     reads.numbers.mockResolvedValue([]);
@@ -85,7 +86,7 @@ describe('the numbers a person may call from', () => {
   it('are exactly the resolver’s candidates, in its order, never a list filtered from the inventory', async () => {
     // The inventory holds a ready number this person may not use; it is not offered.
     reads.numbers.mockResolvedValue([number, { ...number, id: 'someone-elses' }]);
-    reads.options.mockResolvedValue([option('0101', 'preference', true), option('0102', 'member'), option('0103', 'organization_default'), option('0104', 'shared')]);
+    reads.options.mockResolvedValue(offered([option('0101', 'preference', true), option('0102', 'member'), option('0103', 'organization_default'), option('0104', 'shared')]));
     const result = await load();
     expect(result.blocker).toBeNull();
     expect(result.numbers.map(line => [line.id, line.source, line.group])).toEqual([
@@ -95,8 +96,38 @@ describe('the numbers a person may call from', () => {
   });
 
   it('takes Automatic from the resolver’s own mark', async () => {
-    reads.options.mockResolvedValue([option('0102', 'member'), option('0104', 'shared', true)]);
+    reads.options.mockResolvedValue(offered([option('0102', 'member'), option('0104', 'shared', true)]));
     expect((await load()).defaultNumber).toMatchObject({ id: '0104', source: 'shared', group: 'shared' });
+  });
+});
+
+describe('numbers that may not place this call', () => {
+  const forCall = () => loadCallingOptions(db, { organizationId: 'tenant', mayCall: true, toNumber: '+14165550199', callTaskId: 'task' });
+
+  it('asks the resolver with the destination and the entry, and nothing that says what kind of call it is', async () => {
+    await forCall();
+    expect(reads.options).toHaveBeenCalledWith(db, { organizationId: 'tenant', toNumber: '+14165550199', callTaskId: 'task' });
+  });
+
+  it('lists a number not used for this kind of call, marked, behind the eligible ones, and never makes it Automatic', async () => {
+    reads.options.mockResolvedValue(offered([option('0104', 'shared', true), option('0101', 'member_default', false, 'use_not_permitted')], 'sales'));
+    const result = await forCall();
+    expect(result.blocker).toBeNull();
+    expect(result.outboundUse).toBe('sales');
+    expect(result.numbers.map(line => [line.id, line.eligible, line.refusal])).toEqual([['0104', true, null], ['0101', false, 'use_not_permitted']]);
+    expect(result.defaultNumber).toMatchObject({ id: '0104' });
+  });
+
+  it('says no number may place a sales call as something a manager decides, with where', async () => {
+    reads.options.mockResolvedValue(offered([option('0101', 'member_default', false, 'use_not_permitted')], 'sales'));
+    const result = await forCall();
+    expect(result.defaultNumber).toBeNull();
+    expect(result.blocker).toEqual({ kind: 'not-configured', code: 'no-number-for-this-call', reason: 'None of your numbers is used for sales calls. Ask a manager to allow it on a number under Numbers.', setup: 'phone-numbers' });
+  });
+
+  it('says when every number is paused, as a business decision and not a carrier fault', async () => {
+    reads.options.mockResolvedValue(offered([option('0101', 'member_default', false, 'restricted')]));
+    expect((await load()).blocker).toMatchObject({ kind: 'not-configured', code: 'numbers-restricted', reason: 'Outbound calls are paused on every number you may call from.' });
   });
 });
 

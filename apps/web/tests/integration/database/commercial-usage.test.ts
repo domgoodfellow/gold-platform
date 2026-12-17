@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { holdCallingNumber } from '@/tests/support/dialer';
 import { createCustomer } from '@/lib/domain/customers/customers';
 import { recordProviderRate } from '@/lib/domain/commercial/catalogue';
 import {
@@ -76,6 +77,9 @@ async function newTenant(label: string): Promise<Tenant> {
      values ($1, 100000, $2, 'purchase', 'opening credit')`,
     [organizationId, CUSTOMER_CURRENCY],
   );
+
+  // Calls are opened only from a number the caller may use for that kind of call (20261217100000).
+  await holdCallingNumber(pg, organizationId, '+14165550100');
 
   return { db, organizationId, customerId };
 }

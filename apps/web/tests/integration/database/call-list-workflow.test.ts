@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdCallingNumber, holdDialer } from '@/tests/support/dialer';
 import { archiveContact, createContact } from '@/lib/domain/contacts/contacts';
 import { createRole, listRoles, updateRoleCapabilities } from '@/lib/domain/tenancy/roles';
 import { addMember } from '@/lib/domain/tenancy/members';
@@ -80,6 +81,10 @@ beforeAll(async () => {
   // A currency nothing prices, so opening a call never waits on credit.
   organizationId = await foundBusiness({ ownerEmail: owner.email, name: `Call workflow ${tag}`, currency: 'XXX', timezone: 'America/Toronto' });
   otherOrg = await foundBusiness({ ownerEmail: outsider.email, name: `Other workflow ${tag}`, currency: 'XXX' });
+  // Callbacks need the Dialer, which the database checks (20261216140000).
+  await Promise.all([holdDialer(pg, organizationId), holdDialer(pg, otherOrg)]);
+  // Calls are opened only from a number the caller may use for that kind of call (20261217100000).
+  await Promise.all([holdCallingNumber(pg, organizationId, '+14165550000'), holdCallingNumber(pg, otherOrg, '+14165550000')]);
   owner.membershipId = (await currentMembershipId(as(owner), { organizationId }))!;
   const [a, b, c, d, e] = await Promise.all([
     // Works the call list: places calls, and nothing else.
@@ -587,5 +592,33 @@ describe('the call list never crosses businesses or roles', () => {
     const { error } = await owner.db.rpc('call_list_page', { p_organization_id: organizationId, p_view: 'everything' });
     expect(error).toMatchObject({ code: '22023' });
     expect(callListQuery({ view: 'everything' as never }).view).toBe('all');
+  });
+});
+
+describe('which number may ring a call list entry', () => {
+  it('rings a lead as a sales call and a customer as a customer call, so a protected number serves one and not the other', async () => {
+    const boss = await account();
+    const business = await foundBusiness({ ownerEmail: boss.email, name: `List uses ${tag}`, currency: 'XXX', timezone: 'America/Toronto' });
+    await holdDialer(pg, business);
+    // The business's only number is its main line, on the main line's recommendation: no sales calls.
+    const main = '+14165550001';
+    await holdCallingNumber(pg, business, main, ['callback', 'service']);
+    const [lead, customer] = await Promise.all([
+      createContact(as(boss), { organizationId: business, name: `List lead ${tag}`, phone: number(20, 0) }),
+      createContact(as(boss), { organizationId: business, name: `List customer ${tag}`, phone: number(20, 1) }),
+    ]);
+    await pg.query("update public.contacts set lifecycle = case when id = $1 then 'lead' else 'customer' end where id = any($2)", [lead, [lead, customer]]);
+    await addToCallList(as(boss), { organizationId: business, target: { customerIds: [lead, customer] }, reason: 'Check in', dueAt: new Date(Date.now() - HOUR).toISOString() });
+    const [leadTask, customerTask] = await Promise.all([lead, customer].map(async (id) => (await listTasks(as(boss), { organizationId: business, customerId: id, status: 'open', kind: 'call' }))[0].id));
+    const ring = (to: string, customerId: string, taskId: string) => boss.db.rpc('open_call', { p_organization_id: business, p_customer_id: customerId, p_conference_name: `gold-${randomUUID()}`, p_from_number: main, p_to_number: to, p_call_task_id: taskId });
+
+    expect((await ring(number(20, 0), lead, leadTask)).error).toMatchObject({ code: '42501', message: 'That number is not used for sales calls.' });
+    const served = await ring(number(20, 1), customer, customerTask);
+    expect(served.error).toBeNull();
+    const { rows } = await pg.query('select outbound_use, call_task_id from public.calls where id = $1', [served.data]);
+    expect(rows[0]).toEqual({ outbound_use: 'service', call_task_id: customerTask });
+    // The refused entry is still open, with no attempt against it.
+    const { rows: attempts } = await pg.query('select count(*)::int as n from public.calls where call_task_id = $1', [leadTask]);
+    expect(attempts[0].n).toBe(0);
   });
 });

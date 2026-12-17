@@ -11,9 +11,10 @@ import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { LIST_LIMIT, counted, type Counted } from '@/lib/domain/counted';
 import { getProviderBinding } from '@/lib/domain/providers/bindings';
-import { resolveOutboundNumber } from '@/lib/domain/reception/numbers';
+import { listOutboundNumberOptions, outboundRefusal, resolveOutboundNumber } from '@/lib/domain/reception/numbers';
 import { currentMembershipId } from '@/lib/domain/reception/inbox';
 import { requireActor } from '@/lib/domain/tenancy/actor';
+import { dialerRefusal } from '@/lib/domain/tasks/call-list';
 
 /**
  * The calling account a business's own calls happen inside, or `null` for a business that has
@@ -507,17 +508,20 @@ export async function placeCall(
     );
   }
 
+  // The number is chosen for the kind of call the records say this is, never one the browser
+  // declares. A number that was named is used or refused, and never swapped for another.
+  const destination = { toNumber: to, callTaskId: input.callTaskId ?? null };
   const from = await resolveOutboundNumber(db, {
     organizationId: input.organizationId,
     phoneNumberId: input.phoneNumberId,
+    ...destination,
   });
   if (!from) {
-    throw new DomainError(
-      input.phoneNumberId
-        ? 'You can no longer call from that number. Choose another, or use Automatic.'
-        : 'No outbound number is assigned to you or shared in this business.',
-      'calls.no_calling_number',
-    );
+    const refusal = outboundRefusal({
+      ...(await listOutboundNumberOptions(db, { organizationId: input.organizationId, ...destination })),
+      phoneNumberId: input.phoneNumberId,
+    }) ?? { code: 'calls.no_calling_number' as const, message: 'You can no longer call from that number. Choose another, or use Automatic.' };
+    throw new DomainError(refusal.message, refusal.code);
   }
 
   // Ours rather than the carrier's, because a participant has to be added to a room that
@@ -533,11 +537,24 @@ export async function placeCall(
     p_conference_name: room,
     p_from_number: from.e164,
     p_to_number: to,
+    // Placed for a call list entry: recorded as an attempt at it in the same transaction, which the
+    // database accepts only for an open Call task of this business whose own number this is.
+    p_call_task_id: (input.callTaskId ?? null) as string,
+    // What was asked for, kept on the call beside what was used. Null is Automatic.
+    p_requested_phone_number_id: (input.phoneNumberId || null) as string,
   });
 
   if (error) {
-    // Refused by the policy on `calls`, which is where `call.place` is actually enforced —
-    // `open_call` is security invoker and adds no authority of its own.
+    // The entry it was placed for is closed, another business's, or not for this number. Refused
+    // like a permission, so a task id from elsewhere says nothing about whether it exists.
+    if (error.code === '42501' && input.callTaskId && error.message.startsWith('This call list entry')) throw new DomainError(error.message, 'calls.attempt_refused');
+    const dialer = dialerRefusal(error);
+    if (dialer) throw dialer;
+    // The number changed between choosing it and opening the call: the database's own check.
+    if (error.code === '42501' && /^(You cannot call from that number|Outbound calls from that number are paused|That number is not used for)/.test(error.message)) {
+      throw new DomainError(`${error.message} Choose another number.`, 'calls.number_not_for_this_call');
+    }
+    // `open_call` checks `call.place` itself, as the policy on `calls` did.
     // A member who may place calls but not dial any number is told which rule refused them.
     if (error.code === '42501' && error.message.includes('manual dialing')) {
       throw new DomainError(
@@ -554,13 +571,7 @@ export async function placeCall(
   }
 
   const placedCallId = callId as string;
-  // Placed from the call list: the call records which Call task it was an attempt at. The task is
-  // never changed by it, so an unanswered attempt leaves the commitment open. The database accepts
-  // it only for an open Call task whose own number this is; a refusal costs the link, not the call.
-  if (input.callTaskId) {
-    const { error: attemptError } = await db.rpc('record_call_attempt', { p_organization_id: input.organizationId, p_call_id: placedCallId, p_task_id: input.callTaskId });
-    if (attemptError) console.warn(`[calls.attempt_unrecorded] ${attemptError.code ?? ''}`);
-  }
+  // An attempt never changes its task: an unanswered or failed call leaves the commitment open.
   const failAttempt = () =>
     db.rpc('fail_call_attempt', { p_organization_id: input.organizationId, p_call_id: placedCallId });
 
@@ -721,6 +732,8 @@ export async function dismissCallFollowUp(db: Db, input: { organizationId: strin
   await requireActor(db);
   const { error } = await db.rpc('dismiss_call_follow_up', { p_organization_id: input.organizationId, p_call_id: input.callId });
   if (!error) return;
+  const dialer = dialerRefusal(error);
+  if (dialer) throw dialer;
   if (error.code === '42501') throw new DomainError('Your role cannot change this call.', 'calls.dismiss_forbidden');
   throw fromDatabaseError(error, 'calls.dismiss_failed');
 }
@@ -736,6 +749,9 @@ export async function linkCallCustomer(
     p_customer_id: input.customerId,
   });
   if (error) {
+    // Linking carries the call's open callbacks, which a business without the Dialer cannot change.
+    const dialer = dialerRefusal(error);
+    if (dialer) throw dialer;
     throw new DomainError(
       error.code === '42501' ? 'That call already has a customer, or your role cannot link it.' : error.message,
       'calls.link_failed',

@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdCallingNumber, holdDialer } from '@/tests/support/dialer';
 import { createContact } from '@/lib/domain/contacts/contacts';
 import { createRole, updateRoleCapabilities } from '@/lib/domain/tenancy/roles';
 import { addMember, changeMembershipStatus } from '@/lib/domain/tenancy/members';
@@ -94,6 +95,10 @@ beforeAll(async () => {
   // A currency nothing prices, so opening a call never waits on credit.
   organizationId = await foundBusiness({ ownerEmail: owner.email, name: `Callbacks ${tag}`, currency: 'XXX', timezone: 'America/Toronto' });
   otherOrg = await foundBusiness({ ownerEmail: outsider.email, name: `Other callbacks ${tag}`, currency: 'XXX' });
+  // Callbacks need the Dialer, which the database checks (20261216140000).
+  await Promise.all([holdDialer(pg, organizationId), holdDialer(pg, otherOrg)]);
+  // Calls are opened only from a number the caller may use for that kind of call (20261217100000).
+  await Promise.all([holdCallingNumber(pg, organizationId, OUR_NUMBER), holdCallingNumber(pg, otherOrg, OUR_NUMBER)]);
   owner.membershipId = (await currentMembershipId(as(owner), { organizationId }))!;
   const people = await Promise.all([
     // Works the Dialer and its callbacks; cannot browse contacts.
@@ -400,6 +405,7 @@ describe('a business with the Dialer and without CRM or AI', () => {
       `insert into public.organization_feature_activation_overrides (organization_id, feature_id, disabled_by)
        select $1, f.id, $2 from public.platform_catalog_features f where f.key in ('follow_ups', 'ai_receptionist', 'ai_call_summary')`,
       [dialerOnly, boss.userId]);
+    await holdCallingNumber(pg, dialerOnly, OUR_NUMBER);
     agent = await member(dialerOnly, boss, ['call.place', 'follow_up.manage'], 'Agent');
   }, 120_000);
 

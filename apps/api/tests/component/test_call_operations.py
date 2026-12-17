@@ -28,6 +28,7 @@ from app.services.communications.call_operations import (
     CallCommand,
     CallingUnavailableError,
     CarrierRefusedError,
+    LegRefusedError,
     open_recording,
     operate,
 )
@@ -63,7 +64,7 @@ class _Response:
 class World:
     """The database's answers and the carrier's, and a record of what each was asked."""
 
-    def __init__(self, monkeypatch, *, member=True, credential=CREDENTIAL, reference=RECORDING, carrier=None):
+    def __init__(self, monkeypatch, *, member=True, credential=CREDENTIAL, reference=RECORDING, carrier=None, leg=True):
         self.rpc: list[tuple[str, str, dict]] = []
         self.reads: list[str] = []
         self.carrier: list[dict] = []
@@ -77,6 +78,8 @@ class World:
                 return _Response(200, MEMBERSHIP)
             if function == "call_recording_reference":
                 return _Response(200, reference)
+            if function == "call_leg_permitted":
+                return _Response(200, leg)
             pytest.fail(f"unexpected database call: {function}")
 
         def read(settings, *, organization_id):
@@ -169,6 +172,32 @@ class TestWhoMayAsk:
 
         with pytest.raises(ValidationError):
             run(operation, arguments, organization=organization)
+
+        assert world.reads == []
+        assert world.carrier == []
+
+
+class TestWhichLegsMayBeRung:
+    def test_the_call_s_own_numbers_are_checked_under_the_persons_token_before_any_credential(self, monkeypatch):
+        world = World(monkeypatch)
+
+        run("add_to_room", ADD)
+
+        function, authorization, arguments = world.rpc[1]
+        assert function == "call_leg_permitted"
+        assert authorization == "Bearer the-persons-own-token"
+        assert arguments == {
+            "p_organization_id": ORGANIZATION,
+            "p_room": ADD["room"],
+            "p_from_number": ADD["from"],
+            "p_to_number": ADD["to"],
+        }
+
+    def test_a_leg_the_call_does_not_account_for_reads_no_credential_and_reaches_no_carrier(self, monkeypatch):
+        world = World(monkeypatch, leg=False)
+
+        with pytest.raises(LegRefusedError):
+            run("add_to_room", {**ADD, "from": "+14165550199"})
 
         assert world.reads == []
         assert world.carrier == []

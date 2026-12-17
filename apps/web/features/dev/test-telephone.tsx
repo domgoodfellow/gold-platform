@@ -3,8 +3,8 @@
 import { useState, type ReactNode } from 'react';
 import { TelephoneDeviceContext, type TelephoneDeviceContextValue } from '@/features/communications/voice/telephone-device';
 
-/** The point in a call's life the fixture stands at. */
-export type TestTelephoneState = 'connected' | 'ringing' | 'incoming' | 'ended';
+/** The point in a call's life the fixture stands at; `idle` is no call yet, ready to place one. */
+export type TestTelephoneState = 'connected' | 'ringing' | 'incoming' | 'ended' | 'idle';
 
 /**
  * Development fixture only: a telephone that reports one call at a chosen point in its life and
@@ -15,7 +15,7 @@ export type TestTelephoneState = 'connected' | 'ringing' | 'incoming' | 'ended';
 export function TestTelephone({ callId, contactLabel, customerId = null, state: initial = 'connected', children }: { callId: string; contactLabel: string; customerId?: string | null; state?: TestTelephoneState; children: ReactNode }) {
   const [startedAt] = useState(() => Date.now() - 137_000);
   const [muted, setMuted] = useState(false);
-  const [state, setState] = useState<TestTelephoneState | 'idle'>(initial);
+  const [state, setState] = useState<TestTelephoneState>(initial);
   const [ringHere, setRingHere] = useState(false);
   const onCall = state === 'connected' || state === 'ringing';
   const value: TelephoneDeviceContextValue = {

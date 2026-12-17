@@ -39,6 +39,16 @@ export function taskIds(ids: readonly string[] | undefined, limit = 500): string
   return [...new Set((ids ?? []).filter(id => typeof id === 'string' && UUID.test(id)))].slice(0, limit);
 }
 
+/**
+ * The database refuses callback work in a business without the Dialer (`app.dialer_available`),
+ * however it is attempted. Said as what it is, never as a role the member lacks.
+ */
+export function dialerRefusal(error: { code?: string; message?: string } | null | undefined): DomainError | null {
+  return error?.code === '42501' && error.message?.startsWith('Callbacks need the Dialer')
+    ? new DomainError('Callbacks need the Dialer, which this business does not have.', 'call_list.unavailable')
+    : null;
+}
+
 function refused(error: { code?: string; message: string }, code: string): DomainError {
   if (error.code === '42501') return new DomainError('Your role cannot see the call list.', 'call_list.forbidden');
   return fromDatabaseError(error, code);
@@ -114,7 +124,7 @@ async function changeOpenCallTask(db: Db, input: { organizationId: string; taskI
   await requireActor(db);
   const { data, error } = await db.from('crm_tasks').update(change)
     .eq('organization_id', input.organizationId).eq('id', input.taskId).eq('status', 'open').eq('kind', 'call').select('id');
-  if (error) throw fromDatabaseError(error, 'call_list.change_failed');
+  if (error) throw dialerRefusal(error) ?? fromDatabaseError(error, 'call_list.change_failed');
   // Row security hides the task from a member who may not manage tasks, so nothing changes for them either.
   if (!data.length) throw new DomainError(GONE, 'call_list.not_listed');
 }
@@ -161,9 +171,9 @@ export async function scheduleCallback(db: Db, input: ScheduleCallbackInput): Pr
     if (!row) throw new DomainError('The callback could not be scheduled.', 'call_list.callback_failed');
     return { taskId: row.task_id, result: row.result as ScheduleCallbackResult['result'] };
   }
-  if (error.code === '42501') throw new DomainError('Your role cannot schedule callbacks.', 'call_list.callback_forbidden');
-  if (error.code === 'P0002') throw new DomainError('That call could not be found.', 'call_list.call_missing');
-  throw fromDatabaseError(error, 'call_list.callback_failed');
+  throw dialerRefusal(error) ?? (error.code === '42501' ? new DomainError('Your role cannot schedule callbacks.', 'call_list.callback_forbidden')
+    : error.code === 'P0002' ? new DomainError('That call could not be found.', 'call_list.call_missing')
+    : fromDatabaseError(error, 'call_list.callback_failed'));
 }
 
 /** A call's callback, open or the latest closed one. */

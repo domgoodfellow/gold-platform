@@ -3,6 +3,7 @@ import { DomainError } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 import { counted, type Counted } from '@/lib/domain/counted';
 import { memberDisplayNames } from '@/lib/domain/tenancy/members';
+import { dialerRefusal } from './call-list';
 
 export type TaskKind = 'call' | 'email' | 'meeting' | 'task';
 export type TaskStatus = 'open' | 'completed' | 'cancelled';
@@ -24,6 +25,8 @@ const SELECT = '*, customer:contacts!crm_follow_ups_organization_id_customer_id_
 function failure(message: string): never { throw new DomainError(message, 'follow_ups.failed'); }
 /** The call list's own database rules, said in the words of the screen that tripped them. */
 function writeFailure(error: { code?: string; message: string }): never {
+  const dialer = dialerRefusal(error);
+  if (dialer) throw dialer;
   if (error.code === '23505' && error.message.includes('crm_tasks_one_open_call_per_contact')) throw new DomainError('This contact is already on the call list.', 'call_list.already_listed');
   if (error.code === '42501' && error.message.includes('call list')) throw new DomainError('Your role cannot remove contacts from the call list.', 'call_list.remove_forbidden');
   failure(error.message);
@@ -107,6 +110,8 @@ export async function removeFromCallList(db: Db, input: { organizationId: string
   if (!error) return;
   if (error.code === '22023') throw new DomainError(error.message, 'call_list.reason_required');
   if (error.code === 'P0002') throw new DomainError('This contact is no longer on the call list.', 'call_list.not_listed');
+  const dialer = dialerRefusal(error);
+  if (dialer) throw dialer;
   if (error.code === '42501') throw new DomainError('Your role cannot remove contacts from the call list.', 'call_list.remove_forbidden');
   failure(error.message);
 }

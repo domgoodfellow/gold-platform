@@ -1207,6 +1207,18 @@
         "p_places_calls"
       ]
     },
+    "call_leg_permitted": {
+      "role": "authenticated",
+      "callers": [
+        "app/services/communications/call_operations.py"
+      ],
+      "sends": [
+        "p_organization_id",
+        "p_room",
+        "p_from_number",
+        "p_to_number"
+      ]
+    },
     "call_recording_reference": {
       "role": "authenticated",
       "callers": [
