@@ -9,6 +9,7 @@ describe('organization Activity filters', () => {
     expect(parseActivityFilter({ entity: { type: 'customer', id } })).toEqual({ entity: { type: 'customer', id } });
     expect(parseActivityFilter({ entity: { type: 'work_item', id }, area: 'work' })).toEqual({ entity: { type: 'work_item', id }, area: 'work' });
     expect(parseActivityFilter({ area: 'finance' })).toEqual({ area: 'finance' });
+    expect(parseActivityFilter({ scope: 'customers' })).toEqual({ scope: 'customers' });
   });
 
   it('drops anything else rather than guessing, so an unknown filter shows nothing narrower than it may', () => {
@@ -18,5 +19,6 @@ describe('organization Activity filters', () => {
     expect(parseActivityFilter({ entity: { type: 'customer', id: 'not-a-uuid' } })).toEqual({});
     expect(parseActivityFilter({ entity: { type: 'customer', id: `${id}' or 1=1` } })).toEqual({});
     expect(parseActivityFilter({ area: 'ai' })).toEqual({});
+    expect(parseActivityFilter({ scope: 'all-records' })).toEqual({});
   });
 });

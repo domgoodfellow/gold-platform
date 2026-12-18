@@ -914,6 +914,10 @@ A record inspector, resizable and expandable, with a level beneath it:
 
 Drawers stay for creating or editing a record in context where the page behind still helps; those follow the contract above.
 
+**Support drawers use the same chrome.** Activity, Insights and Configure use the same 48px header, 32px icon controls, resize handle and Expand/Restore arrangement as record inspectors. Support drawers default to standard, resizable, expandable and fullscreen under the application header on phones. Their width keys describe the subject (`crm.contacts.insights`, `work.configuration`), with `support.<mode>` as the generic fallback. Use compact icon links for header destinations; task actions belong in the footer.
+
+**Contextual and global Activity are one feed.** A page may supply `SupportRegistrar activityContext` to connect its Activity trigger to the organization feed, retaining its existing content only as a fallback for shells without that feed. Contacts supplies the validated `customers` scope, which only narrows the already authorized event families. Global Activity retains independent rail state and desktop overlay presentation, but shares `DrawerHeaderBar` and `ResizeHandle`, with account-scoped `organization.activity` widths. Its header names the context. Back returns to a covered inspector when one exists, otherwise to all Activity; Close returns focus to the entry point. Clearing a filter opens the whole feed. Opening Activity covers rather than discards a page draft. Expanded Activity and phone fullscreen Activity make the covered canvas inert. This does not remove page Activity controls or restructure either page header.
+
 ### Choosing a container: dialog, drawer, full page or inline
 
 Finance applies this contract first; every workspace follows it.

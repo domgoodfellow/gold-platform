@@ -74,6 +74,10 @@ describe('shared Calendar and organization Activity under real RLS',()=>{
   expect(work.entries.some(entry=>entry.record?.id===workId)).toBe(true);expect(work.entries.every(entry=>entry.record?.type==='work_item'&&entry.context==='Work')).toBe(true);
   const crm=await listOrganizationActivity(owner.db,{organizationId,filter:{area:'crm'}});
   expect(crm.entries.length).toBeGreaterThan(0);expect(crm.entries.some(entry=>entry.record?.type==='work_item')).toBe(false);
+  const contacts=await listOrganizationActivity(owner.db,{organizationId,filter:{scope:'customers'}});
+  expect(contacts.entries.length).toBeGreaterThan(0);
+  expect(contacts.entries.every(entry=>entry.record?.type==='customer')).toBe(true);
+  expect((await listOrganizationActivity(member.db,{organizationId,filter:{scope:'customers'}})).entries).toEqual([]);
   // Finance is the financial families only, and only for a member who may read them.
   const finance=await listOrganizationActivity(member.db,{organizationId,filter:{area:'finance'}});
   expect(finance.entries).toEqual([]);

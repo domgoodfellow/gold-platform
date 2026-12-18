@@ -143,7 +143,7 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
           activity={!emptyCollection}
           insights={mayInsight && !emptyCollection}
         />
-        <SupportRegistrar mode="activity" title="Contact activity">
+        <SupportRegistrar mode="activity" title="Contact activity" activityContext={{ label: 'Contacts', scope: 'customers' }}>
           <WorkspaceActivity
             db={db}
             organizationId={organizationId}
@@ -156,6 +156,7 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
           <SupportRegistrar
             mode="insights"
             title="Contact insights"
+            widthKey="crm.contacts.insights"
           >
             <CustomersInsights
               db={db}

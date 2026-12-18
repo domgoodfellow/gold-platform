@@ -145,6 +145,7 @@
     ]
   },
   "files": {
+    "apps/web/tests/browser/drawer-refinement.spec.ts": {"category":"playwright-acceptance","concerns":["drawers","responsive","crm","finance","navigation","accessibility"],"note":"Disposable authenticated drawer screenshots and measured geometry at 320, 390, 768, 1280, 1440, 1720 and 1920; contextual Activity, Insights, Configure, resize/reset, expansion, dark theme and Agent coexistence."},
     "apps/web/tests/unit/expense-actions.test.ts": {"category":"unit","concerns":["finance","expenses","authorization","confirmation"]},
     "apps/web/tests/component/expense-dialog.test.tsx": {"category":"component","concerns":["finance","expenses","confirmation","accessibility"]},
     "apps/web/tests/browser/finance-expenses.spec.ts": {"category":"playwright-acceptance","concerns":["finance","expenses","security","responsive"]},

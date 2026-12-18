@@ -812,18 +812,18 @@ export type ActivityArea = (typeof ACTIVITY_AREAS)[number];
  * A contextual narrowing of organization Activity: one record, or one business area. It only ever
  * removes rows; every row still passes the same membership, family and record-visibility checks.
  */
-export type ActivityFilter = { entity?: { type: ActivityEntityType; id: string }; area?: ActivityArea };
+export type ActivityFilter = { entity?: { type: ActivityEntityType; id: string }; area?: ActivityArea; scope?: 'customers' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A filter from outside, kept only where every part is one Activity understands. */
 export function parseActivityFilter(value: unknown): ActivityFilter {
   if (!value || typeof value !== 'object') return {};
-  const input = value as { entity?: { type?: unknown; id?: unknown }; area?: unknown };
+  const input = value as { entity?: { type?: unknown; id?: unknown }; area?: unknown; scope?: unknown };
   const entity = input.entity && (ACTIVITY_ENTITY_TYPES as readonly unknown[]).includes(input.entity.type) && typeof input.entity.id === 'string' && UUID.test(input.entity.id)
     ? { type: input.entity.type as ActivityEntityType, id: input.entity.id } : undefined;
   const area = (ACTIVITY_AREAS as readonly unknown[]).includes(input.area) ? input.area as ActivityArea : undefined;
-  return { ...(entity ? { entity } : {}), ...(area ? { area } : {}) };
+  return { ...(entity ? { entity } : {}), ...(area ? { area } : {}), ...(input.scope === 'customers' ? { scope: 'customers' as const } : {}) };
 }
 
 /**
@@ -860,7 +860,7 @@ export async function listOrganizationActivity(
     : area === 'finance' ? financialActions.has(action)
     : area === 'work' ? action.startsWith('work_item.') && !financialActions.has(action)
     : true;
-  const shownActions = actions.filter(inArea);
+  const shownActions = actions.filter(action => inArea(action) && (input.filter?.scope !== 'customers' || (ACTIVITY_SCOPE_ACTIONS.customers as readonly string[]).includes(action)));
   if (!shownActions.length) return { entries: [], more: false, limited: false };
 
   const limit = Math.max(1, Math.min(100, Number.isFinite(input.limit) ? Math.trunc(input.limit!) : 20));

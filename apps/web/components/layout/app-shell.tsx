@@ -44,7 +44,8 @@ export function AppShell({
 }) {
   const layout = useShellLayout();
   // An expanded drawer (or a phone's fullscreen one) covers the page: what is under it takes no focus or clicks.
-  const pageCovered = useOptionalWorkspaceRail()?.pageCovered ?? false;
+  const rail = useOptionalWorkspaceRail();
+  const pageCovered = rail?.pageCovered || rail?.activityCovered || false;
   return (
     <SidebarProvider className="h-svh overflow-hidden" defaultOpen={layout.open} defaultViewport={layout.viewport}>
       <MobileNavigationDismissal>

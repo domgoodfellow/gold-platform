@@ -16,6 +16,7 @@ export default defineConfig({
   globalSetup: path.join(BROWSER_TESTS, 'isolated-setup.ts'),
   globalTeardown: path.join(BROWSER_TESTS, 'isolated-teardown.ts'),
   testMatch: [
+    '**/drawer-refinement.spec.ts',
     '**/quote-to-work-delivery.spec.ts', '**/shared-surfaces.spec.ts', '**/visual-system.spec.ts', '**/settings-routes.spec.ts',
     '**/conversations-context.spec.ts', '**/call-list-details.spec.ts', '**/dialer-popout.spec.ts', '**/header-connections.spec.ts',
     '**/communications-empty-states.spec.ts', '**/guided-configuration.spec.ts', '**/finance-planning.spec.ts', '**/adaptive-shell.spec.ts',

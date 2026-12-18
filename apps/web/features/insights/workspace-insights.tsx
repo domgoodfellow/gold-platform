@@ -15,8 +15,8 @@ function Metrics({ metrics }: { metrics: Metric[] }) {
   return (
     <div className="flex flex-col gap-4">
       <dl className="divide-y divide-border">
-        {metrics.map((metric) => (
-          <div key={metric.label} className="flex flex-col gap-0.5 py-3 first:pt-0">
+        {metrics.map((metric, index) => (
+          <div key={`${metric.label}:${index}`} className="flex flex-col gap-0.5 py-3 first:pt-0">
             <dt className="text-sm text-muted">{metric.label}</dt>
             <dd className="text-2xl font-semibold tabular-nums tracking-tight">{metric.value}</dd>
             {metric.note ? <dd className="text-xs text-muted">{metric.note}</dd> : null}

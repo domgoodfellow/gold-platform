@@ -15,7 +15,8 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { BarChart3, Bot, History, Settings, X, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bot, ChevronLeft, History, Settings, X, type LucideIcon } from 'lucide-react';
+import { DrawerHeaderBar, HeaderIconButton } from './drawer-header';
 import { Button } from '@/components/controls/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { VisualPortalScope } from '@/components/ui/visual-scope';
@@ -145,7 +146,7 @@ const SUPPORT_MODE_LABELS: Record<SupportMode, { label: string; icon: LucideIcon
  * A contextual narrowing of global Activity, opened from a record or a business area (ADR-064,
  * preview). `label` names it in the panel; the rest is passed to the Activity read, which validates it.
  */
-export type ActivityFilter = { label: string; entity?: { type: string; id: string }; area?: string };
+export type ActivityFilter = { label: string; entity?: { type: string; id: string }; area?: string; scope?: 'customers' };
 
 /** What an open page drawer asks of the rail host (`PageDrawer`'s presentation props). */
 export type PageDrawerRequest = {
@@ -173,6 +174,8 @@ type RailContextValue = {
   activityPanelId: string;
   /** The current narrowing of global Activity; null for everything this person may see. */
   activityFilter: ActivityFilter | null;
+  activityContext: ActivityFilter | null;
+  registerActivityContext: (filter: ActivityFilter) => () => void;
   /** Opens global Activity narrowed to `filter`, or cleared when it is null; the header control opens it unfiltered. */
   openActivity: (filter: ActivityFilter | null) => void;
   toggleActivity: () => void;
@@ -209,6 +212,8 @@ type RailContextValue = {
   /** True while the shown drawer covers the working page (expanded, or fullscreen on a phone). */
   pageCovered: boolean;
   setPageCovered: (covered: boolean) => void;
+  activityCovered: boolean;
+  setActivityCovered: (covered: boolean) => void;
   showAgent: boolean;
   showPage: boolean;
 };
@@ -229,6 +234,11 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
   const [latest, setLatest] = useState<Panel>('page');
   const [activityOpen, setActivityOpen] = useState(false);
   const [activityFilter, setActivityFilter] = useState<ActivityFilter | null>(null);
+  const [activityContext, setActivityContext] = useState<ActivityFilter | null>(null);
+  const registerActivityContext = useCallback((filter: ActivityFilter) => {
+    setActivityContext(filter);
+    return () => setActivityContext(current => current === filter ? null : current);
+  }, []);
   const [secondary, setSecondary] = useState<'page' | 'activity'>('page');
   const activityPanelId = useId();
   const activityReturnFocus = useRef<HTMLElement | null>(null);
@@ -301,6 +311,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
 
   const [pagePresentations, setPagePresentations] = useState<Record<string, PagePresentation>>({});
   const [pageCovered, setPageCovered] = useState(false);
+  const [activityCovered, setActivityCovered] = useState(false);
   const openPage = useCallback((id: string, request?: PageDrawerRequest) => {
     setPageStack((stack) => (stack.includes(id) ? stack : [...stack, id]));
     if (request) {
@@ -349,7 +360,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
 
   const value = useMemo<RailContextValue>(
     () => ({
-      organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, openActivity, toggleActivity, closeActivity,
+      organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, activityContext, registerActivityContext, openActivity, toggleActivity, closeActivity,
       layout,
       agentOpen,
       toggleAgent,
@@ -376,11 +387,13 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
       expandPage,
       pageCovered,
       setPageCovered,
+      activityCovered,
+      setActivityCovered,
       showAgent,
       showPage,
     }),
     [
-      organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, openActivity, toggleActivity, closeActivity,
+      organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, activityContext, registerActivityContext, openActivity, toggleActivity, closeActivity,
       layout,
       agentOpen,
       toggleAgent,
@@ -401,6 +414,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
       resizePage,
       expandPage,
       pageCovered,
+      activityCovered,
       showAgent,
       showPage,
       launchAgent,
@@ -466,7 +480,9 @@ export function AgentTrigger() {
  * presentation, never the guard — the panel's own reads and writes are refused by RLS regardless.
  */
 export function SupportTrigger({ mode, size }: { mode: SupportMode; size?: import('../controls/button').ButtonSize }) {
-  const { supportMode, toggleSupport } = useWorkspaceRail();
+  const { supportMode, toggleSupport, organizationActivity, activityContext, activityFilter, showActivity, openActivity, closeActivity } = useWorkspaceRail();
+  const sharedActivity = mode === 'activity' && organizationActivity && activityContext;
+  const active = sharedActivity ? showActivity && JSON.stringify(activityFilter) === JSON.stringify(activityContext) : supportMode === mode;
   const { label, icon: Icon } = SUPPORT_MODE_LABELS[mode];
 
   return (
@@ -474,8 +490,8 @@ export function SupportTrigger({ mode, size }: { mode: SupportMode; size?: impor
       type="button"
       tone="secondary"
       size={size}
-      aria-pressed={supportMode === mode}
-      onClick={() => toggleSupport(mode)}
+      aria-pressed={active}
+      onClick={() => { if (sharedActivity) { if (active) closeActivity(); else openActivity(activityContext); } else toggleSupport(mode); }}
       className="gap-1.5"
     >
       <Icon aria-hidden size={16} />
@@ -780,27 +796,48 @@ export function OrganizationActivityTrigger() {
 }
 
 function OrganizationActivityPanel() {
-  const { layout, organizationActivity, activityOpen, showActivity, activityPanelId, closeActivity } = useWorkspaceRail();
-  const panelLayout = layout === 'phone' ? 'phone' : 'overlay';
-  const ref = useRef<HTMLElement | null>(null);
+  const { layout, organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, openActivity, closeActivity, pageStack, setActivityCovered } = useWorkspaceRail();
+  const scope = useShellLayout().preferenceScope;
+  const request: PageDrawerRequest = { size: 'standard', resizable: true, phone: 'fullscreen', widthKey: 'organization.activity' };
+  const [width, setWidth] = useState<number | null>(() => readRememberedWidth(request, scope));
+  const [expanded, setExpanded] = useState(false);
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const area = useContentArea(element);
+  const geometry = resolveDrawerGeometry({ layout: layout === 'phone' ? 'phone' : 'overlay', available: area?.width ?? (typeof window === 'undefined' ? 448 : window.innerWidth), size: 'standard', width, expanded, phone: 'fullscreen' });
+  const viewport = useSyncExternalStore(subscribeToVisualViewport, visualViewportSnapshot, () => '0:0');
+  const [visualHeight, visualTop] = viewport.split(':').map(Number);
+  const keyboard = layout === 'phone' && visualHeight ? keyboardInset(window.innerHeight, visualHeight, visualTop) : 0;
+  const covered = showActivity && (expanded || layout === 'phone');
+  useEffect(() => setActivityCovered(covered), [covered, setActivityCovered]);
+  useEffect(() => () => setActivityCovered(false), [setActivityCovered]);
+  if (!activityOpen && expanded) setExpanded(false);
   useEffect(() => {
-    if (showActivity) ref.current?.querySelector<HTMLButtonElement>('button')?.focus();
-  }, [showActivity]);
+    if (showActivity) element?.querySelector<HTMLElement>('h2')?.focus();
+  }, [showActivity, element]);
   if (!organizationActivity) return null;
-
+  const resize = (next: number | null, commit = false) => {
+    setWidth(next);
+    if (commit) rememberWidth(request, next, scope);
+  };
+  const backLabel = pageStack.length && activityFilter ? `Back to ${activityFilter.label}` : 'Back to all activity';
   return (
-    <aside ref={ref} id={activityPanelId} hidden={!showActivity} role="dialog" aria-modal="false"
-      aria-label="Organization activity" className={panelClass('page', panelLayout, showActivity)}
+    <aside ref={setElement} id={activityPanelId} hidden={!showActivity} role="dialog" aria-modal="false"
+      aria-label="Organization activity" data-presentation={showActivity ? geometry.presentation : undefined}
+      className={pagePanelClass(geometry.presentation, layout, showActivity)}
+      style={layout === 'phone' ? { bottom: `max(var(--mobile-nav-height, 0px), ${keyboard}px)` } : { width: geometry.width ?? undefined, right: area?.right ?? 0 }}
       onKeyDown={event => {
         if (event.key === 'Escape' && !event.defaultPrevented) {
           event.stopPropagation();
           closeActivity();
         }
       }}>
-      <div className="flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2">
-        <h2 className="text-sm font-semibold">Activity</h2>
-        <Button type="button" tone="ghost" size="small" aria-label="Close organization activity"
-          onClick={closeActivity} className="size-8 p-0"><X aria-hidden size={16} /></Button>
+      {showActivity && geometry.bounds ? <ResizeHandle label="Resize activity" controls={activityPanelId} value={geometry.width ?? 448}
+        min={geometry.bounds.min} max={geometry.bounds.max} onChange={next => resize(next)} onCommit={next => resize(next, true)} onReset={() => resize(null, true)} /> : null}
+      <div data-drawer-chrome="" className="z-10 shrink-0 border-b border-border bg-surface">
+        <DrawerHeaderBar requestClose={closeActivity} expandable={layout !== 'phone'} expanded={expanded} setExpanded={setExpanded}
+          back={activityFilter ? <HeaderIconButton label={backLabel} tooltip="Back" onClick={() => { if (pageStack.length) closeActivity(); else openActivity(null); }}><ChevronLeft aria-hidden className="size-4" /></HeaderIconButton> : null}>
+          <h2 tabIndex={-1} className="truncate text-base font-medium text-foreground outline-none">{activityFilter ? `Activity: ${activityFilter.label}` : 'Activity'}</h2>
+        </DrawerHeaderBar>
       </div>
       {activityOpen ? organizationActivity : null}
     </aside>

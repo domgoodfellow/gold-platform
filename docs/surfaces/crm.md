@@ -2,6 +2,8 @@
 
 Workspace and feature surface specifications. System-wide rules, including **Core rules**, are in [docs/ui-system.md](../ui-system.md). Before changing a surface here, check `docs/decisions/` for ADRs that name it.
 
+Contacts' page Activity control opens the organization Activity feed narrowed to contact events (`customers`), with Contacts named in the shared drawer header and Back to all activity. The contact inspector's View all activity opens that feed for one contact, with Back returning to the preserved inspector. Contact Insights retains its reporting reads and uses the shared standard, resizable, expandable drawer under `crm.contacts.insights`; phone presentation is fullscreen beneath the application header. Page Activity and Insights controls remain until the separate header work package.
+
 ## CRM Home
 
 CRM Home launches Customers, Opportunities and the Opportunity pipeline; the feature-gated Customer board is labeled Relationship pipeline. Its primary commercial summary counts only Opportunities whose configured stage is Open. Unstaged Opportunities have a separate count. Stage values are displayed separately per currency. Opportunity routes remain registered CRM children with `sidebar: false`, retaining deep-link ownership and CRM's workspace context without becoming sidebar rows.

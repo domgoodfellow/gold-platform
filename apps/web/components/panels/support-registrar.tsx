@@ -2,7 +2,9 @@
 
 import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { DRAWER_ICON_BUTTON } from '../layout/workspace-geometry';
 import { cx, FOCUS_RING } from '../class-names';
 import type { DrawerSize } from './drawer-geometry';
 import {
@@ -12,7 +14,7 @@ import {
   PageDrawerTitle,
   usePageDrawerLeave,
 } from './page-drawer';
-import { useWorkspaceRail, type SupportMode } from './workspace-right-rail';
+import { useWorkspaceRail, type ActivityFilter, type SupportMode } from './workspace-right-rail';
 
 /**
  * One page-support mode's content, opened by that page's `SupportTrigger`. `children` is
@@ -37,6 +39,7 @@ export function SupportRegistrar({
   resizable,
   expandable,
   widthKey,
+  activityContext,
   children,
 }: {
   mode: SupportMode;
@@ -47,9 +50,16 @@ export function SupportRegistrar({
   resizable?: boolean;
   expandable?: boolean;
   widthKey?: string;
+  /** Opens the shell's one Activity feed at this scope, when available. */
+  activityContext?: ActivityFilter;
   children: ReactNode;
 }) {
-  const { supportMode, setSupportMode } = useWorkspaceRail();
+  const { supportMode, setSupportMode, registerActivityContext } = useWorkspaceRail();
+  const contextKey = JSON.stringify(activityContext);
+  useEffect(() => {
+    if (mode !== 'activity' || !contextKey) return;
+    return registerActivityContext(JSON.parse(contextKey) as ActivityFilter);
+  }, [mode, contextKey, registerActivityContext]);
 
   // Leaving the page closes its drawer, so the next page never opens with one already showing.
   // Functional, so a registrar unmounting for another mode cannot close the mode now open.
@@ -59,18 +69,20 @@ export function SupportRegistrar({
   );
 
   return (
-    <PageDrawer open={supportMode === mode} onOpenChange={(open) => setSupportMode(open ? mode : null)} size={size} resizable={resizable} expandable={expandable} widthKey={widthKey}>
+    <PageDrawer open={supportMode === mode} onOpenChange={(open) => setSupportMode(open ? mode : null)} size={size} resizable={resizable ?? true} expandable={expandable ?? true} widthKey={widthKey ?? `support.${mode}`} phone="fullscreen">
       <SupportGuard mode={mode} />
       <PageDrawerContent>
         <PageDrawerHeader
           actions={href ? (
-            <Link
-              href={href}
-              className={cx('flex shrink-0 items-center gap-1 rounded text-xs text-muted underline-offset-4 hover:text-foreground hover:underline', FOCUS_RING)}
-            >
-              {hrefLabel ?? 'Open'}
-              <ArrowRight aria-hidden size={12} />
-            </Link>
+            <TooltipProvider><Tooltip>
+              <TooltipTrigger asChild>
+                <Link href={href} aria-label={hrefLabel ?? 'Open full page'}
+                  className={cx('flex shrink-0 items-center justify-center rounded text-muted hover:bg-hover hover:text-foreground', DRAWER_ICON_BUTTON, FOCUS_RING)}>
+                  <ExternalLink aria-hidden className="size-4" />
+                </Link>
+              </TooltipTrigger>
+              <TooltipContent>{hrefLabel ?? 'Open full page'}</TooltipContent>
+            </Tooltip></TooltipProvider>
           ) : null}
         >
           <PageDrawerTitle className="truncate">{title}</PageDrawerTitle>

@@ -34,6 +34,8 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-17
 
+- Contacts Activity now opens the organization feed filtered to Contacts, with a contextual header and Back. Activity shares the inspector header and resize controls; Insights and other support drawers support resizing, expansion and phone fullscreen presentation. Widths stay in this browser under account-scoped semantic keys, and covered drafts remain mounted.
+
 - Each number now records which outbound calls it may place: return calls and callbacks, calls to customers, and sales calls. The defaults follow its purpose: main, reception and support numbers place no sales calls, and a sales number places all three. A manager can change any number's uses, so a business that runs on one number can allow everything on it.
 - Existing numbers took their purpose's defaults and nothing was switched off. A general number now places no sales calls until a manager decides. The Numbers list flags each general number waiting for a decision, and the fix is to allow sales calls in that number's Usage section.
 - The server, not the person calling, decides what kind of call it is. A callback, or a call to someone who rang the business, is a return call and prefers the number they rang. A call to a customer is a customer call. Everything else is a sales call. A number that may not place the call is refused with the reason, and another number is never put in its place.

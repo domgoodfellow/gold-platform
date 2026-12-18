@@ -19,12 +19,12 @@ export function OrganizationActivity({ organizationId, timezone }: { organizatio
   const [limit, setLimit] = useState(20);
   const [result, setResult] = useState<{ key: string; value: ActivityResult } | null>(null);
   const [retry, setRetry] = useState(0);
-  const filterKey = JSON.stringify(filter ? { entity: filter.entity, area: filter.area } : null);
+  const filterKey = JSON.stringify(filter ? { entity: filter.entity, area: filter.area, scope: filter.scope } : null);
   const key = `${filterKey}:${limit}:${retry}`;
 
   useEffect(() => {
     let active = true;
-    const query = JSON.parse(filterKey) as { entity?: { type: string; id: string }; area?: string } | null;
+    const query = JSON.parse(filterKey) as { entity?: { type: string; id: string }; area?: string; scope?: 'customers' } | null;
     void (query ? loadOrganizationActivityAction(organizationId, limit, query) : loadOrganizationActivityAction(organizationId, limit)).then(
       value => { if (active) setResult({ key, value }); },
       () => { if (active) setResult({ key, value: { state: 'unavailable' } }); },
@@ -36,7 +36,7 @@ export function OrganizationActivity({ organizationId, timezone }: { organizatio
   const current = result?.key === key ? result.value : null;
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-6 [scrollbar-width:thin]">
       {filter ? (
         <Toolbar variant="outlined" data-activity-filter className="mb-3 flex-nowrap gap-2 py-1.5 text-sm">
           <span className="min-w-0 truncate"><span className="text-muted">Showing </span>{filter.label}</span>

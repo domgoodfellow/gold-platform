@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {cleanup,render,screen,within,waitFor} from '@testing-library/react';
+import {cleanup,render,screen,within,waitFor,fireEvent} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest';
 import {TooltipProvider} from '@/components/ui/tooltip';
@@ -7,11 +7,69 @@ import {OrganizationActivity} from '@/features/timeline/organization-activity';
 import {loadOrganizationActivityAction} from '@/features/timeline/organization-activity-actions';
 import {WorkspaceRailProvider,PagePanel,OrganizationActivityTrigger,SupportTrigger,useWorkspaceRail} from '@/components/panels/workspace-right-rail';
 import {SupportRegistrar} from '@/components/panels/support-registrar';
+import {ShellLayoutProvider} from '@/components/layout/shell-layout-context';
 vi.mock('@/features/timeline/organization-activity-actions',()=>({loadOrganizationActivityAction:vi.fn()}));
 beforeEach(()=>{vi.resetAllMocks();vi.stubGlobal('ResizeObserver',class{observe(){}unobserve(){}disconnect(){}});Object.defineProperty(window,'matchMedia',{configurable:true,value:vi.fn().mockImplementation((query:string)=>({matches:query.includes('768')||query.includes('1280'),media:query,addEventListener:vi.fn(),removeEventListener:vi.fn()}))});});
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 const ready={state:'ready' as const,data:{entries:[],more:false,limited:false}};
 describe('organization Activity utility',()=>{
+ it('isolates remembered Activity widths by account and ignores invalid preferences',async()=>{
+  vi.mocked(loadOrganizationActivityAction).mockResolvedValue(ready);
+  window.localStorage.setItem('gold.page-drawer.width.v1.account-a.organization.activity','600');
+  window.localStorage.setItem('gold.page-drawer.width.v1.account-b.organization.activity','9999');
+  const host=(scope:string)=><ShellLayoutProvider value={{open:true,viewport:'desktop',preferenceScope:scope}}><TooltipProvider><WorkspaceRailProvider organizationActivity={<OrganizationActivity organizationId="org" timezone="UTC"/>}><OrganizationActivityTrigger/><PagePanel/></WorkspaceRailProvider></TooltipProvider></ShellLayoutProvider>;
+  const a=render(host('account-a'));
+  const user=userEvent.setup();
+  await user.click(screen.getByRole('button',{name:'Organization activity'}));
+  expect(screen.getByRole('separator',{name:'Resize activity'})).toHaveAttribute('aria-valuenow','600');
+  a.unmount();
+  render(host('account-b'));
+  await user.click(screen.getByRole('button',{name:'Organization activity'}));
+  expect(screen.getByRole('separator',{name:'Resize activity'})).toHaveAttribute('aria-valuenow','448');
+  expect(window.localStorage.getItem('gold.page-drawer.width.v1.account-a.organization.activity')).toBe('600');
+ });
+ it('connects Contacts Activity to the organization feed, with context, Back, resize and restore',async()=>{
+  vi.mocked(loadOrganizationActivityAction).mockResolvedValue(ready);
+  window.localStorage.clear();
+  render(<ShellLayoutProvider value={{open:true,viewport:'desktop',preferenceScope:'account-a'}}><TooltipProvider><WorkspaceRailProvider organizationActivity={<OrganizationActivity organizationId="org" timezone="UTC"/>}><OrganizationActivityTrigger/><SupportTrigger mode="activity"/><SupportRegistrar mode="activity" title="Contact activity" activityContext={{label:'Contacts',scope:'customers'}}>Legacy contact feed</SupportRegistrar><PagePanel/></WorkspaceRailProvider></TooltipProvider></ShellLayoutProvider>);
+  const user=userEvent.setup();
+  const trigger=screen.getByRole('button',{name:'Activity'});
+  await user.click(trigger);
+  const panel=await screen.findByRole('dialog',{name:'Organization activity'});
+  await within(panel).findByText('Nothing recorded here yet.');
+  expect(loadOrganizationActivityAction).toHaveBeenLastCalledWith('org',20,{scope:'customers'});
+  expect(trigger).toHaveAttribute('aria-pressed','true');
+  expect(screen.queryByText('Legacy contact feed')).toBeNull();
+  expect(within(panel).getByRole('heading',{name:'Activity: Contacts'})).toBeInTheDocument();
+  const handle=within(panel).getByRole('separator',{name:'Resize activity'});
+  fireEvent.keyDown(handle,{key:'ArrowLeft'});
+  expect(handle).toHaveAttribute('aria-valuenow','472');
+  expect(window.localStorage.getItem('gold.page-drawer.width.v1.account-a.organization.activity')).toBe('472');
+  await user.click(within(panel).getByRole('button',{name:'Expand panel'}));
+  expect(panel).toHaveAttribute('data-presentation','expanded');
+  expect(window.localStorage.getItem('gold.page-drawer.width.v1.account-a.organization.activity')).toBe('472');
+  await user.click(within(panel).getByRole('button',{name:'Restore panel size'}));
+  expect(within(panel).getByRole('separator',{name:'Resize activity'})).toHaveAttribute('aria-valuenow','472');
+  fireEvent.doubleClick(within(panel).getByRole('separator',{name:'Resize activity'}));
+  expect(window.localStorage.getItem('gold.page-drawer.width.v1.account-a.organization.activity')).toBeNull();
+  await user.click(within(panel).getByRole('button',{name:'Back to all activity'}));
+  await within(panel).findByText('Nothing recorded yet.');
+  expect(loadOrganizationActivityAction).toHaveBeenLastCalledWith('org',20);
+  await user.click(within(panel).getByRole('button',{name:'Close'}));
+  expect(trigger).toHaveFocus();
+ });
+ it('uses fullscreen Activity on a phone and omits Expand',async()=>{
+  const original=window.innerWidth;
+  Object.defineProperty(window,'innerWidth',{configurable:true,value:390});
+  try {
+   vi.mocked(loadOrganizationActivityAction).mockResolvedValue(ready);
+   render(<TooltipProvider><WorkspaceRailProvider organizationActivity={<OrganizationActivity organizationId="org" timezone="UTC"/>}><OrganizationActivityTrigger/><PagePanel/></WorkspaceRailProvider></TooltipProvider>);
+   await userEvent.setup().click(screen.getByRole('button',{name:'Organization activity'}));
+   const panel=await screen.findByRole('dialog',{name:'Organization activity'});
+   expect(panel).toHaveAttribute('data-presentation','fullscreen');
+   expect(within(panel).queryByRole('button',{name:'Expand panel'})).toBeNull();
+  } finally { Object.defineProperty(window,'innerWidth',{configurable:true,value:original}); }
+ });
  it('is lazy and independent of a page Activity panel, preserving its draft and returning keyboard focus',async()=>{
   vi.mocked(loadOrganizationActivityAction).mockResolvedValue(ready);
   render(<TooltipProvider><WorkspaceRailProvider organizationActivity={<OrganizationActivity organizationId="org" timezone="UTC"/>}><OrganizationActivityTrigger/><SupportTrigger mode="activity"/><SupportRegistrar mode="activity" title="CRM activity"><label>Draft<input aria-label="Draft" defaultValue="Keep this"/></label></SupportRegistrar><PagePanel/></WorkspaceRailProvider></TooltipProvider>);
