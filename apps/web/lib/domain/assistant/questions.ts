@@ -11,7 +11,9 @@ import {
 } from '@/lib/adapters/answering';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
-import { executorFor, reasonActionCannotRun } from './actions';
+import { executorFor, reasonActionCannotRun, REVIEWED_ACTIONS } from './actions';
+
+const reviewedActions: ReadonlySet<string> = new Set(REVIEWED_ACTIONS);
 import { getOrganization } from '@/lib/domain/tenancy/organizations';
 import {
   linkAttachmentsToRun,
@@ -58,6 +60,8 @@ export type AgentRun = {
   actionOutcome: ActionOutcome | null;
   /** The refusal, in the words of whoever refused. */
   actionDetail: string | null;
+  /** The record an approved draft created (a Work item for `propose_work_item`). */
+  actionRecordId: string | null;
   /** The files this question was sent with, so a reopened conversation shows them again. */
   attachments: AgentAttachment[];
 };
@@ -96,7 +100,13 @@ export function deriveConversationTitle(question: string): string {
  * here to be one, so nothing a browser typed becomes a sentence in the prompt.
  */
 export type AdministrationViewing = {providerKey:string|null;accountId:string|null;targetOrganizationId:string|null};
-export type Viewing = { workspace: string | null; recordId: string | null; administration?:AdministrationViewing };
+export type Viewing = {
+  workspace: string | null;
+  recordId: string | null;
+  /** What the record is when the page names one by selection rather than by its own address (a Work type). */
+  recordKind?: 'Work type';
+  administration?: AdministrationViewing;
+};
 
 const RECORD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -106,7 +116,9 @@ export function describeViewing(viewing: Viewing | null | undefined): string {
   if (!workspace) return '';
   const record =
     viewing.recordId && RECORD_ID.test(viewing.recordId)
-      ? `, on one record there (id ${viewing.recordId})`
+      ? viewing.recordKind === 'Work type'
+        ? `, with one Work type selected (id ${viewing.recordId})`
+        : `, on one record there (id ${viewing.recordId})`
       : '';
   const administration=viewing.administration?{
     providerKey:viewing.administration.providerKey&&/^[a-z][a-z0-9_]*$/.test(viewing.administration.providerKey)?viewing.administration.providerKey:null,
@@ -165,6 +177,7 @@ function toRun(row: {
   proposed_action: unknown;
   action_outcome: string | null;
   action_detail: string | null;
+  action_record_id: string | null;
 }): AgentRun {
   return {
     id: row.id,
@@ -179,6 +192,7 @@ function toRun(row: {
     proposedAction: (row.proposed_action ?? null) as ProposedAction | null,
     actionOutcome: isActionOutcome(row.action_outcome) ? row.action_outcome : null,
     actionDetail: row.action_detail,
+    actionRecordId: row.action_record_id,
     // Filled in by the reads that list a transcript; a single row read never knows.
     attachments: [],
   };
@@ -191,7 +205,7 @@ function isActionOutcome(value: string | null): value is ActionOutcome {
 }
 
 const COLUMNS =
-  'id, conversation_id, question, answer, outcome, detail, tools, answered_by, occurred_at, proposed_action, action_outcome, action_detail';
+  'id, conversation_id, question, answer, outcome, detail, tools, answered_by, occurred_at, proposed_action, action_outcome, action_detail, action_record_id';
 
 /** Lets a screen say "this deployment can't answer" rather than rendering a box that fails. */
 export async function canAnswerQuestions(): Promise<boolean> {
@@ -523,6 +537,11 @@ export async function decideOnAction(
   }
   if (!run.proposedAction) {
     throw new DomainError('There is nothing to do here.', 'assistant.no_action');
+  }
+
+  if (input.carryOut && reviewedActions.has(run.proposedAction.name)) {
+    // A draft is approved from its review, where the person chooses where it is filed.
+    throw new DomainError('Review the draft and approve it there.', 'assistant.review_required');
   }
 
   let outcome: ActionOutcome = 'declined';

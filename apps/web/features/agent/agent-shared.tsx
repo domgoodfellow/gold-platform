@@ -39,6 +39,7 @@ import { attachmentDescription, formatBytes } from './attachment-view';
 import { runEvents, type RunEvent } from './run-events';
 import { formatRecent } from './recent-time';
 import { AnswerText } from './answer-text';
+import { REVIEWED_ACTIONS } from '@/lib/domain/assistant/actions';
 
 /** The composer box shows the field's focus (the field is `data-focus-indicator="container"`); its own buttons keep theirs. */
 const COMPOSER_FOCUS = 'has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-solid has-[textarea:focus-visible]:outline-[color:var(--focus-color)]';
@@ -234,6 +235,7 @@ export function AgentTranscript({
   decideError,
   scopeIdHiddenField,
   onReuseQuestion,
+  renderRunExtras,
 }: {
   conversationId: string | null;
   runs: AgentRun[];
@@ -246,6 +248,8 @@ export function AgentTranscript({
   scopeIdHiddenField: ReactNode;
   /** Puts an earlier question back in the composer to edit and send again. */
   onReuseQuestion: (question: string) => void;
+  /** What a scope adds beneath one answer: the records behind it, or the review of a draft it suggested. */
+  renderRunExtras?: (run: AgentRun) => ReactNode;
 }) {
   const ordered = [...runs].reverse();
 
@@ -264,6 +268,7 @@ export function AgentTranscript({
                 decideError={decideError}
                 scopeIdHiddenField={scopeIdHiddenField}
                 onReuseQuestion={onReuseQuestion}
+                extras={renderRunExtras?.(run)}
               />
             ))}
 
@@ -385,6 +390,7 @@ function TurnItems({
   decideError,
   scopeIdHiddenField,
   onReuseQuestion,
+  extras,
 }: {
   run: AgentRun;
   decideFormAction: (formData: FormData) => void;
@@ -392,6 +398,7 @@ function TurnItems({
   decideError: string | null;
   scopeIdHiddenField: ReactNode;
   onReuseQuestion: (question: string) => void;
+  extras?: ReactNode;
 }) {
   const events = runEvents(run);
 
@@ -437,7 +444,9 @@ function TurnItems({
           </Message>
         ) : null}
 
-        {run.proposedAction && run.actionOutcome === 'pending' ? (
+        {extras}
+
+        {run.proposedAction && run.actionOutcome === 'pending' && !REVIEWED_ACTIONS.includes(run.proposedAction.name as (typeof REVIEWED_ACTIONS)[number]) ? (
           <form action={decideFormAction} className="flex max-w-[90%] flex-col gap-2 rounded-lg border border-border p-2">
             {scopeIdHiddenField}
             <input type="hidden" name="runId" value={run.id} />

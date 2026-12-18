@@ -21,8 +21,10 @@ import { useLocationNavigation } from "@/components/navigation/workspace-crumbs"
 import { useWorkspaceRail } from "@/components/panels/workspace-right-rail";
 import { PublicCommunicationWidget } from "@/features/communications/public-widget";
 import {
+  ACTION_CATALOGUE,
   CHANNELS,
   TOOL_CATALOGUE,
+  allowedActions,
   configuration,
   type Agent,
   type AgentConfiguration,
@@ -45,6 +47,7 @@ import { AgentIcon, Badge, Field } from "./ui";
 import { OperationalPanel, PanelState } from "@/components/operational/primitives";
 import { SelectField } from '@/components/controls/select-field';
 import { Card } from '@/components/surfaces/card';
+import { platformHref } from '@/lib/navigation/administration';
 
 const SECTIONS = [
   "overview",
@@ -71,6 +74,7 @@ const LABELS: Record<string, string> = {
 
 export function AgentWorkbench({
   organizationId,
+  organizationName,
   agent,
   data,
   canManage,
@@ -78,6 +82,8 @@ export function AgentWorkbench({
   connectedTools = [],
 }: {
   organizationId: string;
+  /** The business being configured: GildOps' own Agent uses the same organization path as any customer's. */
+  organizationName: string;
   agent: Agent;
   data: AiWorkspaceData;
   canManage: boolean;
@@ -105,11 +111,16 @@ export function AgentWorkbench({
   const [deployment, setDeployment] = useState<Deployment | null>(
       data.deployments.find((d) => d.id === params.get("deployment")) ?? null,
     ),
-    [channelOpen, setChannelOpen] = useState(Boolean(params.get("deployment")));
+    [channelOpen, setChannelOpen] = useState(Boolean(params.get("deployment"))),
+    [newSurface, setNewSurface] = useState<Channel | null>(null);
   const [versionInspected, setVersionInspected] = useState<string | null>(null);
   const versions = data.versions.filter((v) => v.assistant_id === agent.id),
     deployments = data.deployments.filter((d) => d.assistant_id === agent.id);
-  const { agentOpen, toggleAgent } = useWorkspaceRail();
+  const { agentOpen, toggleAgent, launchAgent } = useWorkspaceRail();
+  // What the Agent drawer runs next: the version this agent's Operator Copilot channel selects.
+  const copilot = deployments.find((d) => d.surface === "operator_copilot");
+  const deployedVersion = versions.find((v) => v.id === copilot?.version_id);
+  const deployedConfig = deployedVersion ? configuration(deployedVersion) : null;
   const draftBase = useRef(agent.draft_number);
   const recoveryReady = useRef(false);
   const recoveryKey = `gold.ai-draft.${userId}.${organizationId}.${agent.id}`;
@@ -242,7 +253,7 @@ export function AgentWorkbench({
           <div className="min-w-0">
             <h1 className="truncate text-xl font-semibold">{agent.name}</h1>
             <p className="text-xs text-muted">
-              Draft {agent.draft_number} ·{" "}
+              {organizationName} · Draft {agent.draft_number} ·{" "}
               {versions.length
                 ? `Latest published v${versions[0].version_number}`
                 : "No published version"}
@@ -430,6 +441,7 @@ export function AgentWorkbench({
                   disabled={!canManage || !versions.length}
                   onClick={() => {
                     setDeployment(null);
+                    setNewSurface(null);
                     setChannelOpen(true);
                   }}
                 >
@@ -538,6 +550,33 @@ export function AgentWorkbench({
                 <Field label="Action policy">
                   <SelectField disabled={!canManage} value={config.policy ?? "read_only"} onValueChange={(next) => update("policy", next)} options={[{ value: 'read_only', label: 'Read only' }, { value: 'suggest', label: 'Suggest actions · human decision required' }, { value: 'human_approval', label: 'Human approval required' }]} />
                 </Field>
+                {config.policy === "suggest" || config.policy === "human_approval" ? (
+                  <fieldset className="space-y-3 border-t border-border pt-4 text-sm">
+                    <legend className="font-medium">Suggestions</legend>
+                    {ACTION_CATALOGUE.map((action) => (
+                      <label key={action.key} className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          disabled={!canManage}
+                          checked={allowedActions(config).includes(action.key)}
+                          onChange={(e) => {
+                            const current = allowedActions(config);
+                            update(
+                              "actions",
+                              e.target.checked
+                                ? [...current, action.key]
+                                : current.filter((k) => k !== action.key),
+                            );
+                          }}
+                        />
+                        <span>
+                          <strong className="block">{action.name}</strong>
+                          <span className="text-xs text-muted">{action.owner}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : null}
                 <p className="text-xs text-muted">
                   These tools are available to the Operator Copilot only.
                   Assignment never expands the signed-in person’s authorization.
@@ -569,10 +608,6 @@ export function AgentWorkbench({
                     </span>
                   </label>
                 ))}
-                <p className="border-t border-border pt-4 text-xs text-muted">
-                  Reschedule proposals require a human decision in the global
-                  rail and canonical Work authorization at execution.
-                </p>
                 <div className="space-y-2 border-t border-border pt-4 text-sm">
                   <strong className="block">Connected tools</strong>
                   <p className="text-xs text-muted">
@@ -687,6 +722,92 @@ export function AgentWorkbench({
           )}
         </div>
         <aside className={`${channelOpen ? "hidden" : ""} min-w-0 space-y-4 lg:col-start-2 xl:col-start-auto`}>
+          <OperationalPanel title="Next Agent run">
+            <dl className="space-y-3 text-xs">
+              <div className="flex justify-between gap-2">
+                <dt>Business</dt>
+                <dd className="text-right">{organizationName}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt>Version</dt>
+                <dd className="text-right">
+                  {!copilot
+                    ? "Not in the Agent drawer"
+                    : deployedVersion
+                      ? `v${deployedVersion.version_number}${versions[0] && versions[0].id !== deployedVersion.id ? ` · latest is v${versions[0].version_number}` : ""}`
+                      : "No version selected"}
+                </dd>
+              </div>
+              {deployedConfig ? (
+                <>
+                  <div className="flex justify-between gap-2">
+                    <dt>Job</dt>
+                    <dd className="text-right">{deployedConfig.purpose || "Not set"}</dd>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <dt>Reads</dt>
+                    <dd>{TOOL_CATALOGUE.filter((t) => deployedConfig.tools?.includes(t.key)).map((t) => t.name).join(", ") || "Nothing"}</dd>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <dt>Suggests</dt>
+                    <dd>{ACTION_CATALOGUE.filter((a) => allowedActions(deployedConfig).includes(a.key)).map((a) => a.name).join(", ") || "Nothing"}</dd>
+                  </div>
+                </>
+              ) : null}
+              <div className="flex flex-col gap-1">
+                <div className="flex justify-between gap-2">
+                  <dt>Answering model</dt>
+                  <dd>
+                    <Badge>
+                      {!data.answering.serviceConfigured
+                        ? "Unavailable"
+                        : data.answering.modelAssigned === true
+                          ? "Assigned"
+                          : data.answering.modelAssigned === false
+                            ? "Deployment default"
+                            : "Unknown"}
+                    </Badge>
+                  </dd>
+                </div>
+                {!data.answering.serviceConfigured ? (
+                  <dd className="text-muted">GildOps has not connected answering to this deployment.</dd>
+                ) : data.answering.modelAssigned === false ? (
+                  mayConfigurePlatform ? (
+                    <dd><Link className="underline underline-offset-2" href={platformHref(organizationId, "ai-runtime")}>Assign a model in AI answering</Link></dd>
+                  ) : null
+                ) : null}
+              </div>
+            </dl>
+            {copilot && versions[0] && deployedVersion?.id !== versions[0].id ? (
+              <Button
+                tone="secondary"
+                size="small"
+                className="mt-3"
+                disabled={!canManage}
+                onClick={() => {
+                  setDeployment(copilot);
+                  setChannelOpen(true);
+                }}
+              >
+                Use v{versions[0].version_number} in the Agent drawer
+              </Button>
+            ) : !copilot && versions.length ? (
+              <Button
+                tone="secondary"
+                size="small"
+                className="mt-3"
+                disabled={!canManage}
+                onClick={() => {
+                  selectSection("channels");
+                  setDeployment(null);
+                  setNewSurface("operator_copilot");
+                  setChannelOpen(true);
+                }}
+              >
+                Add to the Agent drawer
+              </Button>
+            ) : null}
+          </OperationalPanel>
           <OperationalPanel title="Readiness inspector">
             <div className="space-y-4 text-xs">
               <div className="flex justify-between gap-2">
@@ -721,16 +842,22 @@ export function AgentWorkbench({
             >
               Open Agent
             </Button>
+            {deployedVersion ? (
+              <Button tone="secondary" onClick={() => launchAgent("", { newChat: true })}>
+                Test v{deployedVersion.version_number} in a new chat
+              </Button>
+            ) : null}
           </OperationalPanel>
         </aside>
       </div>
       {channelOpen && (
         <DeploymentEditor
-          key={deployment?.id ?? "new"}
+          key={deployment?.id ?? `new-${newSurface ?? ""}`}
           organizationId={organizationId}
           agent={agent}
           data={data}
           deployment={deployment}
+          initialSurface={newSurface}
           canManage={canManage}
           close={() => setChannelOpen(false)}
         />
@@ -908,6 +1035,7 @@ function DeploymentEditor({
   agent,
   data,
   deployment,
+  initialSurface,
   canManage,
   close,
 }: {
@@ -915,6 +1043,7 @@ function DeploymentEditor({
   agent: Agent;
   data: AiWorkspaceData;
   deployment: Deployment | null;
+  initialSurface?: Channel | null;
   canManage: boolean;
   close: () => void;
 }) {
@@ -922,7 +1051,7 @@ function DeploymentEditor({
     versions = data.versions.filter((v) => v.assistant_id === agent.id),
     existing = (deployment?.configuration ?? {}) as Record<string, string>;
   const [surface, setSurface] = useState<Channel>(
-      (deployment?.surface as Channel) ?? "website_chat",
+      (deployment?.surface as Channel) ?? initialSurface ?? "website_chat",
     ),
     [version, setVersion] = useState(
       deployment?.version_id ?? versions[0]?.id ?? "",

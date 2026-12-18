@@ -13,7 +13,7 @@ ordinary one. A name this file invents and that whitelist does not know is a rec
 refusal rather than a dispatch, which is what lets the two sides disagree safely and is why this
 list needs no version.
 
-**Two entries, and it grows one per slice with a screen behind it.** A mapping over the domain
+**Three entries, and it grows one per slice with a screen behind it.** A mapping over the domain
 layer would be the abstraction with no caller this repository refuses everywhere, and here it has
 a second cost: every action is a sentence in a prompt, and a model given nine plausible ones
 chooses worse than one given the one that fits.
@@ -95,7 +95,49 @@ PROPOSE_CALENDAR_EVENT = Tool(
     function="",
 )
 
-ACTIONS: tuple[Tool, ...] = (RESCHEDULE_WORK_ITEM, PROPOSE_CALENDAR_EVENT)
+# Work is the screen behind this one. The person reviews the draft in the Agent, chooses the type and
+# starting stage it is filed under, may edit it, and approves; the Work item is then created under
+# their own permission, once (`approve_agent_work_item`). Nothing here names a type to file it under:
+# that is a choice the business makes, and a model guessing it is the ambiguity the review resolves.
+PROPOSE_WORK_ITEM = Tool(
+    name="propose_work_item",
+    description=(
+        "Suggest one Work item for the person to review and approve, such as a cleanup task that "
+        "follows from what you found. This does not create it: the person sees the draft, can edit "
+        "or cancel it, and decides.\n\n"
+        "type_ids lists the Work types the task is about, by the ids you saw in a tool result in "
+        "this conversation, never by name. Steps are short checks the person will tick off. The "
+        "completion criterion says how they will know it is done. Suggest investigation and a "
+        "decision, never deleting or changing a type."
+    ),
+    schema={
+        "type": "object",
+        "properties": {
+            "title": {"type": "string", "description": "A short title for the Work item."},
+            "description": {"type": "string", "description": "Two or three sentences on what to look at and why."},
+            "type_ids": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Ids of the Work types this task is about.",
+            },
+            "steps": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Up to five short checks, in order.",
+            },
+            "completion_criterion": {"type": "string", "description": "One sentence: what done looks like."},
+            "because": {
+                "type": "string",
+                "description": "One sentence for the person deciding, in their own terms.",
+            },
+        },
+        "required": ["title", "description", "type_ids", "completion_criterion", "because"],
+        "additionalProperties": False,
+    },
+    function="",
+)
+
+ACTIONS: tuple[Tool, ...] = (RESCHEDULE_WORK_ITEM, PROPOSE_CALENDAR_EVENT, PROPOSE_WORK_ITEM)
 
 # A public visitor may ask for a person, but must never be handed an operational action or a
 # private-data tool.  This is still an *action proposal*, not a magic phrase interpreted by a

@@ -184,8 +184,9 @@ type RailContextValue = {
   toggleAgent: () => void;
   openAgent: (returnFocus?: HTMLElement | null) => void;
   agentReturnFocus: RefObject<HTMLElement | null>;
-  launchAgent: (prompt: string) => void;
-  agentLaunch: { id: number; prompt: string } | null;
+  /** Opens the Agent with a prompt to edit and send; `newChat` starts it in a new conversation. */
+  launchAgent: (prompt: string, options?: { newChat?: boolean }) => void;
+  agentLaunch: { id: number; prompt: string; newChat?: boolean } | null;
   closeAgent: () => void;
   /** The one open page-support mode, or null. Never two. */
   supportMode: SupportMode | null;
@@ -225,7 +226,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
   const preferenceScope = useRef<string | null | undefined>(null);
   preferenceScope.current = useShellLayout().preferenceScope;
   const [agentOpen, setAgentOpen] = useState(false);
-  const [agentLaunch, setAgentLaunch] = useState<{ id: number; prompt: string } | null>(null);
+  const [agentLaunch, setAgentLaunch] = useState<{ id: number; prompt: string; newChat?: boolean } | null>(null);
   const [supportMode, setSupportMode] = useState<SupportMode | null>(null);
   const [agent, setAgent] = useState<ReactNode | null>(null);
   const [agentWidth, setAgentWidthState] = useState(readStoredWidth);
@@ -270,8 +271,8 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
     setAgentOpen(true);
     setLatest('agent');
   }, []);
-  const launchAgent = useCallback((prompt: string) => {
-    setAgentLaunch({ id: Date.now(), prompt: prompt.slice(0, 1900) });
+  const launchAgent = useCallback((prompt: string, options?: { newChat?: boolean }) => {
+    setAgentLaunch({ id: Date.now(), prompt: prompt.slice(0, 1900), newChat: options?.newChat });
     openAgent();
   }, [openAgent]);
 

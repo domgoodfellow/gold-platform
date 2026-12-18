@@ -128,10 +128,63 @@ const createCalendarEvent: ActionExecutor = async (db, input) => {
   });
 };
 
+/**
+ * A Work item draft: kept as a suggestion only if it names at least one Work type by id. Lengths
+ * are not refused here — the person edits the draft before approving, and the approval checks them.
+ */
+/**
+ * The Work types a draft is about. Small models often write a list as text (`"['…', '…']"`), so the
+ * IDs are read out of that too; anything else in the text is ignored. The IDs only say which types
+ * the draft concerns: the person still chooses where the item is filed, and creation checks it.
+ */
+export function draftTypeIds(value: unknown): string[] {
+  const items = Array.isArray(value) ? value : typeof value === 'string' ? value.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi) ?? [] : [];
+  return [...new Set(items.filter((id): id is string => typeof id === 'string' && ID.test(id)).map((id) => id.toLowerCase()))];
+}
+
+/** A draft's steps: a list, or the same list written as text (JSON, or one step per line). Null when unreadable. */
+export function draftStepList(value: unknown): string[] | null {
+  if (value === undefined || value === null) return [];
+  if (Array.isArray(value)) return value.every((step) => typeof step === 'string') ? value : null;
+  if (typeof value !== 'string') return null;
+  for (const candidate of [value, value.replace(/'/g, '"')]) {
+    try {
+      const parsed: unknown = JSON.parse(candidate);
+      if (Array.isArray(parsed) && parsed.every((step) => typeof step === 'string')) return parsed;
+    } catch {
+      // Not JSON: fall through to one step per line.
+    }
+  }
+  return value.split('\n').map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
+}
+
+const validateWorkItemDraft: ActionValidator = (values) => {
+  requiredText(values, 'title', 'a title');
+  requiredText(values, 'completion_criterion', 'what done looks like');
+  if (draftTypeIds(values.type_ids).length === 0) {
+    throw new DomainError(
+      'That suggestion does not name the Work types it is about, so it cannot be carried out.',
+      'assistant.action_unknown_type',
+    );
+  }
+  if (draftStepList(values.steps) === null) {
+    throw new DomainError('That suggestion’s steps are not readable.', 'assistant.action_invalid');
+  }
+};
+
+/** Approved from its review (`approveWorkItemDraft`), never by the generic button: the person chooses where it is filed. */
+const reviewOnly: ActionExecutor = async () => {
+  throw new DomainError('Review the draft and approve it there.', 'assistant.review_required');
+};
+
 const ACTIONS: Record<string, { validate: ActionValidator; execute: ActionExecutor }> = {
   propose_reschedule: { validate: validateReschedule, execute: rescheduleWorkItem },
   propose_calendar_event: { validate: validateCalendarEvent, execute: createCalendarEvent },
+  propose_work_item: { validate: validateWorkItemDraft, execute: reviewOnly },
 };
+
+/** Suggestions a person reviews and edits before approving; the plain Approve button never carries one out. */
+export const REVIEWED_ACTIONS = ['propose_work_item'] as const;
 
 /** Null rather than a throw, so the caller can record "this platform cannot do that" as an outcome — an unmatched name is ordinary, not an error. */
 export function executorFor(name: string): ActionExecutor | null {
@@ -158,4 +211,5 @@ export function reasonActionCannotRun(
 export const ACTION_LABELS: Record<string, string> = {
   propose_reschedule: 'Move this job',
   propose_calendar_event: 'Add this event',
+  propose_work_item: 'Add this Work item',
 };

@@ -406,6 +406,7 @@
     "apps/web/tests/unit/setup-guide.test.ts": { "category": "unit", "concerns": ["setup", "navigation", "authorization"] },
     "apps/web/tests/browser/ai-workspace.spec.ts": { "category": "playwright-acceptance", "concerns": ["ai", "agents", "responsive", "communications"] },
     "apps/web/tests/integration/database/ai-workspace.test.ts": { "category": "database-integration", "concerns": ["ai", "authorization", "tenant-isolation", "versions", "handoff"] },
+    "apps/web/tests/integration/database/agent-work-drafts.test.ts": { "category": "database-integration", "concerns": ["ai", "work", "authorization", "tenant-isolation", "idempotency"], "note": "The Agent's Work types review (exact counts, similar-name and test-name clues, one business only) and approving its Work item draft: one item however often it is pressed, nothing on cancel or refusal, the draft left waiting, and a member without Add work items refused at the database." },
     "apps/web/tests/browser/support-workspace.spec.ts": { "category": "playwright-acceptance", "concerns": ["support", "crm", "communications", "work", "responsive"] },
     "apps/web/tests/integration/database/support-workspace.test.ts": { "category": "database-integration", "concerns": ["support", "authorization", "tenant-isolation", "sla", "history"] },
     "apps/web/tests/browser/responsive-layout.spec.ts": { "category": "playwright-acceptance", "concerns": ["marketing", "dashboards", "responsive", "accessibility"], "note": "Rendered viewport coverage, readable text, empty panel height, overflow and navigation from phone through ultrawide desktops." },
@@ -2979,6 +2980,13 @@
       "concerns": [
         "ai",
         "security"
+      ]
+    },
+    "apps/web/tests/unit/agent-work-draft-arguments.test.ts": {
+      "category": "unit",
+      "concerns": [
+        "ai",
+        "work"
       ]
     },
     "apps/web/tests/unit/capability-selector.test.ts": {

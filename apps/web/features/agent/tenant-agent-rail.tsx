@@ -34,9 +34,11 @@ import {
   openConversationAction,
   removeAttachmentAction,
   uploadAttachmentAction,
+  workTypeNameAction,
   type AskActionState,
   type AgentBootstrapState,
 } from './actions';
+import { CreatedWorkItem, WorkItemDraftReview, WorkTypeEvidencePanel, readWorkTypes } from './work-type-review';
 
 const INITIAL: AskActionState = { error: null };
 
@@ -118,9 +120,16 @@ function TenantAgentPanel({
   const composer = useRef<HTMLTextAreaElement>(null);
   const { agentLaunch } = useWorkspaceRail();
   const lastLaunch = useRef<number | null>(null);
+  // A test of a newly deployed version starts its own conversation: a conversation keeps the version it began with.
+  const [newChatLaunch, setNewChatLaunch] = useState<number | null>(null);
+  if (agentLaunch?.newChat && newChatLaunch !== agentLaunch.id) {
+    setNewChatLaunch(agentLaunch.id);
+    setView({ kind: 'new' });
+  }
   useEffect(() => {
     if (!agentLaunch || lastLaunch.current === agentLaunch.id || !composer.current) return;
     lastLaunch.current = agentLaunch.id;
+    if (agentLaunch.newChat) composer.current.value = '';
     composer.current.value = [composer.current.value, agentLaunch.prompt].filter(Boolean).join('\n\n').slice(0, 2000);
     composer.current.focus();
   }, [agentLaunch]);
@@ -129,6 +138,16 @@ function TenantAgentPanel({
   const search=useSearchParams();
   const viewingPath=pathname+(search.size?`?${search.toString()}`:'');
   const viewing = resolveAgentViewing(viewingPath);
+  // The selected Work type by name, so the person can see which one the Agent is told about.
+  const [scopeName, setScopeName] = useState<{ id: string; name: string | null } | null>(null);
+  const selectedType = viewing.recordKind === 'Work type' ? viewing.recordId : null;
+  useEffect(() => {
+    if (!selectedType) return;
+    let active = true;
+    void workTypeNameAction(organizationId, selectedType).then((name) => { if (active) setScopeName({ id: selectedType, name }); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [organizationId, selectedType]);
+  const selectedTypeName = selectedType && scopeName?.id === selectedType ? scopeName.name : null;
 
   const shown =
     view.kind === 'default'
@@ -265,13 +284,17 @@ function TenantAgentPanel({
   const facts = [
     { label: 'Business', value: organizationName },
     ...(viewing.workspace ? [{ label: 'Current workspace', value: viewing.workspace }] : []),
-    ...(viewing.recordId && viewing.workspace
+    ...(viewing.recordId && viewing.workspace && !viewing.recordKind
       ? [
           {
             label: 'Open record',
             value: includeRecord ? `A record in ${viewing.workspace}` : 'Not shared — turned off below',
           },
         ]
+      : []),
+    // A Work type is selected on its page rather than opened at its own address; named so the person sees which.
+    ...(viewing.recordId && viewing.recordKind
+      ? [{ label: 'Selected Work type', value: includeRecord ? selectedTypeName ?? 'A Work type' : 'Not shared — turned off below' }]
       : []),
     // ui-copy-allow: Provider is the canonical infrastructure term in Administration context.
     ...(viewing.administration?.providerKey ? [{label:'Provider',value:viewing.administration.providerKey}] : []),
@@ -301,6 +324,22 @@ function TenantAgentPanel({
           decideError={decideError}
           scopeIdHiddenField={<input type="hidden" name="organizationId" value={organizationId} />}
           onReuseQuestion={fillComposer}
+          renderRunExtras={(run) => (
+            <>
+              {readWorkTypes(run) ? <WorkTypeEvidencePanel organizationId={organizationId} /> : null}
+              {run.proposedAction?.name === 'propose_work_item' && run.actionOutcome === 'pending' ? (
+                <WorkItemDraftReview
+                  organizationId={organizationId}
+                  conversationId={shown?.id ?? null}
+                  run={run}
+                  onDecided={(result) => apply(result, setDecideError)}
+                />
+              ) : null}
+              {run.proposedAction?.name === 'propose_work_item' && run.actionOutcome === 'done' && run.actionRecordId ? (
+                <CreatedWorkItem organizationId={organizationId} workItemId={run.actionRecordId} />
+              ) : null}
+            </>
+          )}
         />
       ) : (
         <div aria-busy={opening} className="min-h-0 flex-1">

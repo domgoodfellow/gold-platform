@@ -555,6 +555,46 @@ def test_operator_configuration_intersects_the_registered_tool_allowlist(monkeyp
     assert calls[0][1]["json"]["p_conversation_id"] == "conversation"
 
 
+def _resolved_with(monkeypatch, configuration_value):
+    from app.ai import configuration
+    from types import SimpleNamespace
+    monkeypatch.setattr(configuration.httpx, "post", lambda *a, **k: SimpleNamespace(raise_for_status=lambda: None, json=lambda: {
+        "enabled": True, "instructions": "", "versionId": "version", "configuration": configuration_value,
+    }))
+    return configuration.resolve_configuration(
+        SimpleNamespace(supabase_url="http://local", supabase_publishable_key="public"),
+        token="caller", organization_id=ORG, conversation_id=None,
+    )
+
+
+def test_an_agent_with_an_action_list_may_suggest_only_those(monkeypatch):
+    _, tools, actions, _ = _resolved_with(monkeypatch, {
+        "tools": ["work_type_review"], "policy": "human_approval", "actions": ["propose_work_item", "not_an_action"],
+    })
+    assert [t.name for t in tools] == ["work_type_review"]
+    assert [a.name for a in actions] == ["propose_work_item"]
+
+
+def test_an_action_list_never_widens_a_read_only_policy(monkeypatch):
+    _, _, actions, _ = _resolved_with(monkeypatch, {"tools": [], "policy": "read_only", "actions": ["propose_work_item"]})
+    assert actions == ()
+
+
+def test_an_agent_saved_before_action_lists_keeps_every_action_its_policy_allows(monkeypatch):
+    from app.ai.actions import ACTIONS
+    _, _, actions, _ = _resolved_with(monkeypatch, {"tools": [], "policy": "suggest"})
+    assert actions == ACTIONS
+
+
+def test_the_work_item_draft_names_types_by_id_and_is_never_dispatched():
+    from app.ai.actions import action_named
+    from app.ai.tools import tool_named
+    draft = action_named("propose_work_item")
+    assert draft is not None and draft.function == ""
+    assert tool_named("propose_work_item") is None
+    assert "type_ids" in draft.schema["required"] and "completion_criterion" in draft.schema["required"]
+
+
 def test_safe_preview_cannot_inherit_business_tools_or_actions(monkeypatch):
     from app.ai import configuration
     from types import SimpleNamespace

@@ -29,7 +29,7 @@ export async function loadAiWorkspace(
   if (["answered", "unanswered", "failed"].includes(filters.outcome ?? ""))
     runsQuery = runsQuery.eq("outcome", filters.outcome!);
   if (filters.q) runsQuery = runsQuery.ilike("question", `%${filters.q.replace(/[%_\\]/g, "")}%`);
-  const [resources, summary, entitlement, runs, threads, usage] = await Promise.all([
+  const [resources, summary, entitlement, runs, threads, usage, readiness] = await Promise.all([
     readAgentResources(db, organizationId, filters.q, filters.status, filters.agentId),
     db.rpc("ai_workspace_summary", {
       p_organization_id: organizationId,
@@ -47,13 +47,21 @@ export async function loadAiWorkspace(
       .order("updated_at", { ascending: false })
       .limit(30),
     organizationAllowanceStates(db, { organizationId }).then(items => ({ available: true, items: items.filter(a => a.meterId?.startsWith('ai_') || a.allowanceKey.includes('ai')) })).catch(() => ({ available: false, items: [] })),
+    db.rpc("ai_operator_readiness", { p_organization_id: organizationId }),
   ]);
   for (const result of [summary, entitlement, runs, threads])
     if (result.error)
       throw fromDatabaseError(result.error, "ai.read_failed");
   const entitled = entitlement.data === true;
   const runtimeConfigured = Boolean(process.env.ASSISTANT_API_URL);
+  // Whether GildOps has assigned a model to answer this business's Agent. Unknown (null) when it
+  // could not be read; never which provider or model, which is Platform state.
+  const assigned = readiness.error ? null : (readiness.data as { modelAssigned?: unknown } | null)?.modelAssigned;
   return {
+    answering: {
+      serviceConfigured: runtimeConfigured,
+      modelAssigned: typeof assigned === "boolean" ? assigned : null,
+    },
     ...resources,
     days,
     entitled,

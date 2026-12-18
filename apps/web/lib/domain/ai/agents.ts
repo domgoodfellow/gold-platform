@@ -1,5 +1,6 @@
 import type { Database, Db } from "@/lib/db/types";
 import { fromDatabaseError } from "@/lib/domain/errors";
+import type { Capability } from "@/lib/domain/tenancy/capabilities";
 
 export type Agent = Database["public"]["Tables"]["ai_assistants"]["Row"];
 export type Deployment =
@@ -16,6 +17,8 @@ export type AgentConfiguration = {
   escalation?: string;
   tools?: string[];
   policy?: string;
+  /** Which suggestions it may make for a person to decide. Absent on agents saved before the choice existed: every one its policy allows. */
+  actions?: string[];
 };
 export const CHANNELS = {
   operator_copilot: "Operator Copilot",
@@ -75,7 +78,27 @@ export const TOOL_CATALOGUE = [
     description: "Canonical committed time report.",
     capability: "assistant.ask",
   },
+  {
+    key: "work_type_review",
+    name: "Work types review",
+    owner: "Work",
+    description: "Each Work type with the Work items, catalog items and workflows that use it.",
+    capability: "assistant.ask",
+  },
 ] as const;
+
+/** What an agent may suggest; each waits for a person, who carries it out with their own permission. */
+export const ACTION_CATALOGUE = [
+  { key: "propose_work_item", name: "Draft a Work item", owner: "Work", permission: "work_item.create" },
+  { key: "propose_reschedule", name: "Move a job", owner: "Work", permission: "work_item.schedule" },
+  { key: "propose_calendar_event", name: "Add a calendar event", owner: "Calendar", permission: "calendar.event.create" },
+] as const satisfies readonly { key: string; name: string; owner: string; permission: Capability }[];
+
+/** The actions a configuration lets an agent suggest: none when read only, every one when saved before the choice existed. */
+export function allowedActions(config: AgentConfiguration): string[] {
+  if (config.policy !== "suggest" && config.policy !== "human_approval") return [];
+  return config.actions ?? ACTION_CATALOGUE.map((action) => action.key);
+}
 
 export function configuration(agent: Agent | Version): AgentConfiguration {
   return (agent.configuration ?? {}) as AgentConfiguration;

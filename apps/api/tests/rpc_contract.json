@@ -1103,6 +1103,15 @@
         "p_organization_id"
       ]
     },
+    "work_type_review": {
+      "role": "authenticated",
+      "callers": [
+        "app/ai/tools.py"
+      ],
+      "sends": [
+        "p_organization_id"
+      ]
+    },
     "work_marked_complete": {
       "role": "authenticated",
       "callers": [

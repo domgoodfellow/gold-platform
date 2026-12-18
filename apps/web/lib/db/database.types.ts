@@ -232,6 +232,7 @@ export type Database = {
         Row: {
           action_detail: string | null
           action_outcome: string | null
+          action_record_id: string | null
           action_taken_at: string | null
           answer: string
           answered_by: string
@@ -251,6 +252,7 @@ export type Database = {
         Insert: {
           action_detail?: string | null
           action_outcome?: string | null
+          action_record_id?: string | null
           action_taken_at?: string | null
           answer?: string
           answered_by: string
@@ -270,6 +272,7 @@ export type Database = {
         Update: {
           action_detail?: string | null
           action_outcome?: string | null
+          action_record_id?: string | null
           action_taken_at?: string | null
           answer?: string
           answered_by?: string
@@ -16576,6 +16579,10 @@ export type Database = {
         Args: { p_organization_id: string; p_route_id: string }
         Returns: number
       }
+      ai_operator_readiness: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
       ai_preview_configuration: {
         Args: {
           p_assistant_id: string
@@ -16665,6 +16672,16 @@ export type Database = {
       apply_price_book_import_run: {
         Args: { p_organization_id: string; p_run_id: string }
         Returns: undefined
+      }
+      approve_agent_work_item: {
+        Args: {
+          p_custom?: Json
+          p_run_id: string
+          p_status_id: string
+          p_steps: string[]
+          p_title: string
+        }
+        Returns: string
       }
       archive_contact: {
         Args: { p_contact_id: string; p_organization_id: string }
@@ -21053,6 +21070,27 @@ export type Database = {
           priced_jobs: number
           priced_minor: number
           type_id: string
+        }[]
+      }
+      work_type_review: {
+        Args: { p_organization_id: string }
+        Returns: {
+          archived: boolean
+          catalog_items: number
+          checklist_template_steps: number
+          last_work_item_created_at: string
+          name: string
+          name_suggests_test: boolean
+          open_work_items: number
+          publicly_bookable: boolean
+          resource_requirements: number
+          schedulable: boolean
+          similar_types: Json
+          stages: number
+          work_items: number
+          work_type_id: string
+          workflow_actions: number
+          workflow_rules_naming_it: number
         }[]
       }
     }

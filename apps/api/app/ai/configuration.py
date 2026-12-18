@@ -33,4 +33,9 @@ def resolve_configuration(settings, *, token: str, organization_id: str, preview
     allowed = set(policy.get("tools") or [])
     tools = tuple(tool for tool in TOOLS if tool.name in allowed)
     actions = ACTIONS if policy.get("policy") in ("suggest", "human_approval") else ()
+    # An agent saved with an action list may suggest only those; one saved before the list existed
+    # keeps every action its policy allows, so publishing nothing new changes nothing.
+    if isinstance(policy.get("actions"), list):
+        named = set(policy["actions"])
+        actions = tuple(action for action in actions if action.name in named)
     return (resolved.get("instructions", ""), tools, actions, resolved)

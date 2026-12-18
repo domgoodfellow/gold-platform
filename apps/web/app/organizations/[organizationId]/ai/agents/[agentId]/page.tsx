@@ -30,6 +30,7 @@ export default async function AgentPage({
     <AgentWorkbench
       key={agentId}
       organizationId={organizationId}
+      organizationName={organization.name}
       userId={actor.id}
       agent={result.data}
       data={data}

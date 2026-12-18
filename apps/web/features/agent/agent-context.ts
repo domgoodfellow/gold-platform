@@ -15,6 +15,9 @@ export type AgentViewing = Viewing;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** The page's own title (`work/configuration/page.tsx`). */
+export const WORK_TYPES_LABEL = 'Work types';
+
 export function resolveAgentViewing(pathname: string): AgentViewing {
   const address=new URL(pathname,'http://local.invalid');
   const administration=platformSubpath(address.pathname);
@@ -32,6 +35,12 @@ export function resolveAgentViewing(pathname: string): AgentViewing {
   // longest registered route that prefixes the path names the area.
   const parts = pathname.split(/[?#]/)[0].split('/').filter(Boolean);
   const rest = parts.slice(2);
+  // Work types is a page of Work, not an area of its own, and its selected type is `?type=`, not a
+  // path segment. Named here so the Agent is told which page and which type, never a label from the page.
+  if (rest[0] === 'work' && rest[1] === 'configuration' && rest.length === 2) {
+    const type = address.searchParams.get('type');
+    return { workspace: WORK_TYPES_LABEL, recordId: type && UUID.test(type) ? type : null, recordKind: 'Work type' };
+  }
   const routeOf = (candidate: (typeof AREAS)[number]) => (candidate.route ?? candidate.segment).split('/');
   const byRoute = AREAS.filter((candidate) => routeOf(candidate).every((part, index) => rest[index] === part))
     .sort((a, b) => routeOf(b).length - routeOf(a).length)[0];

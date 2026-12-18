@@ -1,6 +1,6 @@
 """Which questions this platform can be asked, and which function answers each.
 
-**Six, and the list grows one entry per slice that has a screen behind it.** A tool list written ahead
+**Seven, and the list grows one entry per slice that has a screen behind it.** A tool list written ahead
 of its callers is a speculative abstraction: nothing is built before it has a caller, and here it has
 a second cost: every tool is a sentence in a prompt, and a model given nine plausible tools
 chooses worse than one given the few that fit. Two of these are the onboarding
@@ -215,6 +215,29 @@ TIME_COMMITTED = Tool(
     function="time_committed",
 )
 
+# Written from the Work types review: a business that tested in its own workspace asks which kinds
+# of work are real. The function reports what uses each type; whether one is disposable is the
+# person's call, so the description says what the counts cannot see as plainly as what they show.
+WORK_TYPE_REVIEW = Tool(
+    name="work_type_review",
+    description=(
+        "Every kind of work (Work type) this business has defined, with what uses each one: how "
+        "many work items have that type and how many are still open, when the last was added, its "
+        "stages, the catalog items it delivers, the workflow steps and workflow rules that name it, "
+        "staffing requirements and checklist template steps, whether it is archived, and whether "
+        "customers can book it online. work_items is an exact count of linked work items, so 0 "
+        "means none are linked. It cannot see links customers already hold to an online-bookable "
+        "type, outside systems or spreadsheets; say so instead of calling a type unused.\n\n"
+        "name_suggests_test and similar_types are clues, not findings. A name like 'Test' or two "
+        "similar names mean a person should check, never that a type can be removed. For each "
+        "similar pair, name both types, give the signal and compare their usage.\n\n"
+        "Lead with the most useful finding, then the types that support it with their counts, "
+        "then one concrete next step. Recommend investigation, not deletion."
+    ),
+    schema={"type": "object", "properties": {}, "additionalProperties": False},
+    function="work_type_review",
+)
+
 TOOLS: tuple[Tool, ...] = (
     WORK_AT_RISK,
     CUSTOMERS_NOT_CONTACTED,
@@ -222,6 +245,7 @@ TOOLS: tuple[Tool, ...] = (
     INVOICED_AND_INCURRED,
     WORK_MARKED_COMPLETE,
     TIME_COMMITTED,
+    WORK_TYPE_REVIEW,
 )
 
 

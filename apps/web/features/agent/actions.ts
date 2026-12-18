@@ -21,6 +21,15 @@ import { requireOrganization } from '@/lib/route/organization';
 import { canAnswerQuestions } from '@/lib/domain/assistant/questions';
 import { resolveOperatorAgent } from '@/lib/domain/ai/agents';
 import { requirePlatformCapability } from '@/lib/route/platform';
+import { listWorkItemTypes } from '@/lib/domain/work-items/types';
+import {
+  approveWorkItemDraft,
+  draftSteps,
+  listWorkDraftTargets,
+  reviewWorkTypes,
+  type WorkDraftTarget,
+  type WorkTypeEvidence,
+} from '@/lib/domain/assistant/work-drafts';
 
 /**
  * What an Agent action hands back. `runs` is the transcript of the conversation it touched,
@@ -260,4 +269,89 @@ export async function decideAction(
   // result carries the refreshed conversation list back to it directly, so nothing here revalidates
   // a layout the rail no longer depends on to see its own write.
   return state;
+}
+
+export type WorkTypeEvidenceState = { error: string | null; types: WorkTypeEvidence[] };
+
+/** The Work types behind an answer, read again now under the viewer's own session. */
+export async function workTypeEvidenceAction(organizationId: string): Promise<WorkTypeEvidenceState> {
+  const { db } = await requireOrganization(organizationId);
+  try {
+    return { error: null, types: await reviewWorkTypes(db, organizationId) };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: 'Could not read the Work types. Try again.', types: [] };
+    throw error;
+  }
+}
+
+export type WorkDraftOptionsState = {
+  error: string | null;
+  mayCreate: boolean;
+  targets: WorkDraftTarget[];
+  types: { id: string; name: string; archived: boolean }[];
+};
+
+/** What the review of a Work item draft needs: where it may be filed, and the names of the types it is about. */
+export async function workDraftOptionsAction(organizationId: string): Promise<WorkDraftOptionsState> {
+  const { db, organization } = await requireOrganization(organizationId);
+  const mayCreate = organization.capabilities.includes('work_item.create');
+  try {
+    const [types, targets] = await Promise.all([
+      listWorkItemTypes(db, { organizationId, includeArchived: true }),
+      mayCreate ? listWorkDraftTargets(db, organizationId) : Promise.resolve([]),
+    ]);
+    return { error: null, mayCreate, targets, types: types.map((type) => ({ id: type.id, name: type.name, archived: Boolean(type.archivedAt) })) };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: 'Could not load the Work types. Try again.', mayCreate, targets: [], types: [] };
+    throw error;
+  }
+}
+
+export type ApproveWorkDraftState = AskActionState & { createdWorkItemId?: string };
+
+/**
+ * Approve one Work item draft as edited in its review. The Work item is created under the
+ * approver's own permission; a refusal keeps the draft waiting and returns the reason.
+ */
+export async function approveWorkDraftAction(
+  _previous: ApproveWorkDraftState,
+  formData: FormData,
+): Promise<ApproveWorkDraftState> {
+  const organizationId = String(formData.get('organizationId') ?? '');
+  const { db } = await requireOrganization(organizationId);
+  const runId = String(formData.get('runId') ?? '');
+  try {
+    const createdWorkItemId = await approveWorkItemDraft(db, {
+      organizationId,
+      runId,
+      title: String(formData.get('title') ?? ''),
+      statusId: String(formData.get('statusId') ?? ''),
+      steps: draftSteps(
+        String(formData.get('steps') ?? '').split('\n'),
+        String(formData.get('doneWhen') ?? ''),
+      ),
+    });
+    const runs = await listAgentConversationRuns(db, { organizationId, conversationId: String(formData.get('conversationId') ?? '') });
+    return {
+      error: null,
+      createdWorkItemId,
+      conversationId: String(formData.get('conversationId') ?? '') || undefined,
+      runs: runs.length ? runs : undefined,
+    };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message };
+    throw error;
+  }
+}
+
+/** The name of the Work type selected on the page, for the Agent's context line. Null when it is not this business's. */
+export async function workTypeNameAction(organizationId: string, typeId: string): Promise<string | null> {
+  const { db } = await requireOrganization(organizationId);
+  try {
+    const types = await listWorkItemTypes(db, { organizationId, includeArchived: true });
+    return types.find((type) => type.id === typeId)?.name ?? null;
+  } catch (error) {
+    if (error instanceof DomainError) return null;
+    throw error;
+  }
 }
