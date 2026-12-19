@@ -6,7 +6,7 @@ import { SECTION_KINDS, WebsiteContentSchema, type SiteTemplate, type WebsiteCon
 import { PagePanel, WorkspaceRailProvider } from '@/components/panels/workspace-right-rail';
 import { CreateWebsite } from '@/features/studio/website/create-website';
 import { SectionEditor } from '@/features/studio/website/section-editors';
-import { WebsiteWorkbench } from '@/features/studio/website/website-workbench';
+import { WebsiteWorkbench, type WebsiteFrame } from '@/features/studio/website/website-workbench';
 import { newId } from '@/lib/domain/public-site/composition';
 import { SECTION_REGISTRY } from '@/lib/domain/public-site/section-registry';
 import type { EditorRevision, RevisionHistoryEntry } from '@/lib/domain/public-site/public-site';
@@ -18,13 +18,14 @@ const actions = vi.hoisted(() => {
   return {
     createWebsiteAction: action(idle), createDraftAction: action(idle), saveDraftAction: action({ error: null, success: 'Draft saved.' }),
     submitRevisionAction: action(idle), publishRevisionAction: action(idle), discardDraftAction: action(idle),
+    restartFromPublishedAction: action(idle),
   };
 });
 vi.mock('@/features/studio/website/actions', () => actions);
 
 const FORM = { id: '11111111-1111-4111-8111-111111111111', name: 'Quote', published: true };
-const FRAME = {
-  experience: 'organization_website' as const,
+const FRAME: WebsiteFrame = {
+  experience: 'organization_website',
   profile: { displayName: 'Acme', tagline: null, intro: null, contactEmail: null, contactPhone: null, address: null },
   brand: { accent: null, headingFont: 'sans' as const, bodyFont: 'sans' as const, logoPath: null },
   logoSrc: null,
@@ -39,11 +40,11 @@ function revision(sections: WebsiteSection[] = [], overrides: Partial<EditorRevi
   };
 }
 
-function renderWorkbench(working: EditorRevision | null, extra: { hasWebsite?: boolean; templates?: SiteTemplate[]; published?: EditorRevision | null; history?: RevisionHistoryEntry[]; panel?: 'history' } = {}) {
+function renderWorkbench(working: EditorRevision | null, extra: { hasWebsite?: boolean; templates?: SiteTemplate[]; published?: EditorRevision | null; history?: RevisionHistoryEntry[]; panel?: 'history'; frame?: WebsiteFrame } = {}) {
   return render(
     <WorkspaceRailProvider>
       <WebsiteWorkbench
-        organizationId="o1" timezone="America/Toronto" hasWebsite={extra.hasWebsite ?? true} frame={FRAME} working={working} published={extra.published ?? null}
+        organizationId="o1" timezone="America/Toronto" hasWebsite={extra.hasWebsite ?? true} frame={extra.frame ?? FRAME} working={working} published={extra.published ?? null}
         history={extra.history ?? []} forms={[FORM]} initialPanel={extra.panel ?? null}
         siteTemplates={extra.templates ?? []} pageTemplates={[]} sectionPatterns={[]}
       />
@@ -176,6 +177,49 @@ describe('composing a page', () => {
   });
 });
 
+describe('the header and footer every page shares', () => {
+  it('edits the navigation in the Header inspector, as part of the draft', async () => {
+    const user = userEvent.setup();
+    renderWorkbench(revision());
+    expect(screen.queryByRole('button', { name: 'Navigation' })).toBeNull();
+    await user.click(within(structure()).getByRole('button', { name: 'Header' }));
+    const navigation = screen.getByRole('group', { name: 'Navigation' });
+    await user.click(within(navigation).getByRole('button', { name: 'Add external link' }));
+    expect(screen.getByText('Unsaved changes')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Edit logo and colours' }).getAttribute('href')).toBe('/organizations/o1/settings/branding');
+  });
+
+  it('shows the footer\'s contact details and where they are changed', async () => {
+    const user = userEvent.setup();
+    renderWorkbench(revision(), { frame: { ...FRAME, profile: { ...FRAME.profile, contactPhone: '+14165550100' } } });
+    await user.click(within(structure()).getByRole('button', { name: 'Footer' }));
+    expect(screen.getByText('(416)555-0100')).toBeTruthy();
+    expect(screen.getAllByText('Not set')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Edit public profile' }).getAttribute('href')).toBe('/organizations/o1/settings/public-profile');
+  });
+
+  it('does not offer navigation that GildOps\' own header would not draw', async () => {
+    const user = userEvent.setup();
+    renderWorkbench(revision(), { frame: { ...FRAME, experience: 'gildops_marketing' } });
+    await user.click(within(structure()).getByRole('button', { name: 'Header' }));
+    expect(screen.queryByRole('group', { name: 'Navigation' })).toBeNull();
+    expect(screen.getByText(/header are set in the site's code/)).toBeTruthy();
+  });
+});
+
+describe('a section\'s parts', () => {
+  it('lists the selected section\'s parts in their own words and opens each one\'s field', async () => {
+    const user = userEvent.setup();
+    const cards = { ...SECTION_REGISTRY.capabilities.create(newId()), heading: 'What we do', items: [{ title: 'Repairs', body: 'Fixed fast.' }, { title: 'Installs', body: 'Done right.' }] };
+    renderWorkbench(revision([cards]));
+    await user.click(within(structure()).getByRole('button', { name: 'Services' }));
+    const parts = within(structure()).getByRole('group', { name: 'Parts of Services' });
+    expect(within(parts).getAllByRole('button').map((button) => button.textContent)).toEqual(['What we do', 'Repairs', 'Installs']);
+    await user.click(within(parts).getByRole('button', { name: 'Installs' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Card 2 title'));
+  });
+});
+
 describe('editing a section', () => {
   it.each(SECTION_KINDS)('has an editor for %s that changes only what it shows', async (kind) => {
     const user = userEvent.setup();
@@ -204,6 +248,19 @@ describe('the revision lifecycle', () => {
     expect(screen.getByText(/^Draft created/)).toBeTruthy();
     expect(screen.getByText('Draft is based on an older revision.')).toBeTruthy();
     expect(screen.getByText('Publishing this draft would replace revision 7.')).toBeTruthy();
+  });
+
+  it('sets a stale draft aside for a new one from the published revision, only after confirming', async () => {
+    const user = userEvent.setup();
+    renderWorkbench(stale, { published, history });
+    await user.click(screen.getByRole('button', { name: 'Edit revision 7 instead' }));
+    expect(actions.restartFromPublishedAction).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/Revision 4 will be discarded; it stays in history and can be restored/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Start from revision 7' }));
+    const data = actions.restartFromPublishedAction.mock.calls[0]![1];
+    expect(data.get('revisionId')).toBe('r4');
+    expect(data.get('organizationId')).toBe('o1');
   });
 
   it('does not warn about a draft that is current', () => {

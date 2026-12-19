@@ -84,6 +84,26 @@ export async function publishRevisionAction(_state: WebsiteActionState, formData
   return { error: null, success: 'Published.' };
 }
 
+/**
+ * A stale draft set aside for the published website: the working revision is discarded (it stays in
+ * history and can be restored) and a new draft starts from the published revision, so it is not
+ * stale. Should the second step fail, no draft is open and the editor offers to create one.
+ */
+export async function restartFromPublishedAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
+  const identity = ids(formData);
+  await requireOrganization(identity.organizationId);
+  const db = await getDb();
+  try {
+    await discardSiteDraft(db, identity.organizationId, identity.revisionId);
+    await createSiteDraft(db, { organizationId: identity.organizationId, fromRevisionId: null });
+  } catch (error) {
+    refresh(identity.organizationId);
+    return failure(error);
+  }
+  refresh(identity.organizationId);
+  return { error: null, success: 'New draft started from the published website.' };
+}
+
 /** Ends the working draft unpublished; it stays in history, read-only. Public output is untouched. */
 export async function discardDraftAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
   const identity = ids(formData);

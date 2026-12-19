@@ -21,20 +21,21 @@ type EditorProps<K extends SectionKind> = {
   forms: FormOption[];
 };
 
-function Field({ label, value, onChange, multiline = false }: { label: string; value: string; onChange: (value: string) => void; multiline?: boolean }) {
+/** `part` marks the field Structure can bring into view (`section-parts.ts`). */
+function Field({ label, value, onChange, multiline = false, part }: { label: string; value: string; onChange: (value: string) => void; multiline?: boolean; part?: string }) {
   const Control = multiline ? TextArea : TextInput;
   return (
-    <FieldLabel className="grid gap-1 text-sm">
+    <FieldLabel className="grid gap-1 text-sm" data-part={part}>
       {label}
       <Control value={value} rows={multiline ? 3 : undefined} onChange={(event) => onChange(event.target.value)} />
     </FieldLabel>
   );
 }
 
-function LinkFields({ label, link, onChange, optional }: { label: string; link: PublicLink | undefined; onChange: (link: PublicLink | undefined) => void; optional?: boolean }) {
+function LinkFields({ label, link, onChange, optional, part }: { label: string; link: PublicLink | undefined; onChange: (link: PublicLink | undefined) => void; optional?: boolean; part?: string }) {
   const value = link ?? { label: '', href: '' };
   return (
-    <fieldset className="grid gap-2 rounded-md border border-border p-3">
+    <fieldset className="grid gap-2 rounded-md border border-border p-3" data-part={part}>
       <legend className="px-1 text-sm font-medium">{label}</legend>
       <Field label="Label" value={value.label} onChange={(next) => onChange({ ...value, label: next })} />
       <Field label="Path or anchor" value={value.href} onChange={(next) => onChange({ ...value, href: next })} />
@@ -52,7 +53,7 @@ function ItemList<T>({ label, items, min, max, blank, onChange, children }: {
   return (
     <div className="grid gap-3">
       {items.map((item, index) => (
-        <div key={index} className="grid gap-2 border-l-2 border-border pl-3">
+        <div key={index} className="grid gap-2 border-l-2 border-border pl-3" data-part={`item-${index}`}>
           {children(item, (next) => onChange(items.map((entry, i) => (i === index ? next : entry))), index)}
           <div>
             <Button type="button" tone="text" size="small" disabled={items.length <= min} aria-label={`Remove ${label} ${index + 1}`} onClick={() => onChange(items.filter((_, i) => i !== index))}>Remove {label.toLowerCase()}</Button>
@@ -80,11 +81,11 @@ function Hero({ section, onChange }: EditorProps<'hero'>) {
         <SelectField value={section.variant} onValueChange={(next) => onChange({ ...section, variant: next as typeof section.variant })} options={[...variants.map((variant) => ({ value: variant.value, label: variant.label }))]} />
       </FieldLabel>
       <Field label="Eyebrow" value={section.eyebrow} onChange={(value) => onChange({ ...section, eyebrow: value })} />
-      <Field label="Heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
+      <Field label="Heading" part="heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
       <Field label="Body" multiline value={section.body} onChange={(value) => onChange({ ...section, body: value })} />
-      <LinkFields label="Primary action" link={section.primaryCta} onChange={(link) => link && onChange({ ...section, primaryCta: link })} />
+      <LinkFields label="Primary action" part="primaryCta" link={section.primaryCta} onChange={(link) => link && onChange({ ...section, primaryCta: link })} />
       {section.secondaryCta
-        ? <LinkFields label="Secondary action" link={section.secondaryCta} optional onChange={(link) => onChange({ ...section, secondaryCta: link })} />
+        ? <LinkFields label="Secondary action" part="secondaryCta" link={section.secondaryCta} optional onChange={(link) => onChange({ ...section, secondaryCta: link })} />
         : <div><Button type="button" tone="secondary" size="small" onClick={() => onChange({ ...section, secondaryCta: { label: 'Learn more', href: '#more' } })}>Add a secondary action</Button></div>}
     </div>
   );
@@ -94,7 +95,7 @@ function Problem({ section, onChange }: EditorProps<'problem'>) {
   return (
     <div className="grid gap-4">
       <Title kind="problem" />
-      <Field label="Heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
+      <Field label="Heading" part="heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
       <ItemList label="Paragraph" items={section.paragraphs} min={1} max={4} blank={() => ''} onChange={(paragraphs) => onChange({ ...section, paragraphs })}>
         {(paragraph, change, index) => <Field label={`Paragraph ${index + 1}`} multiline value={paragraph} onChange={change} />}
       </ItemList>
@@ -107,7 +108,7 @@ function Content({ section, onChange }: EditorProps<'content'>) {
     <div className="grid gap-4">
       <Title kind="content" />
       <Field label="Eyebrow" value={section.eyebrow} onChange={(value) => onChange({ ...section, eyebrow: value })} />
-      <Field label="Heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
+      <Field label="Heading" part="heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
       <ItemList label="Paragraph" items={section.paragraphs} min={1} max={6} blank={() => ''} onChange={(paragraphs) => onChange({ ...section, paragraphs })}>
         {(paragraph, change, index) => <Field label={`Paragraph ${index + 1}`} multiline value={paragraph} onChange={change} />}
       </ItemList>
@@ -125,7 +126,7 @@ function Capabilities({ section, onChange }: EditorProps<'capabilities'>) {
         <SelectField value={section.variant ?? 'cards'} onValueChange={(next) => onChange({ ...section, variant: next as NonNullable<typeof section.variant> })} options={variants.map((variant) => ({ value: variant.value, label: variant.label }))} />
       </FieldLabel>
       <Field label="Eyebrow" value={section.eyebrow} onChange={(value) => onChange({ ...section, eyebrow: value })} />
-      <Field label="Heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
+      <Field label="Heading" part="heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
       <Field label="Body" multiline value={section.body} onChange={(value) => onChange({ ...section, body: value })} />
       <ItemList<SectionOf<'capabilities'>['items'][number]> label="Card" items={section.items} min={1} max={9} blank={() => ({ title: 'New card', body: 'A sentence about it.' })} onChange={(items) => onChange({ ...section, items })}>
         {(item, change, index) => (
@@ -150,7 +151,7 @@ function Process({ section, onChange }: EditorProps<'process'>) {
     <div className="grid gap-4">
       <Title kind="process" />
       <Field label="Eyebrow" value={section.eyebrow} onChange={(value) => onChange({ ...section, eyebrow: value })} />
-      <Field label="Heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
+      <Field label="Heading" part="heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
       <ItemList label="Step" items={section.items} min={1} max={6} blank={() => ({ step: String(section.items.length + 1).padStart(2, '0'), title: 'New step', body: 'What happens.' })} onChange={(items) => onChange({ ...section, items })}>
         {(item, change, index) => (
           <>
@@ -169,7 +170,7 @@ function Trust({ section, onChange }: EditorProps<'trust'>) {
     <div className="grid gap-4">
       <Title kind="trust" />
       <Field label="Eyebrow" value={section.eyebrow} onChange={(value) => onChange({ ...section, eyebrow: value })} />
-      <Field label="Heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
+      <Field label="Heading" part="heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
       <ItemList label="Reason" items={section.items} min={1} max={6} blank={() => ({ title: 'New reason', body: 'Say it plainly.' })} onChange={(items) => onChange({ ...section, items })}>
         {(item, change, index) => (
           <>
@@ -186,11 +187,11 @@ function Cta({ section, onChange }: EditorProps<'cta'>) {
   return (
     <div className="grid gap-4">
       <Title kind="cta" />
-      <Field label="Heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
+      <Field label="Heading" part="heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
       <Field label="Body" multiline value={section.body} onChange={(value) => onChange({ ...section, body: value })} />
-      <LinkFields label="Primary action" link={section.primaryCta} onChange={(link) => link && onChange({ ...section, primaryCta: link })} />
+      <LinkFields label="Primary action" part="primaryCta" link={section.primaryCta} onChange={(link) => link && onChange({ ...section, primaryCta: link })} />
       {section.secondaryCta
-        ? <LinkFields label="Secondary action" link={section.secondaryCta} optional onChange={(link) => onChange({ ...section, secondaryCta: link })} />
+        ? <LinkFields label="Secondary action" part="secondaryCta" link={section.secondaryCta} optional onChange={(link) => onChange({ ...section, secondaryCta: link })} />
         : <div><Button type="button" tone="secondary" size="small" onClick={() => onChange({ ...section, secondaryCta: { label: 'Learn more', href: '#more' } })}>Add a secondary action</Button></div>}
     </div>
   );
@@ -201,12 +202,12 @@ function FormEditor({ section, onChange, organizationId, forms }: EditorProps<'f
   return (
     <div className="grid gap-4">
       <Title kind="form" />
-      <FieldLabel className="grid gap-1 text-sm">
+      <FieldLabel className="grid gap-1 text-sm" data-part="form">
         Form
         <SelectField value={section.formId} onValueChange={(next) => onChange({ ...section, formId: next })} options={[...(chosen ? [] : [{ value: section.formId, label: 'A form that is no longer available' }]), ...forms.map((form) => ({ value: form.id, label: `${form.name}${form.published ? '' : ' (not published)'}` }))]} />
       </FieldLabel>
       {chosen && !chosen.published ? <Hint>This form is not published, so visitors will see nothing here until it is.</Hint> : null}
-      <Field label="Heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
+      <Field label="Heading" part="heading" value={section.heading} onChange={(value) => onChange({ ...section, heading: value })} />
       <Field label="Introduction" multiline value={section.body} onChange={(value) => onChange({ ...section, body: value })} />
       <div>
         <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/studio/forms/${section.formId}`}>Edit form</ButtonLink>

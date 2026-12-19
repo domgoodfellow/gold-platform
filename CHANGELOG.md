@@ -40,6 +40,9 @@ Entries describe the product or operational change, not every file touched.
 - AI, Agents and Where agents answer now open to a business that has the assistant, instead of waiting for outside-app tools; AI → Tools still does.
 - Grok can answer: xAI joins Anthropic, OpenAI and Google in Administration → AI answering, where a key is added, checked by listing its models, and assigned to a capability.
 - A local or self-hosted model's thinking can be limited with `ASSISTANT_REASONING_EFFORT`; the recommended local model is now `qwen3.5:9b`.
+- Studio's website editor has one toolbar: the revision and its save state on the left, Desktop/Tablet/Mobile and full screen in the centre, the actions and both panel toggles at the edges. The form and portal editors share it.
+- A stale website draft can be set aside from its alert: Edit revision N instead discards it (it stays in history) and opens a new draft from the published revision, after confirming.
+- Website Structure now runs Header, pages, Footer. Navigation is edited in the Header inspector instead of a separate drawer. The Footer shows the public profile's contact details, including the phone number, and links to where they are changed. The selected section lists its heading, items and actions, each opening its field.
 
 ## 2026-12-17
 

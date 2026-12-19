@@ -194,15 +194,14 @@ test('journey C: add a page from a template, link it in the navigation, and it i
   await expect(page.getByText(/used by the platform/).first()).toBeVisible();
   await page.getByLabel('Path').fill('services');
 
-  // Navigation names pages, not addresses.
-  await page.getByRole('button', { name: 'Navigation', exact: true }).click();
+  // Navigation names pages, not addresses. It is the Header's, in Structure.
+  await structure(page).getByRole('button', { name: 'Header', exact: true }).click();
   await chooseOption(page.getByLabel('Add a page'), { label: 'Services' });
   await page.getByRole('button', { name: 'Add page link' }).click();
   await chooseOption(page.getByLabel('Add a page'), { label: 'Home' });
   await page.getByRole('button', { name: 'Add page link' }).click();
   await page.getByRole('button', { name: 'Move Home up' }).click();
   await shot(page, '05-navigation-editor');
-  await page.getByRole('button', { name: 'Close' }).first().click();
 
   await pageRow(page, 'Home').click();
   await shot(page, '06-multi-page-structure');

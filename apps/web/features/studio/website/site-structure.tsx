@@ -7,7 +7,8 @@ import { FieldLabel, Hint, TextInput } from '@/components/controls/inputs';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import { sectionLabel } from '@/lib/domain/public-site/section-registry';
 import { pagePath } from '@/lib/domain/public-site/paths';
-import type { Selection } from './types';
+import { isSection, type Selection } from './types';
+import { sectionParts } from './section-parts';
 import { SelectField } from '@/components/controls/select-field';
 
 /** An icon-less text button small enough to sit on a row; the label is the name a screen reader gets. */
@@ -58,10 +59,30 @@ function AddPage({ templates, disabled, onAdd }: { templates: PageTemplate[]; di
   );
 }
 
+/** Header and Footer: the frame every page shares, at the top and bottom of the tree as on the page. */
+function FrameRow({ label, selected, onSelect }: { label: string; selected: boolean; onSelect: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-current={selected ? 'true' : undefined}
+      className={cx(
+        'flex w-full items-center rounded px-2.5 py-2 text-left text-sm transition',
+        FOCUS_RING,
+        selected ? 'bg-foreground font-medium text-background' : 'text-muted hover:bg-secondary hover:text-foreground',
+      )}
+    >
+      {label}
+    </button>
+  );
+}
+
 /**
- * The website as a tree: its pages, and under the current page its sections in order. Selecting a
- * page shows it in Canvas; selecting a section populates Inspector. Every row has buttons for what
- * it can do — move, duplicate, remove — because dragging is never the only way to reorder.
+ * The website as a tree, top to bottom as a visitor meets it: the header, its pages, and the
+ * footer. Under the current page are its sections in order; under the selected section, its parts
+ * (heading, items, actions) in their own words, each opening its field in Inspector. Selecting a
+ * page shows it in Canvas. Every section row has buttons for what it can do — move, duplicate,
+ * remove — because dragging is never the only way to reorder.
  */
 export function SiteStructure({
   content, pageId, selected, disabled, pageTemplates,
@@ -82,6 +103,7 @@ export function SiteStructure({
 }) {
   return (
     <nav aria-label="Website structure" className="flex flex-col gap-1">
+      <FrameRow label="Header" selected={selected === 'header'} onSelect={() => onSelect('header')} />
       <ul className="flex flex-col gap-1">
         {content.pages.map((page) => {
           const current = page.id === pageId;
@@ -104,23 +126,41 @@ export function SiteStructure({
                 <ol aria-label={`Sections of ${page.name}`} className="ml-3 mt-1 flex flex-col gap-0.5 border-l border-border pl-2">
                   {page.sections.length === 0 ? <li className="px-2 py-1 text-xs text-subtle">No sections yet</li> : null}
                   {page.sections.map((section, index) => {
-                    const isSelected = selected !== 'page' && selected.sectionId === section.id;
+                    const isSelected = isSection(selected) && selected.sectionId === section.id;
+                    const part = isSelected ? selected.part : undefined;
                     return (
-                      <li key={section.id} className={cx('flex items-center justify-between gap-1 rounded', isSelected && 'bg-secondary')}>
-                        <button
-                          type="button"
-                          onClick={() => onSelect({ sectionId: section.id })}
-                          aria-current={isSelected ? 'true' : undefined}
-                          className={cx('min-w-0 flex-1 truncate rounded px-2 py-1.5 text-left text-sm', FOCUS_RING, isSelected ? 'font-medium' : 'text-muted hover:text-foreground')}
-                        >
-                          {sectionLabel(section.kind)}
-                        </button>
-                        <span className="flex shrink-0">
-                          <RowButton label={`Move ${sectionLabel(section.kind)} up`} disabled={disabled || index === 0} onClick={() => onMoveSection(section.id, 'up')}>↑</RowButton>
-                          <RowButton label={`Move ${sectionLabel(section.kind)} down`} disabled={disabled || index === page.sections.length - 1} onClick={() => onMoveSection(section.id, 'down')}>↓</RowButton>
-                          <RowButton label={`Duplicate ${sectionLabel(section.kind)}`} disabled={disabled} onClick={() => onDuplicateSection(section.id)}>⧉</RowButton>
-                          <RowButton label={`Remove ${sectionLabel(section.kind)}`} disabled={disabled} onClick={() => onRemoveSection(section.id)}>✕</RowButton>
-                        </span>
+                      <li key={section.id} className="flex min-w-0 flex-col gap-0.5">
+                        <div className={cx('flex min-w-0 items-center justify-between gap-1 rounded', isSelected && 'bg-secondary')}>
+                          <button
+                            type="button"
+                            onClick={() => onSelect({ sectionId: section.id })}
+                            aria-current={isSelected && !part ? 'true' : undefined}
+                            className={cx('min-w-0 flex-1 truncate rounded px-2 py-1.5 text-left text-sm', FOCUS_RING, isSelected ? 'font-medium' : 'text-muted hover:text-foreground')}
+                          >
+                            {sectionLabel(section.kind)}
+                          </button>
+                          <span className="flex shrink-0">
+                            <RowButton label={`Move ${sectionLabel(section.kind)} up`} disabled={disabled || index === 0} onClick={() => onMoveSection(section.id, 'up')}>↑</RowButton>
+                            <RowButton label={`Move ${sectionLabel(section.kind)} down`} disabled={disabled || index === page.sections.length - 1} onClick={() => onMoveSection(section.id, 'down')}>↓</RowButton>
+                            <RowButton label={`Duplicate ${sectionLabel(section.kind)}`} disabled={disabled} onClick={() => onDuplicateSection(section.id)}>⧉</RowButton>
+                            <RowButton label={`Remove ${sectionLabel(section.kind)}`} disabled={disabled} onClick={() => onRemoveSection(section.id)}>✕</RowButton>
+                          </span>
+                        </div>
+                        {isSelected ? (
+                          <div role="group" aria-label={`Parts of ${sectionLabel(section.kind)}`} className="ml-3 flex flex-col gap-0.5 border-l border-border pl-2">
+                            {sectionParts(section).map((entry) => (
+                              <button
+                                key={entry.key}
+                                type="button"
+                                onClick={() => onSelect({ sectionId: section.id, part: entry.key })}
+                                aria-current={part === entry.key ? 'true' : undefined}
+                                className={cx('truncate rounded px-2 py-1 text-left text-xs', FOCUS_RING, part === entry.key ? 'bg-selected font-medium text-foreground' : 'text-muted hover:bg-secondary hover:text-foreground')}
+                              >
+                                {entry.label}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </li>
                     );
                   })}
@@ -133,6 +173,7 @@ export function SiteStructure({
           );
         })}
       </ul>
+      <FrameRow label="Footer" selected={selected === 'footer'} onSelect={() => onSelect('footer')} />
       <div className="mt-3 border-t border-border pt-3">
         <AddPage templates={pageTemplates} disabled={!!disabled} onAdd={onAddPage} />
         {disabled ? <Hint className="mt-2 text-xs">Read-only while in review.</Hint> : null}

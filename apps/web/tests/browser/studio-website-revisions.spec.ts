@@ -32,7 +32,7 @@ test.describe.serial(`Studio stabilization (${PHASE})`, () => {
       await page.setViewportSize({ width, height });
 
       await page.goto(base);
-      await expect(page.getByText('Website overview').first()).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Open editor' })).toBeVisible();
       await page.waitForTimeout(1500);
       await shot(page, `dashboard-${name}`);
 
@@ -85,7 +85,7 @@ test.describe.serial(`Studio stabilization (${PHASE})`, () => {
     const thumbnail = page.frameLocator('iframe[title^="Revision"]');
     await expect(home(thumbnail)).toBeVisible();
     expect(await home(thumbnail).innerText()).toBe(liveText);
-    await expect(page.getByText(`Published · Revision ${fixture.publishedNumber}`)).toBeVisible();
+    await expect(page.getByText(`Revision ${fixture.publishedNumber}`, { exact: true }).first()).toBeVisible();
     // A picture: nothing inside is reachable, and the full preview is one action away.
     await expect(page.locator('iframe[title^="Revision"]')).toHaveAttribute('tabindex', '-1');
     await expect(page.getByRole('link', { name: 'Open preview' })).toHaveAttribute('href', `/preview/${fixture.organizationId}/${fixture.publishedId}`);
@@ -97,7 +97,7 @@ test.describe.serial(`Studio stabilization (${PHASE})`, () => {
     const before = await revisionCount(CONNECTION(), fixture.organizationId);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/organizations/${fixture.organizationId}/studio`);
-    await page.getByRole('link', { name: 'Review publishing & history' }).click();
+    await page.getByRole('link', { name: 'Publishing & history' }).click();
     await expect(page).toHaveURL(/studio\/website\?panel=history/);
     const list = page.getByRole('list', { name: 'Revisions' });
     await expect(list).toBeVisible();
@@ -126,6 +126,12 @@ test.describe.serial(`Studio stabilization (${PHASE})`, () => {
     // Selecting a section in the canvas opens its editor.
     await canvas.getByRole('button', { name: 'Select the Hero section' }).click();
     await expect(page.getByLabel('Heading')).toHaveValue(STALE_DRAFT_HEADING);
+    // Structure lists the selected section's parts; Header and Footer are the frame every page shares.
+    await expect(page.getByRole('group', { name: 'Parts of Hero' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Website structure' }).getByRole('button', { name: 'Footer', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'Edit public profile' })).toBeVisible();
+    await shot(page, 'workbench-footer');
+    await canvas.getByRole('button', { name: 'Select the Hero section' }).click();
 
     const resize = page.getByRole('separator', { name: 'Resize Structure' });
     await resize.focus();

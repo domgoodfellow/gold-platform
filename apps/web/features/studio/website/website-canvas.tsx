@@ -9,7 +9,7 @@ import { Hint } from '@/components/controls/inputs';
 import { ExperienceView, type ExperienceSite } from '@/features/public-site/experience-view';
 import { sectionLabel } from '@/lib/domain/public-site/section-registry';
 import type { SiteExperience } from '@/lib/domain/public-site/public-site';
-import type { Selection } from './types';
+import { isSection, type Selection } from './types';
 
 export type Viewport = PreviewViewport;
 
@@ -31,7 +31,7 @@ export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSel
   viewport: Viewport;
 }) {
   const decorate = (section: WebsiteSection, rendered: ReactNode) => {
-    const isSelected = selected !== 'page' && selected.sectionId === section.id;
+    const isSelected = isSection(selected) && selected.sectionId === section.id;
     return (
       <div
         role="button"

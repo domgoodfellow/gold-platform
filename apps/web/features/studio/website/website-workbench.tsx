@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { PageTemplate, SectionPattern, SiteTemplate, WebsiteContent, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -19,6 +19,7 @@ import {
   createDraftAction,
   discardDraftAction,
   publishRevisionAction,
+  restartFromPublishedAction,
   saveDraftAction,
   submitRevisionAction,
   type WebsiteActionState,
@@ -31,9 +32,10 @@ import { PageInspector } from './page-inspector';
 import { SectionEditor } from './section-editors';
 import { SectionLibrary } from './section-library';
 import { NavigationEditor } from './navigation-editor';
+import { FooterInspector, HeaderInspector } from './frame-inspector';
 import { CreateWebsite } from './create-website';
 import { WebsiteHistorySheet } from './website-history-sheet';
-import type { FormOption, Selection } from './types';
+import { isSection, type FormOption, type Selection } from './types';
 import { Card } from '@/components/surfaces/card';
 
 const INITIAL: WebsiteActionState = { error: null };
@@ -94,17 +96,36 @@ function NoDraftState({ organizationId, timezone, published, history, historyOpe
 /**
  * The working revision's standing against the published one. Only a stale draft — started before
  * the revision visitors now see — gets a persistent alert: publishing it would replace newer content.
+ * It offers both ways forward: look at the published revision, or set this draft aside and edit a
+ * new one started from it (ADR-058: never merged automatically).
  */
-function StaleAlert({ organizationId, working, published }: { organizationId: string; working: EditorRevision; published: EditorRevision | null }) {
+function StaleAlert({ organizationId, working, published, dirty }: { organizationId: string; working: EditorRevision; published: EditorRevision | null; dirty: boolean }) {
+  const [restartState, restartAction, restarting] = useActionState(restartFromPublishedAction, INITIAL);
+  useActionFeedback(restartState);
   if (!working.stale || !published) return null;
+  const formId = `restart-${working.id}`;
   return (
     <Alert variant="warning" data-stale-draft>
       <AlertTitle>Draft is based on an older revision.</AlertTitle>
       <AlertDescription>
         <p>Publishing this draft would replace revision {published.number}.</p>
+        <form id={formId} action={restartAction}>
+          <input type="hidden" name="organizationId" value={organizationId} />
+          <input type="hidden" name="revisionId" value={working.id} />
+        </form>
         <div className="mt-2 flex flex-wrap gap-2">
+          <ConfirmSubmit
+            formId={formId}
+            label={`Edit revision ${published.number} instead`}
+            confirmLabel={`Start from revision ${published.number}`}
+            description={`Revision ${working.number}${dirty ? ' and your unsaved changes' : ''} will be discarded; it stays in history and can be restored. A new draft starts from revision ${published.number}, the published website.`}
+            tone="secondary"
+            size="small"
+            pending={restarting}
+          />
           <ButtonLink tone="secondary" size="small" href={`/preview/${organizationId}/${published.id}`} target="_blank">View revision {published.number}</ButtonLink>
         </div>
+        <ErrorText>{restartState.error}</ErrorText>
       </AlertDescription>
     </Alert>
   );
@@ -131,8 +152,16 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const [selected, setSelected] = useState<Selection>('page');
   const [viewport, setViewport] = useState<Viewport>('desktop');
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [navigationOpen, setNavigationOpen] = useState(false);
   const panel = useHistoryPanel(historyOpen);
+  const inspectorRef = useRef<HTMLFieldSetElement>(null);
+
+  // Choosing a section's part in Structure brings its field into view in Inspector, ready to type.
+  useEffect(() => {
+    if (!isSection(selected) || !selected.part) return;
+    const target = inspectorRef.current?.querySelector<HTMLElement>(`[data-part="${selected.part}"]`);
+    target?.scrollIntoView?.({ block: 'nearest' });
+    target?.querySelector<HTMLElement>('input, textarea, button')?.focus({ preventScroll: true });
+  }, [selected]);
 
   const [saveState, saveAction, saving] = useActionState(saveDraftAction, INITIAL);
   const [submitState, submitAction, submitting] = useActionState(submitRevisionAction, INITIAL);
@@ -159,7 +188,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const isDraft = working.status === 'draft';
   const home = content.pages.find((page) => page.isHome) ?? content.pages[0]!;
   const page = content.pages.find((entry) => entry.id === pageId) ?? home;
-  const section = selected === 'page' ? null : page.sections.find((entry) => entry.id === selected.sectionId) ?? null;
+  const section = isSection(selected) ? page.sections.find((entry) => entry.id === selected.sectionId) ?? null : null;
 
   const change = (next: WebsiteContent) => { if (isDraft) setContent(next); };
   const identityFields = (
@@ -205,9 +234,24 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
     />
   );
 
+  const navigation = (
+    <NavigationEditor
+      content={content} disabled={!isDraft}
+      onAddPage={(id) => change(addNavigationPage(content, id))}
+      onAddExternal={() => change(addNavigationExternal(content))}
+      onChange={(item) => change(updateNavigationItem(content, item))}
+      onMove={(id, direction) => change(moveNavigationItem(content, id, direction))}
+      onRemove={(id) => change(removeNavigationItem(content, id))}
+    />
+  );
+
   const inspector = (
-    <fieldset disabled={!isDraft} className="contents">
-      {section ? (
+    <fieldset ref={inspectorRef} disabled={!isDraft} className="contents">
+      {selected === 'header' ? (
+        <HeaderInspector organizationId={organizationId} experience={frame.experience} profile={frame.profile} navigation={navigation} />
+      ) : selected === 'footer' ? (
+        <FooterInspector organizationId={organizationId} experience={frame.experience} profile={frame.profile} />
+      ) : section ? (
         <SectionEditor
           // A new section is a new editor: its fields must not inherit the last one's focus or text.
           key={section.id}
@@ -247,73 +291,82 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
     ? (published.createdSource === 'migration' ? `Revision ${published.number} is published (by a GildOps release)` : `Revision ${published.number} is published`)
     : 'Nothing published';
 
+  const toolbarStart = (
+    <div className="grid min-w-0 gap-0.5">
+      <span className="truncate text-sm font-medium" data-working-revision={working.number}>Revision {working.number} · {isDraft ? 'Draft' : 'In review'}</span>
+      <span className="flex min-w-0 flex-wrap gap-x-3 text-xs">
+        <span className={cx(dirty ? 'font-medium text-foreground' : 'text-muted')} role="status">{saveStatus}</span>
+        <span className="text-muted" data-published-revision={published?.number}>{standing}</span>
+      </span>
+    </div>
+  );
+
+  const toolbarEnd = (
+    <>
+      <WebsiteHistorySheet organizationId={organizationId} timezone={timezone} history={history} workingId={working.id} publishedId={published?.id ?? null} {...panel} />
+      <ButtonLink tone="secondary" size="small" href={previewHref} target="_blank">
+        Preview{dirty ? ' (last saved)' : ''}
+      </ButtonLink>
+      <form id={discardFormId} action={discardAction}>{identityFields}</form>
+      <ConfirmSubmit
+        formId={discardFormId}
+        label="Discard draft"
+        confirmLabel={`Discard revision ${working.number}`}
+        description={`Revision ${working.number}${dirty ? ' and your unsaved changes' : ''} will no longer be edited or published. It stays in history and can be restored. The published website does not change.`}
+        tone="secondary"
+        size="small"
+        pending={discarding}
+      />
+      {isDraft ? (
+        <>
+          <form action={saveAction} onSubmit={() => setSubmittedSnapshot(JSON.stringify(content))}>
+            {identityFields}
+            <input type="hidden" name="content" value={JSON.stringify(content)} />
+            <Button size="small" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
+          </form>
+          <form action={submitAction}>
+            {identityFields}
+            <Button tone="secondary" size="small" disabled={submitting || dirty} title={dirty ? 'Save your changes before sending for review.' : undefined}>
+              Send for review
+            </Button>
+          </form>
+        </>
+      ) : working.stale && published ? (
+        <>
+          <form id={replaceFormId} action={publishAction}>
+            {identityFields}
+            <input type="hidden" name="replaceNewer" value="true" />
+          </form>
+          <ConfirmSubmit
+            formId={replaceFormId}
+            label="Publish"
+            confirmLabel={`Replace revision ${published.number}`}
+            description={`Revision ${published.number} was published after this draft was started. Publishing revision ${working.number} replaces it on the public website, with every page and the navigation.`}
+            tone="primary"
+            size="small"
+            pending={publishing}
+          />
+        </>
+      ) : (
+        <form action={publishAction}>
+          {identityFields}
+          <Button size="small" disabled={publishing}>{publishing ? 'Publishing…' : 'Publish'}</Button>
+        </form>
+      )}
+    </>
+  );
+
   return (
     <div className="grid min-w-0 gap-3">
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-3 flex-row">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-sm font-medium" data-working-revision={working.number}>Revision {working.number} · {isDraft ? 'Draft' : 'In review'}</span>
-          <span className={cx('text-xs', dirty ? 'font-medium text-foreground' : 'text-muted')} role="status">{saveStatus}</span>
-          <span className="text-xs text-muted" data-published-revision={published?.number}>{standing}</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" tone="secondary" size="small" onClick={() => setNavigationOpen(true)}>Navigation</Button>
-          <WebsiteHistorySheet organizationId={organizationId} timezone={timezone} history={history} workingId={working.id} publishedId={published?.id ?? null} {...panel} />
-          <ButtonLink tone="secondary" size="small" href={previewHref} target="_blank">
-            Preview{dirty ? ' (last saved)' : ''}
-          </ButtonLink>
-          <form id={discardFormId} action={discardAction}>{identityFields}</form>
-          <ConfirmSubmit
-            formId={discardFormId}
-            label="Discard draft"
-            confirmLabel={`Discard revision ${working.number}`}
-            description={`Revision ${working.number}${dirty ? ' and your unsaved changes' : ''} will no longer be edited or published. It stays in history and can be restored. The published website does not change.`}
-            tone="secondary"
-            pending={discarding}
-          />
-          {isDraft ? (
-            <>
-              <form action={saveAction} onSubmit={() => setSubmittedSnapshot(JSON.stringify(content))}>
-                {identityFields}
-                <input type="hidden" name="content" value={JSON.stringify(content)} />
-                <Button size="small" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
-              </form>
-              <form action={submitAction}>
-                {identityFields}
-                <Button tone="secondary" size="small" disabled={submitting || dirty} title={dirty ? 'Save your changes before sending for review.' : undefined}>
-                  Send for review
-                </Button>
-              </form>
-            </>
-          ) : working.stale && published ? (
-            <>
-              <form id={replaceFormId} action={publishAction}>
-                {identityFields}
-                <input type="hidden" name="replaceNewer" value="true" />
-              </form>
-              <ConfirmSubmit
-                formId={replaceFormId}
-                label="Publish"
-                confirmLabel={`Replace revision ${published.number}`}
-                description={`Revision ${published.number} was published after this draft was started. Publishing revision ${working.number} replaces it on the public website, with every page and the navigation.`}
-                tone="primary"
-                pending={publishing}
-              />
-            </>
-          ) : (
-            <form action={publishAction}>
-              {identityFields}
-              <Button size="small" disabled={publishing}>{publishing ? 'Publishing…' : 'Publish'}</Button>
-            </form>
-          )}
-        </div>
-      </Card>
+      <StaleAlert organizationId={organizationId} working={working} published={published} dirty={dirty} />
       {[saveState, submitState, publishState, discardState].map((state, index) => <ErrorText key={index}>{state.error}</ErrorText>)}
-      <StaleAlert organizationId={organizationId} working={working} published={published} />
 
       <EditorLayout
         id="website"
         structure={structure}
         inspector={inspector}
+        toolbarStart={toolbarStart}
+        toolbarEnd={toolbarEnd}
         canvasTools={<ViewportControl value={viewport} onChange={setViewport} label="Canvas width" />}
       >
         <WebsiteCanvas
@@ -329,14 +382,6 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
       </EditorLayout>
 
       <SectionLibrary open={libraryOpen} onOpenChange={setLibraryOpen} forms={forms} patterns={sectionPatterns} onAdd={onAddSection} />
-      <NavigationEditor
-        open={navigationOpen} onOpenChange={setNavigationOpen} content={content} disabled={!isDraft}
-        onAddPage={(id) => change(addNavigationPage(content, id))}
-        onAddExternal={() => change(addNavigationExternal(content))}
-        onChange={(item) => change(updateNavigationItem(content, item))}
-        onMove={(id, direction) => change(moveNavigationItem(content, id, direction))}
-        onRemove={(id) => change(removeNavigationItem(content, id))}
-      />
     </div>
   );
 }

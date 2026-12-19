@@ -149,7 +149,9 @@ function Pane({ label, title, hidden, scroll = true, className, children }: { la
 
 /**
  * Studio's workbench: Structure | Canvas | Inspector over one thing being edited (a website, a
- * form). Every editor uses this one layout rather than its own panels.
+ * form), under one toolbar: the Structure toggle and what is being edited on the left, the canvas's
+ * own controls and Maximize in the centre, the editor's actions and the Inspector toggle on the
+ * right. Every editor uses this one layout rather than its own panels.
  *
  * - **Wide** (the workbench at least `COMPACT_BELOW` wide): side panels are columns, each resizable
  *   between its minimum and maximum, collapsible and restorable on its own; Maximize gives the
@@ -162,7 +164,7 @@ function Pane({ label, title, hidden, scroll = true, className, children }: { la
  * belongs to the editor that renders this, so resizing, collapsing, maximizing or moving between
  * layouts never discards it; collapsed columns stay mounted.
  */
-export function EditorLayout({ id, structure, inspector, children, structureLabel = 'Structure', inspectorLabel = 'Inspector', canvasLabel = 'Canvas', canvasTools }: {
+export function EditorLayout({ id, structure, inspector, children, structureLabel = 'Structure', inspectorLabel = 'Inspector', canvasLabel = 'Canvas', canvasTools, toolbarStart, toolbarEnd }: {
   /** Which editor this is, for its remembered layout. */
   id: string;
   structure: ReactNode;
@@ -171,8 +173,12 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
   structureLabel?: string;
   inspectorLabel?: string;
   canvasLabel?: string;
-  /** Controls that belong to the canvas (e.g. its reference width), in its header. */
+  /** Controls that belong to the canvas (e.g. its reference width), centred in the toolbar. */
   canvasTools?: ReactNode;
+  /** What is being edited and its state, after the Structure toggle. Without it the toolbar names the canvas. */
+  toolbarStart?: ReactNode;
+  /** The editor's own actions (save, publish…), before the Inspector toggle. */
+  toolbarEnd?: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState<number | null>(null);
@@ -235,14 +241,47 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
   const structureOpen = compact ? drawer === 'structure' : showStructure;
   const inspectorOpen = compact ? drawer === 'inspector' : showInspector;
 
+  const toolbar = (
+    <Card
+      data-editor-toolbar
+      className={cx(
+        'shrink-0 gap-2 p-1.5 py-1.5',
+        // Wide: the canvas controls sit in the centre, whatever the two sides hold. Compact: one wrapping row.
+        compact ? 'flex flex-row flex-wrap items-center' : 'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center',
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <PanelToggle label={structureOpen ? `Hide ${structureLabel}` : `Show ${structureLabel}`} pressed={structureOpen} onClick={() => toggle('structure')}>
+          <PanelLeft aria-hidden className="size-4" />
+        </PanelToggle>
+        {toolbarStart ?? <h2 className="px-1 text-sm font-semibold">{canvasLabel}</h2>}
+      </div>
+      <div className={cx('flex items-center gap-1', compact && 'mr-auto')}>
+        {canvasTools}
+        {!compact ? (
+          <PanelToggle label={maximized ? 'Restore panels' : 'Maximize canvas'} pressed={maximized} onClick={() => setMaximized((value) => !value)}>
+            {maximized ? <Minimize2 aria-hidden className="size-4" /> : <Maximize2 aria-hidden className="size-4" />}
+          </PanelToggle>
+        ) : null}
+      </div>
+      <div className="flex min-w-0 items-center justify-end gap-2">
+        {toolbarEnd ? <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">{toolbarEnd}</div> : null}
+        <PanelToggle label={inspectorOpen ? `Hide ${inspectorLabel}` : `Show ${inspectorLabel}`} pressed={inspectorOpen} onClick={() => toggle('inspector')}>
+          <PanelRight aria-hidden className="size-4" />
+        </PanelToggle>
+      </div>
+    </Card>
+  );
+
   return (
     <div
       ref={root}
       data-editor-layout={compact ? 'compact' : 'wide'}
       data-maximized={maximized || undefined}
-      className={cx('grid min-w-0', !compact && 'h-[max(32rem,calc(100dvh-13rem))]')}
-      style={compact ? undefined : { gridTemplateColumns: columns }}
+      className={cx('flex min-w-0 flex-col gap-3', !compact && 'h-[max(32rem,calc(100dvh-10rem))]')}
     >
+      {toolbar}
+      <div className={cx('grid min-w-0', !compact && 'min-h-0 flex-1')} style={compact ? undefined : { gridTemplateColumns: columns }}>
       {!compact ? (
         <>
           <Pane label={structureLabel} title={structureLabel} hidden={!showStructure} className="bg-surface">{structure}</Pane>
@@ -254,21 +293,6 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
       ) : null}
 
       <Card as="section" aria-label={canvasLabel} className={cx('flex min-w-0 flex-col overflow-hidden bg-secondary p-0 py-0', !compact && 'min-h-0')}>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-surface px-2 py-1.5">
-          <PanelToggle label={structureOpen ? `Hide ${structureLabel}` : `Show ${structureLabel}`} pressed={structureOpen} onClick={() => toggle('structure')}>
-            <PanelLeft aria-hidden className="size-4" />
-          </PanelToggle>
-          <h2 className="mr-auto px-1 text-sm font-semibold">{canvasLabel}</h2>
-          {canvasTools}
-          {!compact ? (
-            <PanelToggle label={maximized ? 'Restore panels' : 'Maximize canvas'} pressed={maximized} onClick={() => setMaximized((value) => !value)}>
-              {maximized ? <Minimize2 aria-hidden className="size-4" /> : <Maximize2 aria-hidden className="size-4" />}
-            </PanelToggle>
-          ) : null}
-          <PanelToggle label={inspectorOpen ? `Hide ${inspectorLabel}` : `Show ${inspectorLabel}`} pressed={inspectorOpen} onClick={() => toggle('inspector')}>
-            <PanelRight aria-hidden className="size-4" />
-          </PanelToggle>
-        </div>
         <div data-editor-canvas className={cx('min-w-0 overflow-x-hidden p-3 sm:p-5', !compact && 'min-h-0 flex-1 overflow-y-auto overscroll-contain')}>{children}</div>
       </Card>
 
@@ -296,6 +320,7 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
           </PageDrawer>
         </>
       )}
+      </div>
     </div>
   );
 }
