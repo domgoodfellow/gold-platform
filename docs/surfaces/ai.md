@@ -12,6 +12,8 @@ Administration contextual review uses the existing Agent rail. Context includes 
 
 ## Agent drawer configuration
 
+AI, Agents and Where agents answer open to someone with `organization.manage` in a business that has the assistant (`ask_gold`, sold as the `assistant` module); Tools, which governs outside-app tools, needs `agent_tools`. The database checks `organization.manage` for every agent change and the assistant entitlement whenever a question is asked.
+
 An agent's page names the business it belongs to. Next Agent run states what the Agent drawer runs now: the version its Operator Copilot channel selects (and whether a later one exists), that version's job, what it reads and what it may suggest, and the answering model: Assigned (a Platform runtime assignment), Deployment default (the server's own setting), or Unavailable (answering is not connected to this deployment). Only GildOps staff see the link to Administration → AI answering; a business never sees provider accounts, keys or the model choice. Add to the Agent drawer opens the channel editor already on Operator Copilot; Use vN in the Agent drawer opens the existing channel; Test vN in a new chat starts a conversation on the deployed version, because a conversation keeps the version it began with.
 
 Under a suggest or human-approval policy, Suggestions lists what the agent may propose (a Work item draft, moving a job, a calendar event), each with its owning workspace. An agent saved without the list keeps every suggestion its policy allows; the database refuses a suggestion it does not know. Suggestions never widen a read-only policy, and the person's own permissions still decide whether one can be carried out.

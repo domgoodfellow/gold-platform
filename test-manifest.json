@@ -3290,6 +3290,7 @@
         "commercial"
       ]
     },
+    "apps/api/tests/component/test_xai_provider.py": {"category": "python-component", "concerns": ["ai", "providers"], "note": "Grok through xAI with a stand-in for httpx: the adapter an assignment resolves to, the key check, usage attributed to xai, and thinking limited only when asked. No live xAI call."},
     "apps/api/tests/component/test_ai_usage.py": {
       "category": "python-component",
       "concerns": [

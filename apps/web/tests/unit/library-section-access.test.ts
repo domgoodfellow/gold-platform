@@ -19,14 +19,14 @@ const business = (features: string[], ...capabilities: Capability[]): ConfigGate
 
 describe('Library section access', () => {
   it('opens Knowledge to someone who may manage agents', () => {
-    expect(knowledge(business(['agent_tools'], 'organization.manage'))).toBe('open');
+    expect(knowledge(business(['ask_gold'], 'organization.manage'))).toBe('open');
   });
 
   it('says Knowledge is restricted when agents exist here but the role cannot manage them', () => {
-    expect(knowledge(business(['agent_tools'], 'field.manage'))).toBe('restricted');
+    expect(knowledge(business(['ask_gold'], 'field.manage'))).toBe('restricted');
   });
 
-  it('leaves Knowledge empty, not restricted, where the business has no agent tools', () => {
+  it('leaves Knowledge empty, not restricted, where the business has no assistant', () => {
     expect(knowledge(business([], 'field.manage'))).toBe('none');
     expect(knowledge(business([], 'organization.manage'))).toBe('none');
   });

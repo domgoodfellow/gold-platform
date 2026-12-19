@@ -1484,6 +1484,13 @@ tool-use model
 
 Provider/model metadata may be visible in Platform Administration for operations/cost/health.
 
+Services with an answering adapter (`app.ai.adapters`): Anthropic Messages (Claude), OpenAI Responses,
+Google Gemini Interactions and xAI Chat Completions (Grok, through the shared chat-completions dialect).
+Each is connected with a key in Administration → AI answering, verified by listing the account's
+models, and assigned per capability. A deployment with no assignment answers through its environment
+default (`ASSISTANT_BASE_URL`/`ASSISTANT_MODEL`, optionally `ASSISTANT_REASONING_EFFORT`, else
+`ANTHROPIC_API_KEY`).
+
 ---
 
 ## Communications providers

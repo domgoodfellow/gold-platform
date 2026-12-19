@@ -50,6 +50,9 @@ def answering_provider() -> AnsweringProvider | None:
             # speaks the same dialect. Neither case is special: it is a header or it is not.
             api_key=os.environ.get("ASSISTANT_API_KEY"),
             name=model,
+            # How long a thinking model thinks (`none`, `low`, `medium`, `high`); unset leaves the
+            # server's own default.
+            reasoning_effort=os.environ.get("ASSISTANT_REASONING_EFFORT") or None,
         )
 
     api_key = os.environ.get("ANTHROPIC_API_KEY")

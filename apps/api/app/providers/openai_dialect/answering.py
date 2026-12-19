@@ -71,7 +71,18 @@ def _usage(body: dict[str, Any]) -> ModelUsage | None:
     return ModelUsage(input_tokens=read, output_tokens=wrote)
 
 
-def dialect_provider(*, base_url: str, model: str, api_key: str | None, name: str):
+def dialect_provider(
+    *,
+    base_url: str,
+    model: str,
+    api_key: str | None,
+    name: str,
+    provider_key: str = "openai_compatible",
+    reasoning_effort: str | None = None,
+):
+    """`reasoning_effort` is sent only when set. Thinking models (qwen3.5, gemma4) otherwise think at
+    full length before every tool call and every answer; for this loop's short, tool-backed answers
+    `none` or `low` is as accurate and several times faster. A server that does not know it ignores it."""
     endpoint = f"{base_url.rstrip('/')}/chat/completions"
     headers = {"Content-Type": "application/json"}
     if api_key:
@@ -80,10 +91,10 @@ def dialect_provider(*, base_url: str, model: str, api_key: str | None, name: st
     class Provider:
         def __init__(self) -> None:
             self.name = name
-            # Not a vendor: the dialect is what is shared. `openai_compatible` is the
+            # By default not a vendor: the dialect is what is shared. `openai_compatible` is the
             # `platform_providers` row that says so, and a model on one's own hardware simply has
-            # no provider rate against it.
-            self.provider_key = "openai_compatible"
+            # no provider rate against it. A named vendor speaking the dialect (xAI) passes its own.
+            self.provider_key = provider_key
 
         def next_turn(
             self,
@@ -150,6 +161,7 @@ def dialect_provider(*, base_url: str, model: str, api_key: str | None, name: st
                 json={
                     "model": model,
                     "max_tokens": MAX_TOKENS,
+                    **({"reasoning_effort": reasoning_effort} if reasoning_effort else {}),
                     "messages": messages,
                     "tools": [
                         {

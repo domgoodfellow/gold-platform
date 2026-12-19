@@ -44,7 +44,7 @@ describe('the operations sidebar', () => {
     expect(group(view.sections, 'workspace-crm')!.children!.map((child) => child.label)).toEqual(['Contacts', 'Pipeline']);
     expect(group(view.sections, 'workspace-communications')!.children!.map((child) => child.label).slice(0, 2)).toEqual(['Dialer', 'Conversations']);
     expect(group(view.sections, 'workspace-field')!.children!.map((child) => child.label)).toEqual(['Work items', 'Schedule', 'Resources', 'Locations', 'Equipment & Assets']);
-    expect(group(view.sections, 'workspace-finance')!.children!.map((child) => child.label)).toEqual(['Catalog & Pricing', 'Subscriptions', 'Quotes', 'Invoices', 'Payments', 'Costs', 'Economics', 'Financial reports']);
+    expect(group(view.sections, 'workspace-finance')!.children!.map((child) => child.label)).toEqual(['Catalog & Pricing', 'Subscriptions', 'Quotes', 'Invoices', 'Payments', 'Expenses', 'Costs', 'Economics', 'Financial reports']);
   });
 
   it('keeps keys unique within the sidebar, so one selected row never marks another workspace', () => {

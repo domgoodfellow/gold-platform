@@ -388,6 +388,7 @@ Support sessions are an audit record and do not widen access to tenant operation
 | API | `ANTHROPIC_API_KEY` | Preview + Production | READY TO CONFIGURE | YES | YES | Anthropic Console | OPTIONAL | Answering and setup-drafting fallback, used only for a capability with no `platform_ai_runtime_assignments` row. The web project holds no model key. Usage and entitlement need `SUPABASE_JWT_SECRET` on this project as well. |
 | API | `ASSISTANT_BASE_URL` | Preview + Production | READY TO CONFIGURE | NO | NO | Chosen OpenAI-compatible provider | OPTIONAL | Pair with `ASSISTANT_MODEL`. |
 | API | `ASSISTANT_MODEL` | Preview + Production | READY TO CONFIGURE | NO | NO | Chosen OpenAI-compatible provider | OPTIONAL | Pair with `ASSISTANT_BASE_URL`. |
+| API | `ASSISTANT_REASONING_EFFORT` | Preview + Production | READY TO CONFIGURE | NO | NO | Chosen OpenAI-compatible provider | OPTIONAL | `none`, `low`, `medium` or `high`; unset leaves the model's default. |
 | API | `ASSISTANT_API_KEY` | Preview + Production | READY TO CONFIGURE | YES when populated | YES if populated | Chosen hosted provider | OPTIONAL | Not needed for local/self-hosted endpoints. |
 | API | `CONDITIONS_ENABLED` | Preview + Production | READY TO CONFIGURE | NO | NO | Literal `false`/`true` | YES | Use `false` during infra setup. |
 | Web/API | `NODE_ENV`, Vercel runtime vars | All | SYSTEM PROVIDED | NO | N/A | Vercel/Next runtime | NO | Do not create manually. |

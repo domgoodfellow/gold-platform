@@ -69,7 +69,7 @@ export const WORKSPACES = [
   { key: 'field', label: 'Work', home: 'field', featureKeys: ['resource_records', 'assignment', 'locations', 'weather_aware_dispatch', 'assets'] },
   { key: 'finance', label: 'Finance', home: 'finance', featureKeys: ['expenses', 'price_book', 'quote_creation', 'quote_to_invoice', 'invoices', 'invoice_history', 'card_payments', 'connected_processor', 'adjustments_credits', 'recurring_items', 'subscriptions', 'supplier_costs', 'cost_to_serve', 'package_economics'] },
   { key: 'automations', label: 'Automations', home: 'automations', featureKeys: ['rule_authoring', 'domain_event_trigger', 'email_action', 'run_history'] },
-  { key: 'ai', label: 'AI', home: 'ai', featureKeys: ['agent_tools'] },
+  { key: 'ai', label: 'AI', home: 'ai', featureKeys: ['ask_gold', 'agent_tools'] },
   { key: 'studio', label: 'Studio', home: 'studio', featureKeys: ['pages_sections', 'draft_review_publish', 'seo_metadata', 'booking', 'portal_auth', 'portal_history'] },
 ] as const;
 
@@ -394,11 +394,12 @@ export const AREAS: readonly Area[] = [
   { segment: 'ai', label: 'AI', group: 'workspaces', workspace: 'ai' },
   // AI's operating destinations (ADR-064, preview). Agents is where an agent is created, configured,
   // tested and reviewed; Where agents answer places agents on channels; Tools governs what they may call.
-  // Each changes how the business answers, so each keeps the `organization.manage` gate and the
-  // `agent_tools` entitlement its configuration target had. Knowledge is not an AI destination:
+  // Each changes how the business answers, so each keeps the `organization.manage` gate. Agents and
+  // Where agents answer configure the assistant a business buys (`ask_gold`, the `assistant`
+  // module); Tools governs outside-app tools (`agent_tools`). Knowledge is not an AI destination:
   // Library lists the sources and an agent's own Knowledge section assigns them.
-  { segment: 'ai-agents', label: 'Agents', group: 'workspaces', workspace: 'ai', route: 'ai/agents', relevantCapabilities: ['organization.manage'], featureKeys: ['agent_tools'] },
-  { segment: 'ai-deployments', label: 'Where agents answer', group: 'workspaces', workspace: 'ai', route: 'ai/deployments', relevantCapabilities: ['organization.manage'], featureKeys: ['agent_tools'] },
+  { segment: 'ai-agents', label: 'Agents', group: 'workspaces', workspace: 'ai', route: 'ai/agents', relevantCapabilities: ['organization.manage'], featureKeys: ['ask_gold'] },
+  { segment: 'ai-deployments', label: 'Where agents answer', group: 'workspaces', workspace: 'ai', route: 'ai/deployments', relevantCapabilities: ['organization.manage'], featureKeys: ['ask_gold'] },
   { segment: 'ai-tools', label: 'Tools', group: 'workspaces', workspace: 'ai', route: 'ai/tools', relevantCapabilities: ['organization.manage'], featureKeys: ['agent_tools'] },
   { segment: 'ai-evaluations', label: 'Evaluations', group: 'workspaces', workspace: 'ai', route: 'ai/evaluations' },
   // A member's own recorded agent interactions, each inspectable (question, answer, tool evidence,
@@ -535,7 +536,7 @@ export const CONFIG_TARGETS: readonly ConfigTarget[] = [
   { key: 'website', treatment: 'operating', scope: 'organization', workspace: 'studio', path: 'studio/website', permission: ['organization.manage'] },
   { key: 'automation-rules', treatment: 'operating', scope: 'organization', workspace: 'automations', path: 'automations/workflows', entitledBy: 'automations', permission: ['automation.manage'] },
   // An operating destination of AI (ADR-064): the target keeps the Settings directory's link and the route's gate.
-  { key: 'ai-agents', treatment: 'operating', scope: 'organization', workspace: 'ai', path: 'ai/agents', featureKeys: ['agent_tools'], permission: ['organization.manage'] },
+  { key: 'ai-agents', treatment: 'operating', scope: 'organization', workspace: 'ai', path: 'ai/agents', featureKeys: ['ask_gold'], permission: ['organization.manage'] },
   // Work types configure Work items, and scheduling hours configure Schedule: each is reached from the
   // page it configures (its Configure control), never from a Configuration row of its own.
   { key: 'work-configuration', scope: 'organization', workspace: 'field', path: 'work/configuration', permission: ['field.manage'], destination: 'work' },
@@ -575,7 +576,7 @@ export const CONFIG_TARGETS: readonly ConfigTarget[] = [
   { key: 'support-queues', scope: 'organization', workspace: 'support', path: 'support/configuration/queues', permission: ['support.configure'], requiresAll: ['support.read'], directory: false, destination: 'support-queue-workbench' },
   { key: 'support-service-levels', scope: 'organization', workspace: 'support', path: 'support/configuration/service-levels', permission: ['support.configure'], requiresAll: ['support.read'], directory: false, destination: 'support-service-levels-view' },
   { key: 'automation-messages', treatment: 'operating', scope: 'organization', workspace: 'automations', path: 'automations/messages', entitledBy: 'automations', permission: ['automation.manage'], directory: false },
-  { key: 'ai-deployments', treatment: 'operating', scope: 'organization', workspace: 'ai', path: 'ai/deployments', featureKeys: ['agent_tools'], permission: ['organization.manage'], directory: false },
+  { key: 'ai-deployments', treatment: 'operating', scope: 'organization', workspace: 'ai', path: 'ai/deployments', featureKeys: ['ask_gold'], permission: ['organization.manage'], directory: false },
   { key: 'ai-tools', treatment: 'operating', scope: 'organization', workspace: 'ai', path: 'ai/tools', featureKeys: ['agent_tools'], permission: ['organization.manage'], directory: false },
   // Setup is kernel. Launching is `organization.manage`; asking for a drafted setup is
   // `configuration.propose`; either makes the lifecycle worth entering. No module gate: the
@@ -605,7 +606,7 @@ export const FEATURE_CONFIG_TARGETS: Readonly<Record<string, string>> = {
   resource_records: 'resources', locations: 'locations',
   pages_sections: 'website', draft_review_publish: 'website', seo_metadata: 'website',
   rule_authoring: 'automation-rules', domain_event_trigger: 'automation-rules', email_action: 'automation-rules',
-  agent_tools: 'ai-agents',
+  ask_gold: 'ai-agents', agent_tools: 'ai-tools',
 };
 
 export function featureConfigurationTarget(featureKey: string): ConfigTarget | undefined {

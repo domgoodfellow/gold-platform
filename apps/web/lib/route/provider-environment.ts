@@ -14,7 +14,7 @@ import { DomainError } from '@/lib/domain/errors';
  * work order 1 §6); `RESEND_API_KEY`/`PLATFORM_EMAIL_FROM_ADDRESS` are the bootstrap fallback
  * `app.services.platform_email` tries when no account is recorded, never a second UI for it.
  */
-export const GENERIC_ACCOUNT_PROVIDER_KEYS = new Set(['openai', 'anthropic', 'google', 'vercel', 'resend', 'voice_agent']);
+export const GENERIC_ACCOUNT_PROVIDER_KEYS = new Set(['openai', 'anthropic', 'google', 'xai', 'vercel', 'resend', 'voice_agent']);
 
 /**
  * Whether GildOps' own invitation email can be sent, as the API judges it from its own settings and

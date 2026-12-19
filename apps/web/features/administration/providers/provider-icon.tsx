@@ -16,6 +16,7 @@ const BRAND_COLOR: Record<string, string> = {
   google: '#4285F4',
   openai: '#10A37F',
   anthropic: '#D97757',
+  xai: '#000000',
   twilio: '#F22F46',
   resend: '#000000',
   deepgram: '#13EF93',

@@ -37,6 +37,9 @@ Entries describe the product or operational change, not every file touched.
 - The Agent can review a business's Work types: for each, how many Work items use it and how many are open, the catalog items, workflows, staffing and checklist steps that name it, and whether it is archived or bookable online. Test-like and similar names are flagged as clues to check, and what it cannot see is stated. The types it read are listed beneath the answer, each opening in Work types, and the drawer's Context names the Work type selected on the page.
 - The Agent can draft one Work item for a person to review in the drawer: they edit the title, steps and what done looks like, choose the Work type and stage, and approve it or cancel it. Approving creates exactly one Work item under their own permission, even if pressed twice or retried, and links to it; someone who cannot add Work items cannot approve one by any route. Nothing else changes.
 - An agent's page shows what the Agent drawer runs next (business, version, job, what it reads and may suggest, and whether a model is assigned), can put the latest version in the drawer, and can test it in a new chat. Agents choose which suggestions they may make.
+- AI, Agents and Where agents answer now open to a business that has the assistant, instead of waiting for outside-app tools; AI → Tools still does.
+- Grok can answer: xAI joins Anthropic, OpenAI and Google in Administration → AI answering, where a key is added, checked by listing its models, and assigned to a capability.
+- A local or self-hosted model's thinking can be limited with `ASSISTANT_REASONING_EFFORT`; the recommended local model is now `qwen3.5:9b`.
 
 ## 2026-12-17
 

@@ -16,7 +16,7 @@ import type { RuntimeAccount, RuntimeService } from '@/features/administration/a
 
 export const dynamic = 'force-dynamic';
 
-const AI_PROVIDER_KEYS = ['anthropic', 'openai', 'google', 'voice_agent'] as const;
+const AI_PROVIDER_KEYS = ['anthropic', 'openai', 'google', 'xai', 'voice_agent'] as const;
 
 export default async function AiRuntimePage({ params }: PageProps<'/organizations/[organizationId]/administration/ai-runtime'>) {
   const { organizationId: goldId } = await platformParams(params);

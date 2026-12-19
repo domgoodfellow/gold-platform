@@ -413,8 +413,13 @@ that project's URL and low-privilege publishable key in both runtimes:
 - API: `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `apps/api/.env`.
 - Web: `ASSISTANT_API_URL=http://127.0.0.1:8787` and
   `GOLD_API_URL=http://127.0.0.1:8787`.
-- API: `ASSISTANT_BASE_URL=http://127.0.0.1:11434/v1` and
-  `ASSISTANT_MODEL=llama3.1:8b`, after confirming that exact tag with `ollama list`.
+- API: `ASSISTANT_BASE_URL=http://127.0.0.1:11434/v1`, `ASSISTANT_MODEL=qwen3.5:9b` and
+  `ASSISTANT_REASONING_EFFORT=none`, after confirming that exact tag with `ollama list`.
+  `gemma4:12b` also reads the Agent's tool results correctly; `llama3.1:8b` misreads them
+  (it called a Work type with no Work items "in use") and is not a useful local default.
+  A model's first question after it has been unloaded includes loading it; on a graphics card
+  busy with something else that can outlast the Agent drawer's two-minute wait, so keep it
+  loaded (`OLLAMA_KEEP_ALIVE`) while testing.
 
 The default is local. Keep the hosted pair as a commented block labelled
 `HOSTED — switch deliberately` in `apps/web/.env.local` and `apps/api/.env`, swap it in only

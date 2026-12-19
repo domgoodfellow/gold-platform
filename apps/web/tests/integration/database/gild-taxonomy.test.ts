@@ -27,6 +27,8 @@ const MODULE_HOME: Record<string, string> = {
   payments: 'finance',
   job_economics: 'finance',
   subscriptions: 'finance',
+  // Manual organization expenses (`20261215145000_finance_expenses.sql`).
+  financial_foundations: 'finance',
   cost_economics: 'operator',
   // GildOps' own subscriptions to its plans, sold from its Finance (ADR-057).
   intelligence: 'agents',

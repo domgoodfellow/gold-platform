@@ -40,10 +40,17 @@ def _google_gemini_interactions(*, api_key: str, model: str) -> "AnsweringProvid
     return gemini_provider(api_key=api_key, model=model)
 
 
+def _xai_chat_completions(*, api_key: str, model: str) -> "AnsweringProvider":
+    from app.providers.xai.answering import grok_provider
+
+    return grok_provider(api_key=api_key, model=model)
+
+
 ADAPTERS: dict[tuple[str, str], AdapterFactory] = {
     ("anthropic", "messages"): _anthropic_messages,
     ("openai", "responses"): _openai_responses,
     ("google", "gemini_interactions"): _google_gemini_interactions,
+    ("xai", "chat_completions"): _xai_chat_completions,
 }
 
 
