@@ -18084,6 +18084,7 @@ export type Database = {
           surface: string
         }[]
       }
+      hostname_booking_slug: { Args: { p_hostname: string }; Returns: string }
       import_pipeline_version: { Args: never; Returns: number }
       inbound_voice_agent_state: {
         Args: { p_account_sid: string; p_external_id: string }

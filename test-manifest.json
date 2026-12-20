@@ -147,6 +147,7 @@
   "files": {
     "apps/web/tests/browser/drawer-refinement.spec.ts": {"category":"playwright-acceptance","concerns":["drawers","responsive","crm","finance","navigation","accessibility"],"note":"Disposable authenticated drawer screenshots and measured geometry at 320, 390, 768, 1280, 1440, 1720 and 1920; contextual Activity, Insights, Configure, resize/reset, expansion, dark theme and Agent coexistence."},
     "apps/web/tests/unit/expense-actions.test.ts": {"category":"unit","concerns":["finance","expenses","authorization","confirmation"]},
+    "apps/web/tests/component/booking-embed.test.tsx": {"category": "component", "concerns": ["public", "booking", "ui"], "note": "Booking on a website kept elsewhere: the embed snippet, a booking taken inside the embed confirmed in place in the business time zone (the public page still opens the confirmation page), and the Settings booking address card handing out the embed code and a verified booking domain only once something is bookable."},
     "apps/web/tests/component/expense-dialog.test.tsx": {"category":"component","concerns":["finance","expenses","confirmation","accessibility"]},
     "apps/web/tests/browser/finance-expenses.spec.ts": {"category":"playwright-acceptance","concerns":["finance","expenses","security","responsive"]},
     "apps/web/tests/integration/database/finance-expenses.test.ts": {"category":"database-integration","concerns":["finance","security","expenses","tenant-isolation"]},
@@ -897,6 +898,7 @@
         "automation"
       ]
     },
+    "apps/web/tests/browser/booking-embed.spec.ts": {"category": "playwright-acceptance", "concerns": ["booking", "public", "providers"], "note": "Its own business on a disposable stack (tests/browser/configs/standalone.config.ts --project booking). A page served as another site pastes the booking embed code; the visitor books inside the frame and is confirmed in place, the frame is sized to its content, and one work item exists. A verified booking-surface hostname (provider facts recorded as provider_operator) opens the booking page at its root. Provider and DNS readiness are not exercised."},
     "apps/web/tests/browser/booking-policy.spec.ts": {
       "category": "playwright-acceptance",
       "concerns": [

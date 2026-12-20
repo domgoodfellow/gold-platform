@@ -9,6 +9,7 @@ import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/setti
 import { getManagedHostname, listDomains, platformPublicDomain } from '@/lib/domain/domains/domains';
 import { listConnectedDnsZones } from '@/lib/domain/domains/dns-zones';
 import { requireOrganization } from '@/lib/route/organization';
+import { requestOrigin } from '@/lib/route/origin';
 import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,10 @@ export default async function DomainsSettingsPage({ params }: PageProps<'/organi
     mayManage ? listConnectedDnsZones(db, organizationId) : Promise.resolve([]),
     mayManage ? listBookableTypes(db, { organizationId }) : Promise.resolve([]),
   ]);
+
+  // The booking page on the business's own domain: its primary verified booking domain, else any verified one.
+  const bookingDomains = domains.filter((domain) => domain.surface === 'booking' && domain.verificationState === 'verified');
+  const bookingHostname = (bookingDomains.find((domain) => domain.isPrimary) ?? bookingDomains[0])?.hostname ?? null;
 
   return (
     <SettingsPageFrame>
@@ -43,6 +48,8 @@ export default async function DomainsSettingsPage({ params }: PageProps<'/organi
             organizationId={organizationId}
             slug={organization.slug}
             hasBookableType={bookableTypes.length > 0}
+            origin={await requestOrigin()}
+            bookingHostname={bookingHostname}
           />
         </CardSection>
       ) : null}

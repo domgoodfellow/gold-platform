@@ -341,3 +341,66 @@ describe('a verified domain can be made primary, one per surface', () => {
     expect(rows.data?.find((row) => row.id === secondId)?.is_primary).toBe(true);
   });
 });
+
+describe('a booking domain', () => {
+  /** Booking on, and one kind of work with a booking status: what `publishes_bookings` asks. */
+  async function publishBookings(organizationId: string) {
+    const { rows: [member] } = await pg.query('select user_id from public.memberships where organization_id = $1 limit 1', [organizationId]);
+    await pg.query(
+      `insert into public.organization_modules (organization_id, module_key, enabled_by) values ($1, 'booking', $2) on conflict do nothing`,
+      [organizationId, member.user_id],
+    );
+    const { rows: [type] } = await pg.query(
+      `insert into public.work_item_types (organization_id, name, created_by, schedulable) values ($1, 'Bookable visit', $2, true) returning id`,
+      [organizationId, member.user_id],
+    );
+    const { rows: [status] } = await pg.query(
+      `insert into public.work_item_statuses (organization_id, name, created_by, type_id) values ($1, 'Booked', $2, $3) returning id`,
+      [organizationId, member.user_id, type.id],
+    );
+    await pg.query('update public.work_item_types set booking_status_id = $2, booking_duration_minutes = 30, booking_cadence_minutes = 30 where id = $1', [type.id, status.id]);
+  }
+
+  async function connectVerified(db: SupabaseClient, organizationId: string, surface: 'booking' | 'website') {
+    const hostname = `${surface}-${randomUUID().slice(0, 8)}.example.test`;
+    const { data: domainId, error } = await db.rpc('begin_custom_domain_connection', {
+      p_organization_id: organizationId, p_hostname: hostname, p_surface: surface,
+    });
+    expect(error).toBeNull();
+    await registerAsOperator(domainId, organizationId, [{ type: 'CNAME', name: hostname, value: 'cname.vercel-dns.com' }]);
+    await verifyAsOperator(domainId, organizationId);
+    return hostname;
+  }
+
+  it('opens the business\u2019s booking address, only while it takes bookings, and to anyone', async () => {
+    const slug = `book-${randomUUID().slice(0, 8)}`;
+    await setSlug(tenant.organizationId, slug);
+    const hostname = await connectVerified(tenant.db, tenant.organizationId, 'booking');
+
+    const binding = await tenant.db.rpc('hostname_binding', { p_hostname: hostname });
+    expect(binding.data?.[0]).toMatchObject({ organization_id: tenant.organizationId, surface: 'booking' });
+
+    const stranger = createClient(SUPABASE_URL, ANON_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+    // Nothing bookable yet: the same empty answer as a made-up hostname.
+    expect((await stranger.rpc('hostname_booking_slug', { p_hostname: hostname })).data).toBeNull();
+
+    await publishBookings(tenant.organizationId);
+    expect((await stranger.rpc('hostname_booking_slug', { p_hostname: hostname.toUpperCase() })).data).toBe(slug);
+    expect((await stranger.rpc('hostname_booking_slug', { p_hostname: `nobody-${randomUUID().slice(0, 8)}.example.test` })).data).toBeNull();
+
+    // A website hostname of the same business never leads to booking.
+    const website = await connectVerified(tenant.db, tenant.organizationId, 'website');
+    expect((await stranger.rpc('hostname_booking_slug', { p_hostname: website })).data).toBeNull();
+
+    // Without a booking address there is nowhere to go.
+    await setSlug(tenant.organizationId, null);
+    expect((await stranger.rpc('hostname_booking_slug', { p_hostname: hostname })).data).toBeNull();
+  });
+
+  it('still refuses a surface nobody defined', async () => {
+    const { error } = await tenant.db.rpc('begin_custom_domain_connection', {
+      p_organization_id: tenant.organizationId, p_hostname: `x-${randomUUID().slice(0, 8)}.example.test`, p_surface: 'shop',
+    });
+    expect(error?.code).toBe('22023');
+  });
+});

@@ -6,11 +6,12 @@ import type { DomainVerificationState } from '@/lib/adapters/domains';
  * import, so a client component can hold it.
  */
 
-export type DomainSurface = 'website' | 'portal';
+export type DomainSurface = 'website' | 'portal' | 'booking';
 
 export const DOMAIN_SURFACES: readonly { key: DomainSurface; label: string; description: string }[] = [
   { key: 'website', label: 'Website', description: 'Opens your published home page.' },
   { key: 'portal', label: 'Customer portal', description: 'For customers who hold an access link from you.' },
+  { key: 'booking', label: 'Booking page', description: 'Opens your public booking page.' },
 ];
 
 export type DomainPresentation =

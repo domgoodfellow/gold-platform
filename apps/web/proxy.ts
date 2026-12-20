@@ -31,7 +31,8 @@ export async function proxy(request: NextRequest) {
   // unknown host would have seen — so nothing says which names are almost valid.
   // `/` opens the home page; `/forms/{slug}` opens one of that business's published forms; any other
   // single segment that could name a page (and is not a path the platform owns) opens that page of
-  // the published website. All carry the hostname, never an id.
+  // the published website. A booking hostname opens only its booking page, at `/`. All carry the
+  // hostname, never an id.
   const hostedForm = /^\/forms\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(pathname);
   const segment = /^\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(pathname)?.[1];
   const hostedPage = segment && isServablePageSlug(segment) ? segment : null;
@@ -50,12 +51,18 @@ export async function proxy(request: NextRequest) {
       }
       const url = request.nextUrl.clone();
       const hostname = encodeURIComponent(host.toLowerCase().replace(/:\d+$/, ''));
-      url.pathname = hostedForm
-        ? `/sites/${hostname}/forms/${hostedForm[1]}`
+      // A booking hostname opens the business's booking page at its root, and the page resolves the
+      // hostname to its booking address itself. Its other paths are what they are on any host.
+      const rewriteTo = binding.surface === 'booking'
+        ? (pathname === '/' ? `/sites/${hostname}/book` : null)
+        : hostedForm ? `/sites/${hostname}/forms/${hostedForm[1]}`
         : hostedPage ? `/sites/${hostname}/${hostedPage}` : `/sites/${hostname}`;
-      const rewrite = NextResponse.rewrite(url, { request });
-      for (const cookie of response.cookies.getAll()) rewrite.cookies.set(cookie);
-      return rewrite;
+      if (rewriteTo) {
+        url.pathname = rewriteTo;
+        const rewrite = NextResponse.rewrite(url, { request });
+        for (const cookie of response.cookies.getAll()) rewrite.cookies.set(cookie);
+        return rewrite;
+      }
     }
   }
 

@@ -19,6 +19,8 @@ const INITIAL: BookingActionState = { error: null };
  */
 export function BookingForm({
   slug,
+  embedded = false,
+  typeName,
   organizationId,
   typeId,
   slots,
@@ -26,6 +28,10 @@ export function BookingForm({
   intake = null,
 }: {
   slug: string;
+  /** Inside another site's frame: the booking is confirmed here rather than on the confirmation page. */
+  embedded?: boolean;
+  /** What is being booked, for the confirmation shown in place. */
+  typeName?: string;
   organizationId: string;
   typeId: string;
   slots: Slot[];
@@ -41,6 +47,16 @@ export function BookingForm({
   const fieldErrors: FormErrors = { ...(state.fieldErrors ?? {}), ...localErrors };
 
   const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone });
+
+  if (state.booked) {
+    const when = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone }).format(new Date(state.booked.startsAt));
+    return (
+      <div role="status" className="mt-3 flex flex-col gap-1">
+        <p className="font-medium">Booked</p>
+        <p className="text-sm">{typeName ? `${typeName}, ${when}` : when}</p>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -71,6 +87,7 @@ export function BookingForm({
           ever accepted here because `create_booking` checks it against the caller's binding —
           a forged one names a business this visitor is not bound to and is refused. */}
       <input type="hidden" name="slug" value={slug} />
+      {embedded ? <input type="hidden" name="embedded" value="true" /> : null}
       <input type="hidden" name="organizationId" value={organizationId} />
       <input type="hidden" name="typeId" value={typeId} />
       <input type="hidden" name="startsAt" value={chosen?.startsAt ?? ''} />

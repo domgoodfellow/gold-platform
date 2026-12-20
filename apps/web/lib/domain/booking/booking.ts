@@ -43,6 +43,16 @@ export type Slot = {
 };
 
 /**
+ * Where a business's own booking hostname (`book.example.com`) leads: its booking address, while it
+ * publishes bookings. Null for any other hostname, so an almost-valid one reads like a made-up one.
+ */
+export async function bookingSlugForHostname(db: Db, hostname: string): Promise<string | null> {
+  const { data, error } = await db.rpc('hostname_booking_slug', { p_hostname: hostname });
+  if (error) throw fromDatabaseError(error, 'booking.hostname_failed');
+  return (data as string | null) ?? null;
+}
+
+/**
  * Which business a public slug names, or null. `app.booking_organization` is privileged and
  * breaks the circle a visitor with no binding is otherwise stuck in — it answers only for a
  * business that has published something bookable. Null covers "no such slug" and "publishes

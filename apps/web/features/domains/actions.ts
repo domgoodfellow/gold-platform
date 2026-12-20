@@ -12,6 +12,7 @@ import {
 } from '@/lib/domain/domains/domains';
 import { requireOrganization } from '@/lib/route/organization';
 import type { DomainActionResult } from '@/features/domains/connect-domain-flow';
+import { DOMAIN_SURFACES } from '@/lib/domain/domains/presentation';
 
 /**
  * The Domains page's server actions. Each proves the business and its service access first
@@ -37,7 +38,8 @@ export async function connectDomainAction(input: {
 }): Promise<DomainActionResult> {
   const { db } = await requireOrganization(input.organizationId);
   try {
-    const surface: DomainSurface = input.surface === 'portal' ? 'portal' : 'website';
+    // Only a surface this application knows; anything else reads as the website, as it always has.
+    const surface: DomainSurface = DOMAIN_SURFACES.find((entry) => entry.key === input.surface)?.key ?? 'website';
     const outcome = await connectDomain(db, { organizationId: input.organizationId, hostname: input.hostname, surface });
     refresh(input.organizationId);
     return { ok: true, outcome };

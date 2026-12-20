@@ -13,6 +13,8 @@ export type BookingActionState = {
   fieldErrors?: Record<string, string>;
   /** The questions changed under the visitor; nothing was booked and the page must reload. */
   stale?: boolean;
+  /** Booked from an embed: confirmed in place, at the time it was booked for. */
+  booked?: { startsAt: string };
 };
 
 /**
@@ -81,5 +83,8 @@ export async function bookAction(
     throw error;
   }
 
+  // A framed booking page cannot count on its booking session reaching the confirmation page —
+  // browsers withhold a framed site's cookies — so the embed confirms where the visitor is.
+  if (formData.get('embedded') === 'true') return { error: null, booked: { startsAt: slot.startsAt } };
   redirect(`/book/${slug}/${workItemId}`);
 }

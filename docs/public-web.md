@@ -81,6 +81,11 @@ Booking does not own availability.
 
 Displayed availability is advisory until the authoritative scheduling write accepts the commitment.
 
+The booking page is published at `/book/{address}` while the business takes bookings (the booking module is on and at least one kind of work is bookable). It reaches the same page two more ways, neither needing code from the business:
+
+- **A booking domain.** A verified custom hostname connected to the Booking page surface opens it at `/` (`hostname_booking_slug`, which answers only while the business takes bookings). Other paths on that hostname resolve as on any public hostname.
+- **The booking embed.** Settings → Domains hands out `<div data-gildops-booking="{address}"></div>` with `embed.js`, which frames `/embed/book/{address}` and sizes the frame to its content through `gildops:booking:height` messages. The framed page draws no business header; the host site does. A booking made in the frame is confirmed in place, naming the kind of work and its time, instead of opening the customer's booking page: that page depends on the visitor's session cookie, which a frame on another site cannot rely on.
+
 ### Public forms
 
 Purpose:

@@ -132,7 +132,17 @@ GildOps runs on its own operating organization (`{gold}`), with the same shell a
 
 Administration → Developer → Navigation design (`/organizations/{gold}/administration/developer/navigation`) is reachable only in GildOps' operating organization by staff holding the interface-design platform permission (`platform.developer`, ADR-062); anyone else gets not-found, including at its former Studio address, which redirects only for them. It compares all three layouts from the shell's authorized projection at desktop, rail and phone widths, at a chosen address; links in a preview move that address instead of leaving the page. Each layout not in use can be set as the person's layout in this browser, the same setting Settings writes. Routes, records and permissions are unchanged either way.
 
+## Customer books from a business's own website
+
+| Journey | Path | Status |
+| --- | --- | --- |
+| Book on the business's booking address | `/book/{address}` → choose a day and time → name and email → Book → the customer's booking page (change or cancel within the business's policy) | **Built.** |
+| Book on a domain the business owns | Owner: Settings → Domains → Connect domain → Booking page, then the DNS records. Visitor: the domain's root opens the booking page | **Built.** Domain readiness depends on the hosting provider. |
+| Book inside the business's existing website | Owner: Settings → Domains → Public booking address → copy Booking embed code, paste it into their site. Visitor: books in the frame and is told it is booked in place | **Built.** See Gaps. |
+
 ## Gaps
+
+- A booking made inside the embed is confirmed in place, and the customer is sent nothing: no confirmation and no reminder before the visit. They change or cancel by contacting the business, which is enough for most single visits; the customer's own booking page is not offered there because it relies on a cookie the frame cannot keep. A confirmation and reminder email is the intended next step.
 
 - No shared My Work destination. Obligations stay with their owners: CRM owns tasks (`CrmTask`, kinds call, email, meeting and task; `/crm/tasks`), and the Dialer's call list is a view of open Call tasks over that same table, so its All call tasks link opens CRM's task list. Support owns case assignment, Work owns resource assignment, and Communications owns conversation assignment and call wrap-up. Home's "Mine" scope already reads all of these from their owners for today and the next seven days. A My Work destination should present that projection, without paging or a new task table; until then Tasks stays a contextual CRM page, and in the unified layout opening it keeps CRM's group open without replacing the sidebar.
 

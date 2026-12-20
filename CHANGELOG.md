@@ -32,6 +32,10 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-19
+
+- A business with a website elsewhere can take bookings without code. A verified domain connected to the new Booking page surface opens the booking page at its root, and Settings → Domains hands out a booking embed code that places the booking page inside any site, sized to fit, with the booking confirmed in place.
+
 ## 2026-12-18
 
 - The Agent can review a business's Work types: for each, how many Work items use it and how many are open, the catalog items, workflows, staffing and checklist steps that name it, and whether it is archived or bookable online. Test-like and similar names are flagged as clues to check, and what it cannot see is stated. The types it read are listed beneath the answer, each opening in Work types, and the drawer's Context names the Work type selected on the page.

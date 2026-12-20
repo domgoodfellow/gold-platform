@@ -5,6 +5,7 @@ import base from '../../../playwright.config';
  * Specs that provision their own disposable businesses, so they skip the demo global setup.
  * One named group per run; choose one with `--project`, for example `--project dialer`.
  *
+ * - booking: a business taking bookings through an embed on another site and a booking domain.
  * - administration: its own temporary operator and records in a disposable, configured operating
  *   organization. The base config verifies the loopback server identity before any fixture writes.
  * - email: the real Web → API path; the spec starts the local API with local-only settings and a
@@ -20,6 +21,7 @@ export default defineConfig({
   globalTeardown: undefined,
   projects: [
     { name: 'expenses', use: chrome, testMatch: ['**/finance-expenses.spec.ts'] },
+    { name: 'booking', use: chrome, testMatch: ['**/booking-embed.spec.ts'] },
     { name: 'administration', use: chrome, testMatch: ['**/administration-workspace.spec.ts'] },
     { name: 'dialer', use: chrome, testMatch: ['**/dialer-workspace.spec.ts', '**/dialer-console.spec.ts', '**/contact-access.spec.ts'] },
     { name: 'email', use: chrome, testMatch: ['**/email-production.spec.ts'] },
