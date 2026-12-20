@@ -4,7 +4,6 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConnectedApps } from '@/features/integrations/connections/connected-apps';
-import { IntegrationsNav } from '@/features/integrations/integrations-nav';
 import { LibraryNav } from '@/features/library/library-nav';
 import { libraryHref, libraryImportHref, libraryNewImportHref, librarySourceHref } from '@/lib/route/library';
 import type { Connector } from '@/lib/domain/integrations/connectors';
@@ -51,14 +50,11 @@ describe('Settings → Connections is the operating page', () => {
     renderApps([], [connector('slack', 'Slack')], false);
     expect(screen.queryByRole('link', { name: 'Connect' })).not.toBeInTheDocument();
   });
-  it('keeps data sources and imports out of Connections, and the App Library out of the section tabs', () => {
+  it('keeps data sources and imports out of Connections', () => {
     renderApps([connection], []);
     // Sources and imports are Library's. Connections only shows the accounts it authorizes.
     expect(screen.queryByRole('link', { name: /Data sources/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Imports/ })).not.toBeInTheDocument();
-    cleanup();
-    render(<IntegrationsNav organizationId="org" current="connected" />);
-    expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual(['Connected', 'MCP servers', 'Secrets & credentials']);
   });
 });
 

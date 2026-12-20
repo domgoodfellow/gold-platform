@@ -77,7 +77,7 @@ export function ConnectedApps({
     <>
       <WidgetGrid>
         <Widget title="Connected apps" value={active.length} />
-        <Widget title="MCP servers" value={mcpServerCount} href={`/organizations/${organizationId}/settings/connections/mcp`} />
+        <Widget title="MCP servers" value={mcpServerCount} href={`/organizations/${organizationId}/settings/mcp`} />
         <Widget
           title="Needs attention"
           value={needsAttentionCount}

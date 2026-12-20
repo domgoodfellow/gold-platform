@@ -393,14 +393,13 @@ function crmRoutes() {
       ['target:branding', 'settings/branding', 'Branding'], ['target:domains', 'settings/domains', 'Domains'],
       ['target:email', 'settings/email', 'Email sending'], ['target:features', 'settings/features', 'Features'],
       ['target:terminology', 'settings/terminology', 'Words & navigation'], ['target:public-profile', 'settings/public-profile', 'Public profile'],
-      ['target:integrations', 'settings/connections', 'Connections'], ['target:plan', 'settings/plan', 'Plan & usage'],
+      ['target:integrations', 'settings/connections', 'Connections'], ['target:mcp', 'settings/mcp', 'MCP servers'], ['target:plan', 'settings/plan', 'Plan & usage'],
     ] as const).map(([id, route, label]) => [id, { path: `${base}/${route}`, expected: { trail: [settings], current: label, heading: label } }])),
     ...Object.fromEntries(([
       ['view:access-members', 'members', 'Members'], ['view:access-invitations', 'invitations', 'Invitations'],
       ['view:access-roles', 'roles', 'Roles & permissions'], ['view:access-history', 'history', 'Access history'],
     ] as const).map(([id, view, label]) => [id, { path: `${base}/settings/access/${view}`, expected: { trail: [settings, access], current: label, heading: label } }])),
     'create:role': { path: `${base}/settings/access/roles/new`, expected: { trail: [settings, access, { label: 'Roles & permissions', href: `${base}/settings/access/roles` }], current: 'New role', heading: 'New role' } },
-    'view:mcp-servers': { path: `${base}/settings/connections/mcp`, expected: { trail: [settings, { label: 'Connections', href: `${base}/settings/connections` }], current: 'MCP servers', heading: 'MCP servers' } },
     ...Object.fromEntries(([
       ['personal:profile', '', 'Profile'], ['personal:security', '/security', 'Security & sign-in'], ['personal:appearance', '/appearance', 'Appearance'],
     ] as const).map(([id, route, label]) => [id, { path: `/settings/account${route}?org=${fixture.plain}`, expected: { trail: [settings], current: label, heading: label } }])),

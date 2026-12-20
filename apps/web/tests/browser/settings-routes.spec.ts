@@ -35,22 +35,24 @@ test.describe('canonical Settings routes', () => {
         ['Roles & permissions', 'access/roles', 'Roles & permissions'],
         ['Access history', 'access/history', 'Access history'],
         ['Connections', 'connections', 'Connections'],
+        ['MCP servers', 'mcp', 'MCP servers'],
+        ['Secrets & keys', 'secrets', 'Secrets & keys'],
         ['Plan & usage', 'plan', 'Plan & usage'],
         ['Branding', 'branding', 'Branding'],
       ] as const) {
         await open(name);
         await expect(page).toHaveURL(`${root}/${path}`);
         await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
-        // Access pages are sidebar destinations; no tab strip repeats them.
+        // Access pages, Connections, MCP servers and Secrets & keys are sidebar destinations; no tab strip repeats them.
         await expect(page.getByRole('navigation', { name: 'Access views' })).toHaveCount(0);
+        await expect(page.getByRole('navigation', { name: 'Connections views' })).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       }
       await page.screenshot({ path: testInfo.outputPath(`settings-${viewport.width}.png`), fullPage: true });
 
-      // Connections keeps its own sibling views, and the business's credentials stay beside them.
-      await page.goto(`${root}/connections`);
-      await page.getByRole('link', { name: 'Secrets & credentials', exact: true }).click();
-      await expect(page).toHaveURL(`${root}/secrets`);
+      // The old MCP address under Connections lands on MCP servers.
+      await page.goto(`${root}/connections/mcp`);
+      await expect(page).toHaveURL(`${root}/mcp`);
 
       // Account is the person's own, reached from the same sidebar.
       await open('Security & sign-in');

@@ -566,6 +566,10 @@ export const CONFIG_TARGETS: readonly ConfigTarget[] = [
   // Which addresses receive into the Inbox: Inbox behaviour, so it stays with Communications.
   { key: 'inbox-email', scope: 'organization', workspace: 'communications', path: 'comms/configuration/email', permission: ['organization.manage'], directory: false },
   { key: 'integrations', scope: 'connections', path: 'settings/connections', entitledBy: 'integrations', permission: ['integration.manage'] },
+  // An MCP server is a Connection underneath (docs/integrations.md), so it keeps Connections' entitlement
+  // and permission; it is its own Settings destination because registering a server for agents is not
+  // signing in to an app.
+  { key: 'mcp', scope: 'connections', path: 'settings/mcp', entitledBy: 'integrations', permission: ['integration.manage'] },
   // Its own permission and no entitlement: handing over a private value is not connecting an app, and a business that has switched integrations off still owns what it stored.
   { key: 'secrets', scope: 'connections', path: 'settings/secrets', permission: ['secret.manage'] },
   { key: 'features', scope: 'organization', path: 'settings/features', permission: ['feature.manage'] },

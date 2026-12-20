@@ -8,7 +8,6 @@ import {
 import { loadConnectorReadiness } from '@/lib/domain/integrations/readiness';
 import { requireOrganization } from '@/lib/route/organization';
 import { ConnectedApps } from '@/features/integrations/connections/connected-apps';
-import { IntegrationsNav } from '@/features/integrations/integrations-nav';
 import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/settings-page-frame';
 import { AppLibrary } from '@/features/integrations/catalogue/app-library';
 import { buildAppLibrary, filterAppLibrary } from '@/lib/domain/integrations/app-library';
@@ -72,7 +71,6 @@ export async function ConnectionsPage({
   return (
     <SettingsPageFrame width="fluid">
       <SettingsPageHeader title="Connections" />
-      <IntegrationsNav organizationId={organizationId} current="connected" />
       {oauthError ? (
         <Card><Hint className="block" role="alert">
           {oauthError}

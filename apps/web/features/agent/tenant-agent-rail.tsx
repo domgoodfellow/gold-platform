@@ -39,6 +39,7 @@ import {
   type AgentBootstrapState,
 } from './actions';
 import { CreatedWorkItem, WorkItemDraftReview, WorkTypeEvidencePanel, readWorkTypes } from './work-type-review';
+import { withBusinessReturn } from '@/lib/route/return-path';
 
 const INITIAL: AskActionState = { error: null };
 
@@ -79,6 +80,8 @@ function TenantAgentPanel({
   canAnswer,
   mayAsk,
   canManageAgent,
+  agentName,
+  agentId,
   conversations,
   initialConversation,
   bootstrapError,
@@ -91,6 +94,10 @@ function TenantAgentPanel({
   canAnswer: boolean;
   mayAsk: boolean;
   canManageAgent: boolean;
+  /** The saved agent the next question goes to, by name; the built-in one when none is set up. */
+  agentName: string | null;
+  /** That agent's id, so Agent settings opens the very agent that answers here. */
+  agentId: string | null;
   conversations: AgentConversationSummary[];
   initialConversation: InitialConversation | null;
   bootstrapError: string | null;
@@ -281,8 +288,15 @@ function TenantAgentPanel({
       deriveConversationTitle(shown.runs.at(-1)?.question ?? 'New chat'))
     : 'New chat';
 
+  // The agent that answers here, opened in AI with this page (and its selection) as the way back.
+  const agentPage = agentId ? `/organizations/${organizationId}/ai/agents/${agentId}` : null;
+  const settingsHref = agentPage
+    ? viewingPath.startsWith(agentPage) ? agentPage : withBusinessReturn(agentPage, organizationId, viewingPath)
+    : `/organizations/${organizationId}/ai/agents`;
+
   const facts = [
     { label: 'Business', value: organizationName },
+    ...(agentName ? [{ label: 'Agent', value: agentName }] : []),
     ...(viewing.workspace ? [{ label: 'Current workspace', value: viewing.workspace }] : []),
     ...(viewing.recordId && viewing.workspace && !viewing.recordKind
       ? [
@@ -412,7 +426,7 @@ function TenantAgentPanel({
                 </label>
               </div>
               {canManageAgent ? (
-                <ButtonLink href={`/organizations/${organizationId}/ai/agents`} tone="secondary" size="small" className="w-fit">
+                <ButtonLink href={settingsHref} tone="secondary" size="small" className="w-fit">
                   Agent settings
                 </ButtonLink>
               ) : null}
@@ -531,6 +545,8 @@ function TenantAgentBootstrap(props: TenantAgentRailProps) {
         canAnswer={bootstrap.status === 'success' && bootstrap.data.canAnswer}
         mayAsk={mayAsk}
         canManageAgent={canManageAgent}
+        agentName={bootstrap.data.identity ?? null}
+        agentId={bootstrap.data.agentId ?? null}
         conversations={bootstrap.data.conversations}
         initialConversation={bootstrap.data.initialConversation}
         bootstrapError={bootstrap.error}

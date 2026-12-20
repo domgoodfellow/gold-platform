@@ -52,6 +52,11 @@ export type AgentBootstrapState = {
   conversations: AgentConversationSummary[];
   initialConversation: { id: string; runs: AgentRun[] } | null;
   identity?: string;
+  /**
+   * The saved agent the drawer answers with: the one whose Internal Assistant channel is enabled
+   * (`resolve_operator_agent`, one per business). Absent when none is, and the built-in one answers.
+   */
+  agentId?: string;
 };
 
 export async function loadAgentBootstrapAction(organizationId: string): Promise<AgentBootstrapState> {
@@ -66,22 +71,25 @@ export async function loadAgentBootstrapAction(organizationId: string): Promise<
       : null;
     stage = 'readiness';
     const canAnswer = await canAnswerQuestions();
-    let identity = 'Built-in Operator Copilot';
+    let identity = 'Built-in Internal Assistant';
+    let agentId: string | undefined;
     let identityError: string | undefined;
     if (organization.capabilities.includes('assistant.ask')) {
       try {
         const result = await resolveOperatorAgent(db, organizationId);
         if (result.error) throw result.error;
-        const configured = result.data as { name?: string } | null;
+        const configured = result.data as { id?: string; name?: string } | null;
         identity = configured?.name || identity;
+        agentId = configured?.id || undefined;
       } catch (error) {
         unstable_rethrow(error);
         console.error('Agent identity lookup failed.');
-        identityError = 'Agent identity could not be loaded. Using Built-in Operator Copilot.';
+        identityError = 'Agent identity could not be loaded. Using Built-in Internal Assistant.';
       }
     }
     return {
       identity,
+      agentId,
       identityError,
       error: null,
       canAnswer,

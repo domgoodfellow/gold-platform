@@ -156,8 +156,12 @@ describe('Settings is one contextual sidebar, not a landing page or a directory'
     for (const page of [profile, security]) expect(page).toContain('<AccountSectionNav');
   });
 
-  it('Connections keeps its local nav rather than the retired global scope tabs', () => {
-    expect(read('features/integrations/connections/connections-page.tsx')).toContain('<IntegrationsNav');
+  it('Connections, MCP servers and Secrets & keys are Settings destinations with no tab strip joining them', () => {
+    for (const page of ['features/integrations/connections/connections-page.tsx', 'app/organizations/[organizationId]/settings/mcp/page.tsx', 'app/organizations/[organizationId]/settings/secrets/page.tsx']) {
+      expect(read(page)).not.toContain('ViewNav');
+    }
+    // The old MCP address under Connections only redirects.
+    expect(read('app/organizations/[organizationId]/settings/connections/mcp/page.tsx')).toContain("redirect(`/organizations/${organizationId}/settings/mcp`)");
   });
 
   // ADR-016: the services GildOps runs for every business (its calling, email and AI accounts,

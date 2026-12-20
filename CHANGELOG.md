@@ -32,6 +32,11 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-20
+
+- A business has one Internal Assistant: the agent in the Agent drawer, in Work and everywhere else. Enabling a second is refused by naming the one that answers, and every other agent's page links to it. The drawer's Context names the agent, and for someone who manages the business Agent settings opens that same agent in AI with Back to the page they came from, its selection and tab included. Verified on a disposable local stack with `qwen3.5:9b`: from Work types, the review's findings, one approved cleanup Work item, and that item opened in Work, all answered by the configured agent.
+- Settings → Administration lists Connections, MCP servers and Secrets & keys as three destinations, each under its own permission, instead of one Connections page with tabs. MCP servers moved to `settings/mcp`; its old address redirects.
+
 ## 2026-12-19
 
 - A business with a website elsewhere can take bookings without code. A verified domain connected to the new Booking page surface opens the booking page at its root, and Settings → Domains hands out a booking embed code that places the booking page inside any site, sized to fit, with the booking confirmed in place.

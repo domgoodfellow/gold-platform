@@ -61,6 +61,28 @@ export function requestedDestination(requested: unknown, organizations: readonly
   return path;
 }
 
+/**
+ * Inside a business, the page to go back to after a detour (`?from=`): a safe path in that same
+ * business, or null. Like a sign-in return it is a request, never authority; the page it opens
+ * checks access as it always does.
+ */
+export const FROM_PARAM = 'from';
+
+export function businessReturnPath(candidate: unknown, organizationId: string): string | null {
+  const path = safeReturnPath(candidate);
+  if (!path || returnPathOrganizationId(path) !== organizationId.toLowerCase()) return null;
+  return path;
+}
+
+/** `href` inside a business, carrying the page to come back to. */
+export function withBusinessReturn(href: string, organizationId: string, from: string | null | undefined): string {
+  const path = businessReturnPath(from, organizationId);
+  if (!path) return href;
+  const url = new URL(href, BASE);
+  url.searchParams.set(FROM_PARAM, path);
+  return `${url.pathname}${url.search}`;
+}
+
 /** `href` with the return address attached, when there is one. */
 export function withReturnPath(href: string, returnPath: string | null | undefined): string {
   const safe = safeReturnPath(returnPath);

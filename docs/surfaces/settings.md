@@ -10,7 +10,7 @@ Settings → Features is operational settings, grouped by product: only features
 
 Settings reinforces ownership through its grouping, not through a landing page. See A5 and A6 in [docs/ui-system.md](../ui-system.md#a5--settings-context).
 
-Every group on a Settings page is a shared card: `CardSection` (`components/surfaces/card.tsx`) for a titled group, or `Card` directly where the heading row carries more than a title and actions. A Settings page does not use the ruled `Section` or a hand-built bordered box for a group, because only the shared card receives the Appearance preset, shape and density. Collection pages (Members, Invitations, Roles, Secrets & credentials) show their table directly on the page. A notice uses the shared `Alert`; a search and filter row uses the shared `Toolbar`.
+Every group on a Settings page is a shared card: `CardSection` (`components/surfaces/card.tsx`) for a titled group, or `Card` directly where the heading row carries more than a title and actions. A Settings page does not use the ruled `Section` or a hand-built bordered box for a group, because only the shared card receives the Appearance preset, shape and density. Collection pages (Members, Invitations, Roles, Secrets & keys) show their table directly on the page. A notice uses the shared `Alert`; a search and filter row uses the shared `Toolbar`.
 
 ### Organization → General
 
@@ -83,9 +83,7 @@ A role can be deleted only when no member holds it and no open invitation names 
 
 Connections owns external-system relationships: accounts the business itself has connected or authorised, and the credentials it has given GildOps to use. The services GildOps runs for every business (its calling, email and AI accounts, their credentials, provisioning and health) are administered only in Platform and appear nowhere in organization Settings (ADR-016). What a business was given from them, such as its phone number or sending domain, is set up in the feature that uses it. A test (`settings-route-contract.test.ts`) fails if organization Settings imports provider-administration code.
 
-Its local navigation must reflect one explicit canonical set of real views.
-
-Do not allow type definitions, comments and rendered tabs to describe different view sets.
+Connections, MCP servers (`settings/mcp`) and Secrets & keys (`settings/secrets`) are three Settings destinations, each its own entry in the sidebar's Administration group, with no tab strip joining them. Signing in to an outside app, registering a server for agents and storing a private value are different jobs: Connections and MCP servers need `integration.manage` and the Connections module, Secrets & keys needs `secret.manage` and no module. An MCP server is still a Connection underneath (docs/integrations.md). The old address `settings/connections/mcp` redirects to MCP servers. The header's Connections shortcut is offered only to someone who can use Connections.
 
 A connection's own page has its status in the header, beside Check connection, Reconnect (only while it is not active and can be reconnected) and Disconnect. Its body is:
 

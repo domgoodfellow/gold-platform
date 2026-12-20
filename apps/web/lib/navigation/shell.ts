@@ -215,7 +215,7 @@ export type HeaderUtility = { key: 'team' | 'connections'; label: string; href: 
 export function projectHeaderUtilities(input: ShellInput): HeaderUtility[] {
   const gate = input;
   const team = configTargetOffered(configTarget('team'), gate);
-  const connections = configTargetOffered(configTarget('integrations'), gate) || configTargetOffered(configTarget('secrets'), gate);
+  const connections = configTargetOffered(configTarget('integrations'), gate);
   return [
     ...(team ? [{ key: 'team' as const, label: 'Team', href: settingsScopeHref('access', input.organizationId) }] : []),
     ...(connections ? [{ key: 'connections' as const, label: 'Connections', href: settingsScopeHref('connections', input.organizationId) }] : []),

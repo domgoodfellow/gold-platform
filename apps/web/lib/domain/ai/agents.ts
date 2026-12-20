@@ -21,7 +21,7 @@ export type AgentConfiguration = {
   actions?: string[];
 };
 export const CHANNELS = {
-  operator_copilot: "Operator Copilot",
+  operator_copilot: "Internal Assistant",
   website_chat: "Website",
   sms: "SMS",
   email: "Email",

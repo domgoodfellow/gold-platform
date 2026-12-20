@@ -10,24 +10,28 @@ import type { AgentBootstrapState } from '@/features/agent/actions';
 const bootstrap = vi.hoisted(() => vi.fn());
 const upload = vi.hoisted(() => vi.fn());
 const openConversation = vi.hoisted(() => vi.fn());
+const place = vi.hoisted(() => ({ pathname: '/organizations/org/crm', search: '' }));
 vi.mock('@/features/agent/actions', () => ({
   loadAgentBootstrapAction: bootstrap, askAction: vi.fn(), decideAction: vi.fn(),
   openConversationAction: openConversation, removeAttachmentAction: vi.fn(), uploadAttachmentAction: upload,
+  workTypeNameAction: vi.fn(async () => 'Intake visit'),
 }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(),
-  usePathname: () => '/organizations/org/crm' }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(place.search),
+  usePathname: () => place.pathname }));
 
 const success: AgentBootstrapState = {
-  error: null, canAnswer: true, conversations: [], initialConversation: null, identity: 'Built-in Operator Copilot',
+  error: null, canAnswer: true, conversations: [], initialConversation: null, identity: 'Built-in Internal Assistant',
 };
-function Harness({ organizationId = 'org' }: { organizationId?: string }) {
+function Harness({ organizationId = 'org', canManageAgent = false }: { organizationId?: string; canManageAgent?: boolean }) {
   return <TooltipProvider><WorkspaceRailProvider>
     <AgentTrigger />
     <WorkspaceRightRail main={<div>The page</div>} />
-    <TenantAgentRail organizationId={organizationId} organizationName="Business" timezone="America/Toronto" mayAsk canManageAgent={false} />
+    <TenantAgentRail organizationId={organizationId} organizationName="Business" timezone="America/Toronto" mayAsk canManageAgent={canManageAgent} />
   </WorkspaceRailProvider></TooltipProvider>;
 }
 beforeEach(() => {
+  place.pathname = '/organizations/org/crm';
+  place.search = '';
   bootstrap.mockReset();
   upload.mockReset();
   openConversation.mockReset();
@@ -66,7 +70,7 @@ describe('Agent bootstrap recovery', () => {
     const user = userEvent.setup();
     const conversation = { id: 'previous-chat', title: 'Previous conversation', createdAt: '2026-10-09T12:00:00Z', lastActivityAt: '2026-10-09T12:00:00Z' };
     const history = { ...success, conversations: [conversation], initialConversation: { id: conversation.id, runs: [] } };
-    bootstrap.mockResolvedValueOnce({ ...history, identityError: 'Agent identity could not be loaded. Using Built-in Operator Copilot.' });
+    bootstrap.mockResolvedValueOnce({ ...history, identityError: 'Agent identity could not be loaded. Using Built-in Internal Assistant.' });
     let complete!: (result: AgentBootstrapState) => void;
     bootstrap.mockReturnValueOnce(new Promise<AgentBootstrapState>((resolve) => { complete = resolve; }));
     render(<Harness />);
@@ -124,5 +128,38 @@ describe('Agent bootstrap recovery', () => {
     expect(bootstrap).toHaveBeenCalledTimes(1);
     expect(upload).toHaveBeenCalledTimes(1);
     expect(openConversation).toHaveBeenCalledWith('org', 'saved-chat');
+  });
+});
+
+describe('Agent settings from Work types', () => {
+  const ORG = '0b5f6c1e-8d2a-4c3b-9e7f-1a2b3c4d5e6f';
+  const TYPE = '11111111-2222-4333-8444-555555555555';
+
+  it('names the saved agent that answers and opens that agent in AI with Work types as the way back', async () => {
+    const user = userEvent.setup();
+    place.pathname = `/organizations/${ORG}/work/configuration`;
+    place.search = `type=${TYPE}&tab=workflow`;
+    bootstrap.mockResolvedValue({ ...success, identity: 'Operations Agent', agentId: 'agent-1' });
+    render(<Harness organizationId={ORG} canManageAgent />);
+    await user.click(screen.getByRole('button', { name: 'Agent' }));
+    await screen.findByRole('textbox', { name: 'Message to the Agent' });
+    await user.click(screen.getByRole('button', { name: 'Context' }));
+    expect(await screen.findByText('Operations Agent')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Agent settings' });
+    const href = new URL(link.getAttribute('href')!, 'https://x.invalid');
+    expect(href.pathname).toBe(`/organizations/${ORG}/ai/agents/agent-1`);
+    expect(href.searchParams.get('from')).toBe(`/organizations/${ORG}/work/configuration?type=${TYPE}&tab=workflow`);
+  });
+
+  it('offers no Agent settings to a member who cannot manage agents', async () => {
+    const user = userEvent.setup();
+    place.pathname = `/organizations/${ORG}/work/configuration`;
+    bootstrap.mockResolvedValue({ ...success, identity: 'Operations Agent', agentId: 'agent-1' });
+    render(<Harness organizationId={ORG} />);
+    await user.click(screen.getByRole('button', { name: 'Agent' }));
+    await screen.findByRole('textbox', { name: 'Message to the Agent' });
+    await user.click(screen.getByRole('button', { name: 'Context' }));
+    expect(await screen.findByText('Operations Agent')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Agent settings' })).not.toBeInTheDocument();
   });
 });

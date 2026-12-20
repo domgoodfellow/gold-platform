@@ -140,15 +140,9 @@ describe('the tenant Integrations screen owns no connector list', () => {
     expect(() => read('lib/adapters/integrations/index.ts')).toThrow();
   });
 
-  it('keeps the card grid and the section nav from forcing a horizontal page scroll', () => {
+  it('keeps the card grid from forcing a horizontal page scroll', () => {
     const catalogue = read('features/integrations/catalogue/app-library.tsx');
-    const nav = read('features/integrations/integrations-nav.tsx');
     expect(catalogue).toContain('sm:grid-cols-2'); // one column at phone width
     expect(catalogue).toContain('flex-wrap'); // chips wrap
-    // Shared view navigation wraps rather than introducing a horizontal scrollbar.
-    expect(nav).toContain('ViewNav');
-    const styles = read('components/ui/tab-styles.ts');
-    expect(styles).toContain('flex-wrap');
-    expect(styles).not.toContain('overflow-x-auto');
   });
 });

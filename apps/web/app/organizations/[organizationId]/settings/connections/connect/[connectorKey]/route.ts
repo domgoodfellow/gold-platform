@@ -28,7 +28,7 @@ export async function GET(
     // An MCP server is added with its address on its own screen; there is no vendor sign-in to start.
     const connector = await getConnector(await getDb(), connectorKey);
     if (connector?.connectionMethod === 'mcp') {
-      return NextResponse.redirect(new URL(`/organizations/${organizationId}/settings/connections/mcp`, request.url));
+      return NextResponse.redirect(new URL(`/organizations/${organizationId}/settings/mcp`, request.url));
     }
     const { url, nonce } = await beginOAuth(await getDb(), { organizationId, connectorKey, connectionId });
     const response = NextResponse.redirect(url);

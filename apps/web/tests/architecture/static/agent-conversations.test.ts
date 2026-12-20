@@ -273,8 +273,11 @@ describe('Context is one composer popover: what the Agent sees, plus the one run
   it('exposes only what has a behaviour behind it, and links to where the Agent itself is configured', () => {
     const configure = tenantRail.slice(tenantRail.indexOf('label="Context"'));
     expect(configure).toContain('Include the open record');
-    expect(configure).toContain('/ai/agents');
+    expect(configure).toContain('href={settingsHref}');
     expect(configure).toContain('Agent settings');
+    // The very agent that answers here, with this page as the way back.
+    expect(tenantRail).toContain('`/organizations/${organizationId}/ai/agents/${agentId}`');
+    expect(tenantRail).toContain('withBusinessReturn(agentPage, organizationId, viewingPath)');
     expect(configure).not.toContain('/settings/connections');
     // No control for a behaviour that does not exist.
     expect(configure).not.toMatch(/verbosity|Verbosity|Style|style|Approved tools|suggested actions/i);

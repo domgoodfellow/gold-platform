@@ -28,7 +28,7 @@ def resolve_configuration(settings, *, token: str, organization_id: str, preview
     if not resolved:
         return ("", TOOLS, ACTIONS, {})
     if not resolved.get("enabled"):
-        raise ValueError("The configured Operator Copilot is disabled")
+        raise ValueError("The configured Internal Assistant is disabled")
     policy = resolved.get("configuration") or {}
     allowed = set(policy.get("tools") or [])
     tools = tuple(tool for tool in TOOLS if tool.name in allowed)

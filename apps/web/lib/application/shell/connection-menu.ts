@@ -45,7 +45,7 @@ export async function loadHeaderConnections(db: Db, input: {
         logoUrl: connector?.iconRef ? connectorLogoUrl(db, connector.iconRef) : null,
         accountLabel: connection.accountLabel ?? 'Account', status: connection.status,
         workspaces: catalogue.get(connection.connectorKey)?.workspaces ?? [],
-        manageHref: connector?.connectionMethod === 'mcp' ? `${manageHref}/mcp` : `${manageHref}/${connection.id}`,
+        manageHref: connector?.connectionMethod === 'mcp' ? `/organizations/${input.organizationId}/settings/mcp` : `${manageHref}/${connection.id}`,
         reconnectHref: reconnect, reconnectsExternally: !!reconnect && connector?.authMethod === 'oauth2',
       } satisfies HeaderConnectionAccount;
     });

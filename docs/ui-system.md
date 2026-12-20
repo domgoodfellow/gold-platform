@@ -1472,7 +1472,7 @@ Settings has no landing page and no directory page. Entering it swaps the shell'
 Personal        Profile, Security & sign-in, Appearance
 Organization    General, Customer payments, Branding, Domains, Email sending, Features, Words & navigation
 Access          Members, Invitations, Roles & permissions, Access history
-Administration  Connections, Plan & usage
+Administration  Connections, MCP servers, Secrets & keys, Plan & usage
 ```
 
 Opening Settings lands on the first destination the member may use. Every destination is a deep link and receives the Settings sidebar whether or not the person came through the menu. Back to app restores the appropriate workspace context and returns to the last page of the same business that was not Settings, validated as a path inside that business, otherwise Home.

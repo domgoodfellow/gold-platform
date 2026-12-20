@@ -129,14 +129,15 @@ describe('Work follows the declared shape and entitlement', () => {
 describe('persistent header utility authority', () => {
   it.each([
     [[], []], [['role.manage'], ['team']], [['integration.manage'], ['connections']],
-    [['secret.manage'], ['connections']], [['role.manage', 'secret.manage'], ['team', 'connections']],
+    // Secrets & keys is its own Settings destination, so storing keys alone does not offer Connections.
+    [['secret.manage'], []], [['role.manage', 'secret.manage'], ['team']],
   ] as [Capability[], string[]][])('capabilities %j offer %j', (capabilities, expected) => {
     expect(projectHeaderUtilities(gate(capabilities)).map((item) => item.key)).toEqual(expected);
   });
-  it('requires the existing integrations entitlement but secrets authority needs no module', () => {
+  it('requires the existing integrations entitlement', () => {
     const absent = { enabledModules: new Set<string>(), featureAvailability: new Set<string>() };
     expect(projectHeaderUtilities(gate(['integration.manage'], absent))).toEqual([]);
-    expect(projectHeaderUtilities(gate(['secret.manage'], absent)).map((item) => item.key)).toEqual(['connections']);
+    expect(projectHeaderUtilities(gate(['secret.manage'], absent))).toEqual([]);
   });
   it('links directly to canonical Team and Connections and offers no Settings gear', () => {
     expect(projectHeaderUtilities(gate())).toEqual([

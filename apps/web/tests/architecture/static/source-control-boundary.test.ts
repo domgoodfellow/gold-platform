@@ -89,7 +89,7 @@ describe('no credential reader is reachable from a browser or a person’s own s
 });
 
 describe('Settings owns the canonical route for each place a credential is configured', () => {
-  it('puts Secrets & credentials on its own permission and route, apart from Connections', () => {
+  it('puts Secrets & keys on its own permission and route, apart from Connections', () => {
     const secrets = CONFIG_TARGETS.find((target) => target.key === 'secrets');
     const connections = CONFIG_TARGETS.find((target) => target.key === 'integrations');
     expect(secrets).toMatchObject({ path: 'settings/secrets', permission: ['secret.manage'] });

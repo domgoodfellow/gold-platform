@@ -56,7 +56,7 @@ describe('header Connections projection', () => {
     reads.catalogue.mockResolvedValue([connector('google_workspace', 'Google Workspace'), { ...connector('mcp_server', 'MCP server'), connectionMethod: 'mcp' }]);
     const result = await loadHeaderConnections(db, { organizationId: 'tenant', gate, includeReadiness: true });
     expect(result?.accounts[0].status).toBe('disconnected');
-    expect(result?.accounts[1].manageHref).toBe('/organizations/tenant/settings/connections/mcp');
+    expect(result?.accounts[1].manageHref).toBe('/organizations/tenant/settings/mcp');
     expect(result?.accounts[1].reconnectHref).toBeNull();
   });
   it('distinguishes a failed source from a true empty account collection', async () => {

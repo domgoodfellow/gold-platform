@@ -43,15 +43,16 @@ export function projectSettingsNav(organizationId: string, gate: ConfigGate): Sh
     section: 'settings-personal', exact: spec.key === 'profile', activeHrefs: [spec.path],
   }));
   const organization = ORGANIZATION.map((spec) => item(organizationId, spec, 'settings-organization', gate)).filter((entry): entry is NavItem => entry !== null);
-  const connections = configTargetOffered(configTarget('integrations'), gate) || configTargetOffered(configTarget('secrets'), gate)
-    ? [{ key: 'settings-connections', label: 'Connections', href: `/organizations/${organizationId}/${configTarget('integrations').path}`, section: 'settings-administration' as const }]
-    : [];
   const team = configTarget('team');
   const access: NavItem[] = configTargetOffered(team, gate)
     ? ACCESS.map((spec) => ({ key: spec.key, label: spec.label, href: `/organizations/${organizationId}/${team.path}/${spec.view}`, section: 'settings-access' as const }))
     : [];
+  // Connections, MCP servers and Secrets & keys are three destinations: signing in to an app, registering
+  // a server for agents and storing a private value are different jobs with different permissions.
   const administration = [
-    ...connections,
+    item(organizationId, { key: 'settings-connections', label: 'Connections', target: 'integrations' }, 'settings-administration', gate),
+    item(organizationId, { key: 'settings-mcp', label: 'MCP servers', target: 'mcp' }, 'settings-administration', gate),
+    item(organizationId, { key: 'settings-secrets', label: 'Secrets & keys', target: 'secrets' }, 'settings-administration', gate),
     item(organizationId, { key: 'settings-plan', label: 'Plan & usage', target: 'plan' }, 'settings-administration', gate),
   ].filter((entry): entry is NavItem => entry !== null);
 
@@ -69,7 +70,7 @@ export function defaultSettingsHref(sections: readonly ShellSection[]): string {
 }
 
 /** Path segments under `/organizations/{id}/settings/` that belong to the Settings context. Workspace-owned configuration is deliberately absent. */
-const SETTINGS_SEGMENTS = ['general', 'payments', 'terminology', 'branding', 'domains', 'email', 'features', 'access', 'connections', 'secrets', 'plan', 'organization'];
+const SETTINGS_SEGMENTS = ['general', 'payments', 'terminology', 'branding', 'domains', 'email', 'features', 'access', 'connections', 'mcp', 'secrets', 'plan', 'organization'];
 
 export function inSettingsContext(pathname: string, organizationId: string): boolean {
   const path = pathname.split(/[?#]/)[0].replace(/\/$/, '');

@@ -68,7 +68,8 @@ describe('Agent bootstrap action', () => {
     else mocks.rpc.mockRejectedValue(new Error('private detail'));
     const result = await loadAgentBootstrapAction('org');
     expect(result.error).toBeNull();
-    expect(result.identity).toBe('Built-in Operator Copilot');
+    expect(result.identity).toBe('Built-in Internal Assistant');
+    expect(result.agentId).toBeUndefined();
     expect(result.identityError).toContain('identity could not be loaded');
     expect(result.initialConversation?.runs).toHaveLength(1);
     expect(result.canAnswer).toBe(true);
@@ -76,8 +77,12 @@ describe('Agent bootstrap action', () => {
 
   it('uses a configured identity, and a normal fallback when none is configured', async () => {
     expect((await loadAgentBootstrapAction('org')).identityError).toBeUndefined();
-    mocks.rpc.mockResolvedValue({ data: { name: 'Operations Agent' }, error: null });
-    expect((await loadAgentBootstrapAction('org')).identity).toBe('Operations Agent');
+    mocks.rpc.mockResolvedValue({ data: { id: 'agent-1', name: 'Operations Agent' }, error: null });
+    const configured = await loadAgentBootstrapAction('org');
+    // The drawer names, and links to, the very saved agent that answers there.
+    expect(configured.identity).toBe('Operations Agent');
+    expect(configured.agentId).toBe('agent-1');
+    expect(mocks.rpc).toHaveBeenCalledWith('resolve_operator_agent', { p_organization_id: 'org' });
   });
 
   it('skips identity lookup without asking permission while retaining history', async () => {

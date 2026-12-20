@@ -39,7 +39,7 @@ async function run(formData: FormData, paths: (organizationId: string) => string
 }
 
 const base = (organizationId: string) => `/organizations/${organizationId}/settings/connections`;
-const everywhere = (organizationId: string) => [`${base(organizationId)}/mcp`, base(organizationId)];
+const everywhere = (organizationId: string) => [`/organizations/${organizationId}/settings/mcp`, base(organizationId)];
 
 export async function addMcpServerAction(_previous: ToolState, formData: FormData): Promise<ToolState> {
   return run(formData, everywhere, async ({ organizationId, db }) => {

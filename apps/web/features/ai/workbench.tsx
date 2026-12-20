@@ -80,6 +80,8 @@ export function AgentWorkbench({
   canManage,
   userId,
   connectedTools = [],
+  returnTo = null,
+  internalAssistant = null,
 }: {
   organizationId: string;
   /** The business being configured: GildOps' own Agent uses the same organization path as any customer's. */
@@ -90,6 +92,10 @@ export function AgentWorkbench({
   userId: string;
   /** What this agent has been given through Connections, read-only here. */
   connectedTools?: { id: string; label: string; source: string; needsApproval: boolean }[];
+  /** The page in this business this agent was opened from, already checked by the route. */
+  returnTo?: { href: string; label: string | null } | null;
+  /** The agent that answers in this business's Agent drawer now, whichever it is (one per business). */
+  internalAssistant?: { id: string; name: string } | null;
 }) {
   const router = useRouter(),
     params = useSearchParams(),
@@ -117,9 +123,12 @@ export function AgentWorkbench({
   const versions = data.versions.filter((v) => v.assistant_id === agent.id),
     deployments = data.deployments.filter((d) => d.assistant_id === agent.id);
   const { agentOpen, toggleAgent, launchAgent } = useWorkspaceRail();
-  // What the Agent drawer runs next: the version this agent's Operator Copilot channel selects.
+  // What the Agent drawer runs next: the version this agent's Internal Assistant channel selects.
   const copilot = deployments.find((d) => d.surface === "operator_copilot");
-  const deployedVersion = versions.find((v) => v.id === copilot?.version_id);
+  const inDrawer = Boolean(copilot?.enabled);
+  // Only one agent answers in the drawer; when it is another one, this one cannot be added until that one is turned off.
+  const answersInstead = !inDrawer && internalAssistant && internalAssistant.id !== agent.id ? internalAssistant : null;
+  const deployedVersion = inDrawer ? versions.find((v) => v.id === copilot?.version_id) : undefined;
   const deployedConfig = deployedVersion ? configuration(deployedVersion) : null;
   const draftBase = useRef(agent.draft_number);
   const recoveryReady = useRef(false);
@@ -245,10 +254,17 @@ export function AgentWorkbench({
   return (
     <AppPage>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <Link aria-label="Back to agents" href={`${base}/agents`}>
-            <ArrowLeft size={18} />
-          </Link>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          {returnTo ? (
+            <ButtonLink tone="ghost" size="small" href={returnTo.href} className="basis-full justify-start sm:basis-auto">
+              <ArrowLeft size={14} aria-hidden />
+              {returnTo.label ? `Back to ${returnTo.label}` : "Back"}
+            </ButtonLink>
+          ) : (
+            <Link aria-label="Back to agents" href={`${base}/agents`}>
+              <ArrowLeft size={18} />
+            </Link>
+          )}
           <AgentIcon />
           <div className="min-w-0">
             <h1 className="truncate text-xl font-semibold">{agent.name}</h1>
@@ -578,7 +594,7 @@ export function AgentWorkbench({
                   </fieldset>
                 ) : null}
                 <p className="text-xs text-muted">
-                  These tools are available to the Operator Copilot only.
+                  These tools are available to the Internal Assistant only.
                   Assignment never expands the signed-in person’s authorization.
                   Public and safe preview contexts cannot execute them.
                 </p>
@@ -628,7 +644,7 @@ export function AgentWorkbench({
                       ))}
                     </ul>
                   )}
-                  <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/settings/connections/mcp`}>
+                  <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/settings/mcp`}>
                     Manage connected tools
                   </ButtonLink>
                 </div>
@@ -731,13 +747,21 @@ export function AgentWorkbench({
               <div className="flex justify-between gap-2">
                 <dt>Version</dt>
                 <dd className="text-right">
-                  {!copilot
+                  {!inDrawer
                     ? "Not in the Agent drawer"
                     : deployedVersion
                       ? `v${deployedVersion.version_number}${versions[0] && versions[0].id !== deployedVersion.id ? ` · latest is v${versions[0].version_number}` : ""}`
                       : "No version selected"}
                 </dd>
               </div>
+              {answersInstead ? (
+                <div className="flex justify-between gap-2">
+                  <dt>Answers there now</dt>
+                  <dd className="text-right">
+                    <Link className="underline underline-offset-2" href={`${base}/agents/${answersInstead.id}`}>{answersInstead.name}</Link>
+                  </dd>
+                </div>
+              ) : null}
               {deployedConfig ? (
                 <>
                   <div className="flex justify-between gap-2">
@@ -778,7 +802,7 @@ export function AgentWorkbench({
                 ) : null}
               </div>
             </dl>
-            {copilot && versions[0] && deployedVersion?.id !== versions[0].id ? (
+            {inDrawer && copilot && versions[0] && deployedVersion?.id !== versions[0].id ? (
               <Button
                 tone="secondary"
                 size="small"
@@ -791,16 +815,16 @@ export function AgentWorkbench({
               >
                 Use v{versions[0].version_number} in the Agent drawer
               </Button>
-            ) : !copilot && versions.length ? (
+            ) : !inDrawer && versions.length ? (
               <Button
                 tone="secondary"
                 size="small"
                 className="mt-3"
-                disabled={!canManage}
+                disabled={!canManage || Boolean(answersInstead)}
                 onClick={() => {
                   selectSection("channels");
-                  setDeployment(null);
-                  setNewSurface("operator_copilot");
+                  setDeployment(copilot ?? null);
+                  setNewSurface(copilot ? null : "operator_copilot");
                   setChannelOpen(true);
                 }}
               >
@@ -832,7 +856,7 @@ export function AgentWorkbench({
               </p>
             </div>
           </OperationalPanel>
-          <OperationalPanel title="Operator Copilot">
+          <OperationalPanel title="Internal Assistant">
             <ShieldCheck size={20} className="text-accent-text" />
             <Button
               tone="secondary"

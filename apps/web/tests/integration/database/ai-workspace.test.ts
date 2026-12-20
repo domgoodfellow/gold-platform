@@ -506,3 +506,38 @@ describe("one governed agent resource", () => {
     expect((await mine.rpc("resolve_operator_agent_turn", { p_organization_id: org, p_conversation_id: conversation.data!.id })).data.enabled).toBe(false);
   });
 });
+describe("one Internal Assistant per business", () => {
+  it("answers in the drawer with one saved agent, refuses a second by name, and resolves the same agent from every entry point", async () => {
+    const existing = (await mine.from("ai_assistant_deployments").select("id").eq("assistant_id", agentId).eq("surface", "operator_copilot").single()).data!.id;
+    const enable = { p_organization_id: org, p_id: existing as string | null, p_assistant_id: agentId, p_version_id: versionId, p_surface: "operator_copilot", p_site_id: null, p_enabled: true, p_display_name: "Operator", p_greeting: "Hello", p_handoff: "Help", p_configuration: {} };
+    expect((await mine.rpc("save_ai_deployment", enable)).error).toBeNull();
+    const holder = (await mine.from("ai_assistants").select("name").eq("id", agentId).single()).data!.name;
+
+    const second = await mine.rpc("save_ai_assistant", { p_organization_id: org, p_id: null, p_name: "Work types reviewer", p_instructions: "Review Work types.", p_configuration: { policy: "read_only", tools: [] }, p_expected_draft: null });
+    expect(second.error).toBeNull();
+    const secondVersion = await mine.rpc("publish_ai_assistant", { p_organization_id: org, p_id: second.data, p_status: "active", p_expected_draft: 1 });
+    expect(secondVersion.error).toBeNull();
+    const onSecond = { ...enable, p_id: null as string | null, p_assistant_id: second.data as string, p_version_id: secondVersion.data as string };
+
+    // A second agent cannot also answer in the drawer; the refusal names the one that does.
+    const refused = await mine.rpc("save_ai_deployment", onSecond);
+    expect(refused.error?.code).toBe("23505");
+    expect(refused.error?.message).toBe(`${holder} is this business's Internal Assistant. Turn its Internal Assistant channel off first.`);
+    const parked = await mine.rpc("save_ai_deployment", { ...onSecond, p_enabled: false });
+    expect(parked.error).toBeNull();
+
+    // The drawer's identity (and its Agent settings link) and the next question resolve the same saved agent.
+    expect((await mine.rpc("resolve_operator_agent", { p_organization_id: org })).data.id).toBe(agentId);
+    expect((await mine.rpc("resolve_operator_agent_turn", { p_organization_id: org })).data).toMatchObject({ id: agentId, versionId });
+
+    // Handing the drawer to the other agent moves both together.
+    expect((await mine.rpc("save_ai_deployment", { ...enable, p_enabled: false })).error).toBeNull();
+    expect((await mine.rpc("save_ai_deployment", { ...onSecond, p_id: parked.data })).error).toBeNull();
+    expect((await mine.rpc("resolve_operator_agent", { p_organization_id: org })).data.id).toBe(second.data);
+    expect((await mine.rpc("resolve_operator_agent_turn", { p_organization_id: org })).data).toMatchObject({ id: second.data, versionId: secondVersion.data });
+
+    // A member who may only ask is answered by that same agent and cannot change which one it is.
+    expect((await other.rpc("resolve_operator_agent", { p_organization_id: org })).data.id).toBe(second.data);
+    expect((await other.rpc("save_ai_deployment", enable)).error?.code).toBe("42501");
+  });
+});

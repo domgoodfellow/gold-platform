@@ -1711,7 +1711,7 @@ MCP tools exposed to AI remain tools under the security model.
 
 An MCP server is an ordinary Connection (`mcp_server`, method `mcp`), so its access token lives in the same
 Vault path as any other credential and is disconnected, revoked and health-checked the same way. It has its
-own screen (Settings → Connections → MCP servers) and is not offered through Browse apps, whose Connect
+own Settings destination (Settings → MCP servers) and is not offered through Browse apps, whose Connect
 starts a vendor sign-in.
 
 Registering a server (`mcp_connect`, `apps/api`) checks the address, stores the optional bearer token, then

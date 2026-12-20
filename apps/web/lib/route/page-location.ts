@@ -81,7 +81,7 @@ type LocationNode = {
 const REDIRECT_AREAS = new Set(['library', 'settings']);
 
 /** Labels for Settings pages the Settings projection does not list. */
-const SETTINGS_LABELS: Readonly<Record<string, string>> = { 'custom-fields': 'Custom fields', 'public-profile': 'Public profile', secrets: 'Secrets & credentials', team: 'Access' };
+const SETTINGS_LABELS: Readonly<Record<string, string>> = { 'custom-fields': 'Custom fields', 'public-profile': 'Public profile', secrets: 'Secrets & keys', team: 'Access' };
 
 /** Outstanding ownership decisions, carried on the location until Batch 3 settles them. */
 const OPEN_TARGETS: Readonly<Record<string, string>> = {
@@ -149,7 +149,8 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   { id: 'record:role', scope: 'settings', kind: 'record', pattern: 'settings/access/roles/[roleId]', parent: 'view:access-roles', record: 'roleId' },
   { id: 'record:connection', scope: 'settings', kind: 'record', pattern: 'settings/connections/[connectionId]', parent: 'target:integrations', record: 'connectionId' },
   { id: 'record:connect-app', scope: 'settings', kind: 'create', pattern: 'settings/connections/apps/[applicationKey]', parent: 'target:integrations', record: 'applicationKey', recordLabel: (name) => `Connect ${name}` },
-  { id: 'view:mcp-servers', scope: 'settings', kind: 'view', pattern: 'settings/connections/mcp', parent: 'target:integrations', label: 'MCP servers' },
+  // MCP servers moved to its own Settings destination (`target:mcp`); the old address only redirects.
+  { id: 'redirect:mcp-servers', scope: 'settings', kind: 'view', pattern: 'settings/connections/mcp', parent: 'target:mcp', label: 'MCP servers', redirect: true },
   { id: 'state:service-paused', scope: 'settings', kind: 'state', pattern: 'settings/plan/locked', parent: 'target:plan', label: 'Service paused' },
   // Platform
   { id: 'record:platform-tenant', scope: 'platform', kind: 'record', pattern: 'organizations/[targetOrganizationId]', parent: 'platform:organizations', record: 'targetOrganizationId' },
@@ -309,7 +310,7 @@ export const RESOLVED_LOCATION_ROUTES: ReadonlySet<string> = new Set([
   // their own trails until the configuration review (B-D5).
   'target:general', 'target:payments', 'target:branding', 'target:domains', 'target:email', 'target:features', 'target:terminology',
   'target:public-profile', 'target:integrations', 'target:plan',
-  'view:access-members', 'view:access-invitations', 'view:access-roles', 'view:access-history', 'create:role', 'view:mcp-servers',
+  'view:access-members', 'view:access-invitations', 'view:access-roles', 'view:access-history', 'create:role', 'target:mcp',
   'personal:profile', 'personal:security', 'personal:appearance',
 ]);
 

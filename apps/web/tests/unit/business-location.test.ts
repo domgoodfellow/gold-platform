@@ -6,6 +6,7 @@ import { defaultSettingsHref, inSettingsContext, projectSettingsNav, settingsSea
 import { HELP_ARTICLES, searchHelp } from '@/lib/help/articles';
 import { SETTINGS_SECTIONS } from '@/features/settings/settings-map';
 import { CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
+import { SETTINGS_ICONS } from '@/components/navigation/settings-icons';
 
 const ORG = '22222222-2222-4222-8222-222222222222';
 
@@ -91,8 +92,29 @@ describe('the Settings context', () => {
       // No module is enabled here, so Customer payments (billing-entitled) is absent.
       ['Organization', ['General', 'Branding', 'Domains', 'Email sending', 'Features', 'Words & navigation']],
       ['Access', ['Members', 'Invitations', 'Roles & permissions', 'Access history']],
-      ['Administration', ['Connections', 'Plan & usage']],
+      // No module is enabled, so Connections and MCP servers (integrations-entitled) are absent; Secrets & keys needs none.
+      ['Administration', ['Secrets & keys', 'Plan & usage']],
     ]);
+  });
+
+  it('keeps Connections, MCP servers and Secrets & keys as separate Administration destinations', () => {
+    const connected = { ...everything, enabledModules: new Set(['integrations']), featureAvailability: new Set(['app_connections']) };
+    const sections = projectSettingsNav(ORG, connected);
+    const administration = sections.find((section) => section.label === 'Administration')!.items;
+    expect(administration.map((item) => [item.label, item.href])).toEqual([
+      ['Connections', `/organizations/${ORG}/settings/connections`],
+      ['MCP servers', `/organizations/${ORG}/settings/mcp`],
+      ['Secrets & keys', `/organizations/${ORG}/settings/secrets`],
+      ['Plan & usage', `/organizations/${ORG}/settings/plan`],
+    ]);
+    // Each follows its own permission: a member who only stores keys sees only Secrets & keys.
+    const keysOnly = projectSettingsNav(ORG, { ...connected, capabilities: new Set(['secret.manage' as const]) });
+    expect(keysOnly.find((section) => section.label === 'Administration')!.items.map((item) => item.label)).toEqual(['Secrets & keys']);
+  });
+
+  it('draws an icon for every Settings destination', () => {
+    const connected = { ...everything, enabledModules: new Set(['integrations', 'billing']), featureAvailability: new Set(['app_connections']) };
+    for (const item of projectSettingsNav(ORG, connected).flatMap((section) => section.items)) expect(SETTINGS_ICONS[item.key], item.key).toBeDefined();
   });
 
   it('offers workspace configuration nowhere in the navigation', () => {
@@ -113,7 +135,7 @@ describe('the Settings context', () => {
   });
 
   it('knows Settings pages from workspace-owned configuration pages', () => {
-    for (const path of ['settings', 'settings/general', 'settings/access/roles', 'settings/connections/mcp', 'settings/plan']) expect(inSettingsContext(`/organizations/${ORG}/${path}`, ORG), path).toBe(true);
+    for (const path of ['settings', 'settings/general', 'settings/access/roles', 'settings/connections/mcp', 'settings/mcp', 'settings/secrets', 'settings/plan']) expect(inSettingsContext(`/organizations/${ORG}/${path}`, ORG), path).toBe(true);
     expect(inSettingsContext('/settings/account/security', ORG)).toBe(true);
     for (const path of ['finance/catalog', 'comms/configuration/calling', 'work/configuration', 'finance', 'settings/public-profile']) expect(inSettingsContext(`/organizations/${ORG}/${path}`, ORG), path).toBe(false);
   });

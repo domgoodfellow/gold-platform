@@ -429,7 +429,7 @@ describe('the migration boundary', () => {
     }
     expect(adoptsResolvedLocation(`${ORG}/calls`)).toBe(false);
     // Settings (A6): every destination but Custom fields and Secrets, which wait for the configuration review (B-D5).
-    for (const path of ['/settings/general', '/settings/email', '/settings/access/members', '/settings/access/roles/new', '/settings/connections', '/settings/connections/mcp', '/settings/plan', '/settings/public-profile']) {
+    for (const path of ['/settings/general', '/settings/email', '/settings/access/members', '/settings/access/roles/new', '/settings/connections', '/settings/mcp', '/settings/plan', '/settings/public-profile']) {
       expect(adoptsResolvedLocation(`${ORG}${path}`), path).toBe(true);
     }
     expect(adoptsResolvedLocation('/settings/account/appearance')).toBe(true);

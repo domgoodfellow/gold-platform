@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { redirectTarget, requestedDestination, returnPathOrganizationId, safeReturnPath, withReturnPath } from '@/lib/route/return-path';
+import { businessReturnPath, redirectTarget, requestedDestination, returnPathOrganizationId, safeReturnPath, withBusinessReturn, withReturnPath } from '@/lib/route/return-path';
 
 const ORG = '0b5f6c1e-8d2a-4c3b-9e7f-1a2b3c4d5e6f';
 const OTHER = '9f8e7d6c-5b4a-4321-8fed-cba987654321';
@@ -103,5 +103,31 @@ describe('withReturnPath', () => {
     expect(withReturnPath('/sign-up', '/settings/account')).toBe('/sign-up?next=%2Fsettings%2Faccount');
     expect(withReturnPath('/sign-up', '//evil.example')).toBe('/sign-up');
     expect(withReturnPath('/sign-up', null)).toBe('/sign-up');
+  });
+});
+
+describe('businessReturnPath — the way back inside one business', () => {
+  const workTypes = `/organizations/${ORG}/work/configuration?type=11111111-2222-4333-8444-555555555555&tab=workflow`;
+
+  it('keeps a page of the same business with its selection and filters', () => {
+    expect(businessReturnPath(workTypes, ORG)).toBe(workTypes);
+    expect(businessReturnPath(workTypes, ORG.toUpperCase())).toBe(workTypes);
+  });
+
+  it('refuses another business, personal Settings and anything outside the application', () => {
+    expect(businessReturnPath(`/organizations/${OTHER}/work/configuration`, ORG)).toBeNull();
+    expect(businessReturnPath('/settings/account', ORG)).toBeNull();
+    expect(businessReturnPath('https://evil.example/organizations/' + ORG, ORG)).toBeNull();
+    expect(businessReturnPath('//evil.example', ORG)).toBeNull();
+    expect(businessReturnPath(['a'], ORG)).toBeNull();
+    expect(businessReturnPath(undefined, ORG)).toBeNull();
+  });
+
+  it('attaches the way back to a link, and nothing when there is none to keep', () => {
+    const agent = `/organizations/${ORG}/ai/agents/a1`;
+    expect(withBusinessReturn(agent, ORG, workTypes)).toBe(`${agent}?from=${encodeURIComponent(workTypes)}`);
+    expect(businessReturnPath(new URL(withBusinessReturn(agent, ORG, workTypes), 'https://x.invalid').searchParams.get('from'), ORG)).toBe(workTypes);
+    expect(withBusinessReturn(agent, ORG, `/organizations/${OTHER}/home`)).toBe(agent);
+    expect(withBusinessReturn(agent, ORG, null)).toBe(agent);
   });
 });

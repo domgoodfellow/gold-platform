@@ -4,7 +4,6 @@ import { SecretSheet } from '@/features/secrets/secret-sheet';
 import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/settings-page-frame';
 import { listSecretReferences } from '@/lib/domain/secrets/secret-references';
 import { requireOrganization } from '@/lib/route/organization';
-import { IntegrationsNav } from '@/features/integrations/integrations-nav';
 import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
@@ -19,10 +18,9 @@ export default async function SecretsSettingsPage({ params }: PageProps<'/organi
     <SettingsPageFrame width="fluid">
       <SettingsPageHeader
         legacyTrail
-        title="Secrets & credentials"
+        title="Secrets & keys"
         actions={mayManage ? <SecretSheet mode="create" organizationId={organizationId} /> : undefined}
       />
-      <IntegrationsNav organizationId={organizationId} current="secrets" />
       {mayManage ? (
         <SecretsList organizationId={organizationId} references={references} />
       ) : (
