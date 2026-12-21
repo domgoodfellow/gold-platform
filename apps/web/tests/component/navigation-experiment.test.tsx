@@ -39,9 +39,9 @@ const experiment = (applied: 'contextual' | 'unified' | 'continuous' = 'contextu
 describe('Administration → Navigation design', () => {
   it('draws all three layouts from the projection at the same simulated address', () => {
     render(experiment());
-    const current = within(screen.getByRole('navigation', { name: 'Focus on one workspace preview' }));
+    const current = within(screen.getByRole('navigation', { name: 'One workspace at a time preview' }));
     const unified = within(screen.getByRole('navigation', { name: 'Keep workspaces visible preview' }));
-    const continuous = within(screen.getByRole('navigation', { name: 'Show every destination preview' }));
+    const continuous = within(screen.getByRole('navigation', { name: 'All destinations preview' }));
     // At this page every layout draws Administration with the Developer tool selected.
     for (const preview of [current, unified, continuous]) expect(preview.getByRole('link', { name: 'Navigation design' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('group', { name: 'Layouts' })).toBeInTheDocument();
@@ -53,12 +53,12 @@ describe('Administration → Navigation design', () => {
     const user = userEvent.setup();
     render(experiment());
     const unified = () => within(screen.getByRole('navigation', { name: 'Keep workspaces visible preview' }));
-    const continuous = () => within(screen.getByRole('navigation', { name: 'Show every destination preview' }));
+    const continuous = () => within(screen.getByRole('navigation', { name: 'All destinations preview' }));
     await user.click(unified().getByRole('link', { name: 'Home' }));
     await user.click(unified().getByRole('link', { name: 'CRM' }));
     expect(unified().getByRole('link', { name: 'CRM' })).toHaveAttribute('aria-current', 'page');
     // The other previews follow the same simulated address: CRM is entered, Dashboard selected.
-    expect(within(screen.getByRole('navigation', { name: 'Focus on one workspace preview' })).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+    expect(within(screen.getByRole('navigation', { name: 'One workspace at a time preview' })).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
     await user.click(continuous().getByRole('link', { name: 'Cases' }));
     expect(continuous().getByRole('link', { name: 'Cases' })).toHaveAttribute('aria-current', 'page');
     expect(route.pathname).toBe(interfaceDesignHref(org));
@@ -67,11 +67,11 @@ describe('Administration → Navigation design', () => {
   it('shows one layout at a time on request, and the phone width in its own viewport', async () => {
     const user = userEvent.setup();
     render(experiment());
-    await user.click(screen.getByRole('button', { name: 'Show every destination' }));
-    expect(screen.queryByRole('navigation', { name: 'Focus on one workspace preview' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'All destinations' }));
+    expect(screen.queryByRole('navigation', { name: 'One workspace at a time preview' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Keep workspaces visible preview' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Phone' }));
-    expect(screen.getByTitle('Show every destination preview').tagName).toBe('IFRAME');
+    expect(screen.getByTitle('All destinations preview').tagName).toBe('IFRAME');
     await user.click(screen.getByRole('button', { name: 'Rail' }));
     await user.click(screen.getByRole('button', { name: 'Compare' }));
     expect(screen.getAllByRole('navigation', { name: / preview$/ })).toHaveLength(3);
@@ -81,14 +81,14 @@ describe('Administration → Navigation design', () => {
     const user = userEvent.setup();
     action.mockResolvedValue({ ok: true, preference: { layout: 'continuous', accountDefault: null, browserOverride: 'continuous' } });
     const { rerender } = render(experiment());
-    expect(within(screen.getByRole('region', { name: /Focus on one workspace/ })).getByText('In use')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Use in this browser: Show every destination' }));
+    expect(within(screen.getByRole('region', { name: /One workspace at a time/ })).getByText('In use')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Use in this browser: All destinations' }));
     await waitFor(() => expect(action).toHaveBeenCalledWith({ browserOverride: 'continuous' }));
     rerender(experiment('continuous'));
-    expect(within(screen.getByRole('region', { name: /Show every destination/ })).getByText('In use')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: /All destinations/ })).getByText('In use')).toBeInTheDocument();
     action.mockResolvedValue({ ok: true, preference: { layout: 'unified', accountDefault: null, browserOverride: 'unified' } });
     await user.click(screen.getByRole('button', { name: 'Use in this browser: Keep workspaces visible' }));
     await waitFor(() => expect(action).toHaveBeenLastCalledWith({ browserOverride: 'unified' }));
-    expect(screen.getByRole('button', { name: 'Use in this browser: Focus on one workspace' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use in this browser: One workspace at a time' })).toBeInTheDocument();
   });
 });

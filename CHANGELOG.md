@@ -34,6 +34,8 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-20
 
+- Every row of the collapsed sidebar is clickable over its whole box. On the icon rail, the last destination above each workspace break showed a text cursor and ignored clicks over most of its lower part, because the hidden workspace heading sat on top of it; the heading now has no box on the rail, and a rule with even spacing separates workspaces.
+- The sidebar's layout is chosen in Settings › Appearance › Sidebar navigation only: *Default navigation* and *This browser*. The account menu no longer carries layout choices. The layouts are now called One workspace at a time, Keep workspaces visible and All destinations; saved choices are kept, and an account with no saved default now sees the layout it actually uses (All destinations) chosen.
 - A business has one Internal Assistant: the agent in the Agent drawer, in Work and everywhere else. Enabling a second is refused by naming the one that answers, and every other agent's page links to it. The drawer's Context names the agent, and for someone who manages the business Agent settings opens that same agent in AI with Back to the page they came from, its selection and tab included. Verified on a disposable local stack with `qwen3.5:9b`: from Work types, the review's findings, one approved cleanup Work item, and that item opened in Work, all answered by the configured agent.
 - Settings → Administration lists Connections, MCP servers and Secrets & keys as three destinations, each under its own permission, instead of one Connections page with tabs. MCP servers moved to `settings/mcp`; its old address redirects.
 

@@ -549,6 +549,12 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
  * headings): a plain label in the accent's text role, aligned with the rows' icons, with no hover,
  * icon or control of its own. `--accent-text` is the brand role already adjusted for legibility as
  * text in each scheme, and is the foreground where a business has chosen no colour.
+ *
+ * The icon rail has no room for a label, so there it is visually hidden (`sr-only`): it keeps its
+ * name for assistive technology and `aria-labelledby`, and has no box at all. It is never merely
+ * transparent and pulled up by a negative margin: a transparent label still takes the pointer, and
+ * one pulled over the previous group's last row covered most of that row (a text cursor and a dead
+ * click over a row that looked clickable).
  */
 function SidebarGroupLabel({
   className,
@@ -564,8 +570,8 @@ function SidebarGroupLabel({
       data-sidebar="group-label"
       data-variant={variant}
       className={cn(
-        "flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 [&>svg]:size-4 [&>svg]:shrink-0",
-        variant === "section" && "h-auto min-h-6 px-2.5 pb-1 font-semibold text-accent-text",
+        "flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:sr-only [&>svg]:size-4 [&>svg]:shrink-0",
+        variant === "section" && "h-auto min-h-6 px-2.5 pb-1 font-semibold text-accent-text group-data-[collapsible=icon]:min-h-0",
         className
       )}
       {...props}

@@ -3,7 +3,7 @@
 **Date:** 2026-12-12
 **Status:** Proposed (owner work orders "Unified Dashboard and Adaptive Application Shell" and its corrections pass, 2026-12-12). Built on the preview branch `preview/unified-dashboard-shell` only; pending the owner's final visual approval.
 **Supersedes:** None (while Proposed; see Consequences for what acceptance would amend)
-**Superseded by:** None
+**Superseded by:** ADR-068, in part: point 2's "offered as *Layout in this browser* only" (Settings also offers the application default as the account's default, stored as no layout); the layout is named *All destinations*
 
 ## Context
 

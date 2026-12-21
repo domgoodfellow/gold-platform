@@ -301,6 +301,13 @@ describe('AccountMenu — one trigger, in the sidebar footer', () => {
     expect(accountMenu.match(/<DropdownMenuContent/g)?.length).toBe(1);
     expect(accountMenu).not.toContain('CompactAccountMenu');
   });
+  // Owner decision (ADR-068): the sidebar's navigation is chosen only in Settings › Appearance ›
+  // Sidebar navigation. The account menu opens Settings and carries no preference of its own.
+  it('carries no navigation layout choice: Settings owns it', () => {
+    expect(accountMenu).not.toMatch(/RadioGroup|RadioItem|personal\??:/);
+    expect(orgShell).not.toContain('LayoutMenuItems');
+    expect(existsSync(`${WEB}/features/account/layout-menu.tsx`)).toBe(false);
+  });
 });
 
 describe('the right rail — Agent and the page drawer are independent panels', () => {

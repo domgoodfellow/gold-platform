@@ -97,9 +97,9 @@ test('the account menu separates Settings, Help, Contact support and Sign out', 
   for (const name of ['Settings', 'Help & documentation', 'Contact GildOps Support', 'Sign out']) {
     await expect(page.getByRole('menuitem', { name })).toBeVisible();
   }
-  // Layout in this browser (ADR-063) is its own group above Settings.
-  await expect(page.getByRole('menuitemradio', { name: 'Use my default' })).toBeVisible();
-  await expect(page.getByRole('menu').getByRole('separator')).toHaveCount(5);
+  // The sidebar's layout is chosen in Settings, not in this menu (ADR-068).
+  await expect(page.getByRole('menuitemradio')).toHaveCount(0);
+  await expect(page.getByRole('menu').getByRole('separator')).toHaveCount(4);
   await page.getByRole('menuitem', { name: 'Help & documentation' }).click();
   await expect(page).toHaveURL(`/organizations/${organizationId}/help`);
 

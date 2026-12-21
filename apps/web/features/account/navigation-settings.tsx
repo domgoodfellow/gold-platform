@@ -11,29 +11,28 @@ import { saveNavigationAction } from '@/features/account/navigation-actions';
 import { NavigationLayoutChoice } from '@/features/account/navigation-layout-choice';
 import { PersonalSetup } from '@/features/account/personal-setup';
 import type { PersonalAppearancePreferences } from '@/lib/design-system';
-import { ACCOUNT_DEFAULT_LAYOUTS, NAVIGATION_LAYOUTS, NAVIGATION_LAYOUT_LABELS, isAccountDefaultLayout, isNavigationLayout, type AccountDefaultLayout, type NavigationPreference, type SidebarRenderer } from '@/lib/navigation/layout-preference';
-
-/** What the account-default choice shows for an account that has saved none: the established layout. */
-const ACCOUNT_FALLBACK: AccountDefaultLayout = 'contextual';
+import { DEFAULT_CHOICE_LAYOUTS, NAVIGATION_LAYOUTS, NAVIGATION_LAYOUT_LABELS, accountDefaultToSave, defaultChoice, isNavigationLayout, type NavigationLayout, type NavigationPreference, type SidebarRenderer } from '@/lib/navigation/layout-preference';
 
 const FOLLOW_DEFAULT = 'default';
 
 /**
- * Settings › Appearance › Navigation: the account's default layout (every browser and business)
- * and this browser's layout for this account, kept apart so it is plain which one a choice changes.
- * The samples are the person's own navigation, drawn by the real sidebar renderer. The guided setup
- * reopens here with the same controls; cancelling it keeps every saved choice.
+ * Settings › Appearance › Sidebar navigation, the one place the sidebar's arrangement is chosen
+ * (the account menu only opens Settings): the account's default (every browser and business) and
+ * this browser's choice for this account, kept apart so it is plain which one a choice changes. The
+ * default shows what an account with none saved actually draws, the application default; choosing
+ * that saves no layout. The samples are the person's own navigation, drawn by the real sidebar
+ * renderer. The guided setup reopens here with the same controls; cancelling it keeps every saved choice.
  */
 export function NavigationSettings({ preference, appearance, Navigation }: { preference: NavigationPreference; appearance: PersonalAppearancePreferences; Navigation?: SidebarRenderer }) {
   const projection = useLocationNavigation();
   const router = useRouter();
   const [saved, setSaved] = useState(preference);
-  const [accountDefault, setAccountDefault] = useState<AccountDefaultLayout>(preference.accountDefault ?? ACCOUNT_FALLBACK);
+  const [accountDefault, setAccountDefault] = useState<NavigationLayout>(defaultChoice(preference.accountDefault));
   const [browser, setBrowser] = useState<string>(preference.browserOverride ?? FOLLOW_DEFAULT);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const [guided, setGuided] = useState(false);
-  const savedDefault = saved.accountDefault ?? ACCOUNT_FALLBACK;
+  const savedDefault = defaultChoice(saved.accountDefault);
   const savedBrowser = saved.browserOverride ?? FOLLOW_DEFAULT;
   const dirty = accountDefault !== savedDefault || browser !== savedBrowser;
 
@@ -41,7 +40,7 @@ export function NavigationSettings({ preference, appearance, Navigation }: { pre
     setError(undefined);
     start(async () => {
       const result = await saveNavigationAction({
-        ...(accountDefault !== savedDefault ? { accountDefault } : {}),
+        ...(accountDefault !== savedDefault ? { accountDefault: accountDefaultToSave(accountDefault) } : {}),
         ...(browser !== savedBrowser ? { browserOverride: isNavigationLayout(browser) ? browser : null } : {}),
       }).catch(() => ({ ok: false as const, error: 'Unable to save your navigation. Your choices remain unsaved.' }));
       if (!result.ok) {
@@ -57,21 +56,21 @@ export function NavigationSettings({ preference, appearance, Navigation }: { pre
   return (
     <section aria-labelledby="navigation-settings-heading" className="space-y-6 border-t border-border pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="navigation-settings-heading" className="text-lg font-semibold">Navigation</h2>
+        <h2 id="navigation-settings-heading" className="text-lg font-semibold">Sidebar navigation</h2>
         <Button type="button" tone="secondary" size="small" onClick={() => setGuided(true)}>Open guided setup</Button>
       </div>
       <NavigationLayoutChoice
-        legend="My default layout"
+        legend="Default navigation"
         value={accountDefault}
-        layouts={ACCOUNT_DEFAULT_LAYOUTS}
-        onChange={(next) => { if (isAccountDefaultLayout(next)) setAccountDefault(next); setError(undefined); }}
+        layouts={DEFAULT_CHOICE_LAYOUTS}
+        onChange={(next) => { setAccountDefault(next); setError(undefined); }}
         Navigation={Navigation}
         sections={projection?.sections}
         organizationId={projection?.organizationId}
         disabled={pending}
       />
       <div className="max-w-sm">
-        <FormField id="navigation-browser-layout" label="Layout in this browser" hint="Overrides your default on this browser only.">
+        <FormField id="navigation-browser-layout" label="This browser">
           {(props) => (
             <SelectField
               {...props}
@@ -79,7 +78,7 @@ export function NavigationSettings({ preference, appearance, Navigation }: { pre
               value={browser}
               onValueChange={(next) => { setBrowser(next); setError(undefined); }}
               options={[
-                { value: FOLLOW_DEFAULT, label: 'Use my default' },
+                { value: FOLLOW_DEFAULT, label: 'Use account default' },
                 ...NAVIGATION_LAYOUTS.map((layout) => ({ value: layout, label: NAVIGATION_LAYOUT_LABELS[layout] })),
               ]}
             />

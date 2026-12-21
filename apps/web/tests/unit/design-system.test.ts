@@ -33,7 +33,11 @@ describe('visual configuration admission and precedence', () => {
     vi.stubEnv('NODE_ENV', 'development');
     expect(isPublic('/dev/design-system')).toBe(true);
     expect(isPublic('/dev/design-system/other')).toBe(false);
+    // The sidebar fixture (no sign-in, no database) on the same terms.
+    expect(isPublic('/dev/sidebar')).toBe(true);
+    expect(isPublic('/dev/sidebar/other')).toBe(false);
     vi.stubEnv('NODE_ENV', 'production');
     expect(isPublic('/dev/design-system')).toBe(false);
+    expect(isPublic('/dev/sidebar')).toBe(false);
   });
 });

@@ -8,7 +8,7 @@ import { ACCOUNT_DEFAULT_LAYOUTS, NAVIGATION_LAYOUT_LABELS, type NavigationLayou
 import { hasWorkspaceSample, layoutSampleAddress, sampleShellSections, SAMPLE_ORGANIZATION_ID } from '@/lib/navigation/workspace-switcher';
 
 /**
- * Choosing between the two navigation layouts. Each choice shows a sample drawn by the real sidebar
+ * Choosing between navigation layouts. Each choice shows a sample drawn by the real sidebar
  * renderer at the same address, so both samples have the same workspace, labels and selected page and
  * differ only in arrangement: the person's own projection inside a business, a sample business with
  * every workspace outside one (personal Settings). The sample is the card's preview: a picture that
@@ -34,7 +34,7 @@ export function NavigationLayoutChoice<Layout extends NavigationLayout = Navigat
   return (
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className={layouts.length > 2 ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'grid gap-3 sm:grid-cols-2'}>
         {layouts.map((layout) => (
           <RadioCard key={layout} name={name} value={layout} checked={value === layout} onChange={() => onChange(layout)} label={NAVIGATION_LAYOUT_LABELS[layout]} data-layout-choice={layout}
             preview={sample ? (

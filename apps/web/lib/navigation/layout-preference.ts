@@ -29,11 +29,30 @@ export type AccountDefaultLayout = (typeof ACCOUNT_DEFAULT_LAYOUTS)[number];
 /** What an account with no choice of its own sees. The preview branch draws the continuous layout. */
 export const DEFAULT_NAVIGATION_LAYOUT: NavigationLayout = 'continuous';
 
+/** What each layout is called wherever a person chooses or compares them. Stored values never change with these. */
 export const NAVIGATION_LAYOUT_LABELS: Record<NavigationLayout, string> = {
-  contextual: 'Focus on one workspace',
+  contextual: 'One workspace at a time',
   unified: 'Keep workspaces visible',
-  continuous: 'Show every destination',
+  continuous: 'All destinations',
 };
+
+/**
+ * The layouts Settings offers as the account's default: those an account may save, and the
+ * application default even where it cannot be saved (the preview's `continuous`), because an account
+ * with no saved default already draws it. Choosing that one saves no layout (`accountDefaultToSave`),
+ * so no stored value is needed for it and none changes.
+ */
+export const DEFAULT_CHOICE_LAYOUTS: readonly NavigationLayout[] = NAVIGATION_LAYOUTS.filter((layout) => isAccountDefaultLayout(layout) || layout === DEFAULT_NAVIGATION_LAYOUT);
+
+/** The layout an account's saved default draws: its own, or the application default where it has none. */
+export function defaultChoice(accountDefault: AccountDefaultLayout | null): NavigationLayout {
+  return accountDefault ?? DEFAULT_NAVIGATION_LAYOUT;
+}
+
+/** What saving `layout` as the default stores: the layout where an account may save it, otherwise nothing (the application default). */
+export function accountDefaultToSave(layout: NavigationLayout): AccountDefaultLayout | null {
+  return isAccountDefaultLayout(layout) ? layout : null;
+}
 
 export function isNavigationLayout(value: unknown): value is NavigationLayout {
   return typeof value === 'string' && (NAVIGATION_LAYOUTS as readonly string[]).includes(value);

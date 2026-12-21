@@ -64,7 +64,6 @@ import { continuousHome, continuousNavigation, type ContinuousGroup } from '@/li
 import { workspaceSwitcher, type WorkspaceSwitcher } from '@/lib/navigation/workspace-switcher';
 import type { NavigationLayout, NavigationPreference } from '@/lib/navigation/layout-preference';
 import { PersonalSetup } from '@/features/account/personal-setup';
-import { LayoutMenuItems } from '@/features/account/layout-menu';
 import type { PersonalAppearancePreferences } from '@/lib/design-system';
 import { SetupStatusControl } from '@/features/setup/setup-status';
 import type { SetupStatus } from '@/lib/application/setup/status';
@@ -346,13 +345,15 @@ function WorkspaceHeading({ workspace, label, switcher }: { workspace: NavItem; 
 /**
  * One workspace in the continuous layout: a plain heading naming the workspace, then its pages. The
  * heading is a label over its list, never a control: no link, chevron, hover or selected state. On
- * the collapsed rail the heading has no room, so a rule separates one workspace's glyphs from the next.
+ * the collapsed rail the heading has no room: it is visually hidden (still the group's name), and a
+ * rule with equal space on each side separates one workspace's glyphs from the next. Nothing of the
+ * heading or the rule overlaps a row, so every row's whole box is its own link.
  */
 function ContinuousGroupSection({ group, active }: { group: ContinuousGroup; active: string | null }) {
   const id = `${useId()}-heading`;
   // The space above a heading follows the personal density's page gap (16px by default).
   return (
-    <SidebarGroup role="group" aria-labelledby={id} data-continuous-group={group.key} className="pt-[var(--page-gap,1rem)] pb-0 group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-sidebar-border group-data-[collapsible=icon]:pt-2">
+    <SidebarGroup role="group" aria-labelledby={id} data-continuous-group={group.key} className="pt-[var(--page-gap,1rem)] pb-0 group-data-[collapsible=icon]:mt-1.5 group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-sidebar-border group-data-[collapsible=icon]:pt-1.5">
       <SidebarGroupLabel asChild variant="section">
         <h2 id={id}>{group.label}</h2>
       </SidebarGroupLabel>
@@ -488,7 +489,7 @@ export function OrgSidebar({
   ...props
 }: {
   organizationId: string;
-  /** This person's resolved layout (ADR-063): which arrangement draws, and the account menu's in-place choice. */
+  /** This person's resolved layout (ADR-063): which arrangement draws. It is chosen in Settings › Appearance › Sidebar navigation. */
   navigation?: NavigationPreference;
   displayName?: string;
   /** True while the business is in SETUP: the switcher says so, quietly, beneath its name. */
@@ -526,7 +527,7 @@ export function OrgSidebar({
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
         <MobileAgentEntry />
-        <AccountMenu email={email} signOutAction={signOutAction} displayName={displayName} role={current.kind === 'business' ? current.role : undefined} personal={navigation ? <LayoutMenuItems navigation={navigation} /> : undefined} />
+        <AccountMenu email={email} signOutAction={signOutAction} displayName={displayName} role={current.kind === 'business' ? current.role : undefined} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

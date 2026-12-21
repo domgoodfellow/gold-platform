@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BookOpen, ChevronRight, ChevronUp, LifeBuoy, LogOut, Settings } from 'lucide-react';
@@ -26,7 +25,8 @@ import { settingsLandingHref } from '@/lib/route/settings';
  * second Account or Profile entry), Help & documentation (how to use GildOps), Contact GildOps
  * Support (a request to the platform provider, not the business's own Support workspace), and
  * Sign out. Help and Contact are business-scoped pages, so they appear only where a business is in
- * context.
+ * context. It holds no preference of its own: the sidebar's navigation is chosen in Settings ›
+ * Appearance › Sidebar navigation, which Settings opens.
  */
 
 type AccountMenuProps = {
@@ -37,11 +37,9 @@ type AccountMenuProps = {
   signOutAction: () => Promise<void>;
   /** A locked organization keeps one Settings destination, Plan & usage, as its recovery route. */
   locked?: boolean;
-  /** Personal choices the owning shell supplies as menu items (the organization shell's layout choice), drawn before Settings. */
-  personal?: ReactNode;
 };
 
-function AccountMenuContent({ email, signOutAction, locked = false, displayName, personal }: AccountMenuProps) {
+function AccountMenuContent({ email, signOutAction, locked = false, displayName }: AccountMenuProps) {
   // The business being left, so Settings, Help and Contact open for the right one. Read from the path
   // rather than passed in: this menu is shared by shells that have no organization at all.
   const pathname = usePathname();
@@ -60,7 +58,6 @@ function AccountMenuContent({ email, signOutAction, locked = false, displayName,
         </div>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
-      {personal}
       <DropdownMenuItem asChild><Link href={settingsHref}><Settings />Settings</Link></DropdownMenuItem>
       {from ? (
         <>
@@ -83,7 +80,7 @@ function AccountMenuContent({ email, signOutAction, locked = false, displayName,
  * to the right, beside the icon rail; expanded, it opens above its own trigger, attached to the
  * footer it sits in, rather than floating off to the side of a full-width row.
  */
-export function AccountMenu({ email, signOutAction, locked, displayName, role, personal }: AccountMenuProps) {
+export function AccountMenu({ email, signOutAction, locked, displayName, role }: AccountMenuProps) {
   const { isMobile, state } = useSidebar();
   const side = isMobile ? 'bottom' : state === 'collapsed' ? 'right' : 'top';
 
@@ -120,7 +117,7 @@ export function AccountMenu({ email, signOutAction, locked, displayName, role, p
             sideOffset={8}
             className={cx('min-w-56', side === 'top' && 'w-(--radix-dropdown-menu-trigger-width)')}
           >
-            <AccountMenuContent email={email} signOutAction={signOutAction} locked={locked} displayName={displayName} role={role} personal={personal} />
+            <AccountMenuContent email={email} signOutAction={signOutAction} locked={locked} displayName={displayName} role={role} />
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

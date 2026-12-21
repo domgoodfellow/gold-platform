@@ -3,7 +3,7 @@
 **Date:** 2026-12-11
 **Status:** Accepted (owner work order "Flexible workspace navigation and first sign-in preferences", 2026-12-11)
 **Supersedes:** ADR-056 point 6 (the unified layout as a staff-only, permission-gated preview); ADR-056 points 1 and 3, only where they gathered AI's and Automations' tools inside Studio's context (point 8 below); ADR-049, only "the workspace heading is contextual identity, without a link": the heading is now also the workspace switcher; ADR-046 point 2 is no longer the only rendering, as ADR-056 anticipated
-**Superseded by:** None
+**Superseded by:** ADR-068, in part: point 5's account-menu choice and point 9's account-menu adjustments (Personal Settings alone holds the navigation choice; the layouts are renamed)
 
 ## Context
 

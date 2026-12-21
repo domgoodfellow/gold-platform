@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AREAS, areaHref } from '@/lib/navigation/workspaces';
 import { pageNavigation, projectShell } from '@/lib/navigation/shell';
-import { DEFAULT_NAVIGATION_LAYOUT, isAccountDefaultLayout, isNavigationLayout, resolveNavigationLayout } from '@/lib/navigation/layout-preference';
+import { DEFAULT_CHOICE_LAYOUTS, DEFAULT_NAVIGATION_LAYOUT, accountDefaultToSave, defaultChoice, isAccountDefaultLayout, isNavigationLayout, resolveNavigationLayout } from '@/lib/navigation/layout-preference';
 import { layoutSampleAddress, workspaceSwitcher } from '@/lib/navigation/workspace-switcher';
 import { ALL_CAPABILITIES, type Capability } from '@/lib/domain/tenancy/capabilities';
 
@@ -34,6 +34,17 @@ describe('navigation layout resolution', () => {
     expect(isNavigationLayout('continuous')).toBe(true);
     expect(isAccountDefaultLayout('continuous')).toBe(false);
     expect(['contextual', 'unified'].every(isAccountDefaultLayout)).toBe(true);
+  });
+
+  it('offers the application default as a default choice, saved as no stored layout (ADR-068)', () => {
+    expect(DEFAULT_CHOICE_LAYOUTS).toEqual(['contextual', 'unified', 'continuous']);
+    // An account with nothing saved draws the application default, so that is what its default shows.
+    expect(defaultChoice(null)).toBe(DEFAULT_NAVIGATION_LAYOUT);
+    expect(defaultChoice('contextual')).toBe('contextual');
+    // Choosing it stores nothing; a storable layout is stored as itself. No new stored value exists.
+    expect(accountDefaultToSave('continuous')).toBeNull();
+    expect(accountDefaultToSave('unified')).toBe('unified');
+    expect(resolveNavigationLayout(undefined, accountDefaultToSave('continuous')).layout).toBe('continuous');
   });
 
   it('treats stale or tampered values as absent, never as an error', () => {

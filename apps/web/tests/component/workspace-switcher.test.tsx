@@ -126,8 +126,8 @@ describe('choosing a layout from samples', () => {
     const onChange = vi.fn();
     render(<TooltipProvider><SidebarProvider><NavigationLayoutChoice legend="My default layout" value="contextual" onChange={onChange} Navigation={OrgNav} sections={sections()} organizationId={org} /></SidebarProvider></TooltipProvider>);
     const group = screen.getByRole('group', { name: 'My default layout' });
-    expect(within(group).getAllByRole('radio').map((radio) => radio.getAttribute('aria-labelledby') && document.getElementById(radio.getAttribute('aria-labelledby')!)?.textContent)).toEqual(['Focus on one workspace', 'Keep workspaces visible']);
-    expect(within(group).getByRole('radio', { name: 'Focus on one workspace' })).toBeChecked();
+    expect(within(group).getAllByRole('radio').map((radio) => radio.getAttribute('aria-labelledby') && document.getElementById(radio.getAttribute('aria-labelledby')!)?.textContent)).toEqual(['One workspace at a time', 'Keep workspaces visible']);
+    expect(within(group).getByRole('radio', { name: 'One workspace at a time' })).toBeChecked();
     // Both samples are drawn, but neither offers a link, a button or a navigation landmark.
     expect(group.querySelectorAll('[data-layout-sample]')).toHaveLength(2);
     expect(within(group).queryAllByRole('link')).toHaveLength(0);

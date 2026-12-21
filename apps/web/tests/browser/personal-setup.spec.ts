@@ -75,7 +75,7 @@ test('a new account meets the setup over the page it opened, and Use defaults en
   await signInAt(page, contacts, account);
   await expect(setup(page)).toBeVisible();
   const layouts = setup(page).getByRole('group', { name: 'Navigation layout' });
-  await expect(layouts.getByRole('radio', { name: 'Focus on one workspace' })).toBeChecked();
+  await expect(layouts.getByRole('radio', { name: 'One workspace at a time' })).toBeChecked();
   await expect(layouts.getByRole('radio', { name: 'Keep workspaces visible' })).not.toBeChecked();
   // Both layouts are drawn, as pictures: nothing inside them is a link or a button.
   await expect(layouts.locator('[data-layout-sample]')).toHaveCount(2);

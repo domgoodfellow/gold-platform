@@ -306,6 +306,8 @@ describe('persistent application controls and Settings', () => {
     expect(screen.getByRole('menuitem', { name: 'Contact GildOps Support' })).toHaveAttribute('href', expect.stringContaining(`/organizations/${org}/help/contact`));
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Platform' })).not.toBeInTheDocument();
+    // The sidebar's layout is chosen in Settings, never in this menu (ADR-068).
+    expect(screen.queryAllByRole('menuitemradio')).toHaveLength(0);
     await user.keyboard('{Escape}');
     rerender(wrap(<AccountMenu email="person@example.test" signOutAction={vi.fn()} locked />));
     await user.click(screen.getByRole('button', { name: /person@example.test/ }));
