@@ -105,6 +105,9 @@ describe('approved CRM consolidation governance', () => {
     expect(read('AGENTS.md')).toContain('Existing code is implementation evidence');
     expect(read('docs/product.md')).toContain('`/crm/contacts/[contactId]`');
     expect(read('docs/product.md')).not.toContain("Dashboard (`/sales`)");
-    expect(read('docs/data.md')).toContain('30 consecutive days');
+    // Owner decision 2026-12-07 replaced the 30-day redirect retention with no redirects at all.
+    expect(read('docs/data.md')).toContain('a retired address is removed rather than redirected');
+    expect(read('docs/data.md')).not.toContain('URL telemetry show no legacy use');
+    expect(read('docs/product.md')).not.toMatch(/Legacy CRM URLs are temporary redirects/);
   });
 });

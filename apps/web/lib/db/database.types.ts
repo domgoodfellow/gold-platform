@@ -6761,6 +6761,152 @@ export type Database = {
           },
         ]
       }
+      knowledge_article_revisions: {
+        Row: {
+          article_id: string
+          body: string
+          category: string
+          change_note: string
+          created_at: string
+          created_by: string
+          id: string
+          organization_id: string
+          published_at: string | null
+          published_by: string | null
+          restored_from_revision_id: string | null
+          revision_number: number
+          summary: string
+          title: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          article_id: string
+          body?: string
+          category?: string
+          change_note?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          organization_id: string
+          published_at?: string | null
+          published_by?: string | null
+          restored_from_revision_id?: string | null
+          revision_number: number
+          summary?: string
+          title: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          article_id?: string
+          body?: string
+          category?: string
+          change_note?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          organization_id?: string
+          published_at?: string | null
+          published_by?: string | null
+          restored_from_revision_id?: string | null
+          revision_number?: number
+          summary?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_article_revisions_organization_id_article_id_fkey"
+            columns: ["organization_id", "article_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_articles"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "knowledge_revision_restored_from_same_article"
+            columns: ["organization_id", "restored_from_revision_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_article_revisions"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      knowledge_articles: {
+        Row: {
+          archived_at: string | null
+          archived_by: string | null
+          created_at: string
+          created_by: string
+          draft_revision_id: string | null
+          id: string
+          organization_id: string
+          published_revision_id: string | null
+          status: string
+          updated_at: string
+          updated_by: string
+          version: number
+        }
+        Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
+          created_at?: string
+          created_by: string
+          draft_revision_id?: string | null
+          id?: string
+          organization_id: string
+          published_revision_id?: string | null
+          status?: string
+          updated_at?: string
+          updated_by: string
+          version?: number
+        }
+        Update: {
+          archived_at?: string | null
+          archived_by?: string | null
+          created_at?: string
+          created_by?: string
+          draft_revision_id?: string | null
+          id?: string
+          organization_id?: string
+          published_revision_id?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_article_draft_belongs_here"
+            columns: ["organization_id", "draft_revision_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_article_revisions"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "knowledge_article_published_belongs_here"
+            columns: ["organization_id", "published_revision_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_article_revisions"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "knowledge_articles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "knowledge_articles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       locations: {
         Row: {
           access_notes: string | null
@@ -16687,6 +16833,14 @@ export type Database = {
         Args: { p_contact_id: string; p_organization_id: string }
         Returns: undefined
       }
+      archive_knowledge_article: {
+        Args: {
+          p_article_id: string
+          p_expected_version: number
+          p_organization_id: string
+        }
+        Returns: number
+      }
       archive_work_item_type: {
         Args: { p_archived: boolean; p_type_id: string }
         Returns: undefined
@@ -17427,6 +17581,19 @@ export type Database = {
         Args: { p_form_id: string; p_organization_id: string }
         Returns: string
       }
+      create_knowledge_article: {
+        Args: {
+          p_body?: string
+          p_category?: string
+          p_organization_id: string
+          p_summary?: string
+          p_title: string
+        }
+        Returns: {
+          article_id: string
+          version: number
+        }[]
+      }
       create_location: {
         Args: {
           p_access_notes: string
@@ -17824,6 +17991,14 @@ export type Database = {
           title: string
         }[]
       }
+      discard_knowledge_article_draft: {
+        Args: {
+          p_article_id: string
+          p_expected_version: number
+          p_organization_id: string
+        }
+        Returns: number
+      }
       discard_public_site_draft: {
         Args: { p_organization_id: string; p_revision_id: string }
         Returns: undefined
@@ -18195,6 +18370,17 @@ export type Database = {
           p_subscription_id: string
         }
         Returns: string
+      }
+      knowledge_article_page: {
+        Args: {
+          p_category?: string
+          p_limit?: number
+          p_offset?: number
+          p_organization_id: string
+          p_query?: string
+          p_status?: string
+        }
+        Returns: Json
       }
       latest_published_exchange_rate: {
         Args: { p_base: string; p_quote: string }
@@ -18952,6 +19138,14 @@ export type Database = {
       publish_form_revision: {
         Args: { p_organization_id: string; p_revision_id: string }
         Returns: undefined
+      }
+      publish_knowledge_article: {
+        Args: {
+          p_article_id: string
+          p_expected_version: number
+          p_organization_id: string
+        }
+        Returns: number
       }
       publish_portal_draft: {
         Args: { p_expected_version: number; p_organization_id: string }
@@ -19963,6 +20157,15 @@ export type Database = {
         Args: { p_contact_id: string; p_organization_id: string }
         Returns: undefined
       }
+      restore_knowledge_article_revision: {
+        Args: {
+          p_article_id: string
+          p_expected_version: number
+          p_organization_id: string
+          p_revision_id: string
+        }
+        Returns: number
+      }
       restore_membership: { Args: { p_membership_id: string }; Returns: string }
       retry_calendar_event_push: {
         Args: { p_event_id: string; p_organization_id: string }
@@ -20104,6 +20307,19 @@ export type Database = {
           p_revision_id: string
         }
         Returns: undefined
+      }
+      save_knowledge_article_draft: {
+        Args: {
+          p_article_id: string
+          p_body?: string
+          p_category?: string
+          p_change_note?: string
+          p_expected_version: number
+          p_organization_id: string
+          p_summary?: string
+          p_title: string
+        }
+        Returns: number
       }
       save_portal_draft: {
         Args: {
@@ -20746,6 +20962,14 @@ export type Database = {
           p_status: string
         }
         Returns: undefined
+      }
+      unarchive_knowledge_article: {
+        Args: {
+          p_article_id: string
+          p_expected_version: number
+          p_organization_id: string
+        }
+        Returns: number
       }
       unpublish_portal: {
         Args: { p_expected_version: number; p_organization_id: string }

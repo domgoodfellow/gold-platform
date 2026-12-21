@@ -45,7 +45,8 @@ export function ResolvedPageLocation() {
             </Fragment>
           ))}
           {current !== null ? (
-            <BreadcrumbItem className="min-w-0 flex-1">
+            <BreadcrumbItem className="min-w-0 max-w-[60%] shrink-0">
+              {/* Never squeezed by a long ancestor; only a current label wider than 60% of the bar truncates. */}
               <BreadcrumbPage className="block truncate" title={current}>{current}</BreadcrumbPage>
             </BreadcrumbItem>
           ) : null}

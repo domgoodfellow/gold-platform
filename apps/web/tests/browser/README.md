@@ -40,7 +40,7 @@ A developer often already has the app running.
 
 | Config | Setup | Runs |
 | --- | --- | --- |
-| `configs/standalone.config.ts` | none; each spec provisions its own businesses | one named group per run: `--project administration`, `dialer`, `email`, `invitations`, `location` or `navigation` |
+| `configs/standalone.config.ts` | none; each spec provisions its own businesses | one named group per run: `--project administration`, `booking`, `dialer`, `email`, `expenses`, `invitations`, `knowledge`, `location` or `navigation` |
 | `configs/isolated.config.ts` | `isolated-setup.ts` / `isolated-teardown.ts` | Settings, navigation, CRM, Finance, Work and Home specs on one disposable business |
 | `configs/composition.config.ts` | isolated setup | `work-composition.spec.ts` |
 | `configs/stabilization.config.ts` | isolated setup | CRM acceptance, navigation, breadcrumbs, responsive shell |

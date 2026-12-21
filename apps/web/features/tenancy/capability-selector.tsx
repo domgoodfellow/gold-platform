@@ -47,6 +47,7 @@ const GROUPS: readonly { label: string; capabilities: readonly Capability[] }[] 
     capabilities: ['automation.manage', 'assistant.ask', 'configuration.propose'],
   },
   { label: 'Reporting', capabilities: ['report.read', 'report.manage'] },
+  { label: 'Knowledge', capabilities: ['knowledge.read', 'knowledge.edit', 'knowledge.publish'] },
   { label: 'Documents / data', capabilities: ['document.create', 'field.manage'] },
   { label: 'People & access', capabilities: ['role.manage'] },
   {

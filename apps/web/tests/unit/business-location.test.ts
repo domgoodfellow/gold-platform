@@ -3,7 +3,8 @@ import { listCountries, listRegions, postalCodeValid, suggestRegionalDefaults, t
 import { normaliseWebsite, validateIdentity, missingIdentity, EMPTY_IDENTITY } from '@/lib/domain/tenancy/identity';
 import { safeAppReturnPath } from '@/lib/route/app-return';
 import { defaultSettingsHref, inSettingsContext, projectSettingsNav, settingsSearchItems, workspaceConfigCrumbs } from '@/lib/navigation/settings';
-import { HELP_ARTICLES, searchHelp } from '@/lib/help/articles';
+import { helpIndex, publishedHelpArticles } from '@/lib/help/catalog';
+import { searchHelp as searchIndex } from '@/lib/help/search';
 import { SETTINGS_SECTIONS } from '@/features/settings/settings-map';
 import { CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
 import { SETTINGS_ICONS } from '@/components/navigation/settings-icons';
@@ -185,6 +186,8 @@ describe('Back to app only returns somewhere safe', () => {
 });
 
 describe('Help & documentation', () => {
+  const HELP_ARTICLES = publishedHelpArticles();
+  const searchHelp = (query: string) => searchIndex(query, helpIndex());
   it('has unique, linkable articles', () => {
     expect(new Set(HELP_ARTICLES.map((article) => article.slug)).size).toBe(HELP_ARTICLES.length);
   });

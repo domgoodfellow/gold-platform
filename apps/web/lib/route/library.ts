@@ -96,3 +96,20 @@ export function activeLibrarySection(organizationId: string, pathname: string): 
   });
   return match?.key ?? null;
 }
+
+/** Library → Knowledge: native articles (the section's own page) and the websites agents answer from (ADR-069). */
+export function knowledgeHref(organizationId: string, view: 'articles' | 'websites' = 'articles', search = ''): string {
+  return `${libraryHref(organizationId, 'knowledge')}${view === 'websites' ? '/websites' : ''}${search}`;
+}
+
+export function knowledgeNewArticleHref(organizationId: string): string {
+  return `${libraryHref(organizationId, 'knowledge')}/new`;
+}
+
+/** One article: reading it, editing its draft, or its history (optionally showing one revision). */
+export function knowledgeArticleHref(organizationId: string, articleId: string, view?: 'edit' | 'history', revisionId?: string): string {
+  const base = `${libraryHref(organizationId, 'knowledge')}/${articleId}`;
+  if (view === 'edit') return `${base}/edit`;
+  if (view === 'history') return `${base}/history${revisionId ? `?revision=${revisionId}` : ''}`;
+  return base;
+}

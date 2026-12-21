@@ -829,7 +829,9 @@ describe('the breadcrumb contract — every page publishes a location, ancestors
     expect(workspaceCrumbs).toMatch(/BreadcrumbPage,?\r?\n/);
     expect(workspaceCrumbs).toContain('<BreadcrumbPage className="block truncate">{current}</BreadcrumbPage>');
     // Ancestors alone go through BreadcrumbLink/Link; the current item is never wrapped in one.
-    const currentBlock = workspaceCrumbs.slice(workspaceCrumbs.indexOf('<BreadcrumbItem className="min-w-0 flex-1">'));
+    const currentStart = workspaceCrumbs.indexOf('<BreadcrumbItem className="min-w-0 max-w-[60%] shrink-0">');
+    expect(currentStart).toBeGreaterThan(0);
+    const currentBlock = workspaceCrumbs.slice(currentStart);
     expect(currentBlock).not.toContain('<Link');
     expect(currentBlock).not.toContain('<BreadcrumbLink');
   });

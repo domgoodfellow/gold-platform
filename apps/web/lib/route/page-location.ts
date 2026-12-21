@@ -136,6 +136,12 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   { id: 'record:library-source', scope: 'organization', kind: 'record', pattern: 'library/sources/[resourceId]', parent: 'library:sources', record: 'resourceId' },
   { id: 'create:import', scope: 'organization', kind: 'create', pattern: 'library/imports/new', parent: 'library:sources', label: 'Import customers' },
   { id: 'record:import-run', scope: 'organization', kind: 'record', pattern: 'library/imports/[runId]', parent: 'library:sources', record: 'runId' },
+  // Library → Knowledge: the organization's own articles, and the websites agents answer from (ADR-069).
+  { id: 'view:knowledge-websites', scope: 'organization', kind: 'view', pattern: 'library/knowledge/websites', parent: 'library:knowledge', label: 'Websites' },
+  { id: 'create:knowledge-article', scope: 'organization', kind: 'create', pattern: 'library/knowledge/new', parent: 'library:knowledge', label: 'New article' },
+  { id: 'record:knowledge-article', scope: 'organization', kind: 'record', pattern: 'library/knowledge/[articleId]', parent: 'library:knowledge', record: 'articleId' },
+  { id: 'view:knowledge-article-edit', scope: 'organization', kind: 'view', pattern: 'library/knowledge/[articleId]/edit', parent: 'record:knowledge-article', label: 'Edit' },
+  { id: 'view:knowledge-article-history', scope: 'organization', kind: 'view', pattern: 'library/knowledge/[articleId]/history', parent: 'record:knowledge-article', label: 'History' },
   // Help and Setup
   { id: 'record:help-article', scope: 'organization', kind: 'record', pattern: 'help/[slug]', parent: 'area:help', record: 'slug' },
   { id: 'view:help-contact', scope: 'organization', kind: 'view', pattern: 'help/contact', parent: 'area:help', label: 'Contact GildOps Support' },

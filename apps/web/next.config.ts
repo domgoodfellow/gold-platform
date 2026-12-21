@@ -12,6 +12,12 @@ const nextConfig: NextConfig = {
   // `next dev` would otherwise write AGENTS.md and CLAUDE.md into this folder whenever it sees an agent.
   // The repository's agent contract lives in the root CLAUDE.md.
   agentRules: false,
+  // Product Help is Markdown read from `content/help/` at request time (ADR-069); the help routes
+  // must carry those files into the deployed server, since no import names them.
+  outputFileTracingIncludes: {
+    "/organizations/[organizationId]/help": ["./content/help/**/*"],
+    "/organizations/[organizationId]/help/[slug]": ["./content/help/**/*"],
+  },
   // The application may not be framed by another site — except the one fragment made to be: a
   // published form at `/embed/forms/{key}`, which shows only what the hosted page already shows.
   async headers() {

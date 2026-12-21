@@ -24,6 +24,9 @@ export const CAPABILITIES = [
   'calendar.event.manage',
   'calendar.event.assign',
   'calendar.configure',
+  'knowledge.read',
+  'knowledge.edit',
+  'knowledge.publish',
   'role.manage',
   'field.manage',
   'location.create',
@@ -119,6 +122,12 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   'calendar.event.assign': 'Assign calendar events to members',
   /** With `integration.manage`: whether a connected calendar is only read, published to or kept two-way, and who wins a conflict. */
   'calendar.configure': 'Set up calendar synchronization',
+  /** The organization's own published articles in Library → Knowledge (ADR-069). Internal only: published is never public. */
+  'knowledge.read': 'View knowledge articles',
+  /** Creating articles, saving and discarding drafts, restoring revisions, and reading drafts and history. */
+  'knowledge.edit': 'Write knowledge articles',
+  /** Its own authority: deciding what every member reads as the business's procedure is not the same as drafting it. */
+  'knowledge.publish': 'Publish and archive knowledge articles',
   /** Separate from creating one — correcting a record and moving a relationship along its stages are plausibly two different people. Covers identity, classification, affiliations, fields and relationship stage. */
   'customer.update': 'Edit contacts',
   /** Archive, restore and permanent deletion. Separate from editing: correcting a record is not deciding it leaves the business. Deletion is refused while anything the business must keep refers to the contact; archive keeps it. Not the same as taking someone off the call list (`call_list.remove`). */

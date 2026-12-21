@@ -106,6 +106,8 @@ Do not expose a destination merely because its eventual taxonomy has been named.
 
 Every Library section's header carries the section tab strip in its leading region and the section's own action in its trailing region. Files is a collection: its action, Upload, opens a focused dialog that uses the same file control and action as record uploads, and what the Library holds (file count, total size, files no record uses) heads the results. Search, type, use and sort are the shared collection toolbar. A Library with no files shows one empty state in place of the toolbar and table.
 
+**Knowledge (ADR-069).** Library → Knowledge's header carries New article for writers. Below it, an Articles/Websites view switch appears where the business has AI agents; Websites keeps the earlier knowledge-source list, and a member who cannot manage the organization sees it as restricted. Articles is a collection: search, then Category and, for writers, Status as filters, rows of title, summary and category · updated date · author with a status badge for writers, and the shared pager, which alone states range and total. An article page is a reading page: its title stays visible under the trail (ui-system.md, Reading title), with status, publication date and author, revision and category as metadata, and Edit or Edit draft, History, Publish (an article never yet published) and Archive or Restore from archive as actions for those permitted. Edit and History are operational pages: the trail ends in Edit or History and their heading is not repeated. Edit shows the article's status (Draft, Published, or Published · draft changes) and Discard draft where a published article has one; the editor is title, summary and category, a Write/Preview switch over the body with the Markdown format as an inline hint, a change note once the article has been published, then Save draft, Publish, and Cancel or Close. Feedback after an action is a toast; a refused stale save stays as an alert with Reload the latest version, and the typed text is kept.
+
 Navigation requires a real surface.
 
 ## Administration navigation
@@ -217,7 +219,9 @@ The persistent organization header groups Team, Connections and Activity before 
 
 The sidebar footer holds the Account/session menu, which represents the signed-in person: Settings,
 Help & documentation, Contact GildOps Support, then Sign out. Help and Contact are organization-scoped
-and appear only where an organization is in context. Mobile Agent remains a Sheet control. Locked
+and appear only where an organization is in context. A Help article's trail is Help › its title, with
+the title visible as its reading title; below tablet width, where the phone's Up control cannot name Help
+(it accepts sidebar destinations only), the article also links All help articles. Mobile Agent remains a Sheet control. Locked
 organizations keep the Plan & usage recovery destination as their Settings entry. The no-organization
 fallback offers personal Settings without inventing an organization Help or Platform context.
 Administration is reached from GildOps' own sidebar, only with server-resolved platform authority,

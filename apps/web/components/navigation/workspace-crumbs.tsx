@@ -229,7 +229,8 @@ export function PageCrumbs({ crumbs: authoredCrumbs, current }: { crumbs: Crumb[
             <BreadcrumbSeparator />
           </Fragment>
         ))}
-        <BreadcrumbItem className="min-w-0 flex-1">
+        {/* Never squeezed by a long ancestor; only a current label wider than 60% of the bar truncates. */}
+        <BreadcrumbItem className="min-w-0 max-w-[60%] shrink-0">
           <BreadcrumbPage className="block truncate">{current}</BreadcrumbPage>
         </BreadcrumbItem>
       </BreadcrumbList>

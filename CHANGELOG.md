@@ -32,6 +32,12 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-21
+
+- Library → Knowledge holds a business's own articles: procedures, manuals, policies and training material. Writers save drafts, publishers publish them, and members read published articles; editing a published article makes a draft that members do not see until it is published. Every revision is kept, an earlier one can be restored as a new draft, and archived articles leave the list and search but keep their history. Three new permissions (View, Write, and Publish and archive knowledge articles) are added to existing roles. Articles are internal only: not public, not visible to GildOps staff, and not read by AI agents. The website list agents answer from moves to Knowledge → Websites. Needs migration `20261221100000`.
+- Help & documentation is grouped by product area with search as you type, and each article shows related articles and when it was last reviewed. Its Open action appears only when you may use the feature. Eleven new articles cover members and invitations, importing contacts, the Dialer and call list, callbacks, business numbers, Work items, quote to delivery, invoices and both kinds of Knowledge.
+- A long breadcrumb no longer hides the current page's name; the ancestors are shortened first.
+
 ## 2026-12-20
 
 - Every row of the collapsed sidebar is clickable over its whole box. On the icon rail, the last destination above each workspace break showed a text cursor and ignored clicks over most of its lower part, because the hidden workspace heading sat on top of it; the heading now has no box on the rail, and a rule with even spacing separates workspaces.

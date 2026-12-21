@@ -12,6 +12,8 @@ import base from '../../../playwright.config';
  *   fake Resend on a loopback port.
  * - invitations: team invitations and Email sending settings, with a stand-in for apps/api's
  *   invitation email on the local `GOLD_API_URL` and the local mail catcher.
+ * - knowledge: Help search and navigation, and a Knowledge article's lifecycle, reader isolation,
+ *   stale saves, another business and archive, on businesses the spec founds (ADR-069).
  */
 const chrome = devices['Desktop Chrome'];
 
@@ -26,6 +28,7 @@ export default defineConfig({
     { name: 'dialer', use: chrome, testMatch: ['**/dialer-workspace.spec.ts', '**/dialer-console.spec.ts', '**/contact-access.spec.ts'] },
     { name: 'email', use: chrome, testMatch: ['**/email-production.spec.ts'] },
     { name: 'invitations', use: chrome, testMatch: ['**/team-invitations.spec.ts'] },
+    { name: 'knowledge', use: chrome, testMatch: ['**/knowledge-articles.spec.ts'] },
     { name: 'location', use: chrome, testMatch: ['**/page-location.spec.ts'] },
     { name: 'navigation', use: chrome, testMatch: ['**/workspace-navigation.spec.ts'] },
   ],

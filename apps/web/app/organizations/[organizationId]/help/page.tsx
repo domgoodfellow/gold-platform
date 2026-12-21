@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { PageHeader } from '@/components/headers/page-header';
 import { AppPage } from '@/components/layout/app-page';
+import { cx, FOCUS_RING } from '@/components/class-names';
 import { HelpBrowser } from '@/features/help/help-browser';
+import { helpIndex } from '@/lib/help/catalog';
 import { requireOrganization } from '@/lib/route/organization';
 
 export const dynamic = 'force-dynamic';
 
-/** Help & Documentation: how to use GildOps. Not the Support workspace, which is a business serving its own customers. */
+/** Help & documentation: how to use GildOps (ADR-069). Not the Support workspace, which is a business serving its own customers. */
 export default async function HelpPage({ params }: PageProps<'/organizations/[organizationId]/help'>) {
   const { organizationId } = await params;
   await requireOrganization(organizationId);
@@ -16,14 +18,9 @@ export default async function HelpPage({ params }: PageProps<'/organizations/[or
       <PageHeader
         section="Help"
         title="Help & documentation"
-        meta={
-          <>
-            Guides to using GildOps. Need a person?{' '}
-            <Link href={`/organizations/${organizationId}/help/contact`} className="text-accent-text hover:underline">Contact GildOps Support</Link>.
-          </>
-        }
+        actions={<Link href={`/organizations/${organizationId}/help/contact`} className={cx('text-sm text-accent-text hover:underline', FOCUS_RING)}>Contact GildOps Support</Link>}
       />
-      <HelpBrowser organizationId={organizationId} />
+      <HelpBrowser organizationId={organizationId} entries={helpIndex()} />
     </AppPage>
   );
 }

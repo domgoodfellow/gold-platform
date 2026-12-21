@@ -1066,6 +1066,16 @@ Imported rows remain untrusted until validated against domain rules.
 
 ---
 
+## Organization Knowledge articles
+
+Knowledge articles (ADR-069) are internal organization data under the ordinary rules: `app.has_capability` checks active membership only, so suspension or removal ends access at once, and platform staff authority never stands in.
+
+- **Reads.** Row-level security on `knowledge_articles` and `knowledge_article_revisions` gives a member with `knowledge.edit` every article and revision of their organization, and a member with `knowledge.read` only published articles and, of their revisions, only the published one. Drafts, earlier revisions, archived articles and history are not readable without `knowledge.edit`. The list and search function `knowledge_article_page` runs with the caller's rights, so search never reaches text the caller cannot read. Pages that show drafts or history refuse members without `knowledge.edit` as not found, without saying whether the article exists.
+- **Writes.** Signed-in members have `select` only. Every change goes through a `security definer` function that checks the capability, locks the article and compares the expected version (SQLSTATE `40001` when stale): create, save draft, publish, discard, restore, archive, restore from archive. A published revision cannot be updated, and cannot be deleted while its article exists, by any role including the database owner. Every change records an event (`entity_type = 'knowledge_article'`).
+- **Isolation.** Revisions reference their article by `(organization_id, article_id)`, so a revision can never name another organization's article; functions look articles up by organization and id together, so an id from another organization is not found.
+- **Signed-out visitors** have no grant on the tables or functions. **AI agents** read no article: nothing references the article tables except their own revisions, and agents answer from `ai_assistant_knowledge_sources` (published websites) only. No public route serves an article.
+- **Content.** Article bodies are rendered by the shared Markdown renderer as React elements: no HTML is interpreted, and only `https` and `mailto` links are links.
+
 ## AI security
 
 Tenant agent commands require `organization.manage`; operator execution additionally requires `assistant.ask` and entitlement. Published versions are immutable to clients. Configuration cannot grant the actor additional capabilities, add unregistered tools or activate unsupported channel runtimes. The loop dispatches only tools explicitly supplied for that request; public turns and safe previews cannot reach the global private-tool registry. Retrieved website text and incoming messages are untrusted reference data.

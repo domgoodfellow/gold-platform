@@ -169,6 +169,10 @@ database connection, machine credential, environment secret, shell or repository
 Not in scope for any item above without a separate decision: a database row editor, a browser IDE, a
 deployment manager, shell access, or a developer console that runs arbitrary code.
 
+## Documentation and Knowledge (ADR-069)
+
+Phase 1 is built and verified locally: Help articles as validated files with categories, search and permission-gated Open actions, and organization Knowledge articles with drafts, immutable published revisions, history, restore, archive, search and three permissions. It ships with migration `20261221100000` and needs hosted migration and acceptance. It does not change the slice order above. Later phases each need their own decision: Help linked from the pages it describes; approved Knowledge articles available to the business's own Internal Assistant, with citations and revocation; public product documentation; customer-facing help centers through Studio; localized articles; file ingestion; and organization export.
+
 ## Later
 
 These wait until the slices above are done, and each starts as its own slice:

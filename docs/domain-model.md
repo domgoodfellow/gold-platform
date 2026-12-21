@@ -1511,11 +1511,20 @@ A shared Template model requires shared semantics.
 
 ### Knowledge
 
-**Definition:** Organization-level material intended for retrieval/reference by operators or AI.
+**Definition:** Organization-level material intended for reference by operators, owned by Library (ADR-069). Two kinds exist today, and neither is the other:
+
+- **Knowledge article** (`knowledge_articles`, `knowledge_article_revisions`): the organization's own written procedure, policy or guide. Lifecycle *draft → published → archived*; at most one draft and one published revision at a time; published revisions are immutable; restoring copies an earlier revision into a new draft. Read by members with `knowledge.read`; written with `knowledge.edit`; published and archived with `knowledge.publish`.
+- **Knowledge source** (`ai_assistant_knowledge_sources`): a published website an agent may answer from. Studio owns the website; the agent's Knowledge section owns the assignment.
+
+Lifecycle, visibility, AI eligibility and external publication are separate facts. Publishing an article makes it readable by the organization's members only; it does not make it a knowledge source, public, or visible to platform staff.
 
 Knowledge is not automatically trusted business state.
 
 Using knowledge does not bypass canonical record ownership.
+
+### Help article
+
+**Definition:** GildOps' documentation of the product, the same for every organization (ADR-069). Help articles are application content (`apps/web/content/help`, one Markdown file with a validated header each), not organization data. An article names its destination by navigation key, never by path, and its Open action is offered only when the member may open that destination.
 
 ---
 
