@@ -69,6 +69,8 @@ export default async function PackagesPage({ params, searchParams }: PageProps<'
       {header}
       <PackageSimulator
         organizationId={organizationId}
+        mayManage={mayManage}
+        defaultCurrency={organization.currency || 'CAD'}
         plans={basePlans.map((plan) => ({ id: plan.id, label: plan.label }))}
         addons={addons.map((plan) => ({ id: plan.id, label: plan.label }))}
         organizations={tenants.tenants.map((tenant) => ({ id: tenant.id, label: tenant.name }))}

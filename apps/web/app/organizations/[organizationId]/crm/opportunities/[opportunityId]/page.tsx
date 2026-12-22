@@ -1,5 +1,5 @@
 import { ButtonLink } from '@/components/controls/button';
-import { listUsableModules } from '@/lib/domain/tenancy/modules';
+import { FINANCE_FEATURES, financeFeatures } from '@/lib/application/finance/features';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
@@ -24,7 +24,7 @@ export default async function OpportunityPage({ params }: { params: Promise<{ or
   const item = await getOpportunity(db, { organizationId, opportunityId });
   if (!item) notFound();
   const [stages, members, timeline] = await Promise.all([listOpportunityStages(db, { organizationId }), listMembers(db, { organizationId }), listRecentActivity(db, { organizationId, scope: 'opportunities', opportunityId, limit: 100 })]);
-  const mayQuote = organization.capabilities.includes('price.manage') && (await listUsableModules(db, { organizationId })).has('billing');
+  const mayQuote = organization.capabilities.includes('price.manage') && (await financeFeatures(db, organizationId)).has(FINANCE_FEATURES.quoting);
   const mayUpdate = organization.capabilities.includes('opportunity.update');
   const followUpsEnabled = await followUpsAvailable(db, organizationId);
   const followUps = followUpsEnabled ? await relatedFollowUps(db, organizationId, item.customerId, opportunityId) : null;

@@ -1,6 +1,6 @@
 import { getCommercialProposal } from '@/lib/domain/customers/commercial-proposals';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
-import { listUsableModules } from '@/lib/domain/tenancy/modules';
+import { FINANCE_FEATURES } from '@/lib/application/finance/features';
 import { notFound } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
@@ -21,7 +21,7 @@ export default async function NewWorkPage({ params, searchParams }: PageProps<'/
   const state = { enabled: activeModuleKeys(features), featureAvailability: availableFeatureKeys(features), capabilities: new Set(organization.capabilities) };
   if (!areaAvailable('work', state)) notFound();
   const options = await workCreateOptions(db, organizationId, areaAvailable('assets', state));
-  options.services = organization.capabilities.includes('work_item.price') && (await listUsableModules(db, { organizationId })).has('billing') ? await listPriceBookItems(db, { organizationId }) : [];
+  options.services = organization.capabilities.includes('work_item.price') && state.featureAvailability.has(FINANCE_FEATURES.priceBook) ? await listPriceBookItems(db, { organizationId }) : [];
   const proposal = typeof proposalId === 'string' ? await getCommercialProposal(db, { organizationId, proposalId }) : null;
   const proposalLine = proposal?.status === 'accepted' && typeof line === 'string' ? proposal.lines.find(entry => entry.position === Number(line)) : undefined;
   if (proposalId && !proposalLine) notFound();

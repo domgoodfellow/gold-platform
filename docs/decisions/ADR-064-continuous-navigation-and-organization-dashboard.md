@@ -3,6 +3,7 @@
 **Date:** 2026-12-12
 **Status:** Proposed (owner work orders "Unified Dashboard and Adaptive Application Shell" and its corrections pass, 2026-12-12). Built on the preview branch `preview/unified-dashboard-shell` only; pending the owner's final visual approval.
 **Supersedes:** None (while Proposed; see Consequences for what acceptance would amend)
+**Accepted in part:** point 11 only (owner decision, 2026-12-22). In the continuous layout there is one organization Dashboard and a workspace's landing is its detail view: the location is `Dashboard › Finance` and the page heading is Finance (likewise CRM, Communications and every workspace). The focused and visible layouts keep ADR-049's Dashboard. Every other point of this record stays Proposed.
 **Superseded by:** ADR-068, in part: point 2's "offered as *Layout in this browser* only" (Settings also offers the application default as the account's default, stored as no layout); the layout is named *All destinations*
 
 ## Context

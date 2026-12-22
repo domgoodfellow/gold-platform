@@ -6,7 +6,7 @@ import { DomainError } from '@/lib/domain/errors';
 import { getInvoice, getInvoiceForWorkItem, invoiceStanding, issueDirectInvoice, issueInvoice, issueInvoiceFromProposal, recordPayment, type DirectInvoiceLineRequest } from '@/lib/domain/billing/invoices';
 import { previewInvoiceEmail, type InvoiceEmailPreview } from '@/lib/domain/billing/invoice-emails';
 import { retryInvoiceEmail, sendIssuedInvoiceEmail, type InvoiceEmailOutcome } from '@/lib/application/finance/send-invoice-email';
-import { invoicingAvailable } from '@/lib/application/finance/invoices';
+import { FINANCE_FEATURES, financeFeatures } from '@/lib/application/finance/features';
 import { getContact, listContacts } from '@/lib/domain/contacts/contacts';
 import { readFinanceInvoices, readFinanceQuotes } from '@/lib/domain/billing/finance-reads';
 import { getWorkItem, listWorkItems } from '@/lib/domain/work-items/work-items';
@@ -14,7 +14,6 @@ import { parseMoneyInput } from '@/lib/domain/pricing/money-input';
 import { addPricedLine, listPricedLines } from '@/lib/domain/pricing/prices';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
 import { todayInZone, zonedTimeToInstant } from '@/lib/domain/scheduling/window';
-import { listUsableModules } from '@/lib/domain/tenancy/modules';
 import { ensureInvoiceDocument, renderDraftInvoice, retainCurrentLogo } from '@/lib/domain/billing/invoice-documents';
 import { buildCatalogProposal, getCommercialProposal } from '@/lib/domain/customers/commercial-proposals';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
@@ -101,10 +100,11 @@ export async function financeMutation(_previous: FinanceActionState, form: FormD
   try {
     const capability = catalogQuote ? 'price.manage' : kind === 'invoice' ? 'invoice.issue' : kind === 'quote' ? 'work_item.price' : 'payment.record';
     if (!organization.capabilities.includes(capability)) throw new DomainError('Your role cannot perform this action.', 'finance.forbidden');
-    // Issuing and recording a payment follow the invoicing Feature, as the database does; quoting keeps the legacy Billing check its own commands still make.
-    if (kind === 'invoice' || kind === 'payment') {
-      if (!await invoicingAvailable(db, organizationId)) throw new DomainError('Invoicing is not available for this business.', 'finance.unavailable');
-    } else if (!(await listUsableModules(db, { organizationId })).has('billing')) throw new DomainError('Billing is not available for this organization.', 'finance.unavailable');
+    // Each kind follows the Feature its database command requires: issuing and recording a payment
+    // invoicing, quoting `quote_creation`.
+    const features = await financeFeatures(db, organizationId);
+    if ((kind === 'invoice' || kind === 'payment') && !features.has(FINANCE_FEATURES.invoicing)) throw new DomainError('Invoicing is not available for this business.', 'finance.unavailable');
+    if (kind === 'quote' && !features.has(FINANCE_FEATURES.quoting)) throw new DomainError('Quoting is not available for this business.', 'finance.unavailable');
     const byWork = !catalogQuote && !direct && !fromProposal && !(kind === 'payment' && invoiceId);
     if (byWork && !await getWorkItem(db, { organizationId, workItemId })) throw new DomainError('Work item is unavailable.', 'finance.work_unavailable');
     const date = (name: string) => { const value = String(form.get(name) ?? ''); if (!value) return null; if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value) throw new DomainError('Enter a valid date.', 'finance.date_invalid'); return zonedTimeToInstant(value, '00:00', organization.timezone); };
@@ -187,6 +187,7 @@ function directLines(value: FormDataEntryValue | null): DirectInvoiceLineRequest
 export async function createInvoiceDocument(organizationId: string, invoiceId: string): Promise<{ error: string | null }> {
   const { db, organization } = await requireOrganization(organizationId);
   if (!organization.capabilities.includes('invoice.issue')) return { error: 'Your role cannot create invoice documents.' };
+  if (!(await financeFeatures(db, organizationId)).has(FINANCE_FEATURES.invoicing)) return { error: 'Invoicing is not available for this business.' };
   try {
     await ensureInvoiceDocument(db, { organizationId, invoiceId });
     revalidatePath(`/organizations/${organizationId}/finance`, 'layout');
@@ -203,6 +204,7 @@ export async function previewInvoiceDocument(fields: Record<string, string>): Pr
   const organizationId = fields.organizationId ?? '';
   const { db, organization } = await requireOrganization(organizationId);
   if (!organization.capabilities.includes('invoice.issue')) return { error: 'Your role cannot preview invoices.' };
+  if (!(await financeFeatures(db, organizationId)).has(FINANCE_FEATURES.invoicing)) return { error: 'Invoicing is not available for this business.' };
   const day = (value: string | undefined) => value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? zonedTimeToInstant(value, '00:00', organization.timezone) : null;
   try {
     let customerId: string | null = null, billedTo = '', currency = organization.currency ?? '';
@@ -245,6 +247,7 @@ export type InvoiceEmailDraft = {
 export async function invoiceEmailDraft(organizationId: string, invoiceId: string): Promise<{ draft: InvoiceEmailDraft } | { error: string }> {
   const { db, organization } = await requireOrganization(organizationId);
   if (!organization.capabilities.includes('invoice.issue') || !organization.capabilities.includes('message.send')) return { error: 'Your role cannot email invoices.' };
+  if (!(await financeFeatures(db, organizationId)).has(FINANCE_FEATURES.invoicing)) return { error: 'Invoicing is not available for this business.' };
   try {
     const [invoice, preview] = await Promise.all([getInvoice(db, { organizationId, invoiceId }), previewInvoiceEmail(db, { organizationId, invoiceId })]);
     if (!invoice) return { error: 'That invoice is unavailable.' };
@@ -265,6 +268,7 @@ export async function sendInvoiceEmail(input: {
 }): Promise<{ outcome: InvoiceEmailOutcome } | { error: string; code: string }> {
   const { db, organization } = await requireOrganization(input.organizationId);
   if (!organization.capabilities.includes('invoice.issue') || !organization.capabilities.includes('message.send')) return { error: 'Your role cannot email invoices.', code: 'invoice_emails.forbidden' };
+  if (!(await financeFeatures(db, input.organizationId)).has(FINANCE_FEATURES.invoicing)) return { error: 'Invoicing is not available for this business.', code: 'invoice_emails.unavailable' };
   try {
     const outcome = await sendIssuedInvoiceEmail(db, {
       organizationId: input.organizationId, invoiceId: input.invoiceId, recipient: String(input.recipient), subject: String(input.subject),

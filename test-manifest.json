@@ -189,6 +189,7 @@
     "apps/web/tests/component/configuration-continuity.test.tsx": {"category":"component","concerns":["setup","configuration","platform","security"]},
     "apps/web/tests/browser/guided-configuration.spec.ts": {"category":"playwright-acceptance","concerns":["work","finance","crm","scheduling","setup","accessibility"]},
     "apps/web/tests/unit/pricing-planning.test.ts": {"category":"unit","concerns":["finance","pricing","money"]},
+    "apps/web/tests/unit/package-economics-calculation.test.ts": {"category":"unit","concerns":["finance","pricing","money","margins"]},
     "apps/web/tests/component/pricing-planner.test.tsx": {"category":"component","concerns":["finance","pricing","accessibility"]},
     "apps/web/tests/browser/finance-planning.spec.ts": {"category":"playwright-acceptance","concerns":["finance","pricing","security","responsive"]},
     "apps/web/tests/browser/business-foundations.spec.ts": {"category":"playwright-acceptance","concerns":["tenancy","navigation","platform"]},
@@ -264,6 +265,11 @@
       "category": "database-integration",
       "concerns": ["finance", "billing", "payments", "entitlements", "rbac", "tenant-isolation"],
       "note": "Invoicing follows the Feature a business holds (20261222120000), for signed-in members holding only the invoicing permissions: app.require_feature not executable by members, refusing an unknown Feature (22023) and no business; all five commands asking it and nothing of Billing; for a Plan granting invoicing without legacy Billing, a Plan without it, no Plan with legacy Billing paid, no Plan with Billing wanted but unpaid, a Plan granting it switched off by the business, and a Plan without it beside an old paid Billing term, issue_invoice, issue_direct_invoice, issue_invoice_from_proposal, issue_subscription_invoice and record_payment each succeeding with its invoice, lines, payment and event, or refused (42501, feature_unavailable) with invoices, lines, payments, the amount paid and events unchanged; invoicingAvailable and the whole Feature set of the TypeScript resolver held to app.feature_available in every state; the domain commands turning the refusal into its own sentence; a member without invoice.issue, one without payment.record, a suspended member and another business refused as a permission, never told whether invoicing is held, and writing nothing; an owner who switches Billing on or tries to write a term or a Plan assignment gaining nothing; a retried issuance returning the same invoice, refused while invoicing is switched off with the invoice still readable, and returning it again when it is back."
+    },
+    "apps/web/tests/integration/database/finance-feature-entitlement.test.ts": {
+      "category": "database-integration",
+      "concerns": ["finance", "billing", "entitlements", "rbac", "tenant-isolation"],
+      "note": "Finance commands follow the Feature each one needs (20261222160000), for signed-in members holding only the Finance permissions: build_catalog_proposal (quote_creation), create_price_book_item, update_price_book_item, set_catalog_delivery_type and direct inserts into price_book_items (price_book), create_recurring_price_book_item, record_item_price, set_item_addon, record_item_usage_price, create_plan_item and direct changes to a recurring item (recurring_items), every subscription command through app.require_subscription_manager (subscriptions), expense commands and the expense read policies through app.expenses_allowed (expenses) and invoice email through app.may_email_invoices (invoices), each asking its Feature by the one rule and no function asking legacy Billing; the catalog policies asking app.price_book_change_allowed, which answers only for a member's own business; processor settlement untouched; for a Plan granting every Finance Feature without legacy Billing, a Plan without them, no Plan with legacy Billing paid, no Plan with Billing unpaid, and a Plan without them beside an old paid Billing term, each command succeeding or refused with nothing written (items, prices, proposals, subscriptions, expenses, categories, events), and expenses readable or not; financeFeatures and the TypeScript resolver held to app.feature_available in every state; each Feature switched off in turn refusing its own commands only; a member without the permissions, a suspended member and another business refused as a permission and writing nothing; the domain commands naming the missing Feature."
     },
     "apps/web/tests/component/callback-continuity.test.tsx": {
       "category": "component",
@@ -982,6 +988,14 @@
       "concerns": [
         "commercial",
         "platform"
+      ]
+    },
+    "apps/web/tests/browser/package-economics-layout.spec.ts": {
+      "category": "playwright-acceptance",
+      "concerns": [
+        "commercial",
+        "responsive",
+        "accessibility"
       ]
     },
     "apps/web/tests/browser/platform-catalog.spec.ts": {

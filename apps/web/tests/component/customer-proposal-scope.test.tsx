@@ -38,7 +38,9 @@ vi.mock('@/lib/domain/documents/documents', () => ({ listDocuments: async () => 
 vi.mock('@/lib/domain/fields/field-definitions', () => ({ listFieldDefinitions: async () => [] }));
 vi.mock('@/lib/domain/timeline/timeline', () => ({ listCustomerTimeline: async () => [] }));
 vi.mock('@/lib/domain/portal/portal', () => ({ listPortalInvites: async () => [] }));
-vi.mock('@/lib/domain/catalogue/organization-plans', () => ({ organizationResolvedFeatureStates: async () => [], activeModuleKeys: () => boundary.modules, availableFeatureKeys: () => new Set<string>() }));
+// A business with no Plan holds the Features its paid legacy modules map to; the Finance Features
+// the contact page asks about all map to Billing (`invoices`, `price_book`, `quote_creation`).
+vi.mock('@/lib/domain/catalogue/organization-plans', () => ({ organizationResolvedFeatureStates: async () => [], activeModuleKeys: () => boundary.modules, availableFeatureKeys: () => new Set<string>(boundary.modules.has('billing') ? ['invoices', 'price_book', 'quote_creation'] : []) }));
 vi.mock('@/lib/domain/customers/stages', () => ({ listCustomerStages: async () => [] }));
 vi.mock('@/lib/domain/reception/calls', () => ({ listCustomerCalls: async () => [] }));
 vi.mock('@/lib/domain/billing/invoices', () => ({ listCustomerInvoices: async () => [], listInvoicesForProposals: async () => ({}) }));

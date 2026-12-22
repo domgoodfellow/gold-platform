@@ -105,9 +105,16 @@ async function ensureUser(email: string): Promise<void> {
   // A demo persona is a working account, signed in by the acceptance suites' stored sessions, so it
   // does not open the first-run personal setup (ADR-063). A real sign-up does; Settings › Appearance
   // reopens it for anybody.
+  // The table grants nothing to the service key, so this writes over the database connection, as
+  // the browser fixtures do (`tests/browser/fixture-account.ts`).
   if (data?.user) {
-    const settled = await admin().from('account_profiles').update({ personal_setup: 'skipped' }).eq('user_id', data.user.id);
-    if (settled.error) throw settled.error;
+    const pg = new Client({ connectionString: CONNECTION });
+    await pg.connect();
+    try {
+      await pg.query("update public.account_profiles set personal_setup = 'skipped', personal_setup_at = now() where user_id = $1", [data.user.id]);
+    } finally {
+      await pg.end();
+    }
   }
 }
 

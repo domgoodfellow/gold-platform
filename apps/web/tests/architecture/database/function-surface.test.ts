@@ -107,6 +107,11 @@ describe('SECURITY DEFINER functions in app', () => {
         // expenses, expense categories and expense attributions call it as the caller; it answers
         // only about the caller's own memberships and permissions.
         'expenses_allowed',
+        // Whether the caller's own business may change a one-off (`price_book`) or recurring
+        // (`recurring_items`) catalog item. The `price_book_items` insert and update policies and the
+        // invoker `create_price_book_item` and `update_price_book_item` call it as the caller; it
+        // answers false for any business the caller is not a member of (20261222160000).
+        'price_book_change_allowed',
       ].sort(),
     );
   });

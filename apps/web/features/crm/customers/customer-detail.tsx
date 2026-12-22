@@ -92,7 +92,8 @@ export function CustomerDetail(props: {
   timezone: string;
   currency: string;
   role: string;
-  features: { voice: boolean; billing: boolean; portal: boolean };
+  /** `billing`: any Finance Feature, which shows the Sales tabs; `quoting`: building a quote (`quote_creation`). */
+  features: { voice: boolean; billing: boolean; quoting: boolean; portal: boolean };
   /** This contact's standing on the Dialer's call list, when Add to is offered. */
   callList?: CallListStanding;
   /** Archive, restore and delete, offered to a member who holds `customer.delete`. */
@@ -101,7 +102,7 @@ export function CustomerDetail(props: {
 }) {
   const { organizationId, customer, stage, stages, definitions, features, permissions, mayPropose, role, timezone } = props;
   const base = `/organizations/${organizationId}/crm/contacts/${customer.id}`;
-  const salesViews: RecordView[] = [...(props.opportunities ? ['opportunities' as const] : []), ...(mayPropose ? ['discovery' as const, 'configuration' as const] : []), ...(features.billing || props.commercialProposals.length > 0 ? ['commercial' as const] : []), ...(features.billing ? ['invoices' as const] : [])];
+  const salesViews: RecordView[] = [...(props.opportunities ? ['opportunities' as const] : []), ...(mayPropose ? ['discovery' as const, 'configuration' as const] : []), ...(features.billing || features.quoting || props.commercialProposals.length > 0 ? ['commercial' as const] : []), ...(features.billing ? ['invoices' as const] : [])];
   const activityViews: RecordView[] = ['timeline', ...(features.voice ? ['calls' as const] : [])];
   const relatedViews: RecordView[] = ['work', 'locations', ...(props.support ? ['support' as const] : []), ...(props.services ? ['services' as const] : [])];
   const available: Availability = {
@@ -141,7 +142,7 @@ export function CustomerDetail(props: {
       case 'opportunities': return props.opportunities;
       case 'discovery': return <DiscoverySnapshotSection organizationId={organizationId} customerId={customer.id} snapshot={props.discoverySnapshot} mayEdit={permissions.edit} role={role} />;
       case 'configuration': return props.configurationRecommendation ? <ConfigurationRecommendationSection recommendation={props.configurationRecommendation} /> : <CompactEmptyState>No proposed setup yet. It comes from the answers on Discovery.</CompactEmptyState>;
-      case 'commercial': return <CommercialProposalSection timezone={timezone} deliveries={props.work} mayCreateWork={permissions.createWork} accessibleTenantIds={props.accessibleTenantIds} organizationId={organizationId} customerId={customer.id} proposals={props.commercialProposals} invites={props.proposalInvites} handoffsByProposalId={props.handoffsByProposalId} mayHandoff={props.mayHandoff} origin={props.origin} catalogItems={props.catalogItems} mayBuild={features.billing && permissions.priceManage} mayEdit={permissions.priceManage} role={role} currency={props.currency} invoicesByProposalId={props.invoicesByProposalId} invoicing={props.proposalInvoicing ?? null} />;
+      case 'commercial': return <CommercialProposalSection timezone={timezone} deliveries={props.work} mayCreateWork={permissions.createWork} accessibleTenantIds={props.accessibleTenantIds} organizationId={organizationId} customerId={customer.id} proposals={props.commercialProposals} invites={props.proposalInvites} handoffsByProposalId={props.handoffsByProposalId} mayHandoff={props.mayHandoff} origin={props.origin} catalogItems={props.catalogItems} mayBuild={features.quoting && permissions.priceManage} mayEdit={permissions.priceManage} role={role} currency={props.currency} invoicesByProposalId={props.invoicesByProposalId} invoicing={props.proposalInvoicing ?? null} />;
       case 'invoices': return <CustomerFinancialSummary organizationId={organizationId} invoices={props.invoices} timezone={timezone} />;
       case 'timeline': return <ActivityList timeline={props.timeline} timezone={timezone} />;
       case 'calls': return <>{<CallHistory organizationId={organizationId} timeZone={timezone} calls={props.calls} empty="No calls with this contact." />}{permissions.call ? null : <Hint className="mt-4">Your role, {role}, cannot call contacts.</Hint>}</>;

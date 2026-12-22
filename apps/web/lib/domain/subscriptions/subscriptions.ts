@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/db/types';
-import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
+import { DomainError, fromDatabaseError, isFeatureUnavailable } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 
 /**
@@ -216,7 +216,8 @@ const REFUSALS: Record<string, string> = {
   GD045: 'Only an add-on ends on its own. End the subscription instead.',
 };
 
-function refuse(error: { code?: string; message: string }, code: string): never {
+function refuse(error: { code?: string; message: string; details?: string | null }, code: string): never {
+  if (isFeatureUnavailable(error)) throw new DomainError('Subscriptions are not available for this business.', code);
   const known = error.code ? REFUSALS[error.code] : undefined;
   if (known) throw new DomainError(known, code);
   if (error.code === '22023') throw new DomainError(error.message, code);

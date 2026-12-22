@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/db/types';
-import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
+import { DomainError, fromDatabaseError, isFeatureUnavailable } from '@/lib/domain/errors';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
 
 /**
@@ -194,6 +194,7 @@ export async function recordItemPrice(
     p_note: input.note ?? '',
   });
   if (error) {
+    if (isFeatureUnavailable(error)) throw new DomainError('Recurring items are not available for this business.', 'recurring_items.unavailable');
     if (error.code === '42501') throw new DomainError('You cannot set what this business charges.', 'recurring_items.forbidden');
     if (error.code === '23505') throw new DomainError('A price for this currency and interval already starts at that moment.', 'recurring_items.price_moment_taken');
     throw fromDatabaseError(error, 'recurring_items.price_failed');
@@ -226,6 +227,7 @@ export async function setItemAddon(
     p_attached: input.attached,
   });
   if (error) {
+    if (isFeatureUnavailable(error)) throw new DomainError('Recurring items are not available for this business.', 'recurring_items.unavailable');
     if (error.code === '42501') throw new DomainError('You cannot set what this business charges.', 'recurring_items.forbidden');
     if (error.code === '22023') throw new DomainError(error.message, 'recurring_items.addon_invalid');
     throw fromDatabaseError(error, 'recurring_items.addon_failed');

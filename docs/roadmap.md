@@ -171,7 +171,29 @@ deployment manager, shell access, or a developer console that runs arbitrary cod
 
 ## Documentation and Knowledge (ADR-069)
 
-Phase 1 is built and verified locally: Help articles as validated files with categories, search and permission-gated Open actions, and organization Knowledge articles with drafts, immutable published revisions, history, restore, archive, search and three permissions. It ships with migration `20261221100000` and needs hosted migration and acceptance. It does not change the slice order above. Later phases each need their own decision: Help linked from the pages it describes; approved Knowledge articles available to the business's own Internal Assistant, with citations and revocation; public product documentation; customer-facing help centers through Studio; localized articles; file ingestion; and organization export.
+Phase 1 is built and verified locally: Help articles as validated files with categories, search and permission-gated Open actions, and organization Knowledge articles with drafts, immutable published revisions, history, restore, archive, search and three permissions. It ships with migration `20261221100000` and needs hosted migration and acceptance. It does not change the slice order above. Help linked from the pages it describes (2.1) is built locally. The later phases are sequenced in Phase 2 below; localized articles, file ingestion and organization export are not yet sequenced.
+
+## Phase 2: Finance commercial reliability, then Knowledge and the Agent
+
+Owner-approved order (2026-12-22). Finance's commercial enforcement and pricing come first, then the Library and the Agent. Each item is its own work order, and nothing in it is available until it is built. A critical privacy or commercial defect may be fixed ahead of its place in this order.
+
+| Order | Work | Status |
+| --- | --- | --- |
+| 2.1.3 | Plan-aware invoicing and manual payment availability | DONE locally — needs hosted migration and acceptance |
+| 2.1.4 | Remaining Finance commercial enforcement and pricing calculation reliability | ACTIVE |
+| 2.1.5 | Finance presentation, commercial access, dashboard consistency and financial planning UI | PLANNED |
+| 2.1.6 | Product composition, commercial offerings, packages and saved financial scenarios | PLANNED |
+| 2.1.7 | Multi-period forecasts, growth simulation, profitability and scenario comparison | PLANNED |
+| 2.1.8 | Remaining commercial enforcement across Booking, Portals, Automations and related operations | PLANNED |
+| 2.1.9 | Commercial catalogue alignment, subscription lifecycle, cancellation and service continuity | PLANNED |
+| 2.1.10 | Market segmentation, commercial positioning, acquisition economics and actual versus forecast | PLANNED |
+| 2.2 | Library access boundaries, spaces and privacy | PLANNED |
+| 2.3 | Unified Agent context and product Help discovery | PLANNED |
+| 2.4 | Authorized record-reading Agent tools | PLANNED |
+| 2.5 | Cross-workspace relationships | PLANNED |
+| 2.6 | Approved Knowledge retrieval and citations | PLANNED |
+| 2.7 | Studio documentation editing and publication | PLANNED |
+| 2.8 | Public documentation and customer Help centers | PLANNED |
 
 ## Later
 

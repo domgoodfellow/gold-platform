@@ -4,11 +4,23 @@ import { revalidatePath } from 'next/cache';
 import { DomainError } from '@/lib/domain/errors';
 import { recordPlanMarginPolicy, recordPlanUtilizationAssumption, type PlanUtilizationAssumption } from '@/lib/domain/catalogue/plans';
 import {
+  SIMULATION_PROFILES,
   saveDraftScenario,
   simulatePackageEconomics,
+  type PackageSimulation,
   type SimulationProfile,
   type SimulationSource,
 } from '@/lib/domain/commercial/package-economics';
+import {
+  checkedMinor,
+  checkedQuantities,
+  parseCandidatePrices,
+  parseCount,
+  parseMonthlyPrice,
+  parseQuantity,
+  scenarioCurrency,
+  type FieldErrors,
+} from '@/lib/domain/commercial/scenario-inputs';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 import type { AssumptionState, DraftScenarioState } from './action-states';
 
@@ -24,62 +36,97 @@ function packages(area: Awaited<ReturnType<typeof requireOperatingArea>>, manage
   return area;
 }
 
+const SOURCE_TYPES: readonly SimulationSource['type'][] = ['plan_default', 'draft_scenario', 'organization_agreement'];
+const SIMULATED_PROFILES: readonly SimulationProfile[] = [...SIMULATION_PROFILES, 'custom'];
+
+/**
+ * One simulation at current rates. Reads only. The candidate price arrives in minor units and the
+ * custom quantities as numbers, both checked here again: the browser's own checks are a courtesy.
+ */
 export async function simulatePackageAction(input: {
   organizationId: string;
   sourceType: SimulationSource['type'];
   sourceId: string;
   profile: SimulationProfile;
-  candidateAmountMinor?: number;
-}) {
+  candidateAmountMinor?: number | null;
+  customQuantities?: Record<string, number>;
+}): Promise<{ data: PackageSimulation; error: null } | { data: null; error: string }> {
   try {
     const { db } = packages(await requireOperatingArea(input.organizationId, 'finance-economics'), false);
-    return { data: await simulatePackageEconomics(db, { source: { type: input.sourceType, id: input.sourceId } as SimulationSource, profile: input.profile, candidateAmountMinor: input.candidateAmountMinor }), error: null };
+    if (!SOURCE_TYPES.includes(input.sourceType) || !input.sourceId) throw new DomainError('Choose what to simulate.', 'package_economics.source_invalid');
+    if (!SIMULATED_PROFILES.includes(input.profile)) throw new DomainError('Choose a usage profile.', 'package_economics.scenario_invalid');
+    const data = await simulatePackageEconomics(db, {
+      source: { type: input.sourceType, id: input.sourceId } as SimulationSource,
+      profile: input.profile,
+      candidateAmountMinor: checkedMinor(input.candidateAmountMinor),
+      customQuantities: checkedQuantities(input.customQuantities),
+    });
+    return { data, error: null };
   } catch (error) {
-    return { data: null, error: error instanceof Error ? error.message : 'Simulation failed.' };
+    return { data: null, error: error instanceof DomainError ? error.message : 'The simulation could not be calculated.' };
   }
 }
 
-const optionalNumber = (value: FormDataEntryValue | null) => (value === null || String(value).trim() === '' ? undefined : Number(value));
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
+
+/** Runs one field's parser, recording its message against the field instead of stopping the form. */
+function field<T>(errors: FieldErrors, name: string, parse: () => T): T | undefined {
+  try {
+    return parse();
+  } catch (error) {
+    errors[name] = error instanceof DomainError ? error.message : 'Enter a valid value.';
+    return undefined;
+  }
+}
 
 export async function saveDraftScenarioAction(_: DraftScenarioState, form: FormData): Promise<DraftScenarioState> {
   const organizationId = text(form, 'organizationId');
   try {
     const { db } = packages(await requireOperatingArea(organizationId, 'finance-economics'), true);
-    const candidates = text(form, 'candidatePrices')
-      .split(',')
-      .map((value) => Math.round(Number(value.trim()) * 100))
-      .filter((value) => Number.isFinite(value) && value >= 0);
-    if (!candidates.length) throw new DomainError('Enter at least one candidate monthly price.', 'package_economics.candidates_required');
-    const inputs = [...form.entries()].flatMap(([key, value]) => {
-      if (!key.startsWith('usage:') || String(value).trim() === '') return [];
-      const [, meterId] = key.split(':');
-      return [{ allowanceKey: meterId, meterId, expectedQuantity: Number(value) }];
+    const errors: FieldErrors = {};
+    const name = text(form, 'name');
+    if (!name) errors.name = 'Enter a name.';
+    const planId = text(form, 'planId');
+    if (!planId) errors.planId = 'Choose a plan.';
+    const currency = scenarioCurrency(text(form, 'currency'));
+    if (!currency) errors.currency = 'Choose a supported currency.';
+    const candidateFields = [...form.keys()].filter((key, index, keys) => key.startsWith('candidatePrice:') && keys.indexOf(key) === index)
+      .map((key) => ({ name: key, value: text(form, key) }));
+    const candidates = currency ? parseCandidatePrices(candidateFields, currency) : { pricesMinor: [], errors: {} };
+    Object.assign(errors, candidates.errors);
+    const expectedSeats = field(errors, 'expectedSeats', () => parseCount(text(form, 'expectedSeats')));
+    const expectedResourceCount = field(errors, 'expectedResourceCount', () => parseCount(text(form, 'expectedResourceCount')));
+    const inputs = [...form.keys()].filter((key) => key.startsWith('usage:')).flatMap((key) => {
+      const expectedQuantity = field(errors, key, () => parseQuantity(text(form, key)));
+      if (expectedQuantity === undefined) return [];
+      const meterId = key.slice('usage:'.length);
+      return [{ allowanceKey: meterId, meterId, expectedQuantity }];
     });
-    const directCostAmount = optionalNumber(form.get('directCostAmount'));
-    const currency = text(form, 'currency') || 'CAD';
+    const directCostRaw = text(form, 'directCostAmount');
+    const directCostMinor = directCostRaw && currency ? field(errors, 'directCostAmount', () => parseMonthlyPrice(directCostRaw, currency)) : undefined;
+    if (Object.keys(errors).length || !currency) return { error: 'Some fields need correcting.', fieldErrors: errors, saved: false };
     await saveDraftScenario(db, {
-      name: text(form, 'name'),
+      name,
       notes: text(form, 'notes'),
-      planId: text(form, 'planId'),
+      planId,
       currency,
-      candidatePricesMinor: candidates,
-      expectedSeats: optionalNumber(form.get('expectedSeats')),
-      expectedResourceCount: optionalNumber(form.get('expectedResourceCount')),
+      candidatePricesMinor: candidates.pricesMinor,
+      expectedSeats,
+      expectedResourceCount,
       inputs,
       addonPlanIds: form.getAll('addonPlanId').map(String),
-      directCosts: directCostAmount === undefined ? [] : [{
+      directCosts: directCostMinor === undefined ? [] : [{
         label: text(form, 'directCostLabel') || 'Direct cost',
-        amountMinor: Math.round(directCostAmount * 100),
+        amountMinor: directCostMinor,
         currency,
         note: 'Assumption',
       }],
     });
   } catch (error) {
-    return { error: error instanceof Error ? error.message : 'Could not save the scenario.', saved: false };
+    return { error: error instanceof DomainError ? error.message : 'Could not save the scenario.', fieldErrors: {}, saved: false };
   }
   revalidatePath(`/organizations/${organizationId}/finance/economics/packages`);
-  return { error: null, saved: true };
+  return { error: null, fieldErrors: {}, saved: true };
 }
 
 const percentage = (form: FormData, key: string) => {
@@ -110,7 +157,7 @@ export async function recordMarginTargetsAction(_: AssumptionState, form: FormDa
   return { error: null, recorded: true };
 }
 
-const PROFILES: readonly PlanUtilizationAssumption['scenario'][] = ['low', 'expected', 'heavy', 'max_allowance'];
+const PROFILES: readonly PlanUtilizationAssumption['scenario'][] = SIMULATION_PROFILES;
 
 /** How much of one allowance a typical customer on the plan uses in one usage profile. */
 export async function recordUsageAssumptionAction(_: AssumptionState, form: FormData): Promise<AssumptionState> {

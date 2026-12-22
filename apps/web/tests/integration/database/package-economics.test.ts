@@ -6,7 +6,7 @@ import { getPlan, listPlanQuotas, setPlanQuota } from '@/lib/domain/catalogue/pl
 import { organizationPlanPrice } from '@/lib/domain/catalogue/organization-plans';
 import { listDraftScenarios, saveDraftScenario, simulatePackageEconomics } from '@/lib/domain/commercial/package-economics';
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
-import { designateGildOps, sellFixturePlan } from '@/tests/support/plans';
+import { createFixturePlan, designateGildOps, priceFixturePlan, sellFixturePlan } from '@/tests/support/plans';
 
 const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const ANON_KEY = process.env.SUPABASE_ANON_KEY ?? '';
@@ -118,6 +118,41 @@ describe('commercial packaging and package economics', () => {
     expect(await organizationPlanPrice(seller, { organizationId: ordinary.organizationId, planId, at: '2026-11-15T00:00:00Z' })).toMatchObject({ amountMinor: 69900, source: 'agreement' });
     const { data } = await seller.from('organization_plan_assignments').select('period_end').eq('organization_id', ordinary.organizationId).eq('plan_id', planId);
     expect(data).toEqual([{ period_end: '2027-01-01' }]);
+  });
+
+  it('counts an add-on’s allowance and price once for a Plan default, a draft scenario and an agreement', async () => {
+    const run = randomUUID().slice(0, 8);
+    const allowanceKey = `addon_once_${run}`;
+    const basePlan = await createFixturePlan({ key: `addon_once_plan_${run}`, label: `Add-on once ${run}` });
+    const addon = await createFixturePlan({ key: `addon_once_pack_${run}`, kind: 'addon', label: `Minutes pack ${run}` });
+    await setPlanQuota(staff, { planId: basePlan, allowanceKey, label: 'Pack minutes', unit: 'minute', includedQuantity: 500, meterId: 'voice_minutes', overageBehavior: 'metered' });
+    await setPlanQuota(staff, { planId: addon, allowanceKey, label: 'Pack minutes', unit: 'minute', includedQuantity: 1_000, meterId: 'voice_minutes', overageBehavior: 'metered' });
+    await priceFixturePlan({ planId: basePlan, currency: 'CAD', amountMinor: 50_000, billingInterval: 'month' });
+    await priceFixturePlan({ planId: addon, currency: 'CAD', amountMinor: 5_000, billingInterval: 'month' });
+    const items = await pg.query<{ id: string; item: string }>('select id, price_book_item_id as item from public.platform_plans where id = any($1)', [[basePlan, addon]]);
+    const item = (id: string) => items.rows.find((row) => row.id === id)!.item;
+    const sellerId = (await pg.query<{ id: string }>('select app.platform_seller_id() as id')).rows[0].id;
+    const included = await seller.rpc('set_item_addon', { p_organization_id: sellerId, p_item_id: item(basePlan), p_addon_item_id: item(addon), p_attached: true, p_included_by_default: true });
+    expect(included.error).toBeNull();
+    const allowanceOf = (simulation: Awaited<ReturnType<typeof simulatePackageEconomics>>) => simulation.maxAllowance.meters.filter((meter) => meter.allowanceKey === allowanceKey);
+
+    // A Plan default with the add-on included by default: one row, 500 + 1,000, and the add-on's price once.
+    const planDefault = await simulatePackageEconomics(seller, { source: { type: 'plan_default', id: basePlan }, profile: 'max_allowance' });
+    expect(allowanceOf(planDefault).map((meter) => meter.allowance)).toEqual([1_500]);
+    expect(planDefault.result.recurringRevenueMinor).toBe(55_000);
+
+    // A draft that selects the add-on: the same.
+    const scenarioId = await saveDraftScenario(seller, { name: `Add-on once ${run}`, planId: basePlan, currency: 'CAD', candidatePricesMinor: [50_000], addonPlanIds: [addon], inputs: [] });
+    const draft = await simulatePackageEconomics(seller, { source: { type: 'draft_scenario', id: scenarioId }, profile: 'max_allowance' });
+    expect(allowanceOf(draft).map((meter) => meter.allowance)).toEqual([1_500]);
+    expect(draft.result.recurringRevenueMinor).toBe(55_000);
+
+    // An agreement: the business's effective allowances already hold the add-on, so it is not added again (was 2,500).
+    const business = await tenant();
+    await sellFixturePlan(seller, { organizationId: business.organizationId, planId: basePlan, addonPlanIds: [addon], agreedAmountMinor: 40_000 });
+    const agreement = await simulatePackageEconomics(seller, { source: { type: 'organization_agreement', id: business.organizationId }, profile: 'max_allowance' });
+    expect(allowanceOf(agreement).map((meter) => meter.allowance)).toEqual([1_500]);
+    expect(agreement.result.recurringRevenueMinor).toBe(80_000);
   });
 });
 

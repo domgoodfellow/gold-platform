@@ -3,6 +3,7 @@ import { Client } from 'pg';
 import { expect, test } from '@playwright/test';
 import { loadDemoContext, OWNER_STORAGE_STATE, financeUrl, STAFF_STORAGE_STATE } from './helpers';
 import { chooseOption } from './select-field';
+import { useNavigationLayout } from './navigation-layout';
 
 const CONNECTION = process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const source = `finance-visual-${randomUUID()}`;
@@ -58,7 +59,8 @@ test.describe('GildOps Finance costs', () => {
     await page.goto(financeUrl('costs?view=usage'));
     await page.getByLabel('From date').fill('2099-01-01');
     await page.getByRole('button', { name: 'Filter' }).click();
-    await expect(page.getByText('No usage for this period.')).toBeVisible();
+    // The previous page can stay mounted, hidden, while the filtered one renders; the claim is about what is shown.
+    await expect(page.getByText('No usage for this period.').filter({ visible: true })).toBeVisible();
     await page.screenshot({ path: '../../.artifacts/finance/usage-economics-empty.png', fullPage: true });
     expect(errors).toEqual([]);
   });
@@ -90,12 +92,14 @@ test.describe('tenant cost boundary', () => {
     await page.screenshot({ path: '../../.artifacts/finance/tenant-plan-usage.png', fullPage: true });
   });
 
-  test('does not expose wholesale economics on Finance Home, and reaches it from the sidebar', async ({ page }) => {
+  test('does not expose wholesale economics on Finance Home, and reaches it from the sidebar', async ({ page, context, baseURL }) => {
     const { organizationId } = loadDemoContext();
+    // All destinations (ADR-064 point 11, accepted): Finance's landing is the organization Dashboard's Finance detail view.
+    await useNavigationLayout(context, 'continuous', baseURL!);
     await page.goto(`/organizations/${organizationId}/home`);
     await page.getByRole('link', { name: 'Finance', exact: true }).click();
     await expect(page).toHaveURL(`/organizations/${organizationId}/finance`);
-    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Finance', level: 1 })).toBeAttached();
     await expect(page.getByText('Known COGS')).toHaveCount(0);
     await expect(page.getByText('Provider rate')).toHaveCount(0);
     await expect(page.getByText('Usage allowances')).toHaveCount(0);

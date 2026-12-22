@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/db/types';
-import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
+import { DomainError, fromDatabaseError, isFeatureUnavailable } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 
 /**
@@ -135,6 +135,7 @@ export async function createPriceBookItem(
         'prices.name_taken',
       );
     }
+    if (isFeatureUnavailable(error)) throw new DomainError('The price book is not available for this business.', 'prices.unavailable');
     if (error.code === '42501') {
       throw new DomainError('You cannot manage prices here.', 'prices.forbidden');
     }
@@ -175,6 +176,7 @@ export async function updatePriceBookItem(
         'prices.name_taken',
       );
     }
+    if (isFeatureUnavailable(error)) throw new DomainError('The price book is not available for this business.', 'prices.unavailable');
     if (error.code === '42501') {
       throw new DomainError('You cannot manage prices here.', 'prices.forbidden');
     }

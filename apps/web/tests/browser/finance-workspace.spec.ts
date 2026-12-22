@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { financeUrl, loadDemoContext, OWNER_STORAGE_STATE, STAFF_STORAGE_STATE } from './helpers';
+import { useNavigationLayout } from './navigation-layout';
 
 /**
  * Finance is tenant Financial Operations: the business's own prices, quotes, invoices and payments
@@ -13,13 +14,19 @@ const ARTIFACTS = '../../.artifacts/finance';
 test.describe('tenant Finance workspace', () => {
   test.use({ storageState: OWNER_STORAGE_STATE });
 
-  test('Home is about this business’s own money, and reaches Quotes, Invoices and Payments from the sidebar', async ({ page }) => {
+  test('Home is about this business’s own money, and reaches Quotes, Invoices and Payments from the sidebar', async ({ page, context, baseURL }) => {
     const { organizationId } = loadDemoContext();
     const base = `/organizations/${organizationId}/finance`;
+    // All destinations (ADR-064 point 11, accepted): one organization Dashboard, and Finance's landing is its detail view.
+    await useNavigationLayout(context, 'continuous', baseURL!);
     await page.goto(`/organizations/${organizationId}/home`);
     await page.getByRole('link', { name: 'Finance', exact: true }).click();
     await expect(page).toHaveURL(base);
-    // ADR-049: the workspace root is named Dashboard; Finance is the workspace identity in the sidebar.
+    await expect(page.getByRole('heading', { name: 'Finance', level: 1 })).toBeAttached();
+    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toHaveCount(0);
+    // One workspace at a time (ADR-049): the workspace root is named Dashboard; Finance is the workspace identity in the sidebar.
+    await useNavigationLayout(context, 'contextual', baseURL!);
+    await page.reload();
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeAttached();
 
     // The commercial plane is not here.
@@ -73,14 +80,19 @@ test.describe('tenant Finance workspace', () => {
 test.describe('GildOps staff', () => {
   test.use({ storageState: STAFF_STORAGE_STATE });
 
-  test('GildOps’ own Finance is ordinary tenant Finance, with no commercial controls', async ({ page }) => {
+  test('GildOps’ own Finance is ordinary tenant Finance, with no commercial controls', async ({ page, context, baseURL }) => {
+    await useNavigationLayout(context, 'contextual', baseURL!);
     await page.goto(financeUrl());
-    // ADR-049: the workspace root is named Dashboard; Finance is the workspace identity in the sidebar.
+    // One workspace at a time (ADR-049): the workspace root is named Dashboard; Finance is the workspace identity in the sidebar.
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeAttached();
-    // GildOps' money is its Finance (ADR-057): Subscriptions, Costs and Economics sit beside Catalog & Pricing.
+    // GildOps' money is its Finance (ADR-057): Subscriptions, Costs and Economics sit beside Catalog & Pricing, and the workspace offers no Administration.
     for (const name of ['Subscriptions', 'Costs', 'Economics']) await expect(page.getByRole('link', { name, exact: true }).first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Administration' })).toHaveCount(0);
     await page.screenshot({ path: `${ARTIFACTS}/finance-workspace-gildops-home.png`, fullPage: true });
+    // All destinations (ADR-064 point 11, accepted): the same page is the Dashboard's Finance detail view.
+    await useNavigationLayout(context, 'continuous', baseURL!);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Finance', level: 1 })).toBeAttached();
   });
 
   test('subscriptions, costs and economics open in Finance, and no Platform address remains', async ({ page }) => {

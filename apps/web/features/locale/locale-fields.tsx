@@ -70,7 +70,10 @@ export function TimeZoneField({
       <FieldLabel htmlFor="timezone">
         {label}
       </FieldLabel>
-      {zones ? (
+      {!mounted ? (
+        // Before the page is interactive the same select is drawn, disabled, so nothing typed or chosen is lost when it hydrates.
+        <SelectField id="timezone" name="timezone" disabled defaultValue={current} options={[{ value: current, label: current.replace(/_/g, ' ') }]} />
+      ) : zones ? (
         <SelectField id="timezone" name="timezone" defaultValue={current} options={[...(!zones.includes(current) ? [{ value: current, label: current.replace(/_/g, ' ') }] : []), ...zones.map((zone) => ({ value: zone, label: zone.replace(/_/g, ' ') }))]} />
       ) : (
         <TextInput
@@ -114,8 +117,8 @@ export function CurrencyField({
   // currencies ("BYN" alone renders "Belarusian Rouble" server-side and "Belarusian Ruble" in
   // Chromium on some paired versions), which React reports as a hydration mismatch and then
   // discards and re-renders the whole tree. Currency codes and timezone aliases can also change
-  // between ICU versions. The first render uses the same text input on both sides; catalogue
-  // choices and their names are offered after hydration. Saved values absent from the current
+  // between ICU versions. The first render draws the same control on both sides; catalogue
+  // choices and their names are offered after hydration, in the same disabled select until then. Saved values absent from the current
   // catalogue remain explicit options rather than silently selecting the first alternative.
   const names = useMemo(() => {
     if (!mounted) return null;
@@ -131,7 +134,11 @@ export function CurrencyField({
       <FieldLabel htmlFor={id}>
         {label}
       </FieldLabel>
-      {codes ? (
+      {!mounted ? (
+        // Before the page is interactive the same select is drawn, disabled and holding only the current code, so
+        // nothing typed or chosen is lost when it hydrates and a control is never replaced under the pointer.
+        <SelectField id={id} name="currency" required disabled {...control} options={current ? [{ value: current, label: current }] : [{ value: '', label: 'Choose a currency', disabled: true }]} />
+      ) : codes ? (
         <SelectField id={id} name="currency" required {...control} onValueChange={(next) => onChange?.(next)} options={[...(current && !codes.includes(current) ? [{ value: current, label: current }] : []), ...(current ? [] : [{ value: '', label: 'Choose a currency', disabled: true }]), ...codes.map((code) => { const name = names?.of(code); return { value: code, label: name && name !== code ? `${code} — ${name}` : code }; })]} />
       ) : (
         <TextInput
@@ -147,9 +154,11 @@ export function CurrencyField({
           className="uppercase"
         />
       )}
-      <Hint weight="subtle" className="text-xs">
-        {hint}
-      </Hint>
+      {hint ? (
+        <Hint weight="subtle" className="text-xs">
+          {hint}
+        </Hint>
+      ) : null}
     </div>
   );
 }

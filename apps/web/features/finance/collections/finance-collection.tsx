@@ -16,8 +16,7 @@ import { emailSendingStatus } from '@/lib/domain/email/sender';
 import { inboxAvailable } from '@/lib/application/communications/inbox-availability';
 import { InspectorFocusReturn, InvoiceInspector } from './invoice-inspector';
 import { listContacts } from '@/lib/domain/contacts/contacts';
-import { listUsableModules } from '@/lib/domain/tenancy/modules';
-import { invoicingAvailable } from '@/lib/application/finance/invoices';
+import { FINANCE_FEATURES, financeFeatures } from '@/lib/application/finance/features';
 import { todayInZone } from '@/lib/domain/scheduling/window';
 import { requireOrganization } from '@/lib/route/organization';
 import { SelectField } from '@/components/controls/select-field';
@@ -41,15 +40,15 @@ const NOUN = { invoices: ['invoice', 'invoices'], quotes: ['quote', 'quotes'], p
 export async function FinanceCollection({ organizationId, kind, query }: { organizationId: string; kind: Kind; query: Record<string, string | string[] | undefined> }) {
   const { db, organization } = await requireOrganization(organizationId);
   const filter = financeFilters(query, organization.timezone);
-  const [result, customers, modules, invoicing] = await Promise.all([
+  const [result, customers, features] = await Promise.all([
     kind === 'invoices' ? readFinanceInvoices(db, organizationId, filter) : kind === 'quotes' ? readFinanceQuotes(db, organizationId, filter) : readFinancePayments(db, organizationId, filter),
     listContacts(db, { organizationId }),
-    listUsableModules(db, { organizationId }),
-    invoicingAvailable(db, organizationId),
+    financeFeatures(db, organizationId),
   ]);
   const base = `/organizations/${organizationId}/finance`, path = `${base}/${kind}`, view = VIEW[kind];
   const may = (cap: (typeof organization.capabilities)[number]) => organization.capabilities.includes(cap);
-  const billing = modules.has('billing');
+  // Each action follows the Feature its database command requires (FINANCE_FEATURES); reading does not.
+  const invoicing = features.has(FINANCE_FEATURES.invoicing), quoting = features.has(FINANCE_FEATURES.quoting);
   const today = todayInZone(organization.timezone);
   const value = (key: string) => typeof query[key] === 'string' ? query[key] as string : '';
   const href = (overrides: Record<string, string | undefined>) => {
@@ -71,9 +70,8 @@ export async function FinanceCollection({ organizationId, kind, query }: { organ
     ...chips.filter(([key]) => (view.keys as readonly string[]).includes(key) && value(key)).map(([key, label, show]) => ({ key, label: `${label}: ${show(value(key))}`, removeHref: href({ [key]: undefined }) })),
   ];
   const page = filter.page ?? 1, pages = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
-  // Issuing and recording a payment follow the invoicing Feature, as the database does; quoting keeps legacy Billing.
   const create = kind === 'invoices' ? (invoicing && may('invoice.issue') ? <InvoiceDialog organizationId={organizationId} today={today} tone="primary" initiallyOpen={query.create === '1'} /> : null)
-    : kind === 'quotes' ? (billing && (may('work_item.price') || may('price.manage')) ? <QuoteDialog organizationId={organizationId} tone="primary" initiallyOpen={query.create === '1'} initialSource={query.quoteSource === 'work' ? 'work' : undefined} customerId={typeof query.customer === 'string' ? query.customer : undefined} mayCreateWork={may('work_item.create')} mayManageCatalog={may('price.manage')} /> : null)
+    : kind === 'quotes' ? (quoting && (may('work_item.price') || may('price.manage')) ? <QuoteDialog organizationId={organizationId} tone="primary" initiallyOpen={query.create === '1'} initialSource={query.quoteSource === 'work' ? 'work' : undefined} customerId={typeof query.customer === 'string' ? query.customer : undefined} mayCreateWork={may('work_item.create')} mayManageCatalog={may('price.manage')} /> : null)
     : invoicing && may('payment.record') ? <PaymentDialog organizationId={organizationId} today={today} tone="primary" initiallyOpen={query.create === '1'} />
     : null;
   const [one, many] = NOUN[kind];
@@ -81,7 +79,7 @@ export async function FinanceCollection({ organizationId, kind, query }: { organ
   const inspected = kind === 'invoices' && value('invoice') ? await readFinanceInvoice(db, organizationId, value('invoice')) : null;
   const [inspectedInvoice, inspectedDocument] = inspected ? await Promise.all([getInvoice(db, { organizationId, invoiceId: inspected.id }), getInvoiceDocumentRecord(db, { organizationId, invoiceId: inspected.id })]) : [null, null];
   // Emailing needs both permissions and usable Billing; the database checks all three again at send.
-  const mayEmail = billing && may('invoice.issue') && may('message.send');
+  const mayEmail = invoicing && may('invoice.issue') && may('message.send');
   const [inspectedSends, sending] = inspected ? await Promise.all([
     listInvoiceEmails(db, { organizationId, invoiceId: inspected.id }),
     mayEmail ? emailSendingStatus(db, organizationId) : null,
@@ -115,7 +113,7 @@ export async function FinanceCollection({ organizationId, kind, query }: { organ
         : <PaymentsTable timezone={organization.timezone} organizationId={organizationId} rows={result.rows as Awaited<ReturnType<typeof readFinancePayments>>['rows']} empty={filtered ? 'No payment entries match this view.' : 'No payments recorded yet. Payments are recorded against issued invoices.'} />}
     </section>
     {kind === 'invoices' ? <InspectorFocusReturn /> : null}
-    {inspected && inspectedInvoice ? <InvoiceInspector key={inspected.id} organizationId={organizationId} row={inspected} invoice={inspectedInvoice} timezone={organization.timezone} today={today} closeHref={here} mayRecord={invoicing && may('payment.record')} document={{ available: Boolean(inspectedDocument), mayCreate: billing && may('invoice.issue') }}
+    {inspected && inspectedInvoice ? <InvoiceInspector key={inspected.id} organizationId={organizationId} row={inspected} invoice={inspectedInvoice} timezone={organization.timezone} today={today} closeHref={here} mayRecord={invoicing && may('payment.record')} document={{ available: Boolean(inspectedDocument), mayCreate: invoicing && may('invoice.issue') }}
       email={{ may: mayEmail, inboxOpen, senderProblem: sending && sending.state !== 'ready' ? sending.detail ?? 'This business cannot send email yet.' : null,
         sends: inspectedSends.map(send => ({ id: send.id, conversationId: send.conversationId, recipient: send.recipient, fromAddress: send.fromAddress, createdAt: send.createdAt, sentAgain: send.sentAgain, ...invoiceEmailState(send.status, send.failureReason) })) }} /> : null}
     {result.total > PAGE_SIZE || page > 1 ? <nav aria-label="Pagination" className="flex items-center justify-between gap-3 text-sm">

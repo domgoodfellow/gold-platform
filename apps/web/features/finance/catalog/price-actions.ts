@@ -13,14 +13,21 @@ import { requireOrganization } from '@/lib/route/organization';
 
 import { parseMoneyInput } from '@/lib/domain/pricing/money-input';
 import { setCatalogDeliveryType } from '@/lib/domain/pricing/price-book';
+import { FINANCE_FEATURES, financeFeatures } from '@/lib/application/finance/features';
 
 export type PriceItemState = { error: string | null; success?: string };
+
+/** Adding or changing a one-off catalog item follows the price book Feature, as its database command does. */
+async function requirePriceBook(db: Parameters<typeof financeFeatures>[0], organizationId: string) {
+  if (!(await financeFeatures(db, organizationId)).has(FINANCE_FEATURES.priceBook)) throw new DomainError('The price book is not available for this business.', 'prices.unavailable');
+}
 
 export async function setDeliveryTypeAction(_previous: PriceItemState, form: FormData): Promise<PriceItemState> {
   const organizationId = String(form.get('organizationId') ?? '');
   const { db, organization } = await requireOrganization(organizationId);
   try {
     if (!organization.capabilities.includes('price.manage')) return { error: 'Your role cannot manage prices.' };
+    await requirePriceBook(db, organizationId);
     const itemId = String(form.get('itemId') ?? '');
     if (!(await listPriceBookItems(db, { organizationId })).some(item => item.id === itemId)) return { error: 'Price item is unavailable.' };
     await setCatalogDeliveryType(db, itemId, String(form.get('typeId') ?? '') || null);
@@ -38,6 +45,7 @@ export async function createPriceItemAction(
   const { organization } = await requireOrganization(organizationId);
 
   try {
+    await requirePriceBook(db, organizationId);
     if (!organization.currency) throw new DomainError('Choose a trading currency before creating prices.', 'prices.currency_required');
     await createPriceBookItem(db, {
       organizationId,
@@ -68,6 +76,7 @@ export async function updatePriceItemAction(
   await requireOrganization(organizationId);
 
   try {
+    await requirePriceBook(db, organizationId);
     const item = (await listPriceBookItems(db, { organizationId })).find(item => item.id === String(formData.get('itemId') ?? ''));
     if (!item) throw new DomainError('Price item is unavailable.', 'prices.unavailable');
     await updatePriceBookItem(db, {

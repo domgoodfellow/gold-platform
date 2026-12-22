@@ -43,6 +43,15 @@ const SYSTEM_WORDING = [
 ];
 
 /**
+ * Whether the database refused because the business does not hold a Feature (`app.require_feature`
+ * and the catalog's caller-rights commands): a permission error carrying the detail
+ * `feature_unavailable`. A missing permission never carries it, so a caller can say which it was.
+ */
+export function isFeatureUnavailable(error: DatabaseErrorLike): boolean {
+  return error?.code === '42501' && error?.details === 'feature_unavailable';
+}
+
+/**
  * The one way a database refusal becomes something a person reads. A raw database message never
  * reaches a screen: Postgres's own refusals become a plain sentence by error code, a sentence a
  * database function raised on purpose passes through, and anything else becomes "Something went

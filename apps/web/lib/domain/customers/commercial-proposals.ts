@@ -1,6 +1,6 @@
 import type { Json } from '@/lib/db/database.types';
 import type { Db } from '@/lib/db/types';
-import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
+import { DomainError, fromDatabaseError, isFeatureUnavailable } from '@/lib/domain/errors';
 
 export type CommercialProposalStatus = 'draft' | 'sent' | 'accepted' | 'declined';
 
@@ -251,6 +251,7 @@ export async function buildCatalogProposal(
     p_notes: input.notes ?? '',
   });
   if (error) {
+    if (isFeatureUnavailable(error)) throw new DomainError('Quoting is not available for this business.', 'commercial_proposals.unavailable');
     const refusal = BUILD_REFUSALS[error.code ?? ''];
     if (refusal) throw new DomainError(refusal[0], refusal[1]);
     throw fromDatabaseError(error, 'commercial_proposals.create_failed');

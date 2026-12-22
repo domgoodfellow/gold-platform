@@ -25,7 +25,7 @@ import { listPortalInvites } from '@/lib/domain/portal/portal';
 import { portalOrigin } from '@/lib/domain/portal/address';
 import { listCustomerCalls } from '@/lib/domain/reception/calls';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
-import { INVOICING_FEATURE } from '@/lib/application/finance/invoices';
+import { FINANCE_FEATURES } from '@/lib/application/finance/features';
 import { listCustomerTimeline } from '@/lib/domain/timeline/timeline';
 import { listWorkItems } from '@/lib/domain/work-items/work-items';
 import { requireOrganization } from '@/lib/route/organization';
@@ -77,8 +77,9 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
     answers: discoverySnapshot?.answers ?? {},
   }) : null;
   const modules = activeModuleKeys(resolvedFeatures);
+  const featureKeys = availableFeatureKeys(resolvedFeatures);
   const mayPriceManage = organization.capabilities.includes('price.manage');
-  const catalogItems = modules.has('billing') && (mayPriceManage || organization.capabilities.includes('work_item.create')) ? await listPriceBookItems(db, { organizationId }) : [];
+  const catalogItems = featureKeys.has(FINANCE_FEATURES.priceBook) && (mayPriceManage || organization.capabilities.includes('work_item.create')) ? await listPriceBookItems(db, { organizationId }) : [];
   const followUpsEnabled = await followUpsAvailable(db, organizationId);
   const followUps = followUpsEnabled ? await relatedFollowUps(db, organizationId, customerId) : null;
   const voice = modules.has('reception');
@@ -113,7 +114,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
     organizationId,
     proposalIds: commercialProposals.filter((proposal) => proposal.status === 'accepted' && proposal.basis === 'catalog').map((proposal) => proposal.id),
   });
-  const invoicing = availableFeatureKeys(resolvedFeatures).has(INVOICING_FEATURE) && organization.capabilities.includes('invoice.issue')
+  const invoicing = featureKeys.has(FINANCE_FEATURES.invoicing) && organization.capabilities.includes('invoice.issue')
     ? { today: todayInZone(organization.timezone), customerName: customer.name }
     : null;
 
@@ -159,7 +160,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
         timezone={organization.timezone}
         currency={organization.currency ?? ''}
         role={organization.role}
-        features={{ voice, billing: modules.has('billing'), portal: modules.has('portal') }}
+        features={{ voice, billing: modules.has('billing'), quoting: featureKeys.has(FINANCE_FEATURES.quoting), portal: modules.has('portal') }}
         permissions={{
           createWork: organization.capabilities.includes('work_item.create'),
           edit: organization.capabilities.includes('customer.update'),
