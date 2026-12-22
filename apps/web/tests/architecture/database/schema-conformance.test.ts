@@ -22,10 +22,42 @@ const CONNECTION =
 
 let db: Client;
 
+/**
+ * A function that asks `has_capability` about a capability its caller passes in, such as
+ * `app.require_capability(p_organization_id, p_capability)` or Knowledge's
+ * `app.knowledge_article_for_change(…, p_capability)`. Matched in the catalog, so a new helper of
+ * the same shape is recognised without a list.
+ */
+const FORWARDS_A_CAPABILITY = String.raw`has_capability\(\s*[a-z_]+\s*,\s*p_[a-z_]+\s*\)`;
+
+/**
+ * The argument text of every call `body` makes to one of `helpers`, up to the end of its
+ * statement. Only a capability written inside such a call counts as passed to the helper; one
+ * that merely appears elsewhere in the same body, in a comment or a message, does not.
+ */
+function helperArguments(body: string, helpers: readonly string[]): string[] {
+  return helpers.flatMap((helper) =>
+    [...body.matchAll(new RegExp(`${helper.replace(/[.]/g, '\\.')}\\s*\\(([^;]*)`, 'g'))].map((call) => call[1]),
+  );
+}
+
 beforeAll(async () => {
   db = new Client({ connectionString: CONNECTION });
   await db.connect();
 });
+
+/** Every function in `public` or `app` that consults the capability its caller passes in, as `schema.name`. */
+async function capabilityHelpers(): Promise<string[]> {
+  const { rows } = await db.query<{ name: string }>(
+    `select distinct n.nspname || '.' || p.proname as name
+       from pg_proc p
+       join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('public', 'app') and p.prosrc ~ $1
+      order by 1`,
+    [FORWARDS_A_CAPABILITY],
+  );
+  return rows.map((row) => row.name);
+}
 
 afterAll(async () => {
   await db?.end();
@@ -259,9 +291,23 @@ describe('schema conformance', () => {
             or p.prosrc like '%app.require_platform_seller(%')`,
     );
 
+    // A function may also hand the capability to a helper that consults it for every caller, the
+    // way publishing, archiving and restoring a Knowledge article pass 'knowledge.publish' to
+    // `app.knowledge_article_for_change`. That is the same consultation, inside the database, kept
+    // in one place; it counts only when the helper itself asks `has_capability` with the
+    // capability it was given, and only for a capability written inside the call.
+    const helpers = await capabilityHelpers();
+    const { rows: bodies } = await db.query<{ body: string }>(
+      `select p.prosrc as body
+         from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname in ('public', 'app')`,
+    );
+
     const enforcement = [
       ...policies.map((r) => r.expression),
       ...functions.map((r) => r.body),
+      ...bodies.flatMap((r) => helperArguments(r.body, helpers)),
     ].join(' ');
 
     const unenforced = CAPABILITIES.filter(
@@ -287,6 +333,21 @@ describe('schema conformance', () => {
     ].join(' ');
 
     expect(enforcement).not.toContain(`'report.write_everything'`);
+  });
+
+  it('counts a capability handed to a helper only when the helper consults it and the call names it', async () => {
+    // The helpers are found, not listed: the shared refusing form and Knowledge's change helper
+    // both ask `has_capability` with the capability they are given.
+    const helpers = await capabilityHelpers();
+    expect(helpers).toEqual(expect.arrayContaining(['app.require_capability', 'app.knowledge_article_for_change']));
+    // A function that does not consult its parameter is not a helper, however it is named.
+    expect(helpers).not.toContain('app.record_knowledge_event');
+    // Inside the call, it counts; in a comment or message beside the call, it does not.
+    const body = `perform app.require_capability(p_organization_id, 'customer.read'); -- see 'report.write_everything'
+      raise exception 'needs report.write_everything';`;
+    const passed = helperArguments(body, helpers).join(' ');
+    expect(passed).toContain(`'customer.read'`);
+    expect(passed).not.toContain(`'report.write_everything'`);
   });
 
   it('keeps the generated database types current with the schema', async () => {

@@ -61,7 +61,9 @@ test.describe.serial('Help and Knowledge articles', () => {
     await page.waitForURL((url) => url.pathname === next);
     return page;
   }
-  const notFound = (page: Page) => expect(page.getByText('This page does not exist')).toBeVisible();
+  // Positive checks read the page's main region: while a page streams, React keeps a hidden copy of it
+  // outside main, which would make the same text match twice. Absence checks stay page-wide.
+  const notFound = (page: Page) => expect(page.getByRole('main').getByText('This page does not exist')).toBeVisible();
   const knowledge = () => `/organizations/${org}/library/knowledge`;
   let articlePath = '';
 
@@ -79,7 +81,7 @@ test.describe.serial('Help and Knowledge articles', () => {
     await page.waitForURL(/\/help\/knowledge-articles$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Knowledge articles' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'breadcrumb' }).getByRole('link', { name: 'Help' })).toHaveAttribute('href', `/organizations/${org}/help`);
-    await expect(page.getByRole('link', { name: 'Open Library' })).toHaveAttribute('href', `/organizations/${org}/library`);
+    await expect(page.getByRole('link', { name: 'Open Knowledge' })).toHaveAttribute('href', `/organizations/${org}/library/knowledge`);
     // Below tablet width the phone's Up control cannot name Help, so the article links back itself.
     await expect(page.getByRole('link', { name: 'All help articles' })).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -121,7 +123,7 @@ test.describe.serial('Help and Knowledge articles', () => {
     await owner.getByRole('button', { name: 'Save draft' }).click();
     await expect(owner.getByText('Draft saved.')).toBeVisible();
     await owner.goto(articlePath);
-    await expect(owner.getByText('Published · draft changes')).toBeVisible();
+    await expect(owner.getByRole('main').getByText('Published · draft changes')).toBeVisible();
 
     const responses: string[] = [];
     reader.on('response', async (response) => {
@@ -149,7 +151,7 @@ test.describe.serial('Help and Knowledge articles', () => {
     await owner.getByRole('button', { name: 'Publish' }).click();
     await owner.waitForURL((url) => url.pathname === articlePath);
     await reader.goto(articlePath);
-    await expect(reader.getByText(DRAFT_WORD)).toBeVisible();
+    await expect(reader.getByRole('main').getByText(DRAFT_WORD)).toBeVisible();
     expect(responses.some((body) => body.includes(HIDDEN))).toBe(true);
   });
 
@@ -163,7 +165,7 @@ test.describe.serial('Help and Knowledge articles', () => {
     await expect(owner.getByText('Revision restored as a draft.')).toBeVisible();
     await expect(owner.getByRole('textbox', { name: /Body/ })).not.toHaveValue(new RegExp(DRAFT_WORD));
     const reader = await signIn(browser, readerEmail, articlePath);
-    await expect(reader.getByText(DRAFT_WORD)).toBeVisible();
+    await expect(reader.getByRole('main').getByText(DRAFT_WORD)).toBeVisible();
     await owner.getByRole('button', { name: 'Publish' }).click();
     await owner.waitForURL((url) => url.pathname === articlePath);
     await reader.reload();

@@ -147,6 +147,59 @@ describe('organization Knowledge articles under real authority', () => {
     expect(await readKnowledgeArticle(reader.db, org, articleId)).toMatchObject({ status: 'published' });
   });
 
+  it('lets a writer without knowledge.publish edit, but never publish, archive or restore from archive, by any write path', async () => {
+    // The writer's role holds knowledge.read and knowledge.edit only. Publishing, archiving and
+    // restoring from archive are refused by `app.knowledge_article_for_change`, which every one of
+    // those functions calls with 'knowledge.publish'.
+    const { articleId, version } = await createKnowledgeArticle(writer.db, org, text('Supplier returns procedure'));
+    const state = async () => (await pg.query<{ status: string; version: number; published_revision_id: string | null; draft_revision_id: string | null; archived_at: Date | null }>(
+      'select status, version, published_revision_id, draft_revision_id, archived_at from public.knowledge_articles where id = $1', [articleId])).rows[0];
+    const events = async () => Number((await pg.query('select count(*) from public.events where entity_type = $1 and entity_id = $2', ['knowledge_article', articleId])).rows[0].count);
+    const revisions = async () => (await pg.query('select id, published_at from public.knowledge_article_revisions where article_id = $1 order by revision_number', [articleId])).rows;
+    const refusedEverywhere = async (command: 'publish_knowledge_article' | 'archive_knowledge_article' | 'unarchive_knowledge_article', expected: number) => {
+      const before = { article: await state(), events: await events(), revisions: await revisions() };
+      // Through the application's own command…
+      await expect(changeKnowledgeArticle(writer.db, command, org, articleId, expected)).rejects.toMatchObject({ code: 'knowledge.forbidden' });
+      // …and calling the database function directly, as any signed-in client can.
+      const direct = await writer.db.rpc(command, { p_organization_id: org, p_article_id: articleId, p_expected_version: expected });
+      expect(direct.error?.code).toBe('42501');
+      expect({ article: await state(), events: await events(), revisions: await revisions() }).toEqual(before);
+    };
+
+    // A draft the writer may save, but not publish.
+    const v2 = await saveKnowledgeDraft(writer.db, org, articleId, version, text('Supplier returns procedure', '1. Check the packing slip.'));
+    await refusedEverywhere('publish_knowledge_article', v2);
+    // A published article the writer may draft against, but not archive.
+    const v3 = await changeKnowledgeArticle(owner.db, 'publish_knowledge_article', org, articleId, v2);
+    const v4 = await saveKnowledgeDraft(writer.db, org, articleId, v3, text('Supplier returns procedure', '1. Check the packing slip twice.'));
+    await refusedEverywhere('publish_knowledge_article', v4);
+    await refusedEverywhere('archive_knowledge_article', v4);
+    // An archived article the writer cannot bring back.
+    const v5 = await changeKnowledgeArticle(owner.db, 'archive_knowledge_article', org, articleId, v4);
+    await refusedEverywhere('unarchive_knowledge_article', v5);
+
+    // The tables are no way round: a writer has select only, so no row changes.
+    const archived = await state();
+    const publishedId = archived.published_revision_id!;
+    const draftId = archived.draft_revision_id!;
+    const updates = [
+      await writer.db.from('knowledge_articles').update({ status: 'published', archived_at: null } as never).eq('id', articleId).select(),
+      await writer.db.from('knowledge_articles').update({ published_revision_id: draftId } as never).eq('id', articleId).select(),
+      await writer.db.from('knowledge_article_revisions').update({ published_at: new Date().toISOString(), published_by: writer.id } as never).eq('id', draftId).select(),
+    ];
+    for (const update of updates) expect(update.error ?? (update.data?.length === 0 ? 'nothing' : null)).toBeTruthy();
+    const insert = await writer.db.from('knowledge_article_revisions').insert({ organization_id: org, article_id: articleId, revision_number: 99, title: 'Forged', created_by: writer.id, updated_by: writer.id, published_at: new Date().toISOString(), published_by: writer.id } as never);
+    expect(insert.error).not.toBeNull();
+    expect(await state()).toEqual(archived);
+    expect((await revisions()).map((row) => [row.id, Boolean(row.published_at)])).toEqual([[publishedId, true], [draftId, false]]);
+
+    // What the writer may do still works once the article is back: edit, restore a revision into the draft, discard.
+    const v6 = await changeKnowledgeArticle(owner.db, 'unarchive_knowledge_article', org, articleId, v5);
+    const v7 = await restoreKnowledgeRevision(writer.db, org, articleId, publishedId, v6);
+    await changeKnowledgeArticle(writer.db, 'discard_knowledge_article_draft', org, articleId, v7);
+    expect(await state()).toMatchObject({ status: 'published', published_revision_id: publishedId, draft_revision_id: null });
+  });
+
   it('lists a page under the reader’s own permissions, with search over the text and categories', async () => {
     const titles = ['Handling support escalation', 'Reviewing a requested change'];
     for (const title of titles) {

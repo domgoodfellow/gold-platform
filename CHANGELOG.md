@@ -32,6 +32,10 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-22
+
+- Knowledge revision history now reads the index that already keeps revision numbers unique; a second index on the same columns, which only slowed every save, is removed. The database conformance check now recognises a permission passed to a shared checking function, such as `knowledge.publish` for publishing, archiving and restoring a Knowledge article from archive.
+
 ## 2026-12-21
 
 - **Help for this page.** A question-mark control beside Activity opens product Help for the page you are on, at every width: the articles written for that page first, then others from its workspace, with a search over all of Help. Articles read inside the panel, so a draft, an open record, Agent and a call stay as they were; Back returns to the same results. Activity and Help share one panel, so opening one replaces the other. New articles cover Support cases and queues, Marketing campaigns and leads, Conversations, and Calendar and Schedule, and the Knowledge article's Open action now goes to Library → Knowledge rather than Files.

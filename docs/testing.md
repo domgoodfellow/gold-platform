@@ -1073,6 +1073,8 @@ For schema/migration work, verify as applicable:
 
 Do not declare a database invariant verified based only on TypeScript mocks.
 
+A migration is compared against its base with the whole local tier (`pnpm test:local`: database architecture and database integration), run once on a disposable stack built from the base revision and once with the change, and the two complete lists of failures compared. `pnpm test:db` alone is not that comparison: it leaves out database architecture, where index, grant and capability-enforcement rules live. Rerunning only the files that already failed is not a baseline either: it cannot see a new failure in a file that used to pass, or in a category that was never run. Say which categories a comparison covered, and claim no regression beyond them.
+
 ---
 
 ## Provider verification
