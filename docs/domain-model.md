@@ -945,6 +945,31 @@ A manual financial account represents recorded monetary holdings, separate from 
 
 These are the approved financial-foundation semantics. `lib/domain/reporting/recorded-profitability.ts` supplies pure integer calculations only; it does not provide persistence, authorization, invoice eligibility, correction validation or atomic transfer commands. Existing `invoiced_and_incurred` reporting continues to mean invoicing and recorded Work costs.
 
+### Financial attribution
+
+A financial fact has exactly one owner. Other workspaces associate their activity with it by reference and never keep a second financial record (ADR-071). Five things stay separate:
+
+- **Source and provenance** — which domain owns the fact and how it was recorded. Finance owns manual Expenses (entered by a member, with an optional external reference and supporting Library document) and invoices and payments. Work owns Work costs (`work_item_costs`, recorded on a Work item). GildOps' usage, supplier costs and economics are platform economics, not a business's own finances.
+- **Operational attribution** — which operational record a fact was incurred for. It is a reference with no amount, and it never changes the fact. An expense is attributed through `expense_attributions`. A Work cost is attributed by its own Work item, and through that Work item to its contact and Work type; that relationship is derived, never stored a second time.
+- **Classification and category** — the posting's historical COGS, OpEx, CapEx, Other or Unclassified classification and its recorded category. Only a reclassification posting changes it. Attribution never implies a classification.
+- **Cash settlement** — a payment or account movement. Recording or attributing an expense establishes neither.
+- **Cost allocation** — splitting one amount across records. Not implemented. When it is introduced it will be an explicit Finance record whose shares add up exactly to the posting's net amount in its currency, kept apart from attribution; an attribution alone never implies a share.
+
+Only recorded postings can be attributed. Expected costs (catalog cost lines, Work-type stage assumptions and planning scenarios) are estimates, and expected savings are not stored at all; neither is a recorded cost, and neither can be attributed. Operational events (calls, communication usage, Agent runs, workflow executions) never become expenses automatically: an expense exists only when a member with `financial_record.manage` records it.
+
+**Supported relationships (Slice 1A).** An expense may be attributed to a contact, a Work item, a Work type or a marketing campaign, and may name one supporting Library document (`expenses.document_id`). An attribution names the expense's root posting, so corrections, reversals and reclassifications keep one set of attributions.
+
+**Deferred.** Pipeline stages (a Work item's stage changes; a report derives it from the Work item when it runs), Agents, workflows and workflow executions, communication usage events, Support cases, opportunities, assets and locations. Departments have no canonical model yet. Agent, workflow and communication usage is metered in GildOps' usage ledger; the business's own cost of it is what GildOps invoices. Each deferred target is added only with its own typed same-organization reference, the permission that reads its records, a destination and tests. Never as a generic `(type, id)` reference, and never as a placeholder.
+
+**Duplicate prevention.**
+
+1. One attribution per expense and record.
+2. Attributions carry no amount. Organization-wide totals are computed from postings alone and never read through attributions, so an expense attributed to several records is counted once.
+3. A per-record figure ("expenses attributed to this campaign") may overlap with another record's. Adding per-record figures together never produces an organization total. A cross-workspace report counts each posting once, or uses explicit allocation once that exists.
+4. Work costs and expenses are separate sources. A cost already recorded on a Work item is not recorded again as an expense; an expense attributed to a Work item stays an expense and is not added to that Work item's recorded cost (`invoiced_and_incurred`). A report that shows both lists the two sources side by side and never joins one onto the other.
+
+Authorization boundaries are in `docs/security.md` → *Organization expenses*. Attributing and removing record `expense.attributed` and `expense.attribution_removed` events on the expense. Future workflow triggers can react to those events; future assistant tools use the same commands under the asking member's own permissions; future profitability reports read postings and attributions without double counting, as above.
+
 ### Price Book
 
 **Definition:** The organization's reusable tenant-facing pricing configuration.

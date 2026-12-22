@@ -43,7 +43,7 @@ export function recordedProfitability(facts: readonly RecordedFinancialFact[], c
   const currencies = new Map<string, RecordedProfitability>();
   for (const fact of facts) {
     currencyCode(fact.currency);
-    if (!fact.source || seen.has(fact.source)) throw new Error('A canonical financial source must appear exactly once.');
+    if (!fact.source || seen.has(fact.source)) throw new Error('Each financial record must be counted exactly once.');
     if (typeof fact.amountMinor !== 'bigint' || fact.amountMinor <= BigInt(0)) throw new Error('Record a positive integer minor-unit amount.');
     if (fact.direction !== 'record' && fact.direction !== 'reverse') throw new Error('Choose a financial direction.');
     if (fact.kind !== 'revenue' && !EXPENSE_CLASSIFICATIONS.includes(fact.kind)) throw new Error('Choose a financial classification.');

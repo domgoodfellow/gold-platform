@@ -577,7 +577,7 @@ GildOps contains two money directions and they must remain separate (ADR-051, AD
 
 ### Organization Finance
 
-Finance also owns organization manual incurred expenses and classification, independent of customer invoicing or operator supplier-cost access. Expenses records COGS, OpEx, CapEx, Other or Unclassified as explicit historical facts; organization categories are configurable independently. Recording an expense establishes neither payment nor a cash movement. Corrections and reclassification preserve posted history. Accounts, earned-revenue persistence and new profitability surfaces remain separate later slices.
+Finance also owns organization manual incurred expenses and classification, independent of customer invoicing or operator supplier-cost access. Expenses records COGS, OpEx, CapEx, Other or Unclassified as explicit historical facts; organization categories are configurable independently. Recording an expense establishes neither payment nor a cash movement. Corrections and reclassification preserve posted history. An expense can be attributed to the contact, Work item, Work type or campaign it was incurred for, without becoming a record of that workspace or being counted twice (`domain-model.md` → *Financial attribution*). Accounts, earned-revenue persistence and new profitability surfaces remain separate later slices.
 
 Direction:
 

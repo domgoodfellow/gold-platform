@@ -10,6 +10,10 @@ import { grantHomeVerificationPlan } from '../support/home-fixture';
 import { setModuleEnabled } from '../../lib/domain/tenancy/modules';
 import { createRole } from '../../lib/domain/tenancy/roles';
 import { addMember } from '../../lib/domain/tenancy/members';
+import { createContact } from '../../lib/domain/contacts/contacts';
+import { createWorkItemType } from '../../lib/domain/work-items/types';
+import { listWorkItemStatuses } from '../../lib/domain/work-items/statuses';
+import { createWorkItem } from '../../lib/domain/work-items/work-items';
 import { chooseOption } from './select-field';
 import { guardedShot } from './visual-guard';
 
@@ -100,11 +104,51 @@ test.describe.serial('Finance expense lifecycle', () => {
     await expect.poll(async () => (await db.from('expenses').select('id').eq('organization_id', org).eq('description', 'Phone receipt')).data?.length).toBe(1);
     await guardedShot(page, { url: new RegExp('/finance/expenses'), content: page.getByRole('heading', { name: 'Expense', exact: true }) }, { path: path.join(out, 'phone-inspector.png') });
   });
+  test('links related records from the inspector, opens them and counts the expense once', async ({ page }) => {
+    test.setTimeout(180000);
+    const type = await createWorkItemType(db, { organizationId: org, name: 'Browser roofing', schedulable: false, withStarterStages: true });
+    const status = (await listWorkItemStatuses(db, { organizationId: org, typeId: type }))[0].id;
+    const job = await createWorkItem(db, { organizationId: org, title: 'Browser roof repair', statusId: status });
+    await createContact(db, { organizationId: org, name: 'Browser related contact' });
+    const before = (await db.rpc('expense_collection', { p_organization_id: org })).data as unknown as { totals: unknown[] };
+    await page.setViewportSize({ width: 1440, height: 1000 }); await login(page);
+    await page.locator('[data-inspect-expense]:visible').first().click();
+    const drawer = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Expense', exact: true }) });
+    await expect(drawer.getByText('Related records', { exact: true })).toBeVisible();
+    await drawer.getByRole('button', { name: 'Link record', exact: true }).click();
+    let dialog = page.getByRole('dialog').last();
+    await dialog.getByRole('radio', { name: 'Work item', exact: true }).check();
+    await dialog.getByRole('searchbox', { name: 'Search Work items' }).fill('roof');
+    await dialog.getByText('Browser roof repair', { exact: true }).click();
+    await expect(dialog.getByText('Costs already recorded on the Work item stay Work costs.', { exact: false })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Link record', exact: true }).click();
+    await expect(page.getByText('Record linked.', { exact: true })).toBeVisible();
+    await drawer.getByRole('button', { name: 'Link record', exact: true }).click(); dialog = page.getByRole('dialog').last();
+    await dialog.getByRole('radio', { name: 'Contact', exact: true }).check();
+    await dialog.getByRole('searchbox', { name: 'Search contacts' }).fill('Browser related');
+    await dialog.getByText('Browser related contact', { exact: true }).click();
+    await dialog.getByRole('button', { name: 'Link record', exact: true }).click();
+    await expect(drawer.getByRole('link', { name: 'Browser related contact', exact: true })).toBeVisible();
+    expect(((await db.rpc('expense_collection', { p_organization_id: org })).data as unknown as { totals: unknown[] }).totals).toEqual(before.totals);
+    for (const width of [1440, 768, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await guardedShot(page, { url: new RegExp('/finance/expenses'), content: drawer.getByText('Related records', { exact: true }) }, { path: path.join(out, `${width}-related-records.png`) });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await drawer.getByRole('button', { name: 'Remove link to Browser related contact', exact: true }).click();
+    await expect(drawer.getByRole('link', { name: 'Browser related contact', exact: true })).toHaveCount(0);
+    await drawer.getByRole('link', { name: 'Browser roof repair', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/work/${job}`));
+    await expect(page.getByRole('heading', { name: 'Browser roof repair' }).first()).toBeVisible();
+  });
   test('read-only role can inspect but has no write controls or operator costs', async ({ page }) => {
     await login(page, readerEmail); await expect(page.getByRole('button', { name: 'Record expense', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Manage categories' })).toHaveCount(0);
     await page.locator('[data-inspect-expense]:visible').last().click(); await expect(page.getByRole('heading', { name: 'Expense', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Correct expense' })).toHaveCount(0);
+    await expect(page.getByText('Related records', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Link record' })).toHaveCount(0);
     await page.goto(`/organizations/${org}/finance/costs`); await expect(page.getByRole('heading', { name: 'This page does not exist', exact: true })).toBeVisible();
   });
   test('filters, sorts and pages on the server while the inspector preserves the address', async ({ page }) => {
@@ -130,7 +174,7 @@ test.describe.serial('Finance expense lifecycle', () => {
     await chooseOption(page.getByLabel('Classification', { exact: true }), 'capex');
     await page.getByLabel('Incurred from', { exact: true }).fill('2026-12-15'); await page.getByLabel('Incurred through', { exact: true }).fill('2026-12-15'); await page.getByLabel('Currency', { exact: true }).fill('CAD');
     await page.getByRole('button', { name: 'Apply filters' }).click();
-    await expect(page.getByText('No expenses match these filters.', { exact: true })).toBeVisible(); await page.getByRole('link', { name: 'Reset', exact: true }).click();
+    await expect(page.getByText('No expenses match these filters.', { exact: true }).filter({ visible: true })).toBeVisible(); await page.getByRole('link', { name: 'Reset', exact: true }).click();
     await expect(page).not.toHaveURL(/q=|classification=/);
   });
 });

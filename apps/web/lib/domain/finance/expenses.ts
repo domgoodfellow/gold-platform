@@ -4,6 +4,7 @@ import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { parseMoneyInput } from '@/lib/domain/pricing/money-input';
 import { EXPENSE_CLASSIFICATIONS } from '@/lib/domain/reporting/recorded-profitability';
 import { readPageParam } from '@/lib/route/pagination';
+import { listExpenseAttributions } from './expense-attributions';
 
 export const CLASSIFICATION_LABELS = { cogs: 'COGS', opex: 'OpEx', capex: 'CapEx', other: 'Other', unclassified: 'Unclassified' } as const;
 export const EXPENSE_SORTS = { newest: 'Incurred, newest', oldest: 'Incurred, oldest', amount: 'Amount, highest', description: 'Description, A–Z' } as const;
@@ -88,5 +89,6 @@ export async function inspectExpense(db: Db, organizationId: string, id: string)
     history.push(...result.data as ExpenseRecord[]);
     if (result.data.length < 500) break;
   }
-  return { row: row as ExpenseRecord, history, reversed: history.some(entry => entry.correction_of === id) };
+  const attributions = await listExpenseAttributions(db, organizationId, row.root_id);
+  return { row: row as ExpenseRecord, history, reversed: history.some(entry => entry.correction_of === id), attributions };
 }

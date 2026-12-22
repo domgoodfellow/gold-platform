@@ -102,6 +102,11 @@ describe('SECURITY DEFINER functions in app', () => {
         // Refuses a recurring price-book item on a one-off line. `add_work_item_priced_line` is an
         // invoker function and calls it as the caller; it reads only the named items' pricing model.
         'require_one_off_items',
+        // Whether the caller may read (or manage) a business's own expenses: a member there, holding
+        // the Finance record permission, with the Expenses Feature available. The read policies on
+        // expenses, expense categories and expense attributions call it as the caller; it answers
+        // only about the caller's own memberships and permissions.
+        'expenses_allowed',
       ].sort(),
     );
   });

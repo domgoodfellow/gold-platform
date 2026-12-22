@@ -59,6 +59,6 @@ export default async function ExpensesPage({ params, searchParams }: PageProps<'
     ]} />
     <Pager label="Expense pages" page={at.page} pageSize={25} total={collection.total} hrefFor={page => pageHref(base, filters, page)} />
     <ExpenseInspectorFocusReturn />
-    {inspected ? <ExpenseInspector organizationId={organizationId} {...inspected} mayManage={mayManage} today={today} closeHref={closeHref} timezone={organization.timezone} /> : null}
+    {inspected ? <ExpenseInspector organizationId={organizationId} {...inspected} mayManage={mayManage} capabilities={organization.capabilities} today={today} closeHref={closeHref} timezone={organization.timezone} /> : null}
   </AppPage>;
 }

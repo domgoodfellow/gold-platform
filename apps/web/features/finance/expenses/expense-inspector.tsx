@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { PageDrawer, PageDrawerBody, PageDrawerContent, PageDrawerFooter, PageDrawerHeader, PageDrawerTitle } from '@/components/panels/page-drawer';
 import { LineItems, MoneyTotals, RecordSummary } from '@/components/patterns/transaction-review';
 import { CLASSIFICATION_LABELS, type ExpenseRecord } from '@/lib/domain/finance/expenses';
+import type { ExpenseAttribution } from '@/lib/domain/finance/expense-attributions';
+import { ExpenseAttributions } from './expense-attributions';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
 import { ExpenseDialog } from './expense-dialog';
 
@@ -23,8 +25,8 @@ export function ExpenseInspectorFocusReturn() {
   }, [selected]);
   return null;
 }
-export function ExpenseInspector({ organizationId, row, history, reversed, mayManage, today, closeHref, timezone }: {
-  organizationId: string; row: ExpenseRecord; history: ExpenseRecord[]; reversed: boolean; mayManage: boolean; today: string; closeHref: string; timezone: string;
+export function ExpenseInspector({ organizationId, row, history, reversed, attributions, mayManage, capabilities, today, closeHref, timezone }: {
+  organizationId: string; row: ExpenseRecord; history: ExpenseRecord[]; reversed: boolean; attributions: ExpenseAttribution[]; mayManage: boolean; capabilities: readonly string[]; today: string; closeHref: string; timezone: string;
 }) {
   const router = useRouter();
   const close = () => { sessionStorage.setItem('expense-inspector-return', row.id); router.push(closeHref, { scroll: false }); };
@@ -45,6 +47,7 @@ export function ExpenseInspector({ organizationId, row, history, reversed, mayMa
         <div><dt className="text-muted">Recorded</dt><dd>{date(row.created_at)}</dd></div>
         <div><dt className="text-muted">Recorded by</dt><dd>{row.created_by}</dd></div>
       </dl>
+      <ExpenseAttributions organizationId={organizationId} expenseId={row.id} attributions={attributions} mayManage={mayManage} capabilities={capabilities} />
       <section><h3 className="text-sm font-semibold">Audit and correction history</h3>
         <LineItems label="Expense history" items={history.map(entry => ({ key: entry.id,
           description: entry.correction_of ? 'Reversal' : entry.replacement_of ? 'Replacement' : 'Original expense',

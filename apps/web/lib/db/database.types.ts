@@ -4423,6 +4423,106 @@ export type Database = {
           },
         ]
       }
+      expense_attributions: {
+        Row: {
+          contact_id: string | null
+          created_at: string
+          created_by: string
+          expense_id: string
+          id: string
+          marketing_campaign_id: string | null
+          organization_id: string
+          work_item_id: string | null
+          work_item_type_id: string | null
+        }
+        Insert: {
+          contact_id?: string | null
+          created_at?: string
+          created_by: string
+          expense_id: string
+          id?: string
+          marketing_campaign_id?: string | null
+          organization_id: string
+          work_item_id?: string | null
+          work_item_type_id?: string | null
+        }
+        Update: {
+          contact_id?: string | null
+          created_at?: string
+          created_by?: string
+          expense_id?: string
+          id?: string
+          marketing_campaign_id?: string | null
+          organization_id?: string
+          work_item_id?: string | null
+          work_item_type_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_attributions_organization_id_contact_id_fkey"
+            columns: ["organization_id", "contact_id"]
+            isOneToOne: false
+            referencedRelation: "contact_directory"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expense_attributions_organization_id_contact_id_fkey"
+            columns: ["organization_id", "contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expense_attributions_organization_id_contact_id_fkey"
+            columns: ["organization_id", "contact_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expense_attributions_organization_id_expense_id_fkey"
+            columns: ["organization_id", "expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expense_attributions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_attributions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_attributions_organization_id_marketing_campaign_id_fkey"
+            columns: ["organization_id", "marketing_campaign_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_campaigns"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expense_attributions_organization_id_work_item_id_fkey"
+            columns: ["organization_id", "work_item_id"]
+            isOneToOne: false
+            referencedRelation: "work_items"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "expense_attributions_organization_id_work_item_type_id_fkey"
+            columns: ["organization_id", "work_item_type_id"]
+            isOneToOne: false
+            referencedRelation: "work_item_types"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       expense_categories: {
         Row: {
           archived_at: string | null
@@ -16900,6 +17000,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      attribute_expense: {
+        Args: {
+          p_expense_id: string
+          p_kind: string
+          p_organization_id: string
+          p_target_id: string
+        }
+        Returns: string
+      }
       authorize_assistant_tool_call: {
         Args: {
           p_arguments: Json
@@ -20025,6 +20134,10 @@ export type Database = {
       }
       remove_connector_app_feature: {
         Args: { p_connector_app_id: string; p_feature_id: string }
+        Returns: undefined
+      }
+      remove_expense_attribution: {
+        Args: { p_attribution_id: string; p_organization_id: string }
         Returns: undefined
       }
       remove_from_call_list: {
