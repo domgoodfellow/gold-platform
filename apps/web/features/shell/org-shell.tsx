@@ -6,7 +6,8 @@ import { HeaderConnectionsControl } from '@/features/integrations/connections/he
 import type { HeaderConnections } from '@/lib/application/shell/connection-menu-model';
 import { WORKSPACES } from '@/lib/navigation/workspaces';
 
-import { OrganizationActivityTrigger } from '@/components/panels/workspace-right-rail';
+import { OrganizationActivityTrigger, OrganizationHelpTrigger } from '@/components/panels/workspace-right-rail';
+import { HelpPanel } from '@/features/help/help-panel';
 import { WorkspaceHeader } from '@/components/headers/workspace-header';
 import { Badge } from '@/components/display/data';
 import { SIDEBAR_HEADER_HEIGHT } from '@/components/layout/workspace-geometry';
@@ -672,6 +673,8 @@ export function OrganizationFrame({
   const recovery = locked && !inPlatformScope(pathname);
   const administration = sections.find((section) => section.key === 'administration')?.items[0];
   const shared = { mark, name, organizations, email, signOutAction };
+  // Activity and Help are the business's own utilities: neither in recovery nor in Administration (ADR-053, ADR-070).
+  const ownUtilities = !recovery && !inPlatformScope(pathname);
   // ADR-050: the organization header carries no workspace Calendar shortcut. Calendars stay registered
   // destinations in primary navigation, with contextual Dashboard links.
   return (
@@ -683,7 +686,8 @@ export function OrganizationFrame({
           navigationTrigger="always"
           agentTrigger="md"
           utilities={utilities}
-          activityControl={!recovery && organizationActivity && !inPlatformScope(pathname) ? <OrganizationActivityTrigger/> : undefined}
+          activityControl={ownUtilities && organizationActivity ? <OrganizationActivityTrigger/> : undefined}
+          helpControl={ownUtilities ? <OrganizationHelpTrigger /> : undefined}
           utilityControls={headerConnections ? { connections: <HeaderConnectionsControl key={organizationId} organizationId={organizationId} initial={headerConnections} workspace={workspace && enteredWorkspace ? { key: workspace.key, label: enteredWorkspace.label } : undefined} /> } : undefined}
           beforeActions={<>
             {hostedData ? <Badge tone="danger" className="shrink-0 font-semibold">HOSTED DATA</Badge> : null}
@@ -693,7 +697,8 @@ export function OrganizationFrame({
         />
       }
       agent={agent}
-      organizationActivity={!recovery && !inPlatformScope(pathname) ? organizationActivity : undefined}
+      organizationActivity={ownUtilities ? organizationActivity : undefined}
+      organizationHelp={ownUtilities ? <HelpPanel key={organizationId} organizationId={organizationId} /> : undefined}
     >
       <NavigationLayoutContext.Provider value={navigationLayout}>{children}</NavigationLayoutContext.Provider>
       {/* The first-run personal setup opens over the page the person arrived at, so a deep link or an

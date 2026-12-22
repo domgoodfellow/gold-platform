@@ -16,8 +16,10 @@ export type HelpArticle = {
   category: HelpCategoryKey;
   keywords: string[];
   related: string[];
-  /** A registered area or settings target (`area:calls`, `settings:team`), never a raw path. */
+  /** A registered area, settings target or Library section (`area:calls`, `settings:team`, `library:knowledge`), never a raw path. It is the article's Open action and its first page. */
   destination?: { key: string; label: string };
+  /** Other registered destinations the article is written for, in the same keys; the destination is never repeated here. */
+  pages: string[];
   status: 'published' | 'draft';
   /** Who it is written for. `operators` are signed-in members; `public` marks an article approved for future public documentation. */
   audience: 'operators' | 'public';
@@ -34,6 +36,23 @@ export type HelpFile = { name: string; source: string };
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const list = z.string().transform((value) => value.split(',').map((item) => item.trim()).filter(Boolean));
 
+/**
+ * `pages`: registered destination keys separated by commas. Stricter than the other lists, because
+ * a page key that is mistyped or empty would silently hide an article from the page it was written for.
+ */
+const pages = z.string().transform((value, context) => {
+  const keys = value.split(',').map((item) => item.trim());
+  if (keys.some((key) => !key)) {
+    context.addIssue({ code: 'custom', message: 'pages must be destination keys separated by commas, with none empty' });
+    return z.NEVER;
+  }
+  for (const key of keys) {
+    if (!isHelpDestinationKey(key)) context.addIssue({ code: 'custom', message: `"${key}" is not area:<segment>, settings:<target> or library:<section> that exists` });
+  }
+  for (const key of new Set(keys.filter((key, index) => keys.indexOf(key) !== index))) context.addIssue({ code: 'custom', message: `"${key}" is listed twice` });
+  return keys;
+});
+
 const HEADER = z.object({
   id: z.string().regex(/^help-[a-z0-9-]+$/, 'id must start with "help-"'),
   slug: z.string().regex(SLUG, 'slug must be lowercase words joined by hyphens'),
@@ -42,15 +61,18 @@ const HEADER = z.object({
   category: z.string().refine(isHelpCategory, 'category is not one of lib/help/categories.ts'),
   keywords: list.default(''),
   related: list.default(''),
-  destination: z.string().refine(isHelpDestinationKey, 'destination must be area:<segment> or settings:<target> that exists').optional(),
+  destination: z.string().refine(isHelpDestinationKey, 'destination must be area:<segment>, settings:<target> or library:<section> that exists').optional(),
   destinationLabel: z.string().min(1).max(60).optional(),
+  pages: pages.optional(),
   status: z.enum(['published', 'draft']),
   audience: z.enum(['operators', 'public']),
   revision: z.coerce.number().int().min(1),
   reviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'reviewed must be YYYY-MM-DD'),
   owner: z.string().min(1).max(80),
   locale: z.literal('en'),
-}).strict().refine((header) => Boolean(header.destination) === Boolean(header.destinationLabel), 'destination and destinationLabel go together');
+}).strict()
+  .refine((header) => Boolean(header.destination) === Boolean(header.destinationLabel), 'destination and destinationLabel go together')
+  .refine((header) => !header.destination || !header.pages?.includes(header.destination), { message: 'pages repeats the destination, which is already the article\'s first page', path: ['pages'] });
 
 /** Splits a file into its header fields and Markdown body. */
 export function splitHelpFile(source: string): { fields: Record<string, string>; body: string } | null {
@@ -87,6 +109,7 @@ export function readHelpFiles(files: readonly HelpFile[]): { articles: HelpArtic
       id: header.id, slug: header.slug, title: header.title, summary: header.summary,
       category: header.category as HelpCategoryKey, keywords: header.keywords, related: header.related,
       destination: header.destination ? { key: header.destination, label: header.destinationLabel! } : undefined,
+      pages: header.pages ?? [],
       status: header.status, audience: header.audience, revision: header.revision, reviewed: header.reviewed,
       owner: header.owner, locale: header.locale, blocks,
     });

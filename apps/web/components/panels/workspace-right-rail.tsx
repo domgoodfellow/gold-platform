@@ -15,7 +15,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { BarChart3, Bot, ChevronLeft, History, Settings, X, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bot, ChevronLeft, CircleHelp, History, Settings, X, type LucideIcon } from 'lucide-react';
 import { DrawerHeaderBar, HeaderIconButton } from './drawer-header';
 import { Button } from '@/components/controls/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -40,9 +40,11 @@ import { ResizeHandle } from './resize-handle';
  *   `supportMode` is a single value, so choosing another mode replaces the open one in the same
  *   footprint instead of stacking a second drawer.
  *
- * Global Activity is supplied by the organization shell and never registers as page support.
- * It shares the secondary footprint, floats over the page, and uses last-opened arbitration
- * with Agent. Hidden page drafts stay mounted.
+ * Global Activity and contextual Help are the organization's **secondary utilities**, supplied by the
+ * organization shell and never registered as page support. At most one is open (`utility` is a
+ * single value, ADR-070): opening one replaces the other. The open one shares the secondary
+ * footprint with the page panel, floats over the page, and uses last-opened arbitration with Agent.
+ * Hidden page drafts stay mounted.
  *
  * Agent is modal only on phones. Page-support and Global Activity panels remain nonmodal.
  */
@@ -130,7 +132,10 @@ function rememberWidth(request: PageDrawerRequest, width: number | null, scope: 
   }
 }
 
-type Panel = 'agent' | 'page' | 'activity';
+type Panel = 'agent' | 'page' | 'utility';
+
+/** The organization's global utilities beside Agent, in header order. One is open at a time. */
+export type SecondaryUtility = 'activity' | 'help';
 
 /** What the page-support rail can show, in the order a page header offers it. */
 export const SUPPORT_MODES = ['activity', 'insights', 'configure'] as const;
@@ -169,9 +174,19 @@ type SupportGuard = (proceed: () => void) => void;
 type RailContextValue = {
   layout: RailLayout;
   organizationActivity?: ReactNode;
+  /** Contextual product Help for the page on screen (ADR-070), supplied by the organization shell. */
+  organizationHelp?: ReactNode;
+  /** The one open secondary utility, or null. Never two. */
+  utility: SecondaryUtility | null;
   activityOpen: boolean;
   showActivity: boolean;
   activityPanelId: string;
+  helpOpen: boolean;
+  showHelp: boolean;
+  helpPanelId: string;
+  /** The header's Help control: opens Help, replacing Activity, or closes it when it is the panel on show. */
+  toggleHelp: () => void;
+  closeHelp: () => void;
   /** The current narrowing of global Activity; null for everything this person may see. */
   activityFilter: ActivityFilter | null;
   activityContext: ActivityFilter | null;
@@ -213,15 +228,15 @@ type RailContextValue = {
   /** True while the shown drawer covers the working page (expanded, or fullscreen on a phone). */
   pageCovered: boolean;
   setPageCovered: (covered: boolean) => void;
-  activityCovered: boolean;
-  setActivityCovered: (covered: boolean) => void;
+  utilityCovered: boolean;
+  setUtilityCovered: (covered: boolean) => void;
   showAgent: boolean;
   showPage: boolean;
 };
 
 const RailContext = createContext<RailContextValue | null>(null);
 
-export function WorkspaceRailProvider({ children, organizationActivity }: { children: ReactNode; organizationActivity?: ReactNode }) {
+export function WorkspaceRailProvider({ children, organizationActivity, organizationHelp }: { children: ReactNode; organizationActivity?: ReactNode; organizationHelp?: ReactNode }) {
   const layout = useRailLayout();
   const preferenceScope = useRef<string | null | undefined>(null);
   preferenceScope.current = useShellLayout().preferenceScope;
@@ -233,38 +248,48 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
   const [pageSlot, setPageSlot] = useState<HTMLElement | null>(null);
   const [pageStack, setPageStack] = useState<string[]>([]);
   const [latest, setLatest] = useState<Panel>('page');
-  const [activityOpen, setActivityOpen] = useState(false);
+  const [utility, setUtility] = useState<SecondaryUtility | null>(null);
+  const activityOpen = utility === 'activity';
+  const helpOpen = utility === 'help';
   const [activityFilter, setActivityFilter] = useState<ActivityFilter | null>(null);
   const [activityContext, setActivityContext] = useState<ActivityFilter | null>(null);
   const registerActivityContext = useCallback((filter: ActivityFilter) => {
     setActivityContext(filter);
     return () => setActivityContext(current => current === filter ? null : current);
   }, []);
-  const [secondary, setSecondary] = useState<'page' | 'activity'>('page');
+  const [secondary, setSecondary] = useState<'page' | 'utility'>('page');
   const activityPanelId = useId();
-  const activityReturnFocus = useRef<HTMLElement | null>(null);
-  const closeActivity = useCallback(() => {
-    setActivityOpen(false);
-    activityReturnFocus.current?.focus();
+  const helpPanelId = useId();
+  // Where focus returns when the open utility closes: the control that opened it.
+  const utilityReturnFocus = useRef<HTMLElement | null>(null);
+  const closeUtility = useCallback((which: SecondaryUtility) => {
+    setUtility((current) => (current === which ? null : current));
+    utilityReturnFocus.current?.focus();
   }, []);
-  const toggleActivity = useCallback(() => {
-    if (activityOpen && !(agentOpen && latest === 'agent') && !(pageStack.length && secondary === 'page')) {
-      closeActivity();
+  const closeActivity = useCallback(() => closeUtility('activity'), [closeUtility]);
+  const closeHelp = useCallback(() => closeUtility('help'), [closeUtility]);
+  const showUtility = useCallback((which: SecondaryUtility) => {
+    setUtility(which);
+    setSecondary('utility');
+    setLatest('utility');
+  }, []);
+  /** A header control: closes its utility when that is the panel on show, otherwise brings it forward. */
+  const toggleUtility = useCallback((which: SecondaryUtility) => {
+    if (utility === which && !(agentOpen && latest === 'agent') && !(pageStack.length && secondary === 'page')) {
+      closeUtility(which);
       return;
     }
-    activityReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setActivityFilter(null);
-    setActivityOpen(true);
-    setSecondary('activity');
-    setLatest('activity');
-  }, [activityOpen, agentOpen, latest, pageStack.length, secondary, closeActivity]);
+    utilityReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (which === 'activity') setActivityFilter(null);
+    showUtility(which);
+  }, [utility, agentOpen, latest, pageStack.length, secondary, closeUtility, showUtility]);
+  const toggleActivity = useCallback(() => toggleUtility('activity'), [toggleUtility]);
+  const toggleHelp = useCallback(() => toggleUtility('help'), [toggleUtility]);
   const openActivity = useCallback((filter: ActivityFilter | null) => {
-    if (!activityOpen) activityReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!activityOpen) utilityReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setActivityFilter(filter);
-    setActivityOpen(true);
-    setSecondary('activity');
-    setLatest('activity');
-  }, [activityOpen]);
+    showUtility('activity');
+  }, [activityOpen, showUtility]);
   const agentReturnFocus = useRef<HTMLElement | null>(null);
   const openAgent = useCallback((returnFocus?: HTMLElement | null) => {
     agentReturnFocus.current = returnFocus ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -312,7 +337,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
 
   const [pagePresentations, setPagePresentations] = useState<Record<string, PagePresentation>>({});
   const [pageCovered, setPageCovered] = useState(false);
-  const [activityCovered, setActivityCovered] = useState(false);
+  const [utilityCovered, setUtilityCovered] = useState(false);
   const openPage = useCallback((id: string, request?: PageDrawerRequest) => {
     setPageStack((stack) => (stack.includes(id) ? stack : [...stack, id]));
     if (request) {
@@ -347,13 +372,14 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
   }, []);
 
   const pageOpen = pageStack.length > 0;
-  const sideOpen = pageOpen || activityOpen;
-  const selected = activityOpen && (secondary === 'activity' || !pageOpen) ? 'activity' : 'page';
+  const sideOpen = pageOpen || utility !== null;
+  const selected = utility !== null && (secondary === 'utility' || !pageOpen) ? 'utility' : 'page';
   const roomForBoth = layout === 'wide' && selected === 'page';
   const showAgent = agentOpen && (!sideOpen || roomForBoth || latest === 'agent');
   const showSecondary = sideOpen && (!agentOpen || roomForBoth || latest !== 'agent');
   const showPage = showSecondary && selected === 'page' && pageOpen;
-  const showActivity = showSecondary && selected === 'activity' && activityOpen;
+  const showActivity = showSecondary && selected === 'utility' && activityOpen;
+  const showHelp = showSecondary && selected === 'utility' && helpOpen;
   const toggleAgent = useCallback(() => {
     if (showAgent) setAgentOpen(false);
     else openAgent();
@@ -362,6 +388,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
   const value = useMemo<RailContextValue>(
     () => ({
       organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, activityContext, registerActivityContext, openActivity, toggleActivity, closeActivity,
+      organizationHelp, utility, helpOpen, showHelp, helpPanelId, toggleHelp, closeHelp,
       layout,
       agentOpen,
       toggleAgent,
@@ -388,13 +415,14 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
       expandPage,
       pageCovered,
       setPageCovered,
-      activityCovered,
-      setActivityCovered,
+      utilityCovered,
+      setUtilityCovered,
       showAgent,
       showPage,
     }),
     [
       organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, activityContext, registerActivityContext, openActivity, toggleActivity, closeActivity,
+      organizationHelp, utility, helpOpen, showHelp, helpPanelId, toggleHelp, closeHelp,
       layout,
       agentOpen,
       toggleAgent,
@@ -415,7 +443,7 @@ export function WorkspaceRailProvider({ children, organizationActivity }: { chil
       resizePage,
       expandPage,
       pageCovered,
-      activityCovered,
+      utilityCovered,
       showAgent,
       showPage,
       launchAgent,
@@ -757,6 +785,7 @@ export function PagePanel() {
         <div ref={setPageSlot} id={slotId} className="flex min-h-0 min-w-0 flex-1 flex-col" />
       </aside>
       <OrganizationActivityPanel />
+      <OrganizationHelpPanel />
     </>
   );
 }
@@ -796,44 +825,75 @@ export function OrganizationActivityTrigger() {
   );
 }
 
-function OrganizationActivityPanel() {
-  const { layout, organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, openActivity, closeActivity, pageStack, setActivityCovered } = useWorkspaceRail();
+/**
+ * The frame both secondary utilities share: the same nonmodal geometry, remembered width, Escape,
+ * focus on open and covered-page signal. Its content and header are the utility's own.
+ */
+function UtilityFrame({ id, label, resizeLabel, widthKey, shown, expanded = false, close, children }: {
+  id: string;
+  label: string;
+  resizeLabel: string;
+  /** The stable key its remembered width is stored under (`PageDrawer widthKey`). */
+  widthKey: string;
+  shown: boolean;
+  expanded?: boolean;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const { layout, setUtilityCovered } = useWorkspaceRail();
   const scope = useShellLayout().preferenceScope;
-  const request: PageDrawerRequest = { size: 'standard', resizable: true, phone: 'fullscreen', widthKey: 'organization.activity' };
+  const request: PageDrawerRequest = { size: 'standard', resizable: true, phone: 'fullscreen', widthKey };
   const [width, setWidth] = useState<number | null>(() => readRememberedWidth(request, scope));
-  const [expanded, setExpanded] = useState(false);
   const [element, setElement] = useState<HTMLElement | null>(null);
   const area = useContentArea(element);
   const geometry = resolveDrawerGeometry({ layout: layout === 'phone' ? 'phone' : 'overlay', available: area?.width ?? (typeof window === 'undefined' ? 448 : window.innerWidth), size: 'standard', width, expanded, phone: 'fullscreen' });
   const viewport = useSyncExternalStore(subscribeToVisualViewport, visualViewportSnapshot, () => '0:0');
   const [visualHeight, visualTop] = viewport.split(':').map(Number);
   const keyboard = layout === 'phone' && visualHeight ? keyboardInset(window.innerHeight, visualHeight, visualTop) : 0;
-  const covered = showActivity && (expanded || layout === 'phone');
-  useEffect(() => setActivityCovered(covered), [covered, setActivityCovered]);
-  useEffect(() => () => setActivityCovered(false), [setActivityCovered]);
-  if (!activityOpen && expanded) setExpanded(false);
+  const covered = shown && (expanded || layout === 'phone');
   useEffect(() => {
-    if (showActivity) element?.querySelector<HTMLElement>('h2')?.focus();
-  }, [showActivity, element]);
-  if (!organizationActivity) return null;
+    if (shown) setUtilityCovered(covered);
+  }, [shown, covered, setUtilityCovered]);
+  const wasShown = useRef(false);
+  useEffect(() => {
+    // Only the frame that was on show lets go, so the utility replacing it keeps its own signal.
+    if (!shown && wasShown.current) setUtilityCovered(false);
+    wasShown.current = shown;
+  }, [shown, setUtilityCovered]);
+  useEffect(() => () => { if (wasShown.current) setUtilityCovered(false); }, [setUtilityCovered]);
+  useEffect(() => {
+    if (shown) element?.querySelector<HTMLElement>('h2')?.focus();
+  }, [shown, element]);
   const resize = (next: number | null, commit = false) => {
     setWidth(next);
     if (commit) rememberWidth(request, next, scope);
   };
-  const backLabel = pageStack.length && activityFilter ? `Back to ${activityFilter.label}` : 'Back to all activity';
   return (
-    <aside ref={setElement} id={activityPanelId} hidden={!showActivity} role="dialog" aria-modal="false"
-      aria-label="Organization activity" data-presentation={showActivity ? geometry.presentation : undefined}
-      className={pagePanelClass(geometry.presentation, layout, showActivity)}
+    <aside ref={setElement} id={id} hidden={!shown} role="dialog" aria-modal="false"
+      aria-label={label} data-presentation={shown ? geometry.presentation : undefined}
+      className={pagePanelClass(geometry.presentation, layout, shown)}
       style={layout === 'phone' ? { bottom: `max(var(--mobile-nav-height, 0px), ${keyboard}px)` } : { width: geometry.width ?? undefined, right: area?.right ?? 0 }}
       onKeyDown={event => {
         if (event.key === 'Escape' && !event.defaultPrevented) {
           event.stopPropagation();
-          closeActivity();
+          close();
         }
       }}>
-      {showActivity && geometry.bounds ? <ResizeHandle label="Resize activity" controls={activityPanelId} value={geometry.width ?? 448}
+      {shown && geometry.bounds ? <ResizeHandle label={resizeLabel} controls={id} value={geometry.width ?? 448}
         min={geometry.bounds.min} max={geometry.bounds.max} onChange={next => resize(next)} onCommit={next => resize(next, true)} onReset={() => resize(null, true)} /> : null}
+      {children}
+    </aside>
+  );
+}
+
+function OrganizationActivityPanel() {
+  const { layout, organizationActivity, activityOpen, showActivity, activityPanelId, activityFilter, openActivity, closeActivity, pageStack } = useWorkspaceRail();
+  const [expanded, setExpanded] = useState(false);
+  if (!activityOpen && expanded) setExpanded(false);
+  if (!organizationActivity) return null;
+  const backLabel = pageStack.length && activityFilter ? `Back to ${activityFilter.label}` : 'Back to all activity';
+  return (
+    <UtilityFrame id={activityPanelId} label="Organization activity" resizeLabel="Resize activity" widthKey="organization.activity" shown={showActivity} expanded={expanded} close={closeActivity}>
       <div data-drawer-chrome="" className="z-10 shrink-0 border-b border-border bg-surface">
         <DrawerHeaderBar requestClose={closeActivity} expandable={layout !== 'phone'} expanded={expanded} setExpanded={setExpanded}
           back={activityFilter ? <HeaderIconButton label={backLabel} tooltip="Back" onClick={() => { if (pageStack.length) closeActivity(); else openActivity(null); }}><ChevronLeft aria-hidden className="size-4" /></HeaderIconButton> : null}>
@@ -841,6 +901,40 @@ function OrganizationActivityPanel() {
         </DrawerHeaderBar>
       </div>
       {activityOpen ? organizationActivity : null}
-    </aside>
+    </UtilityFrame>
+  );
+}
+
+/** The header's Help control (ADR-070): after Activity, before Agent, at every width. */
+export function OrganizationHelpTrigger() {
+  const { showHelp, helpPanelId, toggleHelp } = useWorkspaceRail();
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button type="button" tone="secondary" size="small" aria-label="Help for this page"
+          aria-expanded={showHelp} aria-controls={helpPanelId} onClick={toggleHelp} className="size-9 shrink-0 p-0">
+          <CircleHelp aria-hidden size={20} />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Help for this page</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/**
+ * Contextual Help's panel. Its content (`organizationHelp`) draws its own header, because what the
+ * header says changes between the page's articles and an article being read. Mounted from the first
+ * open and kept while hidden, so a search or an article being read is still there when Help is
+ * reopened — including after Activity or a page drawer took the footprint for a while.
+ */
+function OrganizationHelpPanel() {
+  const { organizationHelp, helpOpen, showHelp, helpPanelId, closeHelp } = useWorkspaceRail();
+  const [everOpened, setEverOpened] = useState(false);
+  if (helpOpen && !everOpened) setEverOpened(true);
+  if (!organizationHelp) return null;
+  return (
+    <UtilityFrame id={helpPanelId} label="Help" resizeLabel="Resize help" widthKey="organization.help" shown={showHelp} close={closeHelp}>
+      {everOpened ? organizationHelp : null}
+    </UtilityFrame>
   );
 }

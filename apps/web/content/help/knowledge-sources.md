@@ -8,6 +8,7 @@ keywords: knowledge, sources, website, agent, ai, answers, library
 related: ai-agents, knowledge-articles, studio
 destination: area:ai
 destinationLabel: Open AI
+pages: library:knowledge, area:ai-agents
 status: published
 audience: operators
 revision: 1

@@ -6,6 +6,7 @@ summary: How one account works in several businesses, and what a membership is.
 category: account
 keywords: organization, business, membership, switch business, suspended, removed, account
 related: invite-team-member, team-and-permissions
+pages: settings:team
 status: published
 audience: operators
 revision: 1

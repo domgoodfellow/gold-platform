@@ -13,7 +13,7 @@ import {
   type WorkspaceKey,
 } from '@/lib/navigation/workspaces';
 import { PLATFORM_DESTINATIONS, PLATFORM_ORGANIZATION_VIEWS, platformDestinationsFor } from '@/lib/navigation/administration';
-import { LIBRARY_SECTIONS } from '@/lib/route/library';
+import { LIBRARY_SECTIONS, type LibrarySectionKey } from '@/lib/route/library';
 import { PERSONAL_SECTIONS } from '@/lib/route/personal-settings';
 import { projectSettingsNav } from '@/lib/navigation/settings';
 import type { NavItem, ShellSection } from '@/lib/navigation/shell';
@@ -55,6 +55,8 @@ type LocationNode = {
   /** Registry references the label, access and owner are read from. */
   area?: string;
   target?: string;
+  /** The Library section (`LIBRARY_SECTIONS`) a Library location belongs to. */
+  section?: LibrarySectionKey;
   workspace?: WorkspaceKey;
   platform?: string;
   platformPermission?: PlatformCapability;
@@ -248,7 +250,7 @@ function deriveNodes(): LocationNode[] {
   }
 
   for (const section of LIBRARY_SECTIONS) {
-    nodes.push({ id: `library:${section.key}`, scope: 'organization', kind: 'destination', pattern: `library/${section.path}`, parent: 'scope:library', label: section.label });
+    nodes.push({ id: `library:${section.key}`, scope: 'organization', kind: 'destination', pattern: `library/${section.path}`, parent: 'scope:library', label: section.label, section: section.key });
   }
   for (const section of PERSONAL_SECTIONS) {
     nodes.push({ id: `personal:${section.key}`, scope: 'personal', kind: 'destination', pattern: section.path.replace(/^\//, ''), parent: 'scope:personal', label: section.label });
@@ -362,7 +364,12 @@ export type ResolvedLocation = {
   up?: string;
   /** Accessible name for the page's single `h1`. */
   headingName: string;
-  owner: { scope: LocationScope; workspace?: WorkspaceKey; destination?: string; configTarget?: string };
+  /**
+   * Who owns the page, as registry keys: the workspace, the area (`AREAS` segment), the configuration
+   * target (`CONFIG_TARGETS` key) and, inside Library, the section (`LIBRARY_SECTIONS` key). Each is the
+   * deepest one on the page's chain, so a record answers with the destination it belongs to.
+   */
+  owner: { scope: LocationScope; workspace?: WorkspaceKey; destination?: string; configTarget?: string; librarySection?: LibrarySectionKey };
   /** Outstanding decisions affecting this location. */
   open: string[];
   inNavigation?: boolean;
@@ -486,7 +493,8 @@ function ownerOf(chain: LocationNode[], scope: LocationScope): ResolvedLocation[
     ?? chain.map((node) => (node.area ? AREAS.find((area) => area.segment === node.area)?.workspace : undefined)).find(Boolean);
   const destination = [...chain].reverse().find((node) => node.area)?.area;
   const configTargetKey = [...chain].reverse().find((node) => node.target)?.target;
-  return { scope, ...(workspace ? { workspace } : {}), ...(destination ? { destination } : {}), ...(configTargetKey ? { configTarget: configTargetKey } : {}) };
+  const librarySection = [...chain].reverse().find((node) => node.section)?.section;
+  return { scope, ...(workspace ? { workspace } : {}), ...(destination ? { destination } : {}), ...(configTargetKey ? { configTarget: configTargetKey } : {}), ...(librarySection ? { librarySection } : {}) };
 }
 
 function navigationHrefs(sections: readonly ShellSection[]): Set<string> {

@@ -8,6 +8,7 @@ keywords: website, forms, booking, publish, domains, branding
 related: knowledge-sources
 destination: area:studio
 destinationLabel: Open Studio
+pages: area:studio-website, area:studio-forms, area:studio-portal, settings:branding, settings:domains, settings:public-profile
 status: published
 audience: operators
 revision: 2

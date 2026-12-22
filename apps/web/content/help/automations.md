@@ -8,6 +8,7 @@ keywords: workflows, rules, trigger, conditions, actions, runs
 related: ai-agents
 destination: area:automations
 destinationLabel: Open Automations
+pages: area:automation-rules, area:automation-activity, area:automation-messages
 status: published
 audience: operators
 revision: 2

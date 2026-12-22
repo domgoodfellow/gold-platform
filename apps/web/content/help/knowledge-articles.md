@@ -6,8 +6,8 @@ summary: Write your business's own procedures, policies and training material, a
 category: library
 keywords: knowledge, article, handbook, procedure, policy, draft, publish, revision, history, archive
 related: knowledge-sources, team-and-permissions
-destination: area:library
-destinationLabel: Open Library
+destination: library:knowledge
+destinationLabel: Open Knowledge
 status: published
 audience: operators
 revision: 1

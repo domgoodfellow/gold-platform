@@ -4,6 +4,7 @@
 **Status:** Accepted (owner-approved Shared Calendar & Global Activity work order)
 **Supersedes:** None
 **Superseded by:** None
+**Extended by:** ADR-070 (contextual Help follows Activity in the header and shares its secondary footprint; one of the two is open at a time)
 
 ## Context
 

@@ -8,6 +8,7 @@ keywords: agent, assistant, approvals, permissions, internal assistant
 related: knowledge-sources
 destination: area:ai
 destinationLabel: Open AI
+pages: area:ai-agents, area:ai-activity
 status: published
 audience: operators
 revision: 2

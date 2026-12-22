@@ -18,6 +18,7 @@ export function WorkspaceShell({
   bottomBar,
   agent,
   organizationActivity,
+  organizationHelp,
   children,
 }: {
   sidebar: ReactNode;
@@ -26,10 +27,12 @@ export function WorkspaceShell({
   bottomBar?: ReactNode;
   agent: ReactNode;
   organizationActivity?: ReactNode;
+  /** Contextual product Help (ADR-070), supplied by the organization shell beside Activity. */
+  organizationHelp?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <WorkspaceRailProvider organizationActivity={organizationActivity}>
+    <WorkspaceRailProvider organizationActivity={organizationActivity} organizationHelp={organizationHelp}>
       <WorkspaceCrumbsProvider navigation={locationNavigation}>
         <WorkspaceRightRail
           bottomInset={bottomBar != null}

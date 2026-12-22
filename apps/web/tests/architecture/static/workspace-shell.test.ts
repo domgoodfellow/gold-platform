@@ -131,10 +131,13 @@ describe('Agent is workspace-global and the support modes are page-level', () =>
   it('holds one support mode at a time, so switching reuses the rail rather than stacking drawers', () => {
     expect(workspaceRightRail).toContain("export const SUPPORT_MODES = ['activity', 'insights', 'configure'] as const");
     expect(workspaceRightRail).toMatch(/const \[supportMode, setSupportMode\] = useState<SupportMode \| null>/);
-    // Page modes remain one value; the approved global utility has independent state (ADR-053).
+    // Page modes remain one value. The organization's global utilities (ADR-053, ADR-070) are a
+    // second, independent value: Activity or Help, never both.
     expect(workspaceRightRail).not.toMatch(/insightsOpen|configureOpen/);
-    expect(workspaceRightRail).toContain('const [activityOpen, setActivityOpen] = useState(false)');
+    expect(workspaceRightRail).toContain("export type SecondaryUtility = 'activity' | 'help'");
+    expect(workspaceRightRail).toContain('const [utility, setUtility] = useState<SecondaryUtility | null>(null)');
     expect(workspaceRightRail).toContain('organizationActivity, activityOpen, showActivity');
+    expect(workspaceRightRail).toContain('organizationHelp, utility, helpOpen, showHelp');
     const registrar = readFileSync(`${WEB}/components/panels/support-registrar.tsx`, 'utf8');
     expect(registrar).toContain('<PageDrawer open={supportMode === mode}');
     // Closing on unmount is scoped to this registrar's own mode.
@@ -894,5 +897,62 @@ describe('the breadcrumb contract — every page publishes a location, ancestors
     walk(`${WEB}/features`);
     walk(`${WEB}/components`);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('contextual Help is one header utility (ADR-070)', () => {
+  const header = code(workspaceHeader);
+  const shell = code(orgShell);
+
+  it('sits immediately after Activity and before Agent in the header', () => {
+    const activity = header.indexOf('{activityControl}');
+    const help = header.indexOf('{helpControl}');
+    expect(activity).toBeGreaterThan(-1);
+    expect(help).toBeGreaterThan(activity);
+    expect(header.slice(activity, help).replace(/\s/g, '')).toBe('{activityControl}');
+    expect(header.indexOf('<AgentTrigger />')).toBeGreaterThan(help);
+    // Shown at every width: no responsive class hides it, unlike Team and Connections.
+    expect(header).not.toMatch(/\{helpControl\}[^\n]*hidden/);
+  });
+
+  it('is named Help for this page, and its tooltip says the same', () => {
+    const trigger = workspaceRightRail.slice(workspaceRightRail.indexOf('export function OrganizationHelpTrigger'), workspaceRightRail.indexOf('function OrganizationHelpPanel'));
+    expect(trigger).toContain('aria-label="Help for this page"');
+    expect(trigger).toContain('<TooltipContent>Help for this page</TooltipContent>');
+    expect(trigger).toContain('aria-expanded={showHelp}');
+  });
+
+  it('is supplied by the organization shell only, never in recovery or Administration', () => {
+    expect(shell).toContain('const ownUtilities = !recovery && !inPlatformScope(pathname);');
+    expect(shell).toContain('helpControl={ownUtilities ? <OrganizationHelpTrigger /> : undefined}');
+    expect(shell).toContain('organizationHelp={ownUtilities ? <HelpPanel key={organizationId} organizationId={organizationId} /> : undefined}');
+    expect(code(platformLayout)).not.toMatch(/HelpPanel|OrganizationHelpTrigger|helpControl/);
+  });
+
+  it('no page registers Help of its own, and no page header offers it', () => {
+    expect(code(pageHeader)).not.toMatch(/Help|help/);
+    const offenders: string[] = [];
+    const visit = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) visit(path);
+        else if (/\.tsx?$/.test(entry.name) && /OrganizationHelpTrigger|<HelpPanel\b|helpForLocation|organizationHelp=/.test(code(readFileSync(path, 'utf8')))) {
+          offenders.push(path.replace(/\\/g, '/').replace(/^.*\/apps\/web\/+/, ''));
+        }
+      }
+    };
+    visit(`${WEB}/app`);
+    visit(`${WEB}/features`);
+    // The shell supplies it; the panel's own server read resolves it. Nothing else does.
+    expect(offenders.sort()).toEqual(['features/help/panel-actions.ts', 'features/shell/org-shell.tsx']);
+  });
+
+  it('keeps no store of its own: the page comes from the address, through the one location resolver', () => {
+    const panel = code(readFileSync(`${WEB}/features/help/help-panel.tsx`, 'utf8'));
+    const context = code(readFileSync(`${WEB}/lib/help/context.ts`, 'utf8'));
+    expect(panel).not.toMatch(/createContext|zustand|useSyncExternalStore|localStorage|sessionStorage/);
+    expect(panel).toContain('resolveLocation(');
+    expect(context).not.toMatch(/pathname\.(includes|startsWith|endsWith)\(|\.label\s*===|title\s*===/);
+    expect(context).toMatch(/const \{ owner \} = location;/);
   });
 });

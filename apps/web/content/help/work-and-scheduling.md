@@ -5,9 +5,10 @@ title: Work and scheduling
 summary: Work items, schedules, resources, locations and working hours.
 category: work
 keywords: work items, schedule, resources, locations, working hours, time zone
-related: create-work-item
+related: create-work-item, calendar-and-schedule
 destination: area:field
 destinationLabel: Open Work
+pages: area:resources, area:locations, settings:work-configuration, settings:schedule-configuration
 status: published
 audience: operators
 revision: 2

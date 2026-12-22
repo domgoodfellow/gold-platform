@@ -8,6 +8,7 @@ keywords: price book, quotes, invoices, payments, currency, subscription
 related: quote-to-delivery, invoices
 destination: area:finance
 destinationLabel: Open Finance
+pages: area:finance-payments, area:finance-catalog
 status: published
 audience: operators
 revision: 2

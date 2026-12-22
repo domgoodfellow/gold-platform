@@ -105,7 +105,9 @@ A member who may write opens Library → Knowledge, chooses New article, enters 
 
 ## Find help about the product
 
-From the account menu, Help & documentation lists GildOps' articles by product area. Typing searches as you go; an article opens with its steps, related articles and the date it was last reviewed, and Open goes to the feature it describes when the member may use it. No match offers Contact GildOps Support.
+From any page of the business, Help for this page (the question-mark control beside Activity) opens the articles written for that page, then others from its workspace, with a search over all of Help. An article reads in the panel: the page underneath keeps its draft, its open record, Agent and any call, and Back returns to the same results. Open full page and Open the feature leave as ordinary links, so an unsaved draft is asked about first. From the account menu, Help & documentation lists every article by product area; typing searches as you go, and an article page shows its steps, related articles and the date it was last reviewed, with Open when the member may use the feature. No match offers Contact GildOps Support.
+
+Gap: these pages have no article of their own yet, so Help shows their workspace's articles, or Getting started where the workspace has none: Home; Library Files, Media, Templates, Collections and Trash; Search CRM; Support Reports; Where agents answer, Tools and Evaluations; Subscriptions, Expenses, Costs, Economics and Financial reports; Equipment & Assets; Studio Templates; Insights; Connections.
 
 ## Record and classify an expense
 

@@ -1300,6 +1300,16 @@ Do not create an Activity trigger whose panel has no canonical event source.
 
 ---
 
+### Help
+
+Help for this page is a header utility, never a page-support mode (ADR-070). It sits immediately after global Activity and before Agent, at every width, as an icon control with the accessible name and tooltip *Help for this page* and an expanded state. No page header carries a Help control, and no page registers articles: a page's Help is found from its resolved location.
+
+Activity and Help are one secondary utility: opening one replaces the other in the footprint they share with page drawers, and either follows last-opened arbitration with Agent. Help uses the global utility frame (nonmodal overlay, phone fullscreen beneath the application header, remembered width under `organization.help`, Escape and Close returning focus to its control). It stays mounted after its first open, so a search or an article being read is still there when it is shown again.
+
+The panel has two views. **The page's articles:** the header names the page (*Help for Contacts*, or *Help & documentation* where there is none), with All help and Close; the body is a search field, then the page's articles with no heading of their own, then *More in {workspace}*, and *Getting started* only when nothing else applies. Search covers all of Help, preferring the page's articles on an equal match, with one empty state that offers Contact GildOps Support. **Reading:** Back (to the previous article, then to the results with the search and scroll position kept), the article title in the header, its summary, Open the feature (only when the member may), Open full page, the text with its headings beneath the panel's own, related articles and the date it was last reviewed. Links between articles stay in the panel. Leaving the page is always an ordinary link, so unsaved-changes and active-call rules apply. While the list is on show it follows the page; an article being read is never replaced.
+
+---
+
 ### Insights
 
 Insights shows contextual analysis.

@@ -8,6 +8,7 @@ keywords: phone number, numbers, outbound, caller id, pause, routing, assignment
 related: dialer-and-call-list, callbacks
 destination: area:comms-numbers
 destinationLabel: Open Numbers
+pages: settings:phone-numbers
 status: published
 audience: operators
 revision: 1

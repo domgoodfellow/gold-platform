@@ -8,6 +8,7 @@ keywords: setup, launch, onboarding, business profile, time zone
 related: team-and-permissions, organizations-and-members
 destination: settings:setup
 destinationLabel: Open Setup
+pages: area:setup
 status: published
 audience: operators
 revision: 2

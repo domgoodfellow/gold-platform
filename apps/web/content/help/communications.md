@@ -5,9 +5,10 @@ title: Communications
 summary: Calls, messages and email as part of the customer record.
 category: communications
 keywords: calls, messages, email, conversations, inbox, routing
-related: dialer-and-call-list, business-phone-numbers
+related: conversations, dialer-and-call-list, business-phone-numbers
 destination: area:comms
 destinationLabel: Open Communications
+pages: settings:call-setup, settings:communications, settings:inbox-email
 status: published
 audience: operators
 revision: 2

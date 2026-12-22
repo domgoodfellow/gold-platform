@@ -8,6 +8,7 @@ keywords: invoice, issue, send invoice, payment, record payment, void, due date
 related: finance, quote-to-delivery
 destination: area:finance-invoices
 destinationLabel: Open Invoices
+pages: area:finance-payments
 status: published
 audience: operators
 revision: 1

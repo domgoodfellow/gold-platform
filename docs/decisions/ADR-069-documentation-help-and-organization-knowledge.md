@@ -3,7 +3,7 @@
 **Date:** 2026-12-21
 **Status:** Accepted (owner work order "Phase 1 of the GildOps Documentation and Knowledge architecture", 2026-12-21). Built and tested against local PostgreSQL on a disposable stack; no hosted migration or deployment.
 **Supersedes:** None
-**Superseded by:** None
+**Superseded by:** ADR-070, the *Contextual Help* future boundary only
 
 ## Context
 
@@ -51,7 +51,7 @@ There was nowhere for a business to write its own procedures, policies or traini
 - **Public documentation.** Public `/docs` pages will be a separate presentation of Help articles explicitly approved for it (the `audience` header). They will reuse the same files and add no second copy of the content.
 - **Customer-facing help centers.** An organization's public help center will publish explicitly selected Knowledge revisions through Studio. Publishing internally will never publish externally.
 - **Localization.** Each Help file carries `locale`. Translations will be sibling files with the same `id`; the catalog's uniqueness check will then key on `id` and `locale` together. Knowledge articles will need a locale on each revision or a translation per article. Phase 1 has English only.
-- **Contextual Help.** A page will name the Help article for it by the article's `id`; articles already name their destination by navigation key, so the link can be checked in both directions.
+- **Contextual Help.** A page will name the Help article for it by the article's `id`; articles already name their destination by navigation key, so the link can be checked in both directions. *Superseded by ADR-070: no page names its articles; each article names the pages it is for, and the page's location finds them.*
 - **Portability.** Articles and every revision are Markdown with plain metadata; an organization export will include them as files with their history.
 
 ## Consequences

@@ -21,6 +21,7 @@ export function WorkspaceHeader({
   agentTrigger = 'always',
   phoneAction,
   activityControl,
+  helpControl,
 }: {
   navigationTrigger?: 'always' | 'md';
   context?: ReactNode;
@@ -36,6 +37,8 @@ export function WorkspaceHeader({
   phoneAction?: ReactNode;
   /** Organization-only global history, supplied by the owning shell. */
   activityControl?: ReactNode;
+  /** Organization-only contextual Help (ADR-070): immediately after Activity, before Agent. */
+  helpControl?: ReactNode;
 }) {
   return (
     <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-3 border-b border-border bg-background px-4 sm:px-6">
@@ -76,6 +79,7 @@ export function WorkspaceHeader({
           })}
         </div>
         {activityControl}
+        {helpControl}
         {phoneAction}
         {agentTrigger !== 'none' ? <div className={cx('items-center', agentTrigger === 'md' ? 'hidden md:flex' : 'flex')}><AgentTrigger /></div> : null}
       </div>

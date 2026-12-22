@@ -14,6 +14,8 @@ import base from '../../../playwright.config';
  *   invitation email on the local `GOLD_API_URL` and the local mail catcher.
  * - knowledge: Help search and navigation, and a Knowledge article's lifecycle, reader isolation,
  *   stale saves, another business and archive, on businesses the spec founds (ADR-069).
+ * - contextual-help: Help for this page over Contacts, Invoices, the Dialer and a Knowledge draft,
+ *   with Activity and Agent, a member without the Dialer, another business and a phone (ADR-070).
  */
 const chrome = devices['Desktop Chrome'];
 
@@ -29,6 +31,7 @@ export default defineConfig({
     { name: 'email', use: chrome, testMatch: ['**/email-production.spec.ts'] },
     { name: 'invitations', use: chrome, testMatch: ['**/team-invitations.spec.ts'] },
     { name: 'knowledge', use: chrome, testMatch: ['**/knowledge-articles.spec.ts'] },
+    { name: 'contextual-help', use: chrome, testMatch: ['**/contextual-help.spec.ts'] },
     { name: 'location', use: chrome, testMatch: ['**/page-location.spec.ts'] },
     { name: 'navigation', use: chrome, testMatch: ['**/workspace-navigation.spec.ts'] },
   ],

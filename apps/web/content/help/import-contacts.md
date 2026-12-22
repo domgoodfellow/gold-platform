@@ -8,6 +8,7 @@ keywords: import, csv, spreadsheet, worksheet, duplicates, mapping, contacts, up
 related: customers-and-crm, connecting-apps
 destination: area:customers
 destinationLabel: Open Contacts
+pages: library:sources
 status: published
 audience: operators
 revision: 1

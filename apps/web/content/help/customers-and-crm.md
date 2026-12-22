@@ -8,6 +8,7 @@ keywords: contacts, customers, relationship stages, opportunities, custom fields
 related: import-contacts
 destination: area:sales
 destinationLabel: Open CRM
+pages: area:pipeline, area:opportunity-pipeline, area:follow-ups, settings:sales-stages, settings:opportunity-stages, settings:custom-fields
 status: published
 audience: operators
 revision: 2
