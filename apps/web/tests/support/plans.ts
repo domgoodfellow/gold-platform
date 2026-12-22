@@ -45,6 +45,51 @@ export function recordFixtureTerm(input: { organizationId: string; productKey: s
   return withDatabaseOwner(async (pg) => seedCommercialTerm(pg, { ...input, recordedBy: input.recordedBy ?? (await firstMember(pg, input.organizationId)) }));
 }
 
+/**
+ * A plan that grants exactly these catalogue Features and nothing else, over its own connection, so
+ * a suite can name a commercial state by Feature rather than by product. Not billable: no price,
+ * subscription or operating organization is involved. Remove it with `removeFixturePlans`.
+ */
+export function createFixturePlanGranting(input: SeedPlanInput & { featureKeys: readonly string[] }): Promise<string> {
+  return withDatabaseOwner(async (pg) => {
+    const planId = await seedPlan(pg, { billable: false, ...input });
+    const { rowCount } = await pg.query(
+      `insert into public.platform_plan_feature_grants (plan_id, feature_id, included)
+       select $1, f.id, true from public.platform_catalog_features f where f.key = any($2::text[])`,
+      [planId, [...input.featureKeys]],
+    );
+    if (rowCount !== new Set(input.featureKeys).size) throw new Error(`Fixture: plan ${input.key} names a Feature the catalogue does not have.`);
+    return planId;
+  });
+}
+
+/** Removes fixture plans, their grants and every business's assignment of them, so a suite leaves no plan behind. */
+export function removeFixturePlans(planIds: readonly string[]): Promise<void> {
+  if (planIds.length === 0) return Promise.resolve();
+  return withDatabaseOwner(async (pg) => {
+    await pg.query('delete from public.organization_plan_assignments where plan_id = any($1::uuid[])', [[...planIds]]);
+    await pg.query('delete from public.platform_plans where id = any($1::uuid[])', [[...planIds]]);
+  });
+}
+
+/**
+ * Ends a business's paid term for one product today, the way a term lapses: the row and its history
+ * stay, and the purchase is simply no longer current. Every business is founded holding
+ * `module:billing` and `module:drafting` (`app.grant_founding_terms`), so this is how a suite reaches
+ * a business without legacy Billing. A term that began today (every founding term, in a fresh
+ * fixture) is moved to have begun yesterday, since a period must be longer than none.
+ */
+export function endFixtureTerm(input: { organizationId: string; productKey: string }): Promise<void> {
+  return withDatabaseOwner(async (pg) => {
+    await pg.query(
+      `update public.organization_commercial_terms
+          set period_start = least(period_start, current_date - 1), period_end = current_date
+        where organization_id = $1 and product_key = $2 and period_end > current_date`,
+      [input.organizationId, input.productKey],
+    );
+  });
+}
+
 /** A plan's list price, over its own connection. */
 export function priceFixturePlan(input: Parameters<typeof seedPlanPrice>[1]): Promise<string> {
   return withDatabaseOwner((pg) => seedPlanPrice(pg, input));

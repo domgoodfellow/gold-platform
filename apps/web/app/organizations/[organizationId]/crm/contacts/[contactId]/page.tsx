@@ -24,7 +24,8 @@ import { loadPlatformContext } from '@/lib/application/shell/platform-context';
 import { listPortalInvites } from '@/lib/domain/portal/portal';
 import { portalOrigin } from '@/lib/domain/portal/address';
 import { listCustomerCalls } from '@/lib/domain/reception/calls';
-import { activeModuleKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
+import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
+import { INVOICING_FEATURE } from '@/lib/application/finance/invoices';
 import { listCustomerTimeline } from '@/lib/domain/timeline/timeline';
 import { listWorkItems } from '@/lib/domain/work-items/work-items';
 import { requireOrganization } from '@/lib/route/organization';
@@ -112,7 +113,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
     organizationId,
     proposalIds: commercialProposals.filter((proposal) => proposal.status === 'accepted' && proposal.basis === 'catalog').map((proposal) => proposal.id),
   });
-  const invoicing = modules.has('billing') && organization.capabilities.includes('invoice.issue')
+  const invoicing = availableFeatureKeys(resolvedFeatures).has(INVOICING_FEATURE) && organization.capabilities.includes('invoice.issue')
     ? { today: todayInZone(organization.timezone), customerName: customer.name }
     : null;
 

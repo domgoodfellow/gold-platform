@@ -6,6 +6,7 @@ import { DomainError } from '@/lib/domain/errors';
 import { getInvoice, getInvoiceForWorkItem, invoiceStanding, issueDirectInvoice, issueInvoice, issueInvoiceFromProposal, recordPayment, type DirectInvoiceLineRequest } from '@/lib/domain/billing/invoices';
 import { previewInvoiceEmail, type InvoiceEmailPreview } from '@/lib/domain/billing/invoice-emails';
 import { retryInvoiceEmail, sendIssuedInvoiceEmail, type InvoiceEmailOutcome } from '@/lib/application/finance/send-invoice-email';
+import { invoicingAvailable } from '@/lib/application/finance/invoices';
 import { getContact, listContacts } from '@/lib/domain/contacts/contacts';
 import { readFinanceInvoices, readFinanceQuotes } from '@/lib/domain/billing/finance-reads';
 import { getWorkItem, listWorkItems } from '@/lib/domain/work-items/work-items';
@@ -100,7 +101,10 @@ export async function financeMutation(_previous: FinanceActionState, form: FormD
   try {
     const capability = catalogQuote ? 'price.manage' : kind === 'invoice' ? 'invoice.issue' : kind === 'quote' ? 'work_item.price' : 'payment.record';
     if (!organization.capabilities.includes(capability)) throw new DomainError('Your role cannot perform this action.', 'finance.forbidden');
-    if (!(await listUsableModules(db, { organizationId })).has('billing')) throw new DomainError('Billing is not available for this organization.', 'finance.unavailable');
+    // Issuing and recording a payment follow the invoicing Feature, as the database does; quoting keeps the legacy Billing check its own commands still make.
+    if (kind === 'invoice' || kind === 'payment') {
+      if (!await invoicingAvailable(db, organizationId)) throw new DomainError('Invoicing is not available for this business.', 'finance.unavailable');
+    } else if (!(await listUsableModules(db, { organizationId })).has('billing')) throw new DomainError('Billing is not available for this organization.', 'finance.unavailable');
     const byWork = !catalogQuote && !direct && !fromProposal && !(kind === 'payment' && invoiceId);
     if (byWork && !await getWorkItem(db, { organizationId, workItemId })) throw new DomainError('Work item is unavailable.', 'finance.work_unavailable');
     const date = (name: string) => { const value = String(form.get(name) ?? ''); if (!value) return null; if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value) throw new DomainError('Enter a valid date.', 'finance.date_invalid'); return zonedTimeToInstant(value, '00:00', organization.timezone); };

@@ -514,12 +514,22 @@ export async function issueInvoice(
       );
     }
     if (error.code === '42501') {
-      throw new DomainError('You cannot issue invoices here.', 'invoices.forbidden');
+      throw invoicingUnavailable(error) ?? new DomainError('You cannot issue invoices here.', 'invoices.forbidden');
     }
     throw fromDatabaseError(error, 'invoices.issue_failed');
   }
 
   return data;
+}
+
+/**
+ * The database tells a business without invoicing apart from a person without permission: both are
+ * 42501, and only the first carries the detail `feature_unavailable` (`app.require_feature`).
+ */
+function invoicingUnavailable(error: { code: string; details?: string | null }): DomainError | null {
+  return error.code === '42501' && error.details === 'feature_unavailable'
+    ? new DomainError('Invoicing is not available for this business.', 'invoices.unavailable')
+    : null;
 }
 
 /** One line of a direct invoice as a caller asks for it: a catalog item and how many. Never an amount. */
@@ -573,6 +583,8 @@ export async function issueDirectInvoice(
   });
 
   if (error) {
+    const unavailable = invoicingUnavailable(error);
+    if (unavailable) throw unavailable;
     const refusal = DIRECT_REFUSALS[error.code];
     if (refusal) throw new DomainError(refusal[0], refusal[1]);
     throw fromDatabaseError(error, 'invoices.issue_failed');
@@ -610,6 +622,8 @@ export async function issueInvoiceFromProposal(
   });
 
   if (error) {
+    const unavailable = invoicingUnavailable(error);
+    if (unavailable) throw unavailable;
     const refusal = PROPOSAL_REFUSALS[error.code];
     if (refusal) throw new DomainError(refusal[0], refusal[1]);
     throw fromDatabaseError(error, 'invoices.issue_failed');
@@ -688,7 +702,7 @@ export async function recordPayment(
 
   if (error) {
     if (error.code === '42501') {
-      throw new DomainError('You cannot record payments here.', 'payments.forbidden');
+      throw invoicingUnavailable(error) ?? new DomainError('You cannot record payments here.', 'payments.forbidden');
     }
     throw fromDatabaseError(error, 'payments.record_failed');
   }

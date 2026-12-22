@@ -786,6 +786,10 @@ actor capability
 
 UI gating alone does not satisfy either.
 
+In the database, a command asks entitlement through `app.require_feature(organization, feature_key)`, the refusing form of `app.feature_available`. That function states the authoritative resolver's rule (`organizationResolvedFeatureStates`) for one Feature: implemented; granted by the current base Plan and Add-ons, or, with no current base Plan, by the legacy paid module the Feature maps to; and not switched off by the business. A current Plan is authoritative: an older legacy purchase does not add a Feature the Plan leaves out. Neither function is granted to a signed-in role. A command makes its own membership and capability checks first and asks the Feature after, so a caller outside the business, or without the permission, receives the same refusal as before and learns nothing about what that business holds. A missing Feature is refused with `42501` and detail `feature_unavailable`, which the application turns into its own sentence; an unknown Feature key is refused as a defect (`22023`), never treated as available.
+
+Invoicing is enforced this way (`20261222120000`): `issue_invoice`, `issue_direct_invoice`, `issue_invoice_from_proposal`, `issue_subscription_invoice` and `record_payment` each require the `invoices` Feature beside `invoice.issue` or `payment.record`. A member cannot give the business a Feature: purchase terms and Plan assignments have no client write, and switching a legacy module on without a paid term adds nothing. Processor settlement (`record_provider_payment`, `apply_platform_invoice_event`) has no signed-in person and is not a member using invoicing; it is unchanged. Reading invoices and payments is unchanged. Other Finance commands still ask the legacy Billing module directly (`build_catalog_proposal`, `set_catalog_delivery_type`, `app.require_subscription_manager`, `app.may_email_invoices`, `app.expenses_allowed`), and `create_price_book_item` asks no Feature; these are known gaps, not the rule.
+
 ---
 
 ## Machine identities

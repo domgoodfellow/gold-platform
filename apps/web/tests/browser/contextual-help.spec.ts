@@ -18,14 +18,15 @@ import { addPricedLine } from '../../lib/domain/pricing/prices';
 import { issueInvoice } from '../../lib/domain/billing/invoices';
 import { createRole } from '../../lib/domain/tenancy/roles';
 import { addMember } from '../../lib/domain/tenancy/members';
-import { assignFixturePlan, createFixturePlan } from '../support/plans';
+import { assignFixturePlan, createFixturePlan, removeFixturePlans } from '../support/plans';
 import { createFixtureAccount } from './fixture-account';
 
 /**
  * Help for this page in a real browser (ADR-070), on businesses this spec founds: the header's Help
  * control over Contacts with a contact open, Invoices with an invoice selected, the Dialer in Focus
  * with a number typed, an unsaved Knowledge draft, Activity and Agent; a member who may not use the
- * Dialer reading its Help; another business; and a phone. Reading Help must never change the page's address or state.
+ * Dialer reading its Help; a business without invoicing reading Invoices Help; another business; and
+ * a phone. Reading Help must never change the page's address or state.
  * No call is placed: the number and calling account are local rows nothing can ring through.
  *
  * Runs in the standalone config: `--project contextual-help`.
@@ -36,6 +37,7 @@ const BUSINESS = `Help browser ${run}`;
 const OTHER = `Second help browser ${run}`;
 let ownerEmail: string, readerEmail: string;
 let org: string, otherOrg: string, contactId: string, invoiceId: string;
+const plans: string[] = [];
 
 test.describe.serial('Help for this page', () => {
   test.beforeAll(async () => {
@@ -60,12 +62,17 @@ test.describe.serial('Help for this page', () => {
       if (login.error) throw login.error;
       org = await provisionOrganization(db, { ownerEmail, name: BUSINESS, currency: 'CAD', timezone: 'America/Toronto', displayName: 'Morgan Lee' });
       otherOrg = await provisionOrganization(db, { ownerEmail, name: OTHER, currency: 'CAD', timezone: 'America/Toronto', displayName: 'Morgan Lee' });
+      // The first business holds calling, CRM and Finance, so its invoice is issued the supported way;
+      // the second holds calling and CRM only, so its Invoices Help can offer no way in.
       const planId = await createFixturePlan({ key: `contextual_help_${run}`, kind: 'plan', label: 'Local contextual Help', description: 'Local browser fixture only', billable: false });
-      for (const productKey of ['comms', 'sales']) await grantPlanProduct(db, { planId, productKey });
+      for (const productKey of ['comms', 'sales', 'finance']) await grantPlanProduct(db, { planId, productKey });
+      const otherPlanId = await createFixturePlan({ key: `contextual_help_other_${run}`, kind: 'plan', label: 'Local contextual Help without Finance', description: 'Local browser fixture only', billable: false });
+      for (const productKey of ['comms', 'sales']) await grantPlanProduct(db, { planId: otherPlanId, productKey });
+      plans.push(planId, otherPlanId);
       await setModuleEnabled(db, { organizationId: org, key: 'reception', enabled: true });
-      await setModuleEnabled(db, { organizationId: org, key: 'billing', enabled: true });
       await pg.query("insert into organization_commercial_terms(organization_id,product_key,period_start,period_end,quantity,price_minor,currency,recorded_by,note) values($1,'module:reception','2020-01-01','9999-12-31',1,0,'CAD',$2,'Local contextual Help fixture')", [org, owner.data.user.id]);
       await assignFixturePlan({ organizationId: org, planId, periodStart: '2020-01-01', periodEnd: '9999-12-31' });
+      await assignFixturePlan({ organizationId: otherOrg, planId: otherPlanId, periodStart: '2020-01-01', periodEnd: '9999-12-31' });
 
       // Calling: a local number and account, and one person on the call list.
       const number = (await pg.query("insert into public.phone_numbers (organization_id,e164,label,origin,lifecycle,purpose,voice_outbound_enabled,sms_outbound_enabled,voice_inbound_enabled,sms_inbound_enabled) values ($1,'+14385550100','Main line','external','active','main',true,false,false,false) returning id", [org])).rows[0].id;
@@ -89,6 +96,10 @@ test.describe.serial('Help for this page', () => {
       await pg.query('delete from platform_staff where user_id=$1', [owner.data.user.id]).catch(() => undefined);
       await pg.end();
     }
+  });
+
+  test.afterAll(async () => {
+    await removeFixturePlans(plans);
   });
 
   const contexts: BrowserContext[] = [];
@@ -167,6 +178,9 @@ test.describe.serial('Help for this page', () => {
     const address = page.url();
     const panel = await openHelp(page, 'Help for Invoices');
     await expect(articles(panel).first()).toContainText('Create and manage invoices');
+    await articles(panel).first().click();
+    await expect(panel.getByRole('link', { name: 'Open Invoices' })).toHaveAttribute('href', `/organizations/${org}/finance/invoices`);
+    await panel.getByRole('button', { name: 'Back to help results' }).click();
     const search = panel.getByRole('searchbox', { name: 'Search help' });
     await search.fill('callback');
     await expect(panel.getByRole('region', { name: 'Search results' })).toContainText('Schedule and work callbacks');
@@ -242,6 +256,16 @@ test.describe.serial('Help for this page', () => {
     await expect(panel.getByRole('heading', { level: 2, name: 'Schedule and work callbacks' })).toBeVisible();
     await expect(panel.getByRole('link', { name: 'Open full page' })).toBeVisible();
     await expect(panel.getByRole('link', { name: 'Open Dialer' })).toHaveCount(0);
+  });
+
+  test('a business without invoicing reads its Help with no way in', async ({ browser }) => {
+    const page = await signIn(browser, ownerEmail, `/organizations/${otherOrg}/library/knowledge`);
+    const panel = await openHelp(page, 'Help for Knowledge');
+    await panel.getByRole('searchbox', { name: 'Search help' }).fill('invoices');
+    await panel.getByRole('region', { name: 'Search results' }).getByRole('button', { name: /Create and manage invoices/ }).click();
+    await expect(panel.getByRole('heading', { level: 2, name: 'Create and manage invoices' })).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'Open full page' })).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'Open Invoices' })).toHaveCount(0);
   });
 
   test('another business starts Help again', async ({ browser }) => {

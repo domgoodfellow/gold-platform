@@ -9,7 +9,8 @@ import { listLocations } from '@/lib/domain/locations/locations';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
 import { listPricedLines, priceWorkItem } from '@/lib/domain/pricing/prices';
 import { listResources } from '@/lib/domain/resources/resources';
-import { activeModuleKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
+import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
+import { INVOICING_FEATURE } from '@/lib/application/finance/invoices';
 import { listWorkItemTimeline } from '@/lib/domain/timeline/timeline';
 import { listChecklistItems } from '@/lib/domain/work-items/checklists';
 import { listCosts, listTimeEntries } from '@/lib/domain/work-items/consumption';
@@ -64,7 +65,9 @@ export async function loadWorkItemDetail(db: Db, input: { organizationId: string
     needs, coverage, suggestion, intake,
     workItem, checklist, timeEntries, costs, resources, definitions, lines, priceBook, customers, locations, assets, invoice, resolvedFeatures, statuses, transitions, documents, timeline,
     price: priceWorkItem(lines), economics: jobEconomics({ lines, costs }), standing: invoice ? invoiceStanding(invoice) : null,
-    mayAttach: input.capabilities.includes('document.create'), billingEnabled: enabledModules.has('billing'), assetsEnabled: enabledModules.has('assets'),
+    mayAttach: input.capabilities.includes('document.create'), billingEnabled: enabledModules.has('billing'),
+    /** Issuing and recording a payment, which follow the invoicing Feature; the invoice itself is shown whenever Billing is. */
+    invoicingEnabled: availableFeatureKeys(resolvedFeatures).has(INVOICING_FEATURE), assetsEnabled: enabledModules.has('assets'),
     cardsAccepted: (await paymentProvider()) !== null && enabledModules.has('card_payments'),
     resourceOptions: resources.map((resource) => ({ id: resource.id, label: resource.name })),
     mayEditDetails: input.capabilities.includes('work_item.update'),

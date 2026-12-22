@@ -381,6 +381,8 @@ export async function issueSubscriptionInvoice(db: Db, input: { subscriptionId: 
     p_issuance_key: input.issuanceKey,
   });
   if (error) {
+    // A business without invoicing, told apart from a person without permission (`app.require_feature`).
+    if (error.code === '42501' && error.details === 'feature_unavailable') throw new DomainError('Invoicing is not available for this business.', 'subscriptions.invoicing_unavailable');
     const known = error.code ? ISSUE_REFUSALS[error.code] : undefined;
     if (known) throw new DomainError(known, 'subscriptions.invoice_refused');
     if (error.code === 'GD048' || error.code === '22023') throw new DomainError(error.message, 'subscriptions.invoice_refused');

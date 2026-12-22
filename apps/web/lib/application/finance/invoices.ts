@@ -1,5 +1,18 @@
 import type { Db } from '@/lib/db/types';
 import { invoiceStanding, listInvoices, type Invoice } from '@/lib/domain/billing/invoices';
+import { availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
+
+/**
+ * The catalogue Feature that issuing an invoice, from any source, and recording a payment against
+ * one require. The database requires the same Feature in each of those commands
+ * (`app.require_feature`), so the application and the database answer alike.
+ */
+export const INVOICING_FEATURE = 'invoices';
+
+/** Whether this business has invoicing: the authoritative resolver's answer for `INVOICING_FEATURE`. Not permission. */
+export async function invoicingAvailable(db: Db, organizationId: string): Promise<boolean> {
+  return availableFeatureKeys(await organizationResolvedFeatureStates(db, { organizationId })).has(INVOICING_FEATURE);
+}
 
 /**
  * One invoice as Finance lists it: the invoice's own snapshot and the standing

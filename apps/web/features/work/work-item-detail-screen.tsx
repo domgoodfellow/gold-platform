@@ -32,7 +32,7 @@ import { Card } from '@/components/surfaces/card';
 export function WorkItemDetailScreen({ organizationId, organization, model, section, today }: { organizationId: string; organization: { timezone: string; currency: string | null; role: string }; model: WorkItemDetailModel; section: WorkSection; today: string }) {
   const { workItem, checklist, timeEntries, costs, definitions, lines, priceBook, customers, locations,
     assets, invoice, statuses, transitions, documents, timeline, price, economics, standing, mayAttach,
-    billingEnabled, assetsEnabled, cardsAccepted, resourceOptions, mayEditDetails, needs, coverage, suggestion, intake } = model;
+    billingEnabled, invoicingEnabled, assetsEnabled, cardsAccepted, resourceOptions, mayEditDetails, needs, coverage, suggestion, intake } = model;
   const workItemId = workItem.id;
   const can = (capability: string) => model.capabilities.has(capability);
 
@@ -55,7 +55,7 @@ export function WorkItemDetailScreen({ organizationId, organization, model, sect
         mayPrice={!workItem.sourceProposalId && can('work_item.price')} mayManageCatalog={can('price.manage')} /> : null}
       <WorkCostSection organizationId={organizationId} workItemId={workItemId} costs={costs} economics={economics} currency={organization.currency} mayRecord={can('work_item.record')} />
       {billingEnabled && !workItem.sourceProposalId ? <WorkInvoiceSection organizationId={organizationId} workItemId={workItemId} invoice={invoice} standing={standing} price={price} timezone={organization.timezone}
-        today={today} cardsAccepted={cardsAccepted} mayInvoice={can('invoice.issue')} mayBePaid={can('payment.record')} /> : null}
+        today={today} cardsAccepted={cardsAccepted} mayInvoice={invoicingEnabled && can('invoice.issue')} mayBePaid={invoicingEnabled && can('payment.record')} /> : null}
       {billingEnabled ? <WorkMarginSection economics={economics} /> : null}
     </>,
     documents: () => <Card><DocumentsSection organizationId={organizationId} documents={documents} mayAttach={mayAttach}

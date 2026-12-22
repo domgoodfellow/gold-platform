@@ -553,6 +553,10 @@ It does not answer:
 
 That is authorization.
 
+Both are required, and neither stands in for the other: a business that holds a Feature still needs a member with the permission to operate it, and a member's permission never gives the business a Feature it does not hold. A business's current Plan decides what it holds; with no Plan, its earlier per-module purchases still do. A Feature the business has switched off is not held. Losing a Feature stops new work that needs it and keeps what was already recorded.
+
+Invoicing follows this rule everywhere it is enforced: issuing an invoice (from Work, directly, from an accepted proposal or for a subscription period) and recording a payment someone received need the `invoices` Feature as well as `invoice.issue` or `payment.record`. A business whose Plan leaves invoicing out keeps reading the invoices and payments it already has.
+
 ### Limit and allowance
 
 Limits constrain operation.

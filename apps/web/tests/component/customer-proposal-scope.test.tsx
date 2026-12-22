@@ -38,7 +38,7 @@ vi.mock('@/lib/domain/documents/documents', () => ({ listDocuments: async () => 
 vi.mock('@/lib/domain/fields/field-definitions', () => ({ listFieldDefinitions: async () => [] }));
 vi.mock('@/lib/domain/timeline/timeline', () => ({ listCustomerTimeline: async () => [] }));
 vi.mock('@/lib/domain/portal/portal', () => ({ listPortalInvites: async () => [] }));
-vi.mock('@/lib/domain/catalogue/organization-plans', () => ({ organizationResolvedFeatureStates: async () => [], activeModuleKeys: () => boundary.modules }));
+vi.mock('@/lib/domain/catalogue/organization-plans', () => ({ organizationResolvedFeatureStates: async () => [], activeModuleKeys: () => boundary.modules, availableFeatureKeys: () => new Set<string>() }));
 vi.mock('@/lib/domain/customers/stages', () => ({ listCustomerStages: async () => [] }));
 vi.mock('@/lib/domain/reception/calls', () => ({ listCustomerCalls: async () => [] }));
 vi.mock('@/lib/domain/billing/invoices', () => ({ listCustomerInvoices: async () => [], listInvoicesForProposals: async () => ({}) }));
