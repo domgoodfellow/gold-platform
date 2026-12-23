@@ -6,6 +6,7 @@ import { parseMoneyInput } from '@/lib/domain/pricing/money-input';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
 import { addItemExpectedCost, removeItemExpectedCost, setStageExpectedCost } from '@/lib/domain/pricing/expected-costs';
 import { requireOrganization } from '@/lib/route/organization';
+import { FINANCE_FEATURES, financeFeatures } from '@/lib/application/finance/features';
 
 /**
  * Expected costs of what a business sells: lines on a priced item, and time and cost per hour on
@@ -40,6 +41,8 @@ export async function addItemExpectedCostAction(_: ExpectedCostState, form: Form
     const itemId = String(form.get('itemId') ?? '');
     const item = (await listPriceBookItems(db, { organizationId })).find((candidate) => candidate.id === itemId);
     if (!item) return { error: 'This item is no longer in the price book.' };
+    // A one-off item's expected costs belong to the Price book, as its price does (20261222170000).
+    if (!(await financeFeatures(db, organizationId)).has(FINANCE_FEATURES.priceBook)) return { error: 'The price book is not available for this business.' };
     await addItemExpectedCost(db, {
       organizationId,
       itemId,

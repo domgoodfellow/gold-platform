@@ -15,7 +15,7 @@ describe('which presentations may show a dataset', () => {
     expect(allowedPresentations({ shape: 'composition', series: series([2, -1]) })).toEqual(['table']);
     expect(allowedPresentations({ shape: 'composition', series: series([2, null]) })).toEqual(['stacked-bar', 'table']);
     expect(allowedPresentations({ shape: 'composition', series: series([0, 0]) })).toEqual(['stacked-bar', 'table']);
-    expect(allowedPresentations({ shape: 'composition', series: [...series([1]), ...series([2])] })).toEqual(['stacked-bar', 'table']);
+    expect(allowedPresentations({ shape: 'composition', series: [...series([1]), ...series([2])] })).toEqual(['stacked-bar', 'stacked-horizontal-bar', 'table']);
   });
 
   it('never converts a time series into a donut, and falls back from an invalid saved choice', () => {

@@ -5,8 +5,6 @@ import { TextInput } from '@/components/controls/inputs';
 import { Button } from '@/components/controls/button';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 import { listInvoicedAndIncurred } from '@/lib/domain/reporting/financials';
-import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
-import { PricingPlanner } from '@/features/finance/pricing-planner';
 import { todayInZone } from '@/lib/domain/scheduling/window';
 import { financePeriod } from '@/lib/application/finance/operating';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
@@ -21,9 +19,8 @@ export default async function FinanceReports({ params, searchParams }: PageProps
   const period = financePeriod(todayInZone(organization.timezone), typeof query.month === 'string' ? query.month : undefined);
   // Expected costs are what the business pays its people and suppliers: only `cost.read` sees them.
   const currency = organization.currency;
-  const [rows, items, economics] = await Promise.all([
+  const [rows, economics] = await Promise.all([
     listInvoicedAndIncurred(db, { organizationId, grouping: 'customer', period }),
-    listPriceBookItems(db, { organizationId }),
     organization.capabilities.includes('cost.read') && currency ? loadExpectedEconomics(db, { organizationId, currency, from: period.from, to: period.to }) : Promise.resolve(null),
   ]);
   return <AppPage>
@@ -41,6 +38,5 @@ export default async function FinanceReports({ params, searchParams }: PageProps
       { key: 'margin', header: 'Margin on recorded costs', numeric: true, cell: r => r.marginMinor === null ? 'Unknown' : formatMoney(r.marginMinor, r.currency) },
     ]} />
     {economics && currency ? <ExpectedEconomicsReport organizationId={organizationId} currency={currency} month={period.month} {...economics} /> : null}
-    <div><PricingPlanner key={organizationId} currency={organization.currency} items={items} /></div>
   </AppPage>;
 }

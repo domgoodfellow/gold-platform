@@ -134,7 +134,8 @@ describe('what a business says about itself', () => {
     });
     expect(profile.displayName).toBe('Pneu3L');
     expect(profile.tagline).toContain('Montréal');
-    expect(profile.contactPhone).toBe('+1 514 555 0100');
+    // The words are kept as written; a phone number is kept in its one canonical form (E.164).
+    expect(profile.contactPhone).toBe('+15145550100');
   });
 
   it('treats an emptied field as unset rather than empty', async () => {
@@ -156,7 +157,7 @@ describe('what a business says about itself', () => {
     });
     expect(profile.tagline).toBeNull();
     expect(profile.intro).toBeNull();
-    expect(profile.contactPhone).toBe('+1 514 555 0100');
+    expect(profile.contactPhone).toBe('+15145550100');
   });
 
   it('is settings, not a new authority', async () => {

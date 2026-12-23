@@ -15,6 +15,7 @@ import {
 import { setCallingNumber } from '@/lib/domain/reception/telephony';
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
 import { activateCallingAccount } from '@/tests/support/calling-account';
+import { freshTorontoNumber } from '@/tests/support/phone-numbers';
 
 /**
  * Which external provider scope belongs to an organization, and where a generated secret lives.
@@ -334,10 +335,7 @@ describe('a generated secret is written, never read back', () => {
 /** A fresh E.164 number per call, so a leftover row from an earlier run of this suite (no
  * `db:reset` in between) can never collide with this run's own fixture — the same reason every
  * other tenant/label in this repository's tests carries a `randomUUID()` suffix. */
-function freshNumber(): string {
-  const digits = randomUUID().replace(/[^0-9]/g, '').padEnd(9, '0').slice(0, 9);
-  return `+1${digits}`;
-}
+const freshNumber = freshTorontoNumber;
 
 describe("a tenant configures only what is already bound to it", () => {
   it("cannot select another organization's phone number as its own outbound identity", async () => {

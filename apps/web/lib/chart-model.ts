@@ -15,7 +15,7 @@ export type ChartShape =
   /** Non-negative parts of one whole. */
   | 'composition';
 
-export type ChartPresentation = 'line' | 'bar' | 'horizontal-bar' | 'stacked-bar' | 'donut' | 'table';
+export type ChartPresentation = 'line' | 'bar' | 'horizontal-bar' | 'stacked-bar' | 'stacked-horizontal-bar' | 'donut' | 'table';
 
 /** How tick values on an axis are written. Money is one currency per chart, never mixed. */
 export type ChartValueFormat =
@@ -65,17 +65,19 @@ export type ChartState =
 const BY_SHAPE: Record<ChartShape, readonly ChartPresentation[]> = {
   'time-series': ['line', 'bar', 'table'],
   categorical: ['horizontal-bar', 'bar', 'table'],
-  composition: ['stacked-bar', 'donut', 'table'],
+  composition: ['stacked-bar', 'stacked-horizontal-bar', 'donut', 'table'],
 };
 
 export const PRESENTATION_LABEL: Record<ChartPresentation, string> = {
-  line: 'Line', bar: 'Vertical bars', 'horizontal-bar': 'Horizontal bars', 'stacked-bar': 'Stacked bars', donut: 'Donut', table: 'Table',
+  line: 'Line', bar: 'Vertical bars', 'horizontal-bar': 'Horizontal bars', 'stacked-bar': 'Stacked bars', 'stacked-horizontal-bar': 'Stacked horizontal bars', donut: 'Donut', table: 'Table',
 };
 
 /**
  * Presentations that show these values without distorting them. A donut needs one series of
- * known, non-negative parts with something to divide; a stack needs non-negative parts. Line and
- * bar are only for values that have an order (time) or independent categories.
+ * known, non-negative parts with something to divide; a stack needs non-negative parts. A
+ * horizontal stack compares several categories' parts, so it needs more than one series (one series
+ * is already one horizontal bar of parts). Line and bar are only for values that have an order
+ * (time) or independent categories.
  */
 export function allowedPresentations(data: Pick<ChartData, 'shape' | 'series'>): ChartPresentation[] {
   const values = data.series.flatMap(series => series.points.map(point => point.value));
@@ -84,6 +86,7 @@ export function allowedPresentations(data: Pick<ChartData, 'shape' | 'series'>):
   return BY_SHAPE[data.shape].filter(presentation => {
     if (presentation === 'donut') return data.series.length === 1 && !negative && !unknown && values.some(value => (value ?? 0) > 0);
     if (presentation === 'stacked-bar') return !negative;
+    if (presentation === 'stacked-horizontal-bar') return !negative && data.series.length > 1;
     return true;
   });
 }

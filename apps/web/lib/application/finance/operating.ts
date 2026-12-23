@@ -5,6 +5,10 @@ import { readFinanceActivity, readFinanceInvoices, readFinancePayments, readFina
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
 import { listInvoicedAndIncurred, totalsByCurrency } from '@/lib/domain/reporting/financials';
 import { listUsableModules } from '@/lib/domain/tenancy/modules';
+import { listExpenses } from '@/lib/domain/finance/expenses';
+import { normalizeBilling } from '@/lib/domain/finance/calculations';
+import { financeActivityActions, type FinanceDashboardAccess } from './dashboard-widgets';
+import { loadSubscriptions, type SubscriptionRow } from './subscriptions';
 import { shiftDate, shiftMonth, startOfMonth, todayInZone, zonedTimeToInstant, zonedDayRange } from '@/lib/domain/scheduling/window';
 
 export function financePeriod(today: string, raw?: string) {
@@ -52,42 +56,75 @@ export function overdueByCurrency(aging: FinanceSummary['aging']): CurrencyAmoun
 export type CardCollection = 'off' | 'connected' | 'not-connected' | 'unavailable';
 
 /**
- * The Finance Dashboard's model. Exact counts come from the database; amounts come from the
- * reporting summary and so exist only for `report.read`. Overdue and due-soon never share an
- * invoice: overdue is unpaid past its due time, due soon is unpaid and due from now to the end of
- * the seventh day ahead. Priced Work waiting for an invoice is a different record, not a debt.
+ * Recurring revenue per currency as monthly equivalents: a yearly subscription counts its amount
+ * over twelve (`normalizeBilling`), never its whole contract in one month. A subscription whose
+ * amount is unknown is counted apart, never as zero.
  */
-export async function loadFinanceOperating(db: Db, input: { organizationId: string; today: string; timezone: string; month?: string; canReadReports: boolean; now?: Date }) {
+export function recurringSummary(rows: readonly SubscriptionRow[]) {
+  const running = rows.filter((row) => row.status === 'active' || row.status === 'ending');
+  const totals = new Map<string, number>();
+  let unpriced = 0;
+  for (const row of running) {
+    if (!row.amount) { unpriced += 1; continue; }
+    const monthly = normalizeBilling(row.amount.amountMinor, row.subscription.billingInterval).monthlyEquivalentMinor ?? 0;
+    totals.set(row.amount.currency, (totals.get(row.amount.currency) ?? 0) + monthly);
+  }
+  return {
+    running: running.length,
+    unpriced,
+    monthlyByCurrency: [...totals].sort(([a], [b]) => a.localeCompare(b)).map(([currency, amount]): CurrencyAmount => ({ currency, amount: String(amount), count: 0 })),
+  };
+}
+
+const none = { total: 0, rows: [] };
+
+/**
+ * The Finance Dashboard's model. Each read happens only when `access` lets this viewer see it
+ * (`financeDashboardAccess`): a business without Invoices reads no invoice, and a viewer without
+ * `report.read` reads no amount. Exact counts come from the database; amounts from the reporting
+ * summary. Overdue and due-soon never share an invoice: overdue is unpaid past its due time, due soon
+ * is unpaid and due from now to the end of the seventh day ahead. Priced Work waiting for an invoice
+ * is a different record, not a debt.
+ */
+export async function loadFinanceOperating(db: Db, input: { organizationId: string; today: string; timezone: string; month?: string; access: FinanceDashboardAccess; now?: Date }) {
+  const { access, organizationId } = input;
   const period = financePeriod(input.today, input.month);
   const now = input.now ?? new Date();
   const soon = dueSoonWindow(input.timezone, now);
-  const [invoiced, priced, open, overdue, dueSoon, quotes, readyToInvoice, payments, activity, enabled, priceBook, summary, financials] = await Promise.all([
-    readFinanceInvoices(db, input.organizationId, { limit: 1 }),
-    readFinanceQuotes(db, input.organizationId, { limit: 1 }),
-    readFinanceInvoices(db, input.organizationId, { status: 'outstanding', limit: 1 }),
-    readFinanceInvoices(db, input.organizationId, { status: 'overdue', sort: 'due', limit: 5 }),
-    readFinanceInvoices(db, input.organizationId, { status: 'outstanding', ...soon, sort: 'due', limit: 5 }),
-    readFinanceQuotes(db, input.organizationId, { status: 'not-invoiced', limit: 5 }),
-    readFinanceQuotes(db, input.organizationId, { status: 'ready-to-invoice', limit: 5 }),
-    readFinancePayments(db, input.organizationId, { limit: 1 }),
-    readFinanceActivity(db, input.organizationId, 6),
-    listUsableModules(db, { organizationId: input.organizationId }),
-    listPriceBookItems(db, { organizationId: input.organizationId }),
-    input.canReadReports ? readFinanceSummary(db, input.organizationId, period.from, period.to) : null,
-    input.canReadReports ? listInvoicedAndIncurred(db, { organizationId: input.organizationId, grouping: 'customer', period }) : null,
+  const actions = financeActivityActions(access);
+  const [invoiced, priced, open, overdue, dueSoon, quotes, readyToInvoice, payments, activity, enabled, priceBook, summary, financials, expenses, subscriptions] = await Promise.all([
+    access.invoices ? readFinanceInvoices(db, organizationId, { limit: 1 }) : none,
+    access.quoting ? readFinanceQuotes(db, organizationId, { limit: 1 }) : none,
+    access.invoices ? readFinanceInvoices(db, organizationId, { status: 'outstanding', limit: 1 }) : none,
+    access.invoices ? readFinanceInvoices(db, organizationId, { status: 'overdue', sort: 'due', limit: 5 }) : none,
+    access.invoices ? readFinanceInvoices(db, organizationId, { status: 'outstanding', ...soon, sort: 'due', limit: 5 }) : none,
+    access.quoting ? readFinanceQuotes(db, organizationId, { status: 'not-invoiced', limit: 5 }) : none,
+    access.quoting ? readFinanceQuotes(db, organizationId, { status: 'ready-to-invoice', limit: 5 }) : none,
+    access.invoices ? readFinancePayments(db, organizationId, { limit: 1 }) : none,
+    actions.length ? readFinanceActivity(db, organizationId, 6, actions) : [],
+    listUsableModules(db, { organizationId }),
+    access.catalog ? listPriceBookItems(db, { organizationId }) : [],
+    access.reports ? readFinanceSummary(db, organizationId, period.from, period.to) : null,
+    access.reports ? listInvoicedAndIncurred(db, { organizationId, grouping: 'customer', period }) : null,
+    access.expenses ? listExpenses(db, organizationId, { q: '', classification: '', category: '', currency: '', from: period.from, to: shiftDate(period.to, -1), sort: 'newest', page: 1 }) : null,
+    access.subscriptions ? loadSubscriptions(db, { organizationId }) : null,
   ]);
   let cardCollection: CardCollection = 'off';
-  if (enabled.has('card_payments')) {
+  if (access.invoices && enabled.has('card_payments')) {
     const provider = await paymentProvider();
     cardCollection = !provider ? 'unavailable' : (await getPaymentAccount(db, { organizationId: input.organizationId, provider: provider.name })) ? 'connected' : 'not-connected';
   }
   return {
-    period, open, overdue, dueSoon, quotes, readyToInvoice, payments, activity, summary,
+    access, period, open, overdue, dueSoon, quotes, readyToInvoice, payments, activity, summary,
     overdueAmounts: summary ? overdueByCurrency(summary.aging) : null,
     priceBookCount: priceBook.length,
-    /** No priced Work, invoice or payment yet: the Dashboard offers a starting path instead of zero-valued figures. */
-    started: invoiced.total > 0 || priced.total > 0 || payments.total > 0,
-    billingEnabled: enabled.has('billing'), cardCollection,
+    /** No priced Work, invoice, payment, expense or subscription yet: the Dashboard offers a starting path instead of zero-valued figures. */
+    started: invoiced.total > 0 || priced.total > 0 || payments.total > 0 || (expenses?.total ?? 0) > 0 || (subscriptions?.length ?? 0) > 0,
+    cardCollection,
+    /** This month's expenses per currency and classification (`expense_collection`'s own totals); null when not readable. */
+    expenses: expenses ? { count: expenses.total, totals: expenses.totals, through: shiftDate(period.to, -1) } : null,
+    /** Running subscriptions and their monthly-equivalent recurring revenue; null when not readable. */
+    recurring: subscriptions ? recurringSummary(subscriptions) : null,
     financials: financials ? totalsByCurrency(financials) : null,
     /** The customer rows behind `financials`, for the Dashboard's invoiced-and-costs chart (same read, not a second query). */
     financialGroups: financials,

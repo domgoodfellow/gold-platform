@@ -36,6 +36,27 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'navigation');
 });
 
+describe('following a link from a changed editor', () => {
+  it('asks before a link leaves, but not for a link that changes this page in place', () => {
+    const { getByText } = render(<><Editor dirty /><a href="?view=other" data-in-place>Other view</a></>);
+    const click = (name: string) => getByText(name).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    expect(click('Workflows')).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(QUESTION);
+    confirm.mockClear();
+    click('Other view');
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('still asks when a link marked in place leads to another page or another organization', () => {
+    // A plain anchor is what the guard has to read here, not a Next link.
+    // eslint-disable-next-line @next/next/no-html-link-for-pages
+    const { getByText } = render(<><Editor dirty /><a href="/organizations/another/finance/planning?view=pricing" data-in-place>Elsewhere</a></>);
+    const click = (name: string) => getByText(name).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+    expect(click('Elsewhere')).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(QUESTION);
+  });
+});
+
 describe('leaving a changed editor with browser Back or Forward', () => {
   it('asks before Back leaves the page, and stays when the answer is no', () => {
     render(<Editor dirty />);

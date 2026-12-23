@@ -345,7 +345,8 @@ export function CommercialProposalSection({
               proposal={proposal}
               organizationId={organizationId}
               customerId={customerId}
-              mayEdit={mayEdit}
+              // Sending a draft is quoting: Quoting and `price.manage`, as building one is (20261222170000).
+              mayEdit={mayBuild}
               mayHandoff={mayHandoff}
               accessibleTenantIds={accessibleTenantIds}
               handoff={handoffsByProposalId[proposal.id]}

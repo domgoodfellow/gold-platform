@@ -1060,7 +1060,7 @@ It is not a separate ledger.
 
 ### Pricing Scenario
 
-**Definition:** An unsaved tenant Finance estimate of delivering one item or service, distinct from recorded financial facts and from a suggested selling price. `lib/domain/pricing/planning.ts` owns its single pure calculation; it does not replace `priceWorkItem`, `jobEconomics` or reporting aggregates.
+**Definition:** An unsaved tenant Finance estimate of delivering one item or service, distinct from recorded financial facts and from a suggested selling price. `lib/domain/pricing/planning.ts` owns its calculation, including strategies (the same cost at several target margins); it does not replace `priceWorkItem`, `jobEconomics` or reporting aggregates. Its arithmetic primitives (precision, rounding, margin, price for a margin, conversion) are shared with the package simulator in `lib/domain/finance/calculations.ts` (ADR-072); the two calculators are not merged.
 
 - **Recorded:** prices, invoice snapshots, payments and Work costs actually entered. Their amounts and currency snapshots retain their existing semantics. A margin on recorded costs does not prove all delivery costs have been entered.
 - **Estimated:** labor hours (up to three decimal places), cost per hour, materials, supplier and other costs in one explicitly selected currency. Blank means unknown. Every zero contribution requires a written assumption, including a zero labor contribution; an all-zero estimate is valid when documented.
@@ -1132,6 +1132,8 @@ Its name, description, prices, add-ons, usage prices and sale status are the sel
 A Subscription is not the same as Entitlement. Where a line of GildOps' subscription sells a platform plan and the customer is linked to a provisioned Organization, the line is carried out as that Organization's plan assignment (its entitlement), following the line's dates; nothing else in the subscription model knows GildOps. The billing provider's copy of a GildOps subscription is kept beside it.
 
 Subscription state is an input to commercial/service-access resolution.
+
+**Billing normalization (ADR-072):** a recurring price is compared as its monthly equivalent, and three figures stay distinct: the contracted amount and interval (1,200 per year), the monthly equivalent (100, rounded half up to the currency's smallest unit, with the twelve-month residual kept) and the cash schedule (1,200 in month 1 for a yearly price; the amount each month for a monthly one). A one-time price is revenue once and never recurring. `normalizeBilling` in `lib/domain/finance/calculations.ts` is the one rule; an analysis names its basis and never substitutes one basis for a missing other.
 
 ### Usage price
 

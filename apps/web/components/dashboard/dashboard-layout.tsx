@@ -5,7 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, EyeOff, GripVertical, Layout
 import { Button } from '../controls/button';
 import { useUnsavedChanges } from '../controls/use-unsaved-changes';
 import { cx, FOCUS_RING } from '../class-names';
-import { Chart } from '../charts/charts';
+import { Chart, ChartStateMessage } from '../charts/charts';
 import type { ChartData, ChartState } from '@/lib/chart-model';
 import {
   arrange, canonicalLayout, defaultLayout, HEIGHT_LABEL, modeSpan, moveWidget, packRows, resizeWidget, sameLayout, setWidgetOption, SPAN_LABEL, stepWidget, stepWidth, visibleWidgets,
@@ -199,7 +199,9 @@ function DashboardWidget({ placement, definition, content, className, editing, m
   const body = !content ? null : content.kind === 'node' ? (placement.density && content.densities?.[placement.density]) ?? content.node : (() => {
     const chosen = content.variants.find(entry => entry.key === variant) ?? content.variants[0];
     return <div data-slot="chart-panel" className="h-full min-w-0 rounded-lg border border-border bg-surface p-4">{chosen ? <Chart title={content.title} data={chosen.data} state={content.state} height={placement.height} variants={content.variants.map(entry => ({ key: entry.key, label: entry.label }))} variant={chosen.key} onVariantChange={setVariant}
-      presentation={placement.presentation} onPresentationChange={editing ? presentation => onLayout(layout => setWidgetOption(layout, registry, placement.id, { presentation })) : undefined} /> : null}{content.footer}</div>;
+      presentation={placement.presentation} onPresentationChange={editing ? presentation => onLayout(layout => setWidgetOption(layout, registry, placement.id, { presentation })) : undefined} />
+      // Nothing to draw in any currency: the widget still names itself and says so, never an empty frame.
+      : <figure className="flex min-w-0 flex-col gap-3"><figcaption><h3 className="text-sm font-semibold">{content.title}</h3></figcaption><ChartStateMessage state={content.state && content.state.status !== 'ready' ? content.state : { status: 'empty', message: 'Nothing recorded for this period.' }} /></figure>}{content.footer}</div>;
   })();
   // A plain container: each widget's content names itself (a panel title or chart heading), so landmarks are not doubled.
   return <div ref={ref} data-widget-id={placement.id} data-span={placement.span} data-widget-height={placement.height} data-widget-sizing={content?.kind === 'node' ? content.sizing : undefined}

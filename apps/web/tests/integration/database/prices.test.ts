@@ -244,7 +244,11 @@ describe('pricing a work item', () => {
       addPricedLine(alice.db, { workItemId: job, priceBookItemId: inDollars, quantity: 1 }),
     ).rejects.toMatchObject({ code: 'prices.mixed_currency' });
 
-    // And as a raw insert, which never passes through the domain layer at all.
+    // And through the function directly, which never passes through the domain layer at all.
+    const direct = await alice.db.rpc('add_work_item_priced_line', { p_work_item_id: job, p_price_book_item_id: inDollars, p_quantity: 1 });
+    expect(direct.error?.code).toBe('23P01');
+
+    // A raw insert is refused outright (20261222180000): a line copies the catalog, never a typed amount.
     const { error } = await alice.db.from('work_item_priced_lines').insert({
       organization_id: alice.organizationId,
       work_item_id: job,
@@ -255,7 +259,7 @@ describe('pricing a work item', () => {
       quantity: 1,
       created_by: alice.userId,
     });
-    expect(error?.code).toBe('23P01');
+    expect(error?.code).toBe('42501');
   });
 
   it('lets each job hold its own currency, so the constraint is not global', async () => {
@@ -338,17 +342,8 @@ describe('pricing a work item', () => {
       ).rejects.toMatchObject({ code: 'prices.quantity_invalid' });
     }
 
-    // And directly, because the domain layer is not the guarantee.
-    const { error } = await alice.db.from('work_item_priced_lines').insert({
-      organization_id: alice.organizationId,
-      work_item_id: job,
-      description: 'Zero',
-      unit: 'visit',
-      unit_amount_minor: 100,
-      currency: 'USD',
-      quantity: 0,
-      created_by: alice.userId,
-    });
+    // And through the function directly, because the domain layer is not the guarantee.
+    const { error } = await alice.db.rpc('add_work_item_priced_line', { p_work_item_id: job, p_price_book_item_id: item.id, p_quantity: 0 });
     expect(error?.code).toBe('23514');
   });
 

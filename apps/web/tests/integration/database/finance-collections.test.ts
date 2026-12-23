@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { issueInvoice, recordPayment } from '@/lib/domain/billing/invoices';
 import { readFinanceInvoices, readFinancePayments, readFinanceQuotes } from '@/lib/domain/billing/finance-reads';
 import { dueSoonWindow, financeFilters, loadFinanceOperating } from '@/lib/application/finance/operating';
+import { financeDashboardAccess } from '@/lib/application/finance/dashboard-widgets';
+import { financeFeatures } from '@/lib/application/finance/features';
 import { createCustomer } from '@/lib/domain/customers/customers';
 import { createPriceBookItem } from '@/lib/domain/pricing/price-book';
 import { addPricedLine } from '@/lib/domain/pricing/prices';
@@ -85,7 +87,8 @@ describe('Finance collection views are database filters whose counts match their
   });
 
   it('feeds the Dashboard the same counts, and a business with records has started', async () => {
-    const data = await loadFinanceOperating(alice.db, { organizationId: alice.organizationId, today: todayInZone(ZONE), timezone: ZONE, canReadReports: true });
+    const access = financeDashboardAccess({ features: await financeFeatures(alice.db, alice.organizationId), capabilities: ['report.read'] });
+    const data = await loadFinanceOperating(alice.db, { organizationId: alice.organizationId, today: todayInZone(ZONE), timezone: ZONE, access });
     expect([data.overdue.total, data.dueSoon.total, data.open.total, data.quotes.total]).toEqual([1, 1, 3, 1]);
     expect(data.started).toBe(true);
     expect(data.cardCollection).toBe('off');

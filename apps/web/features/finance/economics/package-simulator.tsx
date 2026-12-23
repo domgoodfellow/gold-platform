@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { simulatePackageAction, saveDraftScenarioAction } from '@/features/finance/economics/actions';
 import { DRAFT_SCENARIO_INITIAL, type DraftScenarioState } from '@/features/finance/economics/action-states';
 import {
-  CalculationDetail, CandidateComparison, CostBreakdown, HeadlineMetrics, IncompleteNotice, PROFILE_LABEL, StatusPill, UsageSensitivity,
+  BillingBasis, CalculationDetail, CandidateComparison, CostBreakdown, HeadlineMetrics, IncompleteNotice, PROFILE_LABEL, StatusPill, UsageSensitivity,
   formatQuantity, inputUnit, quantityFromInput, quantityToInput,
 } from '@/features/finance/economics/simulation-results';
 import { CurrencyField } from '@/features/locale/locale-fields';
@@ -26,7 +26,7 @@ import { formatMoney } from '@/lib/domain/work-items/consumption';
 import { MAX_CANDIDATE_PRICES, parseCustomQuantities, parseMonthlyPrice } from '@/lib/domain/commercial/scenario-inputs';
 import { DomainError } from '@/lib/domain/errors';
 import { currencyPrecision } from '@/lib/domain/pricing/planning';
-import type { DraftScenarioSummary, PackageSimulation, SimulationProfile, SimulationSource } from '@/lib/domain/commercial/package-economics';
+import type { DraftScenarioSummary, PackageSimulation, PriceBasis, SimulationProfile, SimulationSource } from '@/lib/domain/commercial/package-economics';
 
 type Option = { id: string; label: string };
 type Props = {
@@ -44,6 +44,7 @@ type Props = {
 const PROFILES: SimulationProfile[] = ['low', 'expected', 'heavy', 'max_allowance', 'custom'];
 const SOURCE_LABEL: Record<SimulationSource['type'], string> = { plan_default: 'Plan price', draft_scenario: 'Draft scenario', organization_agreement: 'Business agreement' };
 const CUSTOM_PRICE = 'custom';
+const BASIS_LABEL: Record<PriceBasis, string> = { month: 'Monthly price', year: 'Annual price' };
 /** Simulated, published and agreed figures never read alike (ADR-057). */
 const SOURCE_KIND: Record<SimulationSource['type'], string> = { plan_default: 'Published plan price', draft_scenario: 'Draft · not an agreed price', organization_agreement: 'Agreed with this business' };
 
@@ -143,14 +144,16 @@ function DraftScenarioForm({ organizationId, plans, addons, meters, defaultCurre
 }
 
 /**
- * Finance → Economics → Packages. Every change recalculates on the server at current rates; a
- * response that arrives after a newer request is dropped. The chosen price and usage profile carry
- * across recalculations; changing what is simulated starts again from its own price. Nothing is saved.
+ * Finance → Planning → Package simulator. Every change recalculates on the server at current rates;
+ * a response that arrives after a newer request is dropped. The chosen price, its basis (monthly or
+ * annual) and the usage profile carry across recalculations; changing what is simulated or the basis
+ * starts again from that source's own price. Nothing is saved.
  */
 export function PackageSimulator(props: Props) {
   const [sourceType, setSourceType] = useState<SimulationSource['type']>(props.initial.result.sourceType);
   const [sourceId, setSourceId] = useState(props.initial.result.sourceId);
   const [profile, setProfile] = useState<SimulationProfile>(props.initial.result.profile);
+  const [basis, setBasis] = useState<PriceBasis>(props.initial.result.priceBasis);
   // undefined: the source's own price; a number or null: the one chosen here.
   const [candidate, setCandidate] = useState<number | null | undefined>(undefined);
   const [customQuantities, setCustomQuantities] = useState<Record<string, number>>({});
@@ -161,8 +164,10 @@ export function PackageSimulator(props: Props) {
   const result = simulation.result;
   const options = sourceOptions(sourceType, props);
 
-  const run = (next: { sourceType?: SimulationSource['type']; sourceId?: string; profile?: SimulationProfile; candidate?: number | null; customQuantities?: Record<string, number>; reset?: boolean }) => {
+  const run = (next: { sourceType?: SimulationSource['type']; sourceId?: string; profile?: SimulationProfile; candidate?: number | null; customQuantities?: Record<string, number>; basis?: PriceBasis; reset?: boolean }) => {
     const nextType = next.sourceType ?? sourceType;
+    // A new source opens on its own basis (monthly where recorded); a draft's candidates are monthly.
+    const nextBasis = next.basis ?? (next.sourceType ? undefined : basis);
     const nextId = next.sourceId ?? sourceId;
     const nextProfile = next.profile ?? profile;
     const nextCandidate = next.reset ? undefined : 'candidate' in next ? next.candidate : candidate;
@@ -173,10 +178,12 @@ export function PackageSimulator(props: Props) {
       const response = await simulatePackageAction({
         organizationId: props.organizationId, sourceType: nextType, sourceId: nextId, profile: nextProfile,
         candidateAmountMinor: nextCandidate, customQuantities: nextProfile === 'custom' ? nextCustom : undefined,
+        priceBasis: nextType === 'draft_scenario' ? undefined : nextBasis,
       });
       if (ticket !== latest.current) return;
       if (response.error !== null) { setError(response.error); return; }
       setSimulation(response.data);
+      setBasis(response.data.result.priceBasis);
       setError(null);
     });
   };
@@ -187,8 +194,15 @@ export function PackageSimulator(props: Props) {
     setCandidate(undefined);
     setCustomQuantities({});
     // The address names what is simulated, so a reload or a shared link opens the same one.
-    if (id) window.history.replaceState(null, '', `?source=${type}&id=${id}`);
+    if (id) address({ source: type, id, basis: null });
     run({ sourceType: type, sourceId: id, reset: true });
+  };
+
+  const chooseBasis = (next: PriceBasis) => {
+    setBasis(next);
+    setCandidate(undefined);
+    address({ basis: next });
+    run({ basis: next, reset: true });
   };
 
   const comparisons = simulation.comparisons.some((item) => item.candidateAmountMinor === result.candidateAmountMinor) ? simulation.comparisons : [...simulation.comparisons, result];
@@ -205,7 +219,14 @@ export function PackageSimulator(props: Props) {
             <FieldLabel htmlFor="simulation-source">{sourceType === 'organization_agreement' ? 'Business' : sourceType === 'draft_scenario' ? 'Scenario' : 'Plan'}</FieldLabel>
             <SelectField id="simulation-source" value={sourceId} onValueChange={(value) => chooseSource(sourceType, value)} options={options.length ? options.map((option) => ({ value: option.id, label: option.label })) : [{ value: '', label: 'None available' }]} />
           </div>
-          <PriceChoice key={`${result.sourceType}:${result.sourceId}:${simulation.comparisons.some((item) => item.candidateAmountMinor === result.candidateAmountMinor) ? result.candidateAmountMinor : CUSTOM_PRICE}`} comparisons={simulation.comparisons.map((item) => item.candidateAmountMinor)} selected={result.candidateAmountMinor} currency={result.currency} disabled={pending}
+          {sourceType !== 'draft_scenario' ? (
+            <div className="grid gap-1">
+              <FieldLabel htmlFor="simulation-basis">Price basis</FieldLabel>
+              <SelectField id="simulation-basis" value={basis} disabled={pending} onValueChange={(value) => chooseBasis(value as PriceBasis)}
+                options={(['month', 'year'] as const).map((value) => ({ value, label: `${BASIS_LABEL[value]}${simulation.priceBases.includes(value) ? '' : ' · none recorded'}` }))} />
+            </div>
+          ) : null}
+          <PriceChoice key={`${result.priceBasis}:${result.sourceType}:${result.sourceId}:${simulation.comparisons.some((item) => item.candidateAmountMinor === result.candidateAmountMinor) ? result.candidateAmountMinor : CUSTOM_PRICE}`} comparisons={simulation.comparisons.map((item) => item.candidateAmountMinor)} selected={result.candidateAmountMinor} currency={result.currency} basis={result.priceBasis} disabled={pending}
             onChoose={(amount) => { setCandidate(amount); run({ candidate: amount }); }} />
           <div className="grid gap-1">
             <FieldLabel htmlFor="simulation-profile">Usage</FieldLabel>
@@ -231,10 +252,11 @@ export function PackageSimulator(props: Props) {
           <StatusPill status={result.status} />
           <span className="text-sm text-muted">{PROFILE_LABEL[result.profile]} usage</span>
         </div>
-        <IncompleteNotice result={result} />
+        <IncompleteNotice result={result} organizationId={props.organizationId} mayManageCosts={props.mayManage} />
         <HeadlineMetrics result={result} />
+        <BillingBasis result={result} />
         <CandidateComparison comparisons={comparisons} selected={result.candidateAmountMinor} disabled={pending} onSelect={(amount) => { setCandidate(amount); run({ candidate: amount }); }} />
-        <UsageSensitivity sensitivity={simulation.sensitivity} selected={result.profile} />
+        <UsageSensitivity sensitivity={simulation.sensitivity} selected={result.profile} onSelect={(next) => { if (next === profile) return; setProfile(next); run({ profile: next }); }} />
         <CostBreakdown result={result} />
         <CalculationDetail result={result} />
       </section>
@@ -248,8 +270,18 @@ function majorUnits(amountMinor: number, currency: string): string {
   return (amountMinor / 10 ** digits).toFixed(digits);
 }
 
-/** The simulated monthly price: one of the source's candidates, or a price typed here. Remounted when the price changes elsewhere. */
-function PriceChoice({ comparisons, selected, currency, disabled, onChoose }: { comparisons: (number | null)[]; selected: number | null; currency: string; disabled: boolean; onChoose: (amount: number | null) => void }) {
+/** Changes the address's own parameters and keeps the rest (the Planning view among them); `null` removes one. */
+function address(changes: Record<string, string | null>) {
+  const url = new URL(window.location.href);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === null) url.searchParams.delete(key);
+    else url.searchParams.set(key, value);
+  }
+  window.history.replaceState(null, '', url);
+}
+
+/** The simulated price in its basis: one of the source's candidates, or a price typed here. Remounted when the price changes elsewhere. */
+function PriceChoice({ comparisons, selected, currency, basis, disabled, onChoose }: { comparisons: (number | null)[]; selected: number | null; currency: string; basis: PriceBasis; disabled: boolean; onChoose: (amount: number | null) => void }) {
   const candidates = comparisons.filter((amount): amount is number => amount !== null);
   const typed = selected !== null && !candidates.includes(selected);
   const [mode, setMode] = useState(typed ? CUSTOM_PRICE : String(selected));
@@ -265,7 +297,7 @@ function PriceChoice({ comparisons, selected, currency, disabled, onChoose }: { 
   };
   return (
     <div className="grid gap-1">
-      <FieldLabel htmlFor="simulation-price">Monthly price</FieldLabel>
+      <FieldLabel htmlFor="simulation-price">{BASIS_LABEL[basis]}</FieldLabel>
       <SelectField id="simulation-price" value={mode} disabled={disabled}
         onValueChange={(value) => { setMode(value); if (value !== CUSTOM_PRICE) onChoose(value === 'null' ? null : Number(value)); }}
         options={[
@@ -274,7 +306,7 @@ function PriceChoice({ comparisons, selected, currency, disabled, onChoose }: { 
         ]} />
       {mode === CUSTOM_PRICE ? (
         <form className="mt-1 flex items-start gap-2" onSubmit={(event) => { event.preventDefault(); apply(); }}>
-          <TextInput value={custom} onChange={(event) => setCustom(event.target.value)} inputMode="decimal" autoComplete="off" aria-label={`Monthly price in ${currency}`} aria-invalid={error ? true : undefined} aria-describedby={error ? 'simulation-price-error' : undefined} placeholder={`0.00 ${currency}`} className="min-w-0 flex-1" />
+          <TextInput value={custom} onChange={(event) => setCustom(event.target.value)} inputMode="decimal" autoComplete="off" aria-label={`${BASIS_LABEL[basis]} in ${currency}`} aria-invalid={error ? true : undefined} aria-describedby={error ? 'simulation-price-error' : undefined} placeholder={`0.00 ${currency}`} className="min-w-0 flex-1" />
           <Button type="submit" tone="secondary" disabled={disabled || !custom.trim()}>Apply</Button>
         </form>
       ) : null}

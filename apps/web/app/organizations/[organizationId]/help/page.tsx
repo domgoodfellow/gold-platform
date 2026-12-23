@@ -1,7 +1,6 @@
-import Link from 'next/link';
 import { PageHeader } from '@/components/headers/page-header';
 import { AppPage } from '@/components/layout/app-page';
-import { cx, FOCUS_RING } from '@/components/class-names';
+import { ButtonLink } from '@/components/controls/button';
 import { HelpBrowser } from '@/features/help/help-browser';
 import { helpIndex } from '@/lib/help/catalog';
 import { requireOrganization } from '@/lib/route/organization';
@@ -18,7 +17,7 @@ export default async function HelpPage({ params }: PageProps<'/organizations/[or
       <PageHeader
         section="Help"
         title="Help & documentation"
-        actions={<Link href={`/organizations/${organizationId}/help/contact`} className={cx('text-sm text-accent-text hover:underline', FOCUS_RING)}>Contact GildOps Support</Link>}
+        actions={<ButtonLink href={`/organizations/${organizationId}/help/contact`} tone="secondary" size="small">Contact GildOps Support</ButtonLink>}
       />
       <HelpBrowser organizationId={organizationId} entries={helpIndex()} />
     </AppPage>

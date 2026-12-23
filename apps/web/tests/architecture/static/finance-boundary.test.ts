@@ -54,22 +54,25 @@ describe('Finance is the one place money is managed', () => {
   it('registers GildOps’ subscriptions, costs and economics as Finance destinations, each behind its own Finance permission', () => {
     expect(WORKSPACES.find((workspace) => workspace.key === 'finance')?.home).toBe('finance');
     const owned = AREAS.filter((area) => area.workspace === 'finance' && area.sidebar !== false).map((area) => area.segment);
-    expect(owned).toEqual(['finance', 'finance-catalog', 'finance-subscriptions', 'finance-quotes', 'finance-invoices', 'finance-payments', 'finance-expenses', 'finance-costs', 'finance-economics', 'finance-reports']);
+    expect(owned).toEqual(['finance', 'finance-catalog', 'finance-subscriptions', 'finance-quotes', 'finance-invoices', 'finance-payments', 'finance-expenses', 'finance-costs', 'finance-economics', 'finance-reports', 'finance-planning']);
     expect(AREAS.find(area => area.segment === 'finance-expenses')).toMatchObject({ route: 'finance/expenses', relevantCapabilities: ['financial_record.read'], featureKeys: ['expenses'] });
     const area = (segment: string) => AREAS.find((candidate) => candidate.segment === segment)!;
     expect(area('finance-subscriptions')).toMatchObject({ route: 'finance/subscriptions', relevantCapabilities: ['subscription.read'], featureKeys: ['subscriptions'] });
     expect(area('finance-costs')).toMatchObject({ route: 'finance/costs', relevantCapabilities: ['cost.read'], featureKeys: ['supplier_costs'] });
-    expect(area('finance-economics')).toMatchObject({ route: 'finance/economics', relevantCapabilities: ['cost.read'], featureKeys: ['cost_to_serve', 'package_economics'] });
+    expect(area('finance-economics')).toMatchObject({ route: 'finance/economics', relevantCapabilities: ['cost.read'], featureKeys: ['cost_to_serve'] });
+    expect(area('finance-planning')).toMatchObject({ route: 'finance/planning', relevantCapabilities: ['price.manage', 'report.read', 'cost.read'], featureKeys: ['price_book', 'quote_creation', 'package_economics'] });
     expect(area('finance-reports').relevantCapabilities).toEqual(['report.read']);
   });
 
   it('has a working page behind every GildOps money destination and record, never a redirect', () => {
-    for (const path of ['subscriptions/page.tsx', 'subscriptions/[subscriptionId]/page.tsx', 'costs/page.tsx', 'economics/page.tsx', 'economics/[subscriberId]/page.tsx', 'economics/packages/page.tsx']) {
+    for (const path of ['subscriptions/page.tsx', 'subscriptions/[subscriptionId]/page.tsx', 'costs/page.tsx', 'economics/page.tsx', 'economics/[subscriberId]/page.tsx', 'planning/page.tsx']) {
       const source = code(join(FINANCE_ROUTES, path));
-      expect(source, path).toMatch(/requireOperatingArea\(organizationId, 'finance-(subscriptions|costs|economics)'\)/);
+      expect(source, path).toMatch(/requireOperatingArea\(organizationId, 'finance-(subscriptions|costs|economics|planning)'\)/);
       expect(source, path).not.toMatch(/^\s*redirect\(`\/platform/m);
     }
     expect(existsSync(join(FINANCE_ROUTES, 'plans'))).toBe(false);
+    // The Package simulator moved to Planning; its old address is removed, not redirected.
+    expect(existsSync(join(FINANCE_ROUTES, 'economics/packages'))).toBe(false);
   });
 
   it('authorizes every Finance write with a Finance permission in the business the form names', () => {

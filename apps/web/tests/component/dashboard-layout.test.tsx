@@ -111,7 +111,7 @@ describe('customizing a Dashboard', () => {
     const user = userEvent.setup();
     const custom = { ...defaultLayout(FINANCE_WIDGETS), widgets: [...defaultLayout(FINANCE_WIDGETS).widgets].reverse().map(widget => widget.id === 'aging' ? { ...widget, span: 12 as const } : widget) };
     const { onReset } = renderEditor({ saved: { layout: custom, revision: 3, customized: true } });
-    expect(order()[0]).toBe('invoice-status');
+    expect(order()[0]).toBe('expenses');
     await user.click(screen.getByRole('button', { name: 'Customize dashboard' }));
     await user.click(screen.getByRole('button', { name: 'Reset to default' }));
     expect(onReset).toHaveBeenCalledTimes(1);
@@ -173,5 +173,15 @@ describe('Dashboard row sizing', () => {
     const stored = { ...first, revision: 2, customized: true, layout: { ...first.layout, widgets: first.layout.widgets.map((widget) => widget.id === 'activity' ? { ...widget, hidden: true } : widget) } };
     rerender(<DashboardLayoutGrid label="Finance dashboard" registry={FINANCE_WIDGETS} saved={stored} readable={['overview', 'attention', 'activity']} widgets={nodes} />);
     expect(document.querySelector('[data-widget-id="activity"]')).toBeNull();
+  });
+});
+
+describe('a chart widget with nothing to draw', () => {
+  it('names itself and says so, never an empty frame', () => {
+    const widgets = { ...nodes, expenses: { kind: 'chart' as const, title: 'Expenses by classification', variants: [], state: { status: 'empty' as const, message: 'No expenses recorded in December 2026.' } } };
+    render(<DashboardEditingProvider available><DashboardLayoutGrid label="Finance dashboard" registry={FINANCE_WIDGETS} saved={{ layout: defaultLayout(FINANCE_WIDGETS), revision: 0, customized: false }} readable={all} widgets={widgets} onSave={vi.fn()} onReset={vi.fn()} /></DashboardEditingProvider>);
+    const widget = document.querySelector<HTMLElement>('[data-widget-id="expenses"]')!;
+    expect(within(widget).getByRole('heading', { name: 'Expenses by classification' })).toBeVisible();
+    expect(within(widget).getByText('No expenses recorded in December 2026.')).toBeVisible();
   });
 });

@@ -171,7 +171,7 @@ const adminRoutes = (org: string): Route[] => [
 const contractPaths = [
   'home', 'calendar', 'schedule', 'schedule/configuration', 'help', 'help/contact', 'setup', 'assets', 'locations', 'resources', 'calls',
   'crm', 'crm/contacts', 'crm/contacts/stages', 'crm/pipeline', 'crm/opportunities', 'crm/tasks', 'crm/search', 'crm/configuration/fields', 'crm/configuration/opportunity-stages', 'crm/configuration/relationship-stages',
-  'finance', 'finance/invoices', 'finance/quotes', 'finance/payments', 'finance/subscriptions', 'finance/catalog', 'finance/reports', 'finance/search', 'finance/costs', 'finance/economics', 'finance/economics/packages',
+  'finance', 'finance/invoices', 'finance/quotes', 'finance/payments', 'finance/subscriptions', 'finance/catalog', 'finance/reports', 'finance/search', 'finance/costs', 'finance/economics', 'finance/planning',
   'field', 'work', 'work/dispatch', 'work/configuration', 'work/new',
   'comms', 'comms/inbox', 'comms/configuration/calling', 'comms/configuration/email', 'comms/configuration/messaging', 'comms/configuration/numbers',
   'studio', 'studio/forms', 'studio/templates', 'studio/website', 'studio/portal', 'administration/developer/navigation',
@@ -179,7 +179,7 @@ const contractPaths = [
   'support', 'support/cases', 'support/queues', 'support/service-levels', 'support/reports',
   'marketing', 'marketing/campaigns', 'marketing/leads', 'marketing/audiences', 'marketing/performance',
   'library/files', 'library/sources', 'library/collections', 'library/knowledge', 'library/media', 'library/templates', 'library/trash',
-  'settings/general', 'settings/access/members', 'settings/access/roles', 'settings/access/invitations', 'settings/access/history', 'settings/branding', 'settings/email', 'settings/domains', 'settings/features', 'settings/payments', 'settings/plan', 'settings/public-profile', 'settings/terminology', 'settings/connections', 'settings/connections/mcp', 'settings/secrets',
+  'settings/general', 'settings/access/members', 'settings/access/roles', 'settings/access/invitations', 'settings/access/history', 'settings/branding', 'settings/email', 'settings/domains', 'settings/features', 'settings/payments', 'settings/plan', 'settings/public-profile', 'settings/terminology', 'settings/connections', 'settings/mcp', 'settings/secrets',
   'support/configuration/queues', 'support/configuration/service-levels',
 ];
 
@@ -320,6 +320,8 @@ test('capture: Administration composition', async ({ browser, baseURL }) => {
   const previous = await pg.query<{ operating_organization_id: string | null }>('select operating_organization_id from platform_settings');
   try {
     await pg.query('insert into platform_staff (user_id, name) values ($1, $2) on conflict (user_id) do nothing', [userId, 'Composition capture']);
+    // The designation is cleared before it changes: the database never moves it from one business straight to another.
+    await pg.query('update platform_settings set operating_organization_id = null');
     await pg.query('update platform_settings set operating_organization_id = $1', [ctx.organizationId]);
     const { context, page } = await signIn(browser, baseURL!, ctx.ownerEmail);
     const capture = capturer(page, ctx.organizationId, results);
@@ -329,9 +331,12 @@ test('capture: Administration composition', async ({ browser, baseURL }) => {
     }
     await context.close();
   } finally {
-    // Naming the operating organization links every Platform plan to its price book; unlink them so the business can be removed.
-    await pg.query('update platform_plans set price_book_item_id = null where price_book_item_id in (select id from price_book_items where organization_id = $1)', [ctx.organizationId]).catch(() => undefined);
+    // Naming the operating organization moved every Platform plan's item, with its prices and usage prices, into
+    // this business. Naming the previous one again moves them back (app.sync_plan_catalog_items), so it comes first;
+    // only when there was none do items stay here, and those are unlinked so the business can be removed.
+    await pg.query('update platform_settings set operating_organization_id = null').catch(() => undefined);
     await pg.query('update platform_settings set operating_organization_id = $1', [previous.rows[0]?.operating_organization_id ?? null]).catch(() => undefined);
+    await pg.query('update platform_plans set price_book_item_id = null where price_book_item_id in (select id from price_book_items where organization_id = $1)', [ctx.organizationId]).catch(() => undefined);
     await pg.query('delete from platform_staff where user_id = $1', [userId]).catch(() => undefined);
     await pg.end();
     writeFileSync(path.join(out, 'metrics-administration.json'), JSON.stringify({ phase, captured: new Date().toISOString(), results }, null, 2));

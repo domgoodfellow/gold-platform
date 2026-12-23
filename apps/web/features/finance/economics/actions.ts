@@ -8,6 +8,8 @@ import {
   saveDraftScenario,
   simulatePackageEconomics,
   type PackageSimulation,
+  PRICE_BASES,
+  type PriceBasis,
   type SimulationProfile,
   type SimulationSource,
 } from '@/lib/domain/commercial/package-economics';
@@ -50,16 +52,19 @@ export async function simulatePackageAction(input: {
   profile: SimulationProfile;
   candidateAmountMinor?: number | null;
   customQuantities?: Record<string, number>;
+  priceBasis?: PriceBasis;
 }): Promise<{ data: PackageSimulation; error: null } | { data: null; error: string }> {
   try {
     const { db } = packages(await requireOperatingArea(input.organizationId, 'finance-economics'), false);
     if (!SOURCE_TYPES.includes(input.sourceType) || !input.sourceId) throw new DomainError('Choose what to simulate.', 'package_economics.source_invalid');
     if (!SIMULATED_PROFILES.includes(input.profile)) throw new DomainError('Choose a usage profile.', 'package_economics.scenario_invalid');
+    if (input.priceBasis !== undefined && !PRICE_BASES.includes(input.priceBasis)) throw new DomainError('Choose monthly or annual pricing.', 'package_economics.basis_invalid');
     const data = await simulatePackageEconomics(db, {
       source: { type: input.sourceType, id: input.sourceId } as SimulationSource,
       profile: input.profile,
       candidateAmountMinor: checkedMinor(input.candidateAmountMinor),
       customQuantities: checkedQuantities(input.customQuantities),
+      priceBasis: input.priceBasis,
     });
     return { data, error: null };
   } catch (error) {
@@ -125,7 +130,7 @@ export async function saveDraftScenarioAction(_: DraftScenarioState, form: FormD
   } catch (error) {
     return { error: error instanceof DomainError ? error.message : 'Could not save the scenario.', fieldErrors: {}, saved: false };
   }
-  revalidatePath(`/organizations/${organizationId}/finance/economics/packages`);
+  revalidatePath(`/organizations/${organizationId}/finance/planning`);
   return { error: null, fieldErrors: {}, saved: true };
 }
 
@@ -153,7 +158,7 @@ export async function recordMarginTargetsAction(_: AssumptionState, form: FormDa
     if (error instanceof DomainError) return { error: error.message, recorded: false };
     throw error;
   }
-  revalidatePath(`/organizations/${organizationId}/finance/economics/packages`);
+  revalidatePath(`/organizations/${organizationId}/finance/planning`);
   return { error: null, recorded: true };
 }
 
@@ -178,6 +183,6 @@ export async function recordUsageAssumptionAction(_: AssumptionState, form: Form
     if (error instanceof DomainError) return { error: error.message, recorded: false };
     throw error;
   }
-  revalidatePath(`/organizations/${organizationId}/finance/economics/packages`);
+  revalidatePath(`/organizations/${organizationId}/finance/planning`);
   return { error: null, recorded: true };
 }

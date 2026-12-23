@@ -384,10 +384,11 @@ describe('Administration', () => {
 });
 
 describe('GildOps’ money in Finance', () => {
-  it('places a subscription, a cost-to-serve record and package economics beneath their Finance destinations', () => {
+  it('places a subscription and a cost-to-serve record beneath their Finance destinations, and Planning beneath Finance', () => {
     expect(trail(at(`${ORG}/finance/subscriptions/s1`, { records: { subscriberId: { state: 'ready', label: 'Acme' } } }))).toEqual([`Finance → ${ORG}/finance`, `Subscriptions → ${ORG}/finance/subscriptions`]);
     expect(trail(at(`${ORG}/finance/economics/s1`, { records: { subscriberId: { state: 'ready', label: 'Acme' } } }))).toEqual([`Finance → ${ORG}/finance`, `Economics → ${ORG}/finance/economics`]);
-    expect(at(`${ORG}/finance/economics/packages`).id).toBe('view:finance-packages');
+    expect(at(`${ORG}/finance/planning`).id).toBe('area:finance-planning');
+    expect(trail(at(`${ORG}/finance/planning`))).toEqual([`Finance → ${ORG}/finance`]);
   });
 });
 

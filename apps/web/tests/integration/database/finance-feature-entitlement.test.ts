@@ -11,6 +11,9 @@ import { buildCatalogProposal } from '@/lib/domain/customers/commercial-proposal
 import { createCustomer } from '@/lib/domain/customers/customers';
 import { createPriceBookItem, updatePriceBookItem } from '@/lib/domain/pricing/price-book';
 import { createWorkItemType } from '@/lib/domain/work-items/types';
+import { createWorkItem } from '@/lib/domain/work-items/work-items';
+import { createWorkItemStatus } from '@/lib/domain/work-items/statuses';
+import { issueSubscriptionInvoice } from '@/lib/domain/subscriptions/subscriptions';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import { addMember, changeMembershipStatus } from '@/lib/domain/tenancy/members';
 import { currentMembershipId } from '@/lib/domain/reception/inbox';
@@ -58,7 +61,7 @@ let planNone: string;
 const FEATURES = Object.values(FINANCE_FEATURES);
 /** Every Finance Feature, and what the records here need to be read. */
 const ALL = [...FEATURES, 'customer_profile', 'invoice_history'];
-const OPERATOR: Capability[] = ['price.manage', 'subscription.read', 'subscription.manage', 'customer.read', 'financial_record.read', 'financial_record.manage', 'invoice.issue', 'message.send'];
+const OPERATOR: Capability[] = ['work_item.price', 'cost.manage', 'price.manage', 'subscription.read', 'subscription.manage', 'customer.read', 'financial_record.read', 'financial_record.manage', 'invoice.issue', 'message.send'];
 
 async function member(org: string, by: Person, capabilities: Capability[], label: string): Promise<Person & { membershipId: string }> {
   const person = await account(label);
@@ -231,6 +234,10 @@ describe('the commands', () => {
     'app.require_subscription_manager': "app.require_feature(p_organization_id, 'subscriptions')",
     'app.expenses_allowed': "app.feature_available(p_org, 'expenses')",
     'app.may_email_invoices': "app.feature_available(p_organization_id, 'invoices')",
+    // 20261222170000: subscription invoicing asks Subscriptions as well as Invoices; mapping a price to the provider asks its own feature.
+    'public.issue_subscription_invoice': "app.require_feature(v_sub.organization_id, 'subscriptions')",
+    'public.record_item_provider_price': 'app.price_book_change_allowed(p_organization_id,',
+    'public.record_agreement_provider_price': "app.require_feature(app.platform_seller_id(), 'subscriptions')",
   };
 
   it('each asks its own Feature by the one rule, and none asks legacy Billing', async () => {
@@ -327,6 +334,78 @@ describe('each command asks its own Feature and no other', () => {
     } finally {
       await enableOrganizationFeature(as(open.owner), { organizationId: open.org, featureId: id });
     }
+  });
+});
+
+describe('the operations that complete Finance (20261222170000)', () => {
+  const withFeatureOff = async <T>(feature: string, work: () => Promise<T>): Promise<T> => {
+    const id = await featureId(feature);
+    await disableOrganizationFeature(as(open.owner), { organizationId: open.org, featureId: id });
+    try { return await work(); } finally { await enableOrganizationFeature(as(open.owner), { organizationId: open.org, featureId: id }); }
+  };
+
+  it('keeps the row rules for pricing Work, sending a proposal and catalog expected costs on their Features', async () => {
+    const { rows } = await pg.query<{ policyname: string; expr: string }>(
+      `select policyname, coalesce(with_check, '') as expr from pg_policies
+        where policyname in ('work_item_priced_lines_insert', 'customer_commercial_proposals_update', 'price_book_item_expected_costs_insert', 'price_book_item_expected_costs_update') order by 1`);
+    expect(rows.map((row) => row.policyname)).toEqual(['customer_commercial_proposals_update', 'price_book_item_expected_costs_insert', 'price_book_item_expected_costs_update', 'work_item_priced_lines_insert']);
+    for (const row of rows) expect(row.expr, row.policyname).toMatch(row.policyname.startsWith('price_book') ? /price_book_change_allowed\(organization_id/ : /quoting_allowed\(organization_id\)/);
+    // Pricing Work asks Quoting in the function itself (20261222180000); a booking copies its published
+    // price through the internal copy instead, so it asks no Quoting (priced-line-sources.test.ts).
+    const { rows: bodies } = await pg.query<{ name: string; body: string }>("select proname as name, prosrc as body from pg_proc where proname in ('add_work_item_priced_line', 'create_booking')");
+    expect(bodies.find((row) => row.name === 'add_work_item_priced_line')!.body).toContain("app.require_feature(v_org, 'quote_creation')");
+    expect(bodies.find((row) => row.name === 'create_booking')!.body).toContain('app.copy_catalog_price_to_work');
+    expect(bodies.find((row) => row.name === 'create_booking')!.body).not.toContain('add_work_item_priced_line');
+  });
+
+  it('issues a subscription invoice by hand only with both Subscriptions and Invoices', async () => {
+    const customerId = await freshCustomer(open);
+    const created = await rpc(open.operator, 'create_subscription', { p_organization_id: open.org, p_customer_id: customerId, p_item_id: open.recurringId, p_currency: 'CAD', p_billing_interval: 'month', p_starts_on: new Date().toISOString().slice(0, 10) });
+    expect(created.error).toBeNull();
+    const subscriptionId = created.data as string;
+    const invoices = async () => Number((await pg.query('select count(*) from public.invoices where subscription_id = $1', [subscriptionId])).rows[0].count);
+    for (const feature of [FINANCE_FEATURES.subscriptions, FINANCE_FEATURES.invoicing]) {
+      const refusal = await withFeatureOff(feature, () => rpc(open.operator, 'issue_subscription_invoice', { p_subscription_id: subscriptionId, p_due_at: null, p_issuance_key: randomUUID() }));
+      expect(refusal.error?.code, feature).toBe('42501');
+      expect(refusal.error?.details, feature).toBe('feature_unavailable');
+      expect(await invoices(), feature).toBe(0);
+    }
+    await issueSubscriptionInvoice(as(open.operator), { subscriptionId, dueAt: null, issuanceKey: randomUUID() });
+    expect(await invoices()).toBe(1);
+  });
+
+  it('prices Work only with Quoting, and needs no Price book to do it', async () => {
+    const workItemId = await createWorkItem(as(open.owner), { organizationId: open.org, title: `Priced ${randomUUID().slice(0, 6)}`, statusId: await createWorkItemStatus(as(open.owner), { organizationId: open.org, typeId: open.typeId, name: `Open ${randomUUID().slice(0, 4)}`, position: 0 }) });
+    const lines = async () => Number((await pg.query('select count(*) from public.work_item_priced_lines where work_item_id = $1', [workItemId])).rows[0].count);
+    const add = () => rpc(open.operator, 'add_work_item_priced_line', { p_work_item_id: workItemId, p_price_book_item_id: open.itemId, p_quantity: 1 });
+    const refused = await withFeatureOff(FINANCE_FEATURES.quoting, add);
+    expect(refused.error?.code).toBe('42501');
+    expect(await lines()).toBe(0);
+    expect((await withFeatureOff(FINANCE_FEATURES.priceBook, add)).error).toBeNull();
+    expect((await add()).error).toBeNull();
+    expect(await lines()).toBe(2);
+  });
+
+  it('sends a proposal only with Quoting; the draft stays a draft when refused', async () => {
+    const proposal = await buildCatalogProposal(as(open.operator), { organizationId: open.org, customerId: open.customerId, lines: [{ priceBookItemId: open.itemId, quantity: 1 }], notes: '' });
+    const status = async () => (await pg.query<{ status: string }>('select status from public.customer_commercial_proposals where id = $1', [proposal.id])).rows[0].status;
+    const send = async () => open.operator.db.from('customer_commercial_proposals').update({ status: 'sent' } as never).eq('id', proposal.id).select('id');
+    const refusal = await withFeatureOff(FINANCE_FEATURES.quoting, send);
+    expect(refused(refusal as never)).toBe(true);
+    expect(await status()).toBe('draft');
+    expect((await send()).error).toBeNull();
+    expect(await status()).toBe('sent');
+  });
+
+  it('records a catalog item’s expected cost only with the Price book', async () => {
+    const insert = async () => await open.operator.db.from('price_book_item_expected_costs').insert({ organization_id: open.org, item_id: open.itemId, description: `Fuel ${randomUUID().slice(0, 4)}`, amount_minor: 1_500, currency: 'CAD', created_by: open.operator.userId } as never);
+    const count = async () => Number((await pg.query('select count(*) from public.price_book_item_expected_costs where item_id = $1', [open.itemId])).rows[0].count);
+    const before = await count();
+    // The operator manages costs without reading them, so the insert asks nothing back.
+    expect((await withFeatureOff(FINANCE_FEATURES.priceBook, insert)).error?.code).toBe('42501');
+    expect(await count()).toBe(before);
+    expect((await insert()).error).toBeNull();
+    expect(await count()).toBe(before + 1);
   });
 });
 

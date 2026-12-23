@@ -89,9 +89,13 @@ function safeMinor(value: string | number): number {
 const searchTerm = (q: string) => q.trim().replace(/[^\p{L}\p{N}\s@._-]/gu, '').slice(0, 100);
 const bounds = (f: FinanceFilter) => { const size = Math.min(50, Math.max(1, f.limit ?? 25)); const start = (Math.max(1, f.page ?? 1) - 1) * size; return [start, start + size - 1] as const; };
 
-export async function readFinanceActivity(db: Db, organizationId: string, limit = 5) {
+export const FINANCE_ACTIVITY_ACTIONS = ['invoice.issued', 'payment.recorded', 'work_item.line_added', 'work_item.line_removed', 'price_book_item.created', 'price_book_item.updated'] as const;
+
+/** Recorded Finance events, newest first: those named in `actions` (each a Finance event), all of them by default. */
+export async function readFinanceActivity(db: Db, organizationId: string, limit = 5, actions: readonly string[] = FINANCE_ACTIVITY_ACTIONS) {
+  const allowed = actions.filter((action) => (FINANCE_ACTIVITY_ACTIONS as readonly string[]).includes(action));
   const { data, error } = await db.from('events').select('id,entity_type,entity_id,action,payload,occurred_at').eq('organization_id', organizationId)
-    .in('action', ['invoice.issued', 'payment.recorded', 'work_item.line_added', 'work_item.line_removed', 'price_book_item.created', 'price_book_item.updated']).order('occurred_at', { ascending: false }).limit(Math.min(20, Math.max(1, limit)));
+    .in('action', allowed).order('occurred_at', { ascending: false }).limit(Math.min(20, Math.max(1, limit)));
   if (error) throw fromDatabaseError(error, 'finance.activity_failed');
   return data ?? [];
 }

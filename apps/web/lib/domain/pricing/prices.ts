@@ -1,6 +1,6 @@
 import type { Db } from '@/lib/db/types';
 import { LIST_LIMIT, counted, type Counted } from '@/lib/domain/counted';
-import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
+import { DomainError, fromDatabaseError, isFeatureUnavailable } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 
 /**
@@ -170,6 +170,10 @@ export async function addPricedLine(
     }
     if (error.code === '23503') {
       throw new DomainError('That is not something this business prices.', 'prices.unknown_item');
+    }
+    // Pricing Work is Quoting's (ADR-072): a business without it is told so, apart from a missing permission.
+    if (isFeatureUnavailable(error)) {
+      throw new DomainError('Quoting is not available for this business.', 'prices.unavailable');
     }
     if (error.code === '42501') {
       throw new DomainError('You cannot price work here.', 'prices.forbidden');

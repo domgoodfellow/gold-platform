@@ -114,7 +114,7 @@ describe('the public intake, by somebody who is a member of nothing', () => {
       name: 'Priya Shah',
       businessName: 'Shah Landscaping',
       email: 'priya@example.test',
-      phone: '555-0100',
+      phone: '(416) 555-0100',
       context: 'Three crews, booked over text today.',
       teamSize: '3',
       businessType: 'Landscaping',
@@ -124,7 +124,8 @@ describe('the public intake, by somebody who is a member of nothing', () => {
     const written = customers.find((customer) => customer.name === 'Shah Landscaping');
     expect(written).toBeDefined();
     expect(written!.email).toBe('priya@example.test');
-    expect(written!.phone).toBe('555-0100');
+    // A domestic number is accepted as typed and kept in its canonical form (Canada is the default).
+    expect(written!.phone).toBe('+14165550100');
 
     // No pipeline invented on the prospect's behalf (docs/domain-model.md: customer_stages has
     // no seeded values) — this holds whether or not Reception happens to be configured here.

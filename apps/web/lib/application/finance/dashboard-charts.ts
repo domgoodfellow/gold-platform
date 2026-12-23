@@ -2,6 +2,7 @@ import type { ChartData } from '@/lib/chart-model';
 import type { FinanceSummary } from '@/lib/domain/billing/finance-reads';
 import type { FinancialGroup } from '@/lib/domain/reporting/financials';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
+import { CLASSIFICATION_LABELS } from '@/lib/domain/finance/expenses';
 
 /**
  * Finance chart data from the existing read model — never a second aggregation. Every exact label
@@ -43,6 +44,21 @@ export function agingCharts(aging: FinanceSummary['aging']): ChartVariants {
       shape: 'categorical', format: { kind: 'money', currency }, period: 'Current outstanding receivables, as of today', categoryLabel: 'Age',
       categories: bands.map(band => ({ key: band, label: AGING_LABEL[band] ?? band, short: band })),
       series: [{ id: 'outstanding', label: 'Outstanding', points: bands.map(band => money(Number(aging.find(row => row.currency === currency && row.band === band)!.amount), currency)) }],
+    } };
+  });
+}
+
+const CLASSIFICATION_ORDER = Object.keys(CLASSIFICATION_LABELS) as (keyof typeof CLASSIFICATION_LABELS)[];
+
+/** This month's recorded expenses per classification, one chart per currency; never one figure across currencies. */
+export function expenseCharts(totals: { currency: string; classification: string; amount_minor: string | number }[], periodLabel: string): ChartVariants {
+  return currencies(totals).map(currency => {
+    const classes = CLASSIFICATION_ORDER.filter(key => totals.some(row => row.currency === currency && row.classification === key));
+    const amount = (key: string) => totals.filter(row => row.currency === currency && row.classification === key).reduce((sum, row) => sum + Number(row.amount_minor), 0);
+    return { key: currency, label: currency, data: {
+      shape: 'categorical', format: { kind: 'money', currency }, period: `${periodLabel} · recorded expenses`, categoryLabel: 'Classification',
+      categories: classes.map(key => ({ key, label: CLASSIFICATION_LABELS[key] })),
+      series: [{ id: 'expenses', label: 'Expenses', points: classes.map(key => money(amount(key), currency)) }],
     } };
   });
 }

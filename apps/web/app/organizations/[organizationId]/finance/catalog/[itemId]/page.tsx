@@ -81,7 +81,7 @@ export default async function CatalogItemPage({ params }: PageProps<'/organizati
         }
         actions={mayManage || maySimulate ? (
           <div className="flex flex-wrap gap-2">
-            {maySimulate && item.plan ? <ButtonLink href={`/organizations/${organizationId}/finance/economics/packages?source=plan_default&id=${item.plan.id}`} tone="secondary" size="small">Economics</ButtonLink> : null}
+            {maySimulate && item.plan ? <ButtonLink href={`/organizations/${organizationId}/finance/planning?view=packages&source=plan_default&id=${item.plan.id}`} tone="secondary" size="small">Simulate</ButtonLink> : null}
             {mayManage ? <EditRecurringItemDrawer organizationId={organizationId} item={item} /> : null}
           </div>
         ) : undefined}

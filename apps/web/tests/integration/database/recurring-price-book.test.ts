@@ -142,9 +142,23 @@ describe('recurring items in the price book', () => {
       .rejects.toThrow(/sold through Subscriptions/);
   });
 
-  it('guards Work priced lines with the same rule', async () => {
-    const { rows } = await pg.query<{ def: string }>("select pg_get_functiondef('public.add_work_item_priced_line(uuid, uuid, integer)'::regprocedure) as def");
-    expect(rows[0].def).toContain('app.require_one_off_items(v_org, array[p_price_book_item_id])');
+  it('guards Work priced lines with the same rule, in the one function every priced line goes through', async () => {
+    // Pricing by hand and Booking both copy a catalog price through this function, so the rule sits here.
+    const { rows } = await pg.query<{ def: string }>("select pg_get_functiondef('app.copy_catalog_price_to_work(uuid, uuid, uuid, integer, uuid)'::regprocedure) as def");
+    expect(rows[0].def).toContain('app.require_one_off_items(p_organization_id, array[p_price_book_item_id])');
+
+    const work = await pg.query<{ id: string }>(
+      `with t as (insert into public.work_item_types (organization_id, name, created_by, schedulable) values ($1, 'Priced check', $2, false) returning id),
+            s as (insert into public.work_item_statuses (organization_id, name, created_by, type_id) select $1, 'Open', $2, t.id from t returning id, type_id)
+       insert into public.work_items (organization_id, title, status_id, type_id, created_by)
+       select $1, 'Recurring check', s.id, s.type_id, $2 from s
+       returning id`,
+      [business, owner.userId],
+    );
+    const added = await owner.db.rpc('add_work_item_priced_line', { p_work_item_id: work.rows[0].id, p_price_book_item_id: recurring, p_quantity: 1 });
+    expect(added.error?.message).toMatch(/sold through Subscriptions/);
+    const written = await pg.query('select 1 from public.work_item_priced_lines where work_item_id = $1', [work.rows[0].id]);
+    expect(written.rowCount).toBe(0);
   });
 
   it('shows a business’s recurring items only to its own members', async () => {

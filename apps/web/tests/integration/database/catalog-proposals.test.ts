@@ -28,6 +28,8 @@ import { setCatalogDeliveryType } from '@/lib/domain/pricing/price-book';
 import { listPricedLines, addPricedLine } from '@/lib/domain/pricing/prices';
 import { readFinanceQuotes, readFinanceSummary } from '@/lib/domain/billing/finance-reads';
 import { loadFinanceOperating } from '@/lib/application/finance/operating';
+import { financeDashboardAccess } from '@/lib/application/finance/dashboard-widgets';
+import { financeFeatures } from '@/lib/application/finance/features';
 import { issueInvoiceFromProposal, getInvoice } from '@/lib/domain/billing/invoices';
 
 /**
@@ -382,7 +384,9 @@ describe('Platform Plan proposals made before this slice', () => {
 describe('Catalog to customer quote to delivery', () => {
   it('distinguishes configured pricing from recorded quotes and creates a quote without Work', async () => {
     const tenant = await newTenant('workflow-ready');
-    const input = { organizationId: tenant.organizationId, today: '2026-11-19', timezone: 'America/Toronto', canReadReports: false };
+    // The Dashboard as a member without reporting access reads it, for what this business holds.
+    const access = financeDashboardAccess({ features: await financeFeatures(tenant.db, tenant.organizationId), capabilities: [] });
+    const input = { organizationId: tenant.organizationId, today: '2026-11-19', timezone: 'America/Toronto', access };
     const before = await loadFinanceOperating(tenant.db, input);
     expect(before).toMatchObject({ priceBookCount: 1, started: false });
     const quote = await buildCatalogProposal(tenant.db, { organizationId: tenant.organizationId, customerId: tenant.customerId, lines: [{ priceBookItemId: tenant.itemId, quantity: 2 }] });

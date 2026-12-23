@@ -379,7 +379,7 @@ export function SubscriptionRecord({
             {economics.storage ? <div className="mt-4 border-t border-border pt-3"><AllowanceMeter state={economics.storage} className="py-0" /></div> : null}
             <div className="mt-3 flex flex-wrap gap-2">
               <ButtonLink href={`${financeHref}/economics/${platform.tenant.id}`} tone="text" size="small">Cost to serve</ButtonLink>
-              <ButtonLink href={`${financeHref}/economics/packages?source=organization_agreement&id=${platform.tenant.id}`} tone="text" size="small">Simulate this agreement</ButtonLink>
+              <ButtonLink href={`${financeHref}/planning?view=packages&source=organization_agreement&id=${platform.tenant.id}`} tone="text" size="small">Simulate this agreement</ButtonLink>
             </div>
             </SurfaceCard>
           </TabsContent>

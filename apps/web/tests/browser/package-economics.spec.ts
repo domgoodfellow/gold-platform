@@ -6,15 +6,19 @@ test.describe('package economics', () => {
   test.use({ storageState: STAFF_STORAGE_STATE });
 
   test('keeps Plan, draft scenario, and agreement simulation sources visibly distinct', async ({ page }) => {
-    await page.goto(financeUrl('economics/packages'));
-    await expect(page.getByRole('heading', { name: 'Economics', level: 1 })).toBeVisible();
+    await page.goto(financeUrl('planning?view=packages'));
+    await expect(page.getByRole('heading', { name: 'Planning', level: 1 })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Package simulator' })).toHaveAttribute('aria-current', 'page');
     await expect(selectFieldValue(page.getByLabel('Simulate', { exact: true }))).toHaveValue('plan_default');
     await expect(page.getByText('Published plan price')).toBeVisible();
-    for (const heading of ['Assumptions', 'Candidate prices', 'Usage sensitivity', 'Cost breakdown']) {
+    for (const heading of ['Assumptions', 'Usage sensitivity', 'Cost breakdown']) {
       await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     }
+    // A published plan has one price, already in the headline figures: no candidate table repeats it.
+    await expect(page.getByRole('heading', { name: 'Candidate prices', exact: true })).toHaveCount(0);
     for (const metric of ['Monthly revenue', 'Direct costs', 'Contribution', 'Gross margin']) {
-      await expect(page.locator('[data-slot="metric-tile"]').filter({ hasText: metric })).toBeVisible();
+      // Within the simulator's results: Product pricing, mounted but hidden, has metric tiles of its own.
+      await expect(page.getByRole('region', { name: 'Results' }).locator('[data-slot="metric-tile"]').filter({ hasText: metric })).toBeVisible();
     }
     await expect(page.getByRole('row', { name: /^Max allowance/ })).toBeVisible();
     await expect(page.getByText('Based on current rates')).toBeVisible();
@@ -51,7 +55,7 @@ test.describe('package economics', () => {
   });
 
   test('refuses a malformed price and keeps what was typed', async ({ page }) => {
-    await page.goto(financeUrl('economics/packages'));
+    await page.goto(financeUrl('planning?view=packages'));
     await page.getByRole('button', { name: 'New draft scenario' }).click();
     await page.getByLabel('Name').fill(`Refused ${Date.now()}`);
     const price = page.getByLabel('Candidate price 1', { exact: true });

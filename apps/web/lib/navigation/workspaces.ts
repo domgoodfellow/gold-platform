@@ -328,7 +328,18 @@ export type Area = {
    * setup/`drafting`) — both keep the legacy module-only gate.
    */
   featureKeys?: readonly string[];
+  /**
+   * For an area whose parts each pair their own Features with their own permissions: the area is
+   * open when at least one path holds (one of its Features and one of its permissions together).
+   * `featureKeys` and `relevantCapabilities` alone cannot say that a permission counts only beside
+   * a particular Feature. The page, the sidebar and Help's Open action all read these paths, so a
+   * row is never offered for a page that would refuse.
+   */
+  accessPaths?: readonly AccessPath[];
 };
+
+/** One way into an area: one of these Features, held together with one of these permissions. */
+export type AccessPath = { key: string; featureKeys: readonly string[]; capabilities: readonly Capability[] };
 
 /**
  * Home first, Settings last — a claim about what an operator does all day, not an alphabetisation.
@@ -423,8 +434,17 @@ export const AREAS: readonly Area[] = [
   { segment: 'finance-payments', label: 'Payments', group: 'workspaces', workspace: 'finance', route: 'finance/payments', module: 'billing', featureKeys: ['invoices', 'card_payments'] },
   { segment: 'finance-expenses', label: 'Expenses', group: 'workspaces', workspace: 'finance', route: 'finance/expenses', module: 'billing', relevantCapabilities: ['financial_record.read'], featureKeys: ['expenses'] },
   { segment: 'finance-costs', label: 'Costs', group: 'workspaces', workspace: 'finance', route: 'finance/costs', module: 'billing', relevantCapabilities: ['cost.read'], featureKeys: ['supplier_costs'] },
-  { segment: 'finance-economics', label: 'Economics', group: 'workspaces', workspace: 'finance', route: 'finance/economics', module: 'billing', relevantCapabilities: ['cost.read'], featureKeys: ['cost_to_serve', 'package_economics'] },
+  { segment: 'finance-economics', label: 'Economics', group: 'workspaces', workspace: 'finance', route: 'finance/economics', module: 'billing', relevantCapabilities: ['cost.read'], featureKeys: ['cost_to_serve'] },
   { segment: 'finance-reports', label: 'Financial reports', group: 'workspaces', workspace: 'finance', route: 'finance/reports', module: 'billing', relevantCapabilities: ['report.read'], featureKeys: ['invoices', 'invoice_history'] },
+  // Planning: unsaved estimates before a price is set. Product pricing follows the Features that set
+  // and quote prices, for those who manage prices or read financial reports; the Package simulator is
+  // the operator Product's (`package_economics`, GildOps' own plan only) and reads costs (`cost.read`).
+  // The page offers each view under its own rule (`planningViews`).
+  { segment: 'finance-planning', label: 'Planning', group: 'workspaces', workspace: 'finance', route: 'finance/planning', module: 'billing', relevantCapabilities: ['price.manage', 'report.read', 'cost.read'], featureKeys: ['price_book', 'quote_creation', 'package_economics'],
+    accessPaths: [
+      { key: 'pricing', featureKeys: ['price_book', 'quote_creation'], capabilities: ['price.manage', 'report.read', 'cost.read'] },
+      { key: 'packages', featureKeys: ['package_economics'], capabilities: ['cost.read'] },
+    ] },
   // Automations: building, reviewing and observing rules is ongoing work, so it is a workspace.
   // Home carries Rules' own entitlement, so the workspace draws no row for a business without it.
   // Workflows, Runs and Message templates are three pages of it, each its own route — the sidebar
@@ -643,6 +663,21 @@ export function areaVisibleTo(area: Area, capabilities?: ReadonlySet<Capability>
 }
 
 /**
+ * The access paths that hold for this business and role. Without both a resolved Feature set and the
+ * role's permissions, nothing is narrowed: the coarser gates above still apply, as for every area.
+ */
+export function openAccessPaths(area: Area, capabilities?: ReadonlySet<Capability>, featureAvailability?: ReadonlySet<string>): AccessPath[] {
+  if (!area.accessPaths) return [];
+  if (!capabilities || !featureAvailability) return [...area.accessPaths];
+  return area.accessPaths.filter((path) => path.featureKeys.some((key) => featureAvailability.has(key)) && path.capabilities.some((capability) => capabilities.has(capability)));
+}
+
+/** Whether an area with access paths has one that holds; an area without them is not narrowed. */
+export function areaPathOpen(area: Area, capabilities?: ReadonlySet<Capability>, featureAvailability?: ReadonlySet<string>): boolean {
+  return !area.accessPaths || openAccessPaths(area, capabilities, featureAvailability).length > 0;
+}
+
+/**
  * Whether the business's declared shape of work makes `area` meaningful. `schedulableWork` is the
  * one canonical answer (`hasSchedulableWork`); `undefined` means the caller did not ask, and an
  * unasked question hides nothing.
@@ -694,6 +729,7 @@ export function areaAvailable(
   return (
     areaEntitled(area, state.enabled, state.featureAvailability) &&
     areaVisibleTo(area, state.capabilities) &&
+    areaPathOpen(area, state.capabilities, state.featureAvailability) &&
     areaRelevantToShape(area, state.schedulableWork)
   );
 }
@@ -718,6 +754,7 @@ export function visibleAreas(
       area.sidebar !== false &&
       areaEntitled(area, enabled, featureAvailability) &&
       areaVisibleTo(area, capabilities) &&
+      areaPathOpen(area, capabilities, featureAvailability) &&
       areaRelevantToShape(area, schedulableWork),
   );
 }

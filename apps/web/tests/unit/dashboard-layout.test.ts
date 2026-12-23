@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   arrange, canonicalLayout, defaultLayout, layoutProblems, modeSpan, moveWidget, normalizeLayout, packRows, resizeWidget, sameLayout, setWidgetOption, stepWidget, stepWidth, visibleWidgets,
 } from '@/lib/dashboard-layout';
-import { FINANCE_WIDGETS, readableFinanceWidgets } from '@/lib/application/finance/dashboard-widgets';
+import { FINANCE_WIDGETS, financeDashboardAccess, readableFinanceWidgets } from '@/lib/application/finance/dashboard-widgets';
 
 const registry = FINANCE_WIDGETS;
 const all = new Set<string>(registry.map(widget => widget.id));
@@ -10,29 +10,30 @@ const all = new Set<string>(registry.map(widget => widget.id));
 describe('the Finance default composition', () => {
   it('keeps the approved reading order and fills each wide row without a gap', () => {
     const layout = defaultLayout(registry);
-    expect(layout.widgets.map(widget => widget.id)).toEqual(['overview', 'attention', 'payments-trend', 'aging', 'activity', 'performance', 'invoice-status']);
+    expect(layout.widgets.map(widget => widget.id)).toEqual(['overview', 'attention', 'payments-trend', 'aging', 'activity', 'performance', 'invoice-status', 'expenses']);
     expect(packRows(layout.widgets, 12)).toEqual([
       { id: 'overview', span: 12, row: 0 },
       { id: 'attention', span: 4, row: 1 }, { id: 'payments-trend', span: 8, row: 1 },
       { id: 'aging', span: 6, row: 2 }, { id: 'activity', span: 6, row: 2 },
       { id: 'performance', span: 6, row: 3 }, { id: 'invoice-status', span: 6, row: 3 },
+      { id: 'expenses', span: 12, row: 4 },
     ]);
   });
 
   it('halves or fills at intermediate width, keeps dense charts full, and is one column on a phone', () => {
     const spans = arrange(registry, defaultLayout(registry).widgets);
-    expect(Object.fromEntries(spans.medium)).toEqual({ overview: 6, attention: 6, 'payments-trend': 6, aging: 3, activity: 3, performance: 6, 'invoice-status': 6 });
+    expect(Object.fromEntries(spans.medium)).toEqual({ overview: 6, attention: 6, 'payments-trend': 6, aging: 3, activity: 3, performance: 6, 'invoice-status': 6, expenses: 6 });
     expect([...spans.narrow.values()].every(span => span === 1)).toBe(true);
     expect(modeSpan(registry[1], 4, 'medium')).toBe(3);
   });
 
   it('closes the space a viewer without reporting access cannot fill', () => {
-    const readable = readableFinanceWidgets({ billingEnabled: true, capabilities: [] });
+    const readable = readableFinanceWidgets(financeDashboardAccess({ features: new Set(['invoices', 'quote_creation']), capabilities: [] }));
     const shown = visibleWidgets(defaultLayout(registry), readable);
     expect(shown.map(widget => widget.id)).toEqual(['overview', 'attention', 'activity', 'invoice-status']);
     // Activity moves up beside attention and widens to close the row; nothing is left empty.
     expect(Object.fromEntries(arrange(registry, shown).wide)).toEqual({ overview: 12, attention: 4, activity: 8, 'invoice-status': 12 });
-    expect(readableFinanceWidgets({ billingEnabled: false, capabilities: ['report.read'] }).size).toBe(0);
+    expect(readableFinanceWidgets(financeDashboardAccess({ features: new Set(), capabilities: ['report.read'] })).size).toBe(0);
   });
 });
 
@@ -52,7 +53,7 @@ describe('editing', () => {
     const layout = setWidgetOption(defaultLayout(registry), registry, 'aging', { hidden: true });
     const visible = new Set(visibleWidgets(layout, all).map(widget => widget.id));
     const moved = stepWidget(layout, 'activity', -1, visible);
-    expect(visibleWidgets(moved, all).map(widget => widget.id)).toEqual(['overview', 'attention', 'activity', 'payments-trend', 'performance', 'invoice-status']);
+    expect(visibleWidgets(moved, all).map(widget => widget.id)).toEqual(['overview', 'attention', 'activity', 'payments-trend', 'performance', 'invoice-status', 'expenses']);
     expect(stepWidget(layout, 'overview', -1, visible)).toBe(layout);
     expect(moveWidget(layout, 'invoice-status', 0).widgets[0].id).toBe('invoice-status');
   });
@@ -82,7 +83,7 @@ describe('saving and loading', () => {
     expect(broken(l => { l.widgets[2].span = 5; })).toContain('Payments received cannot be that wide.');
     expect(broken(l => { l.widgets[2].presentation = 'donut'; })).toContain('Payments received cannot be shown that way.');
     expect(broken(l => { l.widgets[0].hidden = true; })).toContain('Financial overview cannot be hidden.');
-    expect(broken(l => { l.widgets.pop(); })).toContain('Invoices by status is missing.');
+    expect(broken(l => { l.widgets.pop(); })).toContain('Expenses by classification is missing.');
     expect(broken(l => { l.widgets.push({ ...l.widgets[1] }); })).toContain('Needs attention appears twice.');
     expect(broken(l => { l.version = 2; })).toContain('Unsupported layout version.');
     expect(broken(l => { (l.widgets[1] as Record<string, unknown>).query = 'select *'; })).toContain('Needs attention has unknown settings.');
@@ -95,7 +96,7 @@ describe('saving and loading', () => {
       { id: 'overview', span: 12, height: 'standard' }, { id: 'aging', span: 5, height: 'huge', hidden: true },
     ] };
     const layout = normalizeLayout(registry, stored);
-    expect(layout.widgets.map(widget => widget.id)).toEqual(['payments-trend', 'overview', 'attention', 'aging', 'activity', 'performance', 'invoice-status']);
+    expect(layout.widgets.map(widget => widget.id)).toEqual(['payments-trend', 'overview', 'attention', 'aging', 'activity', 'performance', 'invoice-status', 'expenses']);
     expect(layout.widgets.find(widget => widget.id === 'payments-trend')).toMatchObject({ span: 12, height: 'tall', presentation: 'bar' });
     expect(layout.widgets.find(widget => widget.id === 'aging')).toMatchObject({ span: 6, height: 'standard', hidden: true });
     expect(layoutProblems(registry, canonicalLayout(layout))).toEqual([]);

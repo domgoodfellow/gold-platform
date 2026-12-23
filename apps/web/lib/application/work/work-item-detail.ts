@@ -10,6 +10,7 @@ import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
 import { listPricedLines, priceWorkItem } from '@/lib/domain/pricing/prices';
 import { listResources } from '@/lib/domain/resources/resources';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
+import { FINANCE_FEATURES } from '@/lib/application/finance/features';
 import { INVOICING_FEATURE } from '@/lib/application/finance/invoices';
 import { listWorkItemTimeline } from '@/lib/domain/timeline/timeline';
 import { listChecklistItems } from '@/lib/domain/work-items/checklists';
@@ -68,6 +69,9 @@ export async function loadWorkItemDetail(db: Db, input: { organizationId: string
     mayAttach: input.capabilities.includes('document.create'), billingEnabled: enabledModules.has('billing'),
     /** Issuing and recording a payment, which follow the invoicing Feature; the invoice itself is shown whenever Billing is. */
     invoicingEnabled: availableFeatureKeys(resolvedFeatures).has(INVOICING_FEATURE), assetsEnabled: enabledModules.has('assets'),
+    /** Pricing this Work, which follows Quoting (the priced-line row rule asks it); changing the catalog follows the price book. */
+    quotingEnabled: availableFeatureKeys(resolvedFeatures).has(FINANCE_FEATURES.quoting),
+    catalogEnabled: availableFeatureKeys(resolvedFeatures).has(FINANCE_FEATURES.priceBook),
     cardsAccepted: (await paymentProvider()) !== null && enabledModules.has('card_payments'),
     resourceOptions: resources.map((resource) => ({ id: resource.id, label: resource.name })),
     mayEditDetails: input.capabilities.includes('work_item.update'),

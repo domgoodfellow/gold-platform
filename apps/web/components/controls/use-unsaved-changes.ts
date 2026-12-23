@@ -20,7 +20,10 @@ type BrowserNavigation = EventTarget & {
  *   when the browser marks the move as not cancelable, Back leaves without asking.
  *
  * Back and Forward between addresses of this same page (a phone's steps, a view kept in the
- * address) belong to the page and are never questioned. Programmatic navigation is not covered.
+ * address) belong to the page and are never questioned, nor is a link marked `data-in-place` to
+ * another address of this same page, which changes what the page shows without leaving it
+ * (Planning's view switcher keeps every view mounted). A marked link to any other page, or to
+ * another organization, still asks. Programmatic navigation is not covered.
  * The one page-level guard: every page editor with a draft to protect uses it.
  */
 export function useUnsavedChanges(dirty: boolean) {
@@ -32,7 +35,10 @@ export function useUnsavedChanges(dirty: boolean) {
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
       const destination = new URL(link.href, window.location.href);
-      if (destination.pathname === window.location.pathname && destination.search === window.location.search) return;
+      const samePage = destination.origin === window.location.origin && destination.pathname === window.location.pathname;
+      // `data-in-place` only ever exempts a move within this same page (and so this same
+      // organization, whose ID is in the path): marked or not, a link elsewhere asks first.
+      if (samePage && (destination.search === window.location.search || link.hasAttribute('data-in-place'))) return;
       if (!window.confirm(QUESTION)) {
         event.preventDefault();
         event.stopPropagation();

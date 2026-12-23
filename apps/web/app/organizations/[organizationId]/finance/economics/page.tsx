@@ -1,9 +1,7 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { DataTable } from '@/components/display/table';
-import { EconomicsViews } from '@/features/finance/economics/economics-views';
 import { loadPortfolioEconomics } from '@/lib/application/finance/cost-to-serve';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
@@ -20,10 +18,8 @@ const pct = (value: number | null) => (value === null ? '—' : `${(value * 100)
  */
 export default async function EconomicsPage({ params }: PageProps<'/organizations/[organizationId]/finance/economics'>) {
   const { organizationId } = await params;
-  const { db, gate } = await requireOperatingArea(organizationId, 'finance-economics');
-  const portfolioOffered = gate.featureAvailability.has('cost_to_serve');
-  const packagesOffered = gate.featureAvailability.has('package_economics');
-  if (!portfolioOffered) redirect(`/organizations/${organizationId}/finance/economics/packages`);
+  // The area is Cost to serve's alone (`finance-economics`); the Package simulator is in Planning.
+  const { db } = await requireOperatingArea(organizationId, 'finance-economics');
   const { period, portfolio, reportingCurrency } = await loadPortfolioEconomics(db);
   const totals = portfolio.reduce(
     (sum, row) => ({ obligation: sum.obligation + row.customerObligationMinor, knownCost: sum.knownCost + row.knownCostToServeMinor, contribution: sum.contribution + row.knownContributionMinor }),
@@ -34,7 +30,6 @@ export default async function EconomicsPage({ params }: PageProps<'/organization
   return (
     <AppPage>
       <PageHeader title="Economics" crumbs={[{ label: 'Finance', href: `/organizations/${organizationId}/finance` }]} meta={`${new Date(period.start).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })} · amounts in ${reportingCurrency}`} />
-      <EconomicsViews organizationId={organizationId} current="portfolio" portfolio={portfolioOffered} packages={packagesOffered} />
       <Card as="dl" className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
         <div><dt className="text-muted">Owed this month</dt><dd className="font-medium tabular-nums">{formatMoney(totals.obligation, reportingCurrency)}</dd></div>
         <div><dt className="text-muted">Known cost to serve</dt><dd className="font-medium tabular-nums">{formatMoney(totals.knownCost, reportingCurrency)}</dd></div>

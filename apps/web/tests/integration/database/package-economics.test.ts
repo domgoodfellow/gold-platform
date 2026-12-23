@@ -154,6 +154,34 @@ describe('commercial packaging and package economics', () => {
     expect(allowanceOf(agreement).map((meter) => meter.allowance)).toEqual([1_500]);
     expect(agreement.result.recurringRevenueMinor).toBe(80_000);
   });
+
+  it('reads a recorded annual price as a monthly equivalent, on the basis asked for, and a one-time fee apart', async () => {
+    const run = randomUUID().slice(0, 8);
+    const annualOnly = await createFixturePlan({ key: `annual_only_${run}`, label: `Annual only ${run}` });
+    await priceFixturePlan({ planId: annualOnly, currency: 'CAD', amountMinor: 100_001, billingInterval: 'year' });
+    await priceFixturePlan({ planId: annualOnly, currency: 'CAD', amountMinor: 120_000, billingInterval: 'one_time' });
+    // Only an annual price: the simulation states it is annual, never "no price".
+    const annual = await simulatePackageEconomics(seller, { source: { type: 'plan_default', id: annualOnly }, profile: 'expected' });
+    expect(annual.priceBases).toEqual(['year']);
+    expect(annual.result).toMatchObject({ priceBasis: 'year', candidateAmountMinor: 100_001, recurringRevenueMinor: 8_333, oneTimeFeeMinor: 120_000 });
+    expect(annual.result.billing).toMatchObject({ monthlyEquivalentMinor: 8_333, roundingResidualMinor: 5 });
+    expect(annual.result.totalRevenueMinor).toBe(8_333);
+    // Asked for monthly where none is recorded: unknown, not the annual price divided.
+    const monthly = await simulatePackageEconomics(seller, { source: { type: 'plan_default', id: annualOnly }, profile: 'expected', priceBasis: 'month' });
+    expect(monthly.result.candidateAmountMinor).toBeNull();
+    expect(monthly.result.unknownRevenue).toContain('Monthly price: none recorded');
+
+    // Both recorded: monthly unless annual is asked for, and each reads its own price.
+    const both = await createFixturePlan({ key: `both_bases_${run}`, label: `Both bases ${run}` });
+    await priceFixturePlan({ planId: both, currency: 'CAD', amountMinor: 10_000, billingInterval: 'month' });
+    await priceFixturePlan({ planId: both, currency: 'CAD', amountMinor: 108_000, billingInterval: 'year' });
+    const byDefault = await simulatePackageEconomics(seller, { source: { type: 'plan_default', id: both }, profile: 'expected' });
+    expect(byDefault.priceBases).toEqual(['month', 'year']);
+    expect(byDefault.result).toMatchObject({ priceBasis: 'month', candidateAmountMinor: 10_000, recurringRevenueMinor: 10_000, oneTimeFeeMinor: null });
+    const yearly = await simulatePackageEconomics(seller, { source: { type: 'plan_default', id: both }, profile: 'expected', priceBasis: 'year' });
+    expect(yearly.result).toMatchObject({ priceBasis: 'year', candidateAmountMinor: 108_000, recurringRevenueMinor: 9_000 });
+    expect(yearly.result.billing!.firstYearCashMinor[0]).toBe(108_000);
+  });
 });
 
 async function tableCounts() {

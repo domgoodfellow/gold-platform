@@ -48,7 +48,7 @@ const voiceRate = (over: Record<string, unknown> = {}) => ({ provider_key: 'carr
 function context(over: Partial<CalculationContext> = {}): CalculationContext {
   return {
     source: { type: 'plan_default', id: 'plan' }, sourceLabel: 'Plan default', planId: 'plan', planLabel: 'Field team', organizationId: null,
-    currency: 'CAD', basePriceMinor: 49_900, priceSource: 'Plan default', candidatePricesMinor: [49_900],
+    currency: 'CAD', basePriceMinor: 49_900, priceBasis: 'month', priceBases: ['month'], oneTimeFeeMinor: null, priceSource: 'Plan default', candidatePricesMinor: [49_900],
     quotas: [quota()], selectedAddonLabels: [], addonRevenueMinor: 0, manualDirectCogsMinor: 0, manualUnknownCosts: [], unknownRevenue: [],
     assumptions: new Map(), costModels: [voiceModel], providerRates: [voiceRate()], fxRates: [], retailRates: [], infrastructureRates: [],
     policy: null, at: AT,
@@ -218,6 +218,34 @@ describe('prices, completeness and margin status (6.4)', () => {
     expect(mergeQuotas([quota({ hardLimit: null }), quota({ hardLimit: 600 })])[0].hardLimit).toBeNull();
   });
 
+  it('reads an annual price as its monthly equivalent, keeping the contract and when the cash arrives', () => {
+    const annual = calculatePackageEconomics(context({ priceBasis: 'year', priceBases: ['month', 'year'] }), 'expected', 120_000);
+    expect(annual.candidateAmountMinor).toBe(120_000);
+    expect(annual.priceBasis).toBe('year');
+    expect(annual.billing).toMatchObject({ contractedMinor: 120_000, monthlyEquivalentMinor: 10_000, annualEquivalentMinor: 120_000, roundingResidualMinor: 0 });
+    expect(annual.billing!.firstYearCashMinor.slice(0, 2)).toEqual([120_000, 0]);
+    expect(annual.recurringRevenueMinor).toBe(10_000);
+    const monthly = calculatePackageEconomics(context(), 'expected', 10_000);
+    expect(monthly.recurringRevenueMinor).toBe(annual.recurringRevenueMinor);
+    expect(monthly.grossContributionMinor).toBe(annual.grossContributionMinor);
+    expect(monthly.billing!.firstYearCashMinor).toEqual(Array(12).fill(10_000));
+  });
+
+  it('keeps an uneven annual price reconcilable and a one-time fee out of monthly revenue', () => {
+    const uneven = calculatePackageEconomics(context({ priceBasis: 'year', oneTimeFeeMinor: 120_000 }), 'expected', 100_001);
+    expect(uneven.billing).toMatchObject({ monthlyEquivalentMinor: 8_333, roundingResidualMinor: 5 });
+    expect(uneven.recurringRevenueMinor).toBe(8_333);
+    expect(uneven.oneTimeFeeMinor).toBe(120_000);
+    expect(uneven.totalRevenueMinor).toBe(8_333);
+  });
+
+  it('names the missing basis rather than putting the other interval’s price in', () => {
+    const missing = calculatePackageEconomics(context({ priceBasis: 'year', basePriceMinor: null }), 'expected');
+    expect(missing.unknownRevenue).toEqual(['Annual price: none recorded']);
+    expect(missing.billing).toBeNull();
+    expect(missing.status).toBe('incomplete_cost_data');
+  });
+
   it('records when the rates were read, so a draft is recalculated, not replayed', () => {
     expect(calculatePackageEconomics(context(), 'expected').calculatedAt).toBe(AT);
   });
@@ -272,5 +300,89 @@ describe('typed amounts and quantities (6.3)', () => {
     expect(checkedQuantities({ voice_minutes: 10 })).toEqual({ voice_minutes: 10 });
     expect(scenarioCurrency(' cad ')).toBe('CAD');
     expect(scenarioCurrency('ZZZ')).toBeNull();
+  });
+});
+
+describe('one reading of every cost (2.1.5.1)', () => {
+  // The CA$1,999 monthly fixture: 6,000 included minutes at CA$0.018 and 200 GB of storage at CA$0.05 a GB-month.
+  const GB = 1_000_000_000;
+  const minutes = quota({ includedQuantity: 6_000 });
+  const disk = storage({ includedQuantity: 200 * GB });
+  const callRate = voiceRate({ unit_amount_micros: 1_800_000 });
+  const diskRate = { providerKey: 'cloud', driverBasis: 'byte_days', microsPerUnit: 500 * CENTS / (100 * GB * 30), currency: 'CAD' };
+  const fixture = (over: Partial<CalculationContext> = {}) => context({
+    basePriceMinor: 199_900, candidatePricesMinor: [199_900], quotas: [minutes, disk], providerRates: [callRate], infrastructureRates: [diskRate], ...over,
+  });
+  const PROFILES = ['low', 'expected', 'heavy', 'max_allowance'] as const;
+
+  it('states complete direct costs of CA$29.50, CA$59.00, CA$94.40 and CA$118.00, and contribution from them', () => {
+    const results = PROFILES.map((profile) => calculatePackageEconomics(fixture(), profile));
+    expect(results.map((result) => result.directCosts)).toEqual([2_950, 5_900, 9_440, 11_800].map((amountMinor) => ({ state: 'complete', amountMinor })));
+    expect(results[1].grossContributionMinor).toBe(194_000);
+    expect(results[3].grossContributionMinor).toBe(188_100);
+    expect(results[1].revenue).toEqual({ state: 'complete', amountMinor: 199_900 });
+    expect(results[1].meters.map((meter) => meter.cost)).toEqual([{ state: 'complete', amountMinor: 5_400 }, { state: 'complete', amountMinor: 500 }]);
+  });
+
+  it('keeps a known subtotal apart from the cost when the storage rate is missing, and names what is missing', () => {
+    const result = calculatePackageEconomics(fixture({ infrastructureRates: [] }), 'expected');
+    expect(result.directCosts).toEqual({ state: 'partial', knownMinor: 5_400, missing: [{ kind: 'infrastructure_rate', allowance: 'Storage', text: 'Storage: no recorded infrastructure rate' }] });
+    expect(result.meters.map((meter) => meter.cost.state)).toEqual(['complete', 'unknown']);
+    expect(result.grossContributionMinor).toBeNull();
+    expect(result.grossMargin).toBeNull();
+    expect(result.status).toBe('incomplete_cost_data');
+    // Revenue is still usable.
+    expect(result.revenue).toEqual({ state: 'complete', amountMinor: 199_900 });
+  });
+
+  it('is unknown, never zero, when both required rates are missing', () => {
+    const result = calculatePackageEconomics(fixture({ providerRates: [], infrastructureRates: [] }), 'expected');
+    expect(result.directCosts.state).toBe('unknown');
+    expect(result.missingCosts.map((item) => item.kind)).toEqual(['supplier_rate', 'infrastructure_rate']);
+    expect(result.meters.map((meter) => meter.cost.state)).toEqual(['unknown', 'unknown']);
+    expect(result.grossContributionMinor).toBeNull();
+  });
+
+  it('reads explicitly zero rates as a confirmed zero, with contribution and margin stated', () => {
+    const result = calculatePackageEconomics(fixture({ providerRates: [voiceRate({ unit_amount_micros: 0 })], infrastructureRates: [{ ...diskRate, microsPerUnit: 0 }] }), 'max_allowance');
+    expect(result.directCosts).toEqual({ state: 'zero' });
+    expect(result.meters.map((meter) => meter.cost)).toEqual([{ state: 'zero' }, { state: 'zero' }]);
+    expect(result.grossContributionMinor).toBe(199_900);
+    expect(result.grossMargin).toBe(1);
+  });
+
+  it('names a missing exchange rate against the allowance it affects', () => {
+    const result = calculatePackageEconomics(fixture({ providerRates: [voiceRate({ currency: 'USD', unit_amount_micros: 1_300_000 })] }), 'expected');
+    expect(result.missingCosts).toEqual([{ kind: 'exchange_rate', allowance: 'Voice minutes', text: 'Voice minutes: no USD to CAD exchange rate' }]);
+    expect(result.directCosts).toEqual({ state: 'partial', knownMinor: 500, missing: result.missingCosts });
+  });
+
+  it('keeps a missing price, a zero price and a loss apart', () => {
+    const missing = calculatePackageEconomics(fixture({ basePriceMinor: null, candidatePricesMinor: [] }), 'expected');
+    expect(missing.revenue).toEqual({ state: 'unknown', missing: ['Monthly price: none recorded'] });
+    expect(missing.directCosts).toEqual({ state: 'complete', amountMinor: 5_900 });
+    expect(missing.grossContributionMinor).toBeNull();
+    const zero = calculatePackageEconomics(fixture(), 'expected', 0);
+    expect(zero.revenue).toEqual({ state: 'complete', amountMinor: 0 });
+    expect(zero.grossContributionMinor).toBe(-5_900);
+    expect(zero.grossMargin).toBeNull();
+    const loss = calculatePackageEconomics(fixture(), 'expected', 5_000);
+    expect(loss.grossContributionMinor).toBe(-900);
+    expect(loss.grossMargin).toBeCloseTo(-0.18);
+  });
+
+  it('reads a count no cost model covers as outside the model, not as free, and leaves the total alone', () => {
+    const seats = quota({ id: 'q-seats', allowanceKey: 'seats', label: 'Seats', unit: 'user', includedQuantity: 5, period: 'none', meterId: null, allowanceType: 'recurring_resource', overageBehavior: 'not_applicable', overagePolicy: 'blocked' });
+    const result = calculatePackageEconomics(fixture({ quotas: [minutes, disk, seats] }), 'expected');
+    expect(result.meters.find((meter) => meter.allowanceKey === 'seats')!.cost).toEqual({ state: 'not_applicable' });
+    expect(result.directCosts).toEqual({ state: 'complete', amountMinor: 5_900 });
+  });
+
+  it('reads the annual CA$19,990 as CA$1,665.83 a month, CA$0.04 left by rounding, all the cash in month 1', () => {
+    const result = calculatePackageEconomics(fixture({ priceBasis: 'year', basePriceMinor: 1_999_000, candidatePricesMinor: [1_999_000] }), 'expected');
+    expect(result.billing).toMatchObject({ contractedMinor: 1_999_000, monthlyEquivalentMinor: 166_583, roundingResidualMinor: 4 });
+    expect(result.billing!.firstYearCashMinor).toEqual([1_999_000, ...Array(11).fill(0)]);
+    expect(result.revenue).toEqual({ state: 'complete', amountMinor: 166_583 });
+    expect(result.grossContributionMinor).toBe(166_583 - 5_900);
   });
 });

@@ -7,6 +7,16 @@ import {
   organizationEffectiveQuotas,
   organizationPlanPrice,
 } from '@/lib/domain/catalogue/organization-plans';
+import { grossMargin, marginBasisPoints, microsToMinor, normalizeBilling, priceForMargin, type BillingNormalization } from '@/lib/domain/finance/calculations';
+
+/**
+ * The interval a simulated price is stated in. A monthly price is read as it is; a yearly price is
+ * read as its monthly equivalent (`normalizeBilling`) beside what was contracted and when the cash
+ * arrives. A simulation states its basis and never puts one interval's price in for the other's.
+ */
+export type PriceBasis = 'month' | 'year';
+export const PRICE_BASES: readonly PriceBasis[] = ['month', 'year'];
+const BASIS_NAME: Record<PriceBasis, string> = { month: 'Monthly', year: 'Annual' };
 
 /**
  * How much of each allowance a scenario consumes.
@@ -50,6 +60,51 @@ export type AllowanceKind = 'usage' | 'storage' | 'standing';
 /** A cost converted into the scenario's currency: from which currency, at which published rate. */
 export type CostConversion = { currency: string; rate: number };
 
+/**
+ * What is missing from a cost, and where it would be recorded: a supplier rate (Costs → Supplier
+ * rates), an infrastructure cost (Costs → Infrastructure), an exchange rate, a cost model for a
+ * meter, or a scenario's own cost in another currency.
+ */
+export type MissingCostKind = 'supplier_rate' | 'infrastructure_rate' | 'exchange_rate' | 'cost_model' | 'scenario_cost';
+export type MissingCost = { kind: MissingCostKind; allowance: string; text: string };
+
+/**
+ * A direct cost, read one way on every screen (ADR-072, `Figure`). Unknown is never shown as zero,
+ * and a subtotal is never shown as the cost.
+ * - `zero`: every cost that applies is known and comes to zero: explicitly zero rates, or nothing consumed.
+ * - `complete`: every cost that applies is known; `amountMinor` is above zero.
+ * - `partial`: some costs are known; `knownMinor` is their subtotal, not the cost. `missing` names the rest.
+ * - `unknown`: no cost that applies is known; `missing` names why.
+ * - `not_applicable`: the model costs nothing here (a seat or other count no cost model covers).
+ */
+export type CostFigure =
+  | { state: 'zero' }
+  | { state: 'complete'; amountMinor: number }
+  | { state: 'partial'; knownMinor: number; missing: MissingCost[] }
+  | { state: 'unknown'; missing: MissingCost[] }
+  | { state: 'not_applicable' };
+
+/**
+ * Monthly revenue, read one way on every screen. A zero price is a real price (`complete`, 0); a
+ * missing price is not (`unknown`, or `partial` beside known add-on or usage revenue).
+ */
+export type RevenueFigure =
+  | { state: 'complete'; amountMinor: number }
+  | { state: 'partial'; knownMinor: number; missing: string[] }
+  | { state: 'unknown'; missing: string[] };
+
+/** The figure for costs with `knownMinor` known, `missing` not, and `applies` whether any cost applies at all. */
+export function costFigure(knownMinor: number, missing: MissingCost[], options: { applies: boolean; anyKnown: boolean }): CostFigure {
+  if (missing.length) return options.anyKnown ? { state: 'partial', knownMinor, missing } : { state: 'unknown', missing };
+  if (!options.applies) return { state: 'not_applicable' };
+  return knownMinor === 0 ? { state: 'zero' } : { state: 'complete', amountMinor: knownMinor };
+}
+
+/** The cost when it is known in full (zero included); null while anything is missing or nothing applies. */
+export function knownCost(figure: CostFigure): number | null {
+  return figure.state === 'zero' ? 0 : figure.state === 'complete' ? figure.amountMinor : null;
+}
+
 export type MeterEconomics = {
   allowanceKey: string;
   label: string;
@@ -66,6 +121,8 @@ export type MeterEconomics = {
   knownCogsMinor: number;
   conversions: CostConversion[];
   unknownComponents: string[];
+  /** This allowance's direct cost in the one reading every screen uses. */
+  cost: CostFigure;
   overageQuantity: number;
   overageRevenueMinor: number;
   overageRateMicros: number | null;
@@ -85,8 +142,14 @@ export type PackageEconomicsResult = {
   planLabel: string;
   profile: SimulationProfile;
   currency: string;
-  /** The monthly price simulated; null when no monthly price is recorded and none was chosen. */
+  /** The price simulated, as contracted in `priceBasis`; null when none is recorded in that interval and none was chosen. */
   candidateAmountMinor: number | null;
+  priceBasis: PriceBasis;
+  /** The simulated price read for analysis: contracted amount, monthly equivalent, rounding residual and first-year cash. */
+  billing: BillingNormalization | null;
+  /** A one-time fee recorded for the plan in this currency: revenue, never part of monthly revenue. */
+  oneTimeFeeMinor: number | null;
+  /** Monthly: the price's monthly equivalent plus add-ons'. */
   recurringRevenueMinor: number;
   usageRevenueMinor: number;
   totalRevenueMinor: number;
@@ -94,11 +157,19 @@ export type PackageEconomicsResult = {
   /** Storage and other infrastructure-attributable cost this scenario expects to incur — a real recorded rate applied to expected consumption, never a hard-coded vendor price (B6). */
   infrastructureCogsMinor: number;
   manualDirectCogsMinor: number;
+  /** How many direct costs the draft scenario typed; none means the scenario line does not apply. */
+  manualCostCount: number;
   totalKnownCogsMinor: number;
   grossContributionMinor: number | null;
   grossMargin: number | null;
   costCoverage: number;
   unknownCosts: string[];
+  /** Direct costs in the one reading every screen uses; `totalKnownCogsMinor` alone is only a subtotal. */
+  directCosts: CostFigure;
+  /** What is missing from direct costs, each with the allowance it affects and where it is recorded. */
+  missingCosts: MissingCost[];
+  /** Monthly revenue in the one reading every screen uses. */
+  revenue: RevenueFigure;
   /** Revenue the scenario cannot state: no monthly price, or an add-on with no price in this currency. */
   unknownRevenue: string[];
   targetMargin: number | null;
@@ -174,15 +245,22 @@ export type CalculationContext = {
   planLabel: string;
   organizationId: string | null;
   currency: string;
-  /** The monthly price in force, or null when none is recorded in this currency. */
+  /** The price in force in `priceBasis`, as contracted, or null when none is recorded in this currency. */
   basePriceMinor: number | null;
+  priceBasis: PriceBasis;
+  /** The intervals this source has a price recorded in; a draft scenario's candidates are monthly. */
+  priceBases: PriceBasis[];
+  oneTimeFeeMinor: number | null;
   priceSource: string;
   candidatePricesMinor: number[];
   quotas: WorkingQuota[];
   selectedAddonLabels: string[];
+  /** Add-ons' monthly equivalent, each read in `priceBasis`. */
   addonRevenueMinor: number;
   manualDirectCogsMinor: number;
   manualUnknownCosts: string[];
+  /** Whether the scenario states direct costs of its own (known or not). */
+  manualCostCount?: number;
   unknownRevenue: string[];
   assumptions: Map<string, number>;
   costModels: CostModel[];
@@ -338,8 +416,12 @@ export function calculatePackageEconomics(
   let knownComponents = 0;
   let hasUsageAssumptions = false;
   const unknown = new Set(context.manualUnknownCosts);
+  const missingCosts: MissingCost[] = context.manualUnknownCosts.map((text) => ({ kind: 'scenario_cost' as const, allowance: text.split(':')[0], text }));
   const unknownRevenue = new Set(context.unknownRevenue);
   const meters: MeterEconomics[] = [];
+  // Whether any cost applies, and whether any part of one is known: a subtotal is not a cost.
+  let costApplies = (context.manualCostCount ?? 0) > 0;
+  let anyCostKnown = (context.manualCostCount ?? 0) > context.manualUnknownCosts.length;
 
   for (const quota of context.quotas) {
     const kind = allowanceKind(quota);
@@ -353,71 +435,95 @@ export function calculatePackageEconomics(
     // A capacity allowance with no meter and a byte unit is storage: expected consumption times
     // a real recorded infrastructure rate, never a provider's price typed into this file (B6). Any
     // other capacity allowance with no meter and no recorded rate carries no cost assumption here.
-    if (kind === 'storage' && quantity > 0) {
+    const meterMissing: MissingCost[] = [];
+    const miss = (kind: MissingCostKind, text: string) => { meterUnknown.push(text); meterMissing.push({ kind, allowance: quota.label, text }); };
+    if (kind === 'storage') {
       let knownCogsMinor = 0;
-      const rate = context.infrastructureRates.find((candidate) => candidate.driverBasis === 'byte_days');
-      if (!rate) meterUnknown.push(`${quota.label}: no recorded infrastructure rate`);
-      else {
-        const converted = convertMicros(context, quantity * 30 * rate.microsPerUnit, rate.currency);
-        if (converted === null) meterUnknown.push(`${quota.label}: no ${rate.currency} to ${context.currency} exchange rate`);
+      if (quantity > 0) {
+        const rate = context.infrastructureRates.find((candidate) => candidate.driverBasis === 'byte_days');
+        if (!rate) miss('infrastructure_rate', `${quota.label}: no recorded infrastructure rate`);
         else {
-          knownCogsMinor = Math.round(converted.micros / 1_000_000);
-          addConversion(conversions, converted.conversion);
+          const converted = convertMicros(context, quantity * 30 * rate.microsPerUnit, rate.currency);
+          if (converted === null) miss('exchange_rate', `${quota.label}: no ${rate.currency} to ${context.currency} exchange rate`);
+          else {
+            knownCogsMinor = microsToMinor(converted.micros);
+            addConversion(conversions, converted.conversion);
+          }
         }
       }
       for (const item of meterUnknown) unknown.add(item);
+      missingCosts.push(...meterMissing);
+      // Storage always costs something when consumed; nothing consumed is a confirmed zero.
+      const cost = costFigure(knownCogsMinor, meterMissing, { applies: true, anyKnown: false });
+      costApplies = true;
+      if (!meterMissing.length) anyCostKnown = true;
       infrastructureCogsMinor += knownCogsMinor;
-      meters.push({ ...row, knownCogsMinor, conversions, unknownComponents: meterUnknown, overageQuantity: Math.max(0, quantity - quota.includedQuantity),
+      meters.push({ ...row, knownCogsMinor, conversions, unknownComponents: meterUnknown, cost, overageQuantity: Math.max(0, quantity - quota.includedQuantity),
         overageRevenueMinor: 0, overageRateMicros: null, overageRateSource: null });
       continue;
     }
 
     let meterCostMicros = 0;
+    let meterKnown = 0;
     const models = quota.meterId ? context.costModels.filter((model) => model.meter_id === quota.meterId) : [];
     for (const model of models) {
       if (model.required) requiredComponents += 1;
       const resolved = resolveProviderRate(context, model);
       if (!resolved) {
-        if (model.required) meterUnknown.push(`${quota.label}: missing supplier rate (${model.component_key})`);
+        if (model.required) miss('supplier_rate', `${quota.label}: missing supplier rate (${model.component_key})`);
         continue;
       }
       const converted = convertMicros(context, quantity * Number(model.quantity_multiplier) * resolved.rate, resolved.currency);
       if (converted === null) {
-        if (model.required) meterUnknown.push(`${quota.label}: no ${resolved.currency} to ${context.currency} exchange rate`);
+        if (model.required) miss('exchange_rate', `${quota.label}: no ${resolved.currency} to ${context.currency} exchange rate`);
         continue;
       }
       if (model.required) knownComponents += 1;
+      meterKnown += 1;
       addConversion(conversions, converted.conversion);
       meterCostMicros += converted.micros;
     }
-    if (quota.meterId && quantity > 0 && models.length === 0) meterUnknown.push(`${quota.label}: no cost model`);
+    if (quota.meterId && quantity > 0 && models.length === 0) miss('cost_model', `${quota.label}: no cost model`);
     for (const item of meterUnknown) unknown.add(item);
+    missingCosts.push(...meterMissing);
 
     const overageQuantity = Math.max(0, quantity - quota.includedQuantity);
     const retailRate = quota.meterId && quota.overageBehavior === 'metered' ? resolveRetailRate(context, quota.meterId) : null;
     let overageRevenueMinor = 0;
     if (overageQuantity > 0 && quota.overageBehavior === 'metered') {
-      if (retailRate) overageRevenueMinor = Math.round((overageQuantity * Number(retailRate.unit_amount_micros)) / 1_000_000);
+      if (retailRate) overageRevenueMinor = microsToMinor(overageQuantity * Number(retailRate.unit_amount_micros));
       else unknownRevenue.add(`${quota.label}: no price for additional usage`);
     }
     usageRevenueMinor += overageRevenueMinor;
-    const knownCogsMinor = Math.round(meterCostMicros / 1_000_000);
+    const knownCogsMinor = microsToMinor(meterCostMicros);
     knownProviderCogsMinor += knownCogsMinor;
-    meters.push({ ...row, knownCogsMinor, conversions, unknownComponents: meterUnknown, overageQuantity, overageRevenueMinor,
+    // A meter applies a cost when the model prices it; a count with no meter and no model (seats) is
+    // outside what is modeled, not free. Nothing consumed is a confirmed zero.
+    const applies = models.length > 0 || Boolean(quota.meterId && quantity > 0);
+    const cost = quota.meterId && quantity === 0 && applies ? { state: 'zero' as const }
+      : costFigure(knownCogsMinor, quantity === 0 ? [] : meterMissing, { applies, anyKnown: meterKnown > 0 });
+    if (applies) costApplies = true;
+    if (cost.state === 'zero' || cost.state === 'complete' || cost.state === 'partial') anyCostKnown = true;
+    meters.push({ ...row, knownCogsMinor, conversions, unknownComponents: meterUnknown, cost, overageQuantity, overageRevenueMinor,
       overageRateMicros: retailRate ? Number(retailRate.unit_amount_micros) : null,
       overageRateSource: retailRate ? RATE_SCOPE_LABEL[retailRate.scope] : null });
   }
 
-  if (candidateAmountMinor === null) unknownRevenue.add('Monthly price: none recorded');
-  const recurringRevenueMinor = (candidateAmountMinor ?? 0) + context.addonRevenueMinor;
+  if (candidateAmountMinor === null) unknownRevenue.add(`${BASIS_NAME[context.priceBasis]} price: none recorded`);
+  const billing = candidateAmountMinor === null ? null : normalizeBilling(candidateAmountMinor, context.priceBasis);
+  const recurringRevenueMinor = (billing?.monthlyEquivalentMinor ?? 0) + context.addonRevenueMinor;
   const totalRevenueMinor = recurringRevenueMinor + usageRevenueMinor;
   const totalKnownCogsMinor = knownProviderCogsMinor + infrastructureCogsMinor + context.manualDirectCogsMinor;
   const unknownCosts = [...unknown];
   const revenueGaps = [...unknownRevenue];
+  const directCosts = costFigure(totalKnownCogsMinor, missingCosts, { applies: costApplies, anyKnown: anyCostKnown });
+  const knownRevenue = totalRevenueMinor > 0 || (candidateAmountMinor !== null);
+  const revenue: RevenueFigure = !revenueGaps.length ? { state: 'complete', amountMinor: totalRevenueMinor }
+    : knownRevenue ? { state: 'partial', knownMinor: totalRevenueMinor, missing: revenueGaps } : { state: 'unknown', missing: revenueGaps };
   const complete = unknownCosts.length === 0 && revenueGaps.length === 0;
   const contribution = complete ? totalRevenueMinor - totalKnownCogsMinor : null;
   // A margin is a share of revenue; with no revenue there is none, even when costs are known.
-  const margin = complete && totalRevenueMinor > 0 ? contribution! / totalRevenueMinor : null;
+  const margin = complete ? grossMargin(contribution!, totalRevenueMinor) : null;
   const policy = context.policy;
   const status: PackageEconomicsStatus = !complete
     ? 'incomplete_cost_data'
@@ -443,28 +549,52 @@ export function calculatePackageEconomics(
     profile,
     currency: context.currency,
     candidateAmountMinor,
+    priceBasis: context.priceBasis,
+    billing,
+    oneTimeFeeMinor: context.oneTimeFeeMinor,
     recurringRevenueMinor,
     usageRevenueMinor,
     totalRevenueMinor,
     knownProviderCogsMinor,
     infrastructureCogsMinor,
     manualDirectCogsMinor: context.manualDirectCogsMinor,
+    manualCostCount: context.manualCostCount ?? 0,
     totalKnownCogsMinor,
     grossContributionMinor: contribution,
     grossMargin: margin,
     costCoverage: requiredComponents ? knownComponents / requiredComponents : hasUsageAssumptions ? 0 : 1,
     unknownCosts,
+    directCosts,
+    missingCosts,
+    revenue,
     unknownRevenue: revenueGaps,
     targetMargin: policy?.target ?? null,
     warningMargin: policy?.warning ?? null,
     hardFloorMargin: policy?.floor ?? null,
     status,
-    requiredRevenueForTargetMinor: unknownCosts.length === 0 && policy ? Math.ceil(totalKnownCogsMinor / (1 - policy.target)) : null,
+    requiredRevenueForTargetMinor: unknownCosts.length === 0 && policy ? requiredRevenue(totalKnownCogsMinor, policy.target) : null,
     meters,
     selectedAddons: context.selectedAddonLabels,
     priceSource: context.priceSource,
     calculatedAt: context.at,
   };
+}
+
+/** The monthly revenue at which known direct costs leave the target margin, rounded up. */
+function requiredRevenue(costMinor: number, target: number): number | null {
+  const price = priceForMargin(BigInt(Math.max(0, costMinor)), BigInt(marginBasisPoints(target)));
+  return price === null ? null : Number(price);
+}
+
+/** The price recorded in an interval: approved, in force at `at`, in `currency` when one is given. */
+function priceIn(prices: Awaited<ReturnType<typeof listPlanPrices>>, interval: PriceBasis | 'one_time', at: string, currency?: string) {
+  return prices.find((price) => price.approvalState === 'approved' && price.billingInterval === interval && (!currency || price.currency === currency)
+    && price.effectiveFrom <= at && (!price.effectiveTo || price.effectiveTo > at)) ?? null;
+}
+
+/** The basis asked for; otherwise monthly where a monthly price is recorded, else annual where one is. */
+function chooseBasis(requested: PriceBasis | undefined, recorded: PriceBasis[]): PriceBasis {
+  return requested ?? (recorded.includes('month') || !recorded.includes('year') ? 'month' : 'year');
 }
 
 async function latestDraft(db: Db, scenarioId: string) {
@@ -514,8 +644,11 @@ export async function saveDraftScenario(db: Db, input: {
   return data as string;
 }
 
-async function loadContext(db: Db, source: SimulationSource): Promise<CalculationContext> {
+async function loadContext(db: Db, source: SimulationSource, requestedBasis?: PriceBasis): Promise<CalculationContext> {
   const at = new Date().toISOString();
+  let priceBasis: PriceBasis = 'month';
+  let priceBases: PriceBasis[] = [];
+  let oneTimeFeeMinor: number | null = null;
   let planId: string;
   let organizationId: string | null = null;
   let sourceLabel: string;
@@ -526,6 +659,7 @@ async function loadContext(db: Db, source: SimulationSource): Promise<Calculatio
   let quotas: WorkingQuota[] = [];
   let addonIds: string[] = [];
   let manualDirectCogsMinor = 0;
+  let manualCostCount = 0;
   const manualUnknownCosts: string[] = [];
   const unknownRevenue: string[] = [];
 
@@ -536,6 +670,7 @@ async function loadContext(db: Db, source: SimulationSource): Promise<Calculatio
     currency = draft.version.currency;
     candidatePricesMinor = draft.version.candidate_prices_minor.map(Number);
     basePriceMinor = candidatePricesMinor[0] ?? null;
+    priceBases = ['month'];
     priceSource = `Draft scenario · revision ${draft.version.revision}`;
     addonIds = draft.addons.map((row) => row.addon_plan_id);
     quotas = (await listPlanQuotas(db, planId)).map((quota) => ({ ...quota, provenance: 'Plan default' }));
@@ -555,6 +690,7 @@ async function loadContext(db: Db, source: SimulationSource): Promise<Calculatio
       const utilization = value?.utilization === null || value?.utilization === undefined ? undefined : Number(value.utilization);
       return { ...quota, expectedQuantity, fixedQuantity, utilization, provenance: value || fixedQuantity !== undefined ? 'Draft scenario assumption' : quota.provenance };
     });
+    manualCostCount = draft.costs.length;
     for (const cost of draft.costs) {
       if (cost.currency === currency) manualDirectCogsMinor += Number(cost.amount_minor);
       else manualUnknownCosts.push(`${cost.label}: no ${cost.currency} to ${currency} exchange rate`);
@@ -565,9 +701,13 @@ async function loadContext(db: Db, source: SimulationSource): Promise<Calculatio
     if (!assignment) throw new DomainError('This organization has no current base Plan.', 'package_economics.no_plan');
     planId = assignment.planId;
     sourceLabel = 'Organization agreement';
-    const price = await organizationPlanPrice(db, { organizationId, planId, at });
+    const [monthly, annual, oneTime] = await Promise.all((['month', 'year', 'one_time'] as const).map((billingInterval) => organizationPlanPrice(db, { organizationId: organizationId!, planId, at, billingInterval })));
+    priceBases = PRICE_BASES.filter((basis) => (basis === 'month' ? monthly : annual) !== null);
+    priceBasis = chooseBasis(requestedBasis, priceBases);
+    const price = priceBasis === 'month' ? monthly : annual;
     if (price) { currency = price.currency; basePriceMinor = price.amountMinor; priceSource = price.source === 'agreement' ? 'Contract override' : 'Plan default'; }
-    else priceSource = 'No monthly price recorded';
+    else priceSource = `No ${BASIS_NAME[priceBasis].toLowerCase()} price recorded`;
+    if (oneTime && oneTime.currency === currency) oneTimeFeeMinor = oneTime.amountMinor;
     quotas = (await organizationEffectiveQuotas(db, { organizationId, at })).map(asQuota);
     addonIds = (await currentAddonAssignments(db, { organizationId })).map((row) => row.planId);
     candidatePricesMinor = basePriceMinor === null ? [] : [basePriceMinor];
@@ -575,10 +715,12 @@ async function loadContext(db: Db, source: SimulationSource): Promise<Calculatio
     planId = source.id;
     sourceLabel = 'Plan default';
     const prices = await listPlanPrices(db, planId);
-    const current = prices.find((price) => price.approvalState === 'approved' && price.billingInterval === 'month' && price.effectiveFrom <= at && (!price.effectiveTo || price.effectiveTo > at));
+    priceBases = PRICE_BASES.filter((basis) => priceIn(prices, basis, at) !== null);
+    priceBasis = chooseBasis(requestedBasis, priceBases);
+    const current = priceIn(prices, priceBasis, at);
     if (current) { currency = current.currency; basePriceMinor = current.amountMinor; }
-    // A yearly or one-time price is not divided into months here: that would be a pricing decision.
-    else priceSource = prices.some((price) => price.approvalState === 'approved' && price.billingInterval !== 'month') ? 'No monthly price recorded · other intervals only' : 'No monthly price recorded';
+    // The other interval's price is never put in for this one: the basis is shown and can be switched.
+    else priceSource = `No ${BASIS_NAME[priceBasis].toLowerCase()} price recorded`;
     candidatePricesMinor = basePriceMinor === null ? [] : [basePriceMinor];
     quotas = (await listPlanQuotas(db, planId)).map((quota) => ({ ...quota, provenance: 'Plan default' }));
     const { data, error } = await db.from('price_book_item_addons').select('addon_plan_id').eq('plan_id', planId).eq('included_by_default', true).not('addon_plan_id', 'is', null);
@@ -588,22 +730,24 @@ async function loadContext(db: Db, source: SimulationSource): Promise<Calculatio
 
   const plan = await getPlanById(db, planId);
   if (!plan) throw new DomainError('The selected Plan no longer exists.', 'package_economics.no_plan');
+  if (source.type !== 'organization_agreement') oneTimeFeeMinor = priceIn(await listPlanPrices(db, planId), 'one_time', at, currency)?.amountMinor ?? null;
+  const basisName = BASIS_NAME[priceBasis].toLowerCase();
   const addonPlans = (await Promise.all(addonIds.map((id) => getPlanById(db, id)))).filter((item) => item !== null);
   let addonRevenueMinor = 0;
   for (const addon of addonPlans) {
     if (source.type === 'organization_agreement' && organizationId) {
       // The business's effective allowances already include its add-ons' (organization_effective_quotas
       // reads every current assignment), so they are not added a second time.
-      const price = await organizationPlanPrice(db, { organizationId, planId: addon.id, at });
-      if (price && price.currency === currency) addonRevenueMinor += price.amountMinor;
-      else unknownRevenue.push(price ? `${addon.label}: priced in ${price.currency}, not ${currency}` : `${addon.label}: no monthly price recorded`);
+      const price = await organizationPlanPrice(db, { organizationId, planId: addon.id, at, billingInterval: priceBasis });
+      if (price && price.currency === currency) addonRevenueMinor += normalizeBilling(price.amountMinor, priceBasis).monthlyEquivalentMinor!;
+      else unknownRevenue.push(price ? `${addon.label}: priced in ${price.currency}, not ${currency}` : `${addon.label}: no ${basisName} price recorded`);
     } else {
       const addonQuotas = await listPlanQuotas(db, addon.id);
       quotas.push(...addonQuotas.map((quota) => ({ ...quota, provenance: `Add-on · ${addon.label}` })));
       const prices = await listPlanPrices(db, addon.id);
-      const price = prices.find((item) => item.approvalState === 'approved' && item.billingInterval === 'month' && item.currency === currency && item.effectiveFrom <= at && (!item.effectiveTo || item.effectiveTo > at));
-      if (price) addonRevenueMinor += price.amountMinor;
-      else unknownRevenue.push(`${addon.label}: no monthly price in ${currency}`);
+      const price = priceIn(prices, priceBasis, at, currency);
+      if (price) addonRevenueMinor += normalizeBilling(price.amountMinor, priceBasis).monthlyEquivalentMinor!;
+      else unknownRevenue.push(`${addon.label}: no ${basisName} price in ${currency}`);
     }
   }
   quotas = mergeQuotas(quotas);
@@ -647,9 +791,9 @@ async function loadContext(db: Db, source: SimulationSource): Promise<Calculatio
   }
   const policy = policyResult.data ? { target: Number(policyResult.data.target_margin), warning: Number(policyResult.data.warning_margin), floor: Number(policyResult.data.hard_floor_margin) } : null;
   return {
-    source, sourceLabel, planId, planLabel: plan.label, organizationId, currency, basePriceMinor,
+    source, sourceLabel, planId, planLabel: plan.label, organizationId, currency, basePriceMinor, priceBasis, priceBases, oneTimeFeeMinor,
     priceSource, candidatePricesMinor, quotas, selectedAddonLabels: addonPlans.map((item) => item.label),
-    addonRevenueMinor, manualDirectCogsMinor, manualUnknownCosts, unknownRevenue, assumptions,
+    addonRevenueMinor, manualDirectCogsMinor, manualUnknownCosts, manualCostCount, unknownRevenue, assumptions,
     costModels: (modelsResult.data ?? []).map((row) => ({ ...row, quantity_multiplier: Number(row.quantity_multiplier) })),
     providerRates: (providerRatesResult.data ?? []).map((row) => ({ ...row, unit_amount_micros: Number(row.unit_amount_micros) })),
     fxRates: (fxResult.data ?? []).map((row) => ({ ...row, rate: Number(row.rate) })),
@@ -697,11 +841,13 @@ async function loadUsageRates(
 
 export type PackageSimulation = {
   result: PackageEconomicsResult;
-  /** Each candidate monthly price at the same profile and quantities, so they can be read side by side. */
+  /** Each candidate price at the same profile, quantities and basis, so they can be read side by side. */
   comparisons: PackageEconomicsResult[];
   maxAllowance: PackageEconomicsResult;
   /** The selected price under every usage profile, and under the custom quantities when there are any. */
   sensitivity: PackageEconomicsResult[];
+  /** The intervals a price is recorded in for this source, so the basis can be switched to one that exists. */
+  priceBases: PriceBasis[];
 };
 
 /**
@@ -710,8 +856,10 @@ export type PackageSimulation = {
  */
 export async function simulatePackageEconomics(db: Db, input: {
   source: SimulationSource; profile: SimulationProfile; candidateAmountMinor?: number | null; customQuantities?: Record<string, number>;
+  /** The interval the candidate price is stated in. Omitted: monthly where recorded, else annual. */
+  priceBasis?: PriceBasis;
 }): Promise<PackageSimulation> {
-  const context = await loadContext(db, input.source);
+  const context = await loadContext(db, input.source, input.source.type === 'draft_scenario' ? 'month' : input.priceBasis);
   const custom = input.customQuantities ? new Map(Object.entries(input.customQuantities)) : undefined;
   const price = input.candidateAmountMinor === undefined ? context.basePriceMinor : input.candidateAmountMinor;
   const result = calculatePackageEconomics(context, input.profile, price, custom);
@@ -723,5 +871,6 @@ export async function simulatePackageEconomics(db: Db, input: {
     comparisons: candidates.map((amount) => (amount === price ? result : calculatePackageEconomics(context, input.profile, amount, custom))),
     maxAllowance: sensitivity.find((item) => item.profile === 'max_allowance')!,
     sensitivity,
+    priceBases: context.priceBases,
   };
 }

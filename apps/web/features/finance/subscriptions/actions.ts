@@ -44,8 +44,13 @@ type Area = Awaited<ReturnType<typeof requireOperatingArea>>;
 
 /** Changing a subscription takes `subscription.manage` in that business. */
 const mayManage = (context: Area) => context.organization.capabilities.includes('subscription.manage');
-/** Invoicing a period takes `invoice.issue` in that business. */
+/**
+ * Invoicing a period takes `invoice.issue` in that business, and both features: Subscriptions (this
+ * area's own, already required to enter it) and Invoices. The database asks the same
+ * (`issue_subscription_invoice`, 20261222170000).
+ */
 const mayIssue = (context: Area) => context.organization.capabilities.includes('invoice.issue');
+const mayInvoice = (context: Area) => context.gate.featureAvailability.has('subscriptions') && context.gate.featureAvailability.has('invoices');
 
 async function attempt(context: Area, permitted: boolean, write: (context: Area) => Promise<unknown>): Promise<SubscriptionActionState> {
   try {
@@ -128,6 +133,7 @@ export async function cancelSubscriptionAction(_: SubscriptionActionState, form:
 
 export async function issueSubscriptionInvoiceAction(_: SubscriptionActionState, form: FormData): Promise<SubscriptionActionState> {
   const context = await requireOperatingArea(field(form, 'organizationId'), 'finance-subscriptions');
+  if (!mayInvoice(context)) return { error: 'Invoicing is not available for this business.', recorded: false, id: null };
   return attempt(context, mayIssue(context), ({ db }) => issueSubscriptionInvoice(db, {
     subscriptionId: field(form, 'subscriptionId'),
     dueAt: field(form, 'dueOn') ? new Date(`${field(form, 'dueOn')}T23:59:59Z`).toISOString() : null,

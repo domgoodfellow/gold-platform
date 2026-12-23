@@ -186,7 +186,7 @@ test.describe.serial('Settings, Work and Finance UX correction', () => {
     await expect(started).toBeVisible();
     await expect(main(page).getByRole('link', { name: 'Set up pricing' })).toHaveCount(1);
     await expect(main(page).getByRole('heading', { name: 'Financial activity' })).toHaveCount(0);
-    await expect(main(page).getByText('No invoices, quotes or payments are recorded yet.')).toBeVisible();
+    await expect(main(page).getByText('Nothing is recorded yet.')).toBeVisible();
     await captureAll(page, 'finance-dashboard-empty', `/organizations/${fresh}/finance`, () => started);
     await captureAll(page, 'finance-catalog-empty', `/organizations/${fresh}/finance/catalog`, p => main(p).getByRole('button', { name: 'Add price item' }));
     await captureAll(page, 'finance-dashboard-populated', `/organizations/${populated}/finance`, p => main(p).getByRole('heading', { name: 'Needs attention' }));

@@ -380,7 +380,7 @@ describe('the operator shell navigation', () => {
       'sales', 'customers', 'opportunity-pipeline',
       'comms', 'calls', 'comms-inbox',
       'marketing', 'marketing-campaigns', 'marketing-audiences', 'marketing-leads', 'marketing-performance', 'support', 'support-cases', 'support-queue-workbench', 'support-service-levels-view', 'support-reports', 'ai', 'ai-agents', 'ai-deployments', 'ai-tools', 'ai-evaluations', 'ai-activity',
-      'finance', 'finance-catalog', 'finance-subscriptions', 'finance-quotes', 'finance-invoices', 'finance-payments', 'finance-expenses', 'finance-costs', 'finance-economics', 'finance-reports',
+      'finance', 'finance-catalog', 'finance-subscriptions', 'finance-quotes', 'finance-invoices', 'finance-payments', 'finance-expenses', 'finance-costs', 'finance-economics', 'finance-reports', 'finance-planning',
       'automations', 'automation-rules', 'automation-messages', 'automation-activity',
       'field', 'work', 'schedule', 'resources', 'locations', 'assets',
       'studio', 'studio-website', 'studio-portal', 'studio-forms', 'studio-templates',

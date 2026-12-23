@@ -34,10 +34,11 @@ export default async function FinanceCatalogPage({ params, searchParams }: PageP
   ]);
   const has = (capability: (typeof organization.capabilities)[number]) => organization.capabilities.includes(capability);
   const mayManage = has('price.manage');
+  // Creating Work from an item prices that Work, which is Quoting's (ADR-072); the database refuses it otherwise.
   return <AppPage>
     <CollectionHeader title="Catalog & Pricing" crumbs={[{ label: 'Finance', href: `/organizations/${organizationId}/finance` }]} actions={<>{returnTo === 'quote' && has('work_item.price') ? <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/finance/quotes?create=1`}>Return to new quote</ButtonLink> : null}{has('organization.manage') ? <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/settings/payments`}>Payment settings</ButtonLink> : null}{mayManage && has('integration.manage') ? <ButtonLink tone="secondary" size="small" href={libraryNewImportHref(organizationId, undefined, 'price_book')}>Import</ButtonLink> : null}</>} />
     {!organization.currency ? <CompactEmptyState kind="not-configured" action={has('organization.manage') ? <Link className="text-sm font-medium text-accent-text underline-offset-4 hover:underline" href={`/organizations/${organizationId}/settings/general#regional-heading`}>Choose a currency</Link> : undefined}>No trading currency is set, so services cannot be priced yet.</CompactEmptyState> : null}
-    <PricingManagement organizationId={organizationId} items={items} currency={organization.currency} mayManage={mayManage} types={types} mayCreate={has('work_item.create') && has('work_item.price')} note={mayManage ? 'Changing a price affects new quote lines only. Quoted Work and issued invoices keep their original prices.' : 'Your role can view the catalog but cannot change prices.'} />
+    <PricingManagement organizationId={organizationId} items={items} currency={organization.currency} mayManage={mayManage} types={types} mayCreate={has('work_item.create') && has('work_item.price') && gate.featureAvailability.has('quote_creation')} note={mayManage ? 'Changing a price affects new quote lines only. Quoted Work and issued invoices keep their original prices.' : 'Your role can view the catalog but cannot change prices.'} />
     {recurring ? <RecurringItemsSection organizationId={organizationId} items={recurring} mayManage={mayManage} sellsPlans={sellsPlans} /> : null}
   </AppPage>;
 }

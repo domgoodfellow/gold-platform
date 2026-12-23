@@ -180,8 +180,8 @@ Owner-approved order (2026-12-22). Finance's commercial enforcement and pricing 
 | Order | Work | Status |
 | --- | --- | --- |
 | 2.1.3 | Plan-aware invoicing and manual payment availability | DONE locally — needs hosted migration and acceptance |
-| 2.1.4 | Remaining Finance commercial enforcement and pricing calculation reliability | ACTIVE |
-| 2.1.5 | Finance presentation, commercial access, dashboard consistency and financial planning UI | PLANNED |
+| 2.1.4 | Remaining Finance commercial enforcement and pricing calculation reliability | DONE locally — needs hosted migration and acceptance |
+| 2.1.5 | Finance presentation, commercial access, dashboard consistency and financial planning UI | DONE locally, awaiting owner review — needs hosted migration and acceptance |
 | 2.1.6 | Product composition, commercial offerings, packages and saved financial scenarios | PLANNED |
 | 2.1.7 | Multi-period forecasts, growth simulation, profitability and scenario comparison | PLANNED |
 | 2.1.8 | Remaining commercial enforcement across Booking, Portals, Automations and related operations | PLANNED |
@@ -194,6 +194,8 @@ Owner-approved order (2026-12-22). Finance's commercial enforcement and pricing 
 | 2.6 | Approved Knowledge retrieval and citations | PLANNED |
 | 2.7 | Studio documentation editing and publication | PLANNED |
 | 2.8 | Public documentation and customer Help centers | PLANNED |
+
+How forecasting builds on 2.1.5 (ADR-072): Planning holds single-unit estimates and the Package simulator one month at a plan's usage; neither projects time. 2.1.6 adds saved scenarios and composed offerings as their own records, reusing the shared calculation primitives (`lib/domain/finance/calculations.ts`) rather than a third engine. 2.1.7 projects months forward from recorded subscriptions, read as monthly equivalents with cash timing kept apart, and from recorded expenses, so a forecast starts from the same figures the Dashboard shows. Estimates, forecasts and recorded results stay distinguishable on every surface; 2.1.10 compares actual with forecast.
 
 ## Later
 

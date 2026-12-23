@@ -1,6 +1,7 @@
 import {
   Banknote,
   Bot,
+  Calculator,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -54,6 +55,7 @@ import {
   UserCog,
   Users,
   UsersRound,
+  Wallet,
   Workflow,
   Wrench,
   Zap,
@@ -113,9 +115,10 @@ export const AREA_ICONS: Record<string, LucideIcon> = {
   'finance-invoices': Receipt,
   'finance-payments': Banknote,
   'finance-costs': Scale,
-  'finance-expenses': Scale,
+  'finance-expenses': Wallet,
   'finance-economics': TrendingUp,
   'finance-reports': ChartColumn,
+  'finance-planning': Calculator,
   // Automations
   automations: Zap,
   'automation-rules': Workflow,

@@ -18,6 +18,7 @@ import { handoffAcceptedProposal } from '@/lib/domain/customers/proposal-handoff
 import { customValuesFromFormData } from '@/lib/custom-fields';
 import { uploadDocument } from '@/lib/domain/documents/documents';
 import { DomainError } from '@/lib/domain/errors';
+import { FINANCE_FEATURES, financeFeatures } from '@/lib/application/finance/features';
 import type { UploadDocumentState } from '@/features/documents/upload-form';
 import { requireOrganization } from '@/lib/route/organization';
 
@@ -264,6 +265,8 @@ export async function sendCommercialProposalAction(
   await requireOrganization(organizationId);
   const customerId = String(formData.get('customerId') ?? '');
   const proposalId = String(formData.get('proposalId') ?? '');
+  // Sending is quoting; the row rule asks the same Feature.
+  if (!(await financeFeatures(db, organizationId)).has(FINANCE_FEATURES.quoting)) return { error: 'Quoting is not available for this business.' };
 
   try {
     await markCommercialProposalSent(db, { organizationId, proposalId });

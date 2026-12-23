@@ -112,6 +112,10 @@ describe('SECURITY DEFINER functions in app', () => {
         // invoker `create_price_book_item` and `update_price_book_item` call it as the caller; it
         // answers false for any business the caller is not a member of (20261222160000).
         'price_book_change_allowed',
+        // Whether the caller's own business holds Quoting (`quote_creation`). The `work_item_priced_lines`
+        // insert and `customer_commercial_proposals` update policies call it as the caller; it answers
+        // false for any business the caller is not a member of (20261222170000).
+        'quoting_allowed',
       ].sort(),
     );
   });

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { freshTorontoNumber } from '@/tests/support/phone-numbers';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,7 +46,8 @@ let staff: SupabaseClient;
 let mine: Tenant;
 let other: Tenant;
 
-const freshNumber = () => `+1416${Math.floor(1_000_000 + Math.random() * 8_999_999)}`;
+// Drawn until the application's own validator accepts it (tests/support/phone-numbers.ts).
+const freshNumber = freshTorontoNumber;
 
 async function newTenant(label: string): Promise<Tenant> {
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });

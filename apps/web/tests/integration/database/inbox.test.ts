@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { freshTorontoNumber } from '@/tests/support/phone-numbers';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -52,7 +53,8 @@ let mine: Tenant;
 let other: Tenant;
 
 /** A business number nobody else holds: the carrier's webhook finds a business by the number alone, so a number reused across runs would land in an old one. */
-const freshNumber = () => `+1416${Math.floor(1_000_000 + Math.random() * 8_999_999)}`;
+// Drawn until the application's own validator accepts it (tests/support/phone-numbers.ts).
+const freshNumber = freshTorontoNumber;
 
 async function account(label: string) {
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
@@ -400,12 +402,14 @@ describe('contact points and customers', () => {
   const normalize = async (fn: 'normalize_phone' | 'normalize_email', value: string | null) =>
     (await pg.query(`select app.${fn}($1) as v`, [value])).rows[0].v as string | null;
 
-  it('normalizes a phone number to E.164 only when the country is unambiguous', async () => {
+  it('normalizes a phone number to E.164 under the Canada (+1) dialing default, and nothing else is guessed', async () => {
     expect(await normalize('normalize_phone', '+1 (416) 555-0142')).toBe('+14165550142');
     expect(await normalize('normalize_phone', '+44 20 7946 0958')).toBe('+442079460958');
     expect(await normalize('normalize_phone', '0044 20 7946 0958')).toBe('+442079460958');
-    // No country code: it does not say which country, so it is not guessed.
-    expect(await normalize('normalize_phone', '(416) 555-0142')).toBeNull();
+    // A domestic ten-digit number is read under the explicit Canada (+1) default (docs/data.md);
+    // one that cannot be a North American number, or has no area code, is not guessed.
+    expect(await normalize('normalize_phone', '(416) 555-0142')).toBe('+14165550142');
+    expect(await normalize('normalize_phone', '(116) 555-0142')).toBeNull();
     expect(await normalize('normalize_phone', '555-0142')).toBeNull();
     expect(await normalize('normalize_phone', '+0123')).toBeNull();
     expect(await normalize('normalize_phone', null)).toBeNull();

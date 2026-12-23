@@ -91,8 +91,8 @@ export function CartesianChart({ title, data, presentation, height = 'standard' 
   const [active, setActive] = useState<number | null>(null);
   const router = useRouter();
   const describedBy = useId();
-  const horizontal = presentation === 'horizontal-bar';
-  const stacked = presentation === 'stacked-bar';
+  const horizontal = presentation === 'horizontal-bar' || presentation === 'stacked-horizontal-bar';
+  const stacked = presentation === 'stacked-bar' || presentation === 'stacked-horizontal-bar';
   const count = data.categories.length;
   const values = data.series.flatMap(series => series.points.map(point => point.value ?? 0));
   const stackTotals = data.categories.map((_, row) => data.series.reduce((sum, series) => sum + Math.max(0, series.points[row]?.value ?? 0), 0));

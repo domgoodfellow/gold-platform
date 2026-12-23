@@ -8,6 +8,7 @@ import {
   areaHref,
   areaRelevantToShape,
   areaVisibleTo,
+  areaPathOpen,
   configTarget,
   configTargetForHref,
   configTargetOffered,
@@ -228,6 +229,7 @@ export function projectShell(input: ShellInput): ShellSection[] {
   const eligible = (area: Area) =>
     areaEntitled(area, enabledModules, featureAvailability) &&
     areaVisibleTo(area, capabilities) &&
+    areaPathOpen(area, capabilities, featureAvailability) &&
     areaRelevantToShape(area, schedulableWork);
   const operable = (area: Area) => area.sidebar !== false && eligible(area);
 

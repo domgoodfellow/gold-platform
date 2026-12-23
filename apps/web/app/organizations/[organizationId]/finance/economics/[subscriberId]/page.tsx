@@ -38,7 +38,7 @@ function Row({ label, value, currency, strong }: { label: string; value: number;
 export default async function CostToServePage({ params }: PageProps<'/organizations/[organizationId]/finance/economics/[subscriberId]'>) {
   const { organizationId, subscriberId } = await params;
   const { db, gate } = await requireOperatingArea(organizationId, 'finance-economics');
-  if (!gate.featureAvailability.has('cost_to_serve')) notFound();
+  if (!gate.featureAvailability.has('cost_to_serve') || !/^[0-9a-f-]{36}$/i.test(subscriberId)) notFound();
   const tenant = await getTenant(db, subscriberId);
   if (!tenant) notFound();
   const [{ period, revenue, cost, infrastructureCosts, storage }, subscriptionByTenant] = await Promise.all([

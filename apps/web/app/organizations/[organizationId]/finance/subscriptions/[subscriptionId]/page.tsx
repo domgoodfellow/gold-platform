@@ -32,7 +32,8 @@ export default async function SubscriptionPage({ params }: PageProps<'/organizat
     <SubscriptionRecord
       organizationId={organizationId}
       model={model}
-      may={{ manage: has('subscription.manage'), issue: has('invoice.issue') }}
+      // Issuing a period by hand is subscription invoicing: Subscriptions (this area's own feature) and Invoices.
+      may={{ manage: has('subscription.manage'), issue: has('invoice.issue') && gate.featureAvailability.has('invoices') }}
       economics={economics}
       today={todayIso()}
       links={{

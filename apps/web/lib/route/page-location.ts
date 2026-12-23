@@ -123,7 +123,6 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   { id: 'record:finance-catalog-item', scope: 'organization', kind: 'record', pattern: 'finance/catalog/[itemId]', parent: 'area:finance-catalog', record: 'itemId' },
   { id: 'record:finance-subscription', scope: 'organization', kind: 'record', pattern: 'finance/subscriptions/[subscriptionId]', parent: 'area:finance-subscriptions', record: 'subscriptionId' },
   { id: 'record:finance-cost-to-serve', scope: 'organization', kind: 'record', pattern: 'finance/economics/[subscriberId]', parent: 'area:finance-economics', record: 'subscriberId' },
-  { id: 'view:finance-packages', scope: 'organization', kind: 'view', pattern: 'finance/economics/packages', parent: 'area:finance-economics', label: 'Packages' },
   { id: 'view:finance-search', scope: 'organization', kind: 'view', pattern: 'finance/search', parent: 'workspace:finance', label: 'Search', open: 'U-12' },
   { id: 'view:finance-reports', scope: 'organization', kind: 'view', pattern: 'finance/reports', parent: 'workspace:finance', label: 'Financial performance', open: 'U-12' },
   // Automations, AI, Studio
