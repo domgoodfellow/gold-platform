@@ -85,8 +85,8 @@ test.describe.serial('Finance planning: product pricing', () => {
           await expect(main(page).getByTestId('suggested-price')).toBeInViewport();
           // The toolbar's controls share one line; hints sit beneath them, not beside.
           const currency = await main(page).getByLabel('Currency', { exact: true }).boundingBox();
-          const clearButton = await main(page).getByRole('button', { name: 'Clear', exact: true }).boundingBox();
-          expect(Math.abs(currency!.y + currency!.height / 2 - (clearButton!.y + clearButton!.height / 2)), 'Clear level with Currency').toBeLessThan(4);
+          const saveButton = await main(page).getByRole('button', { name: 'Save', exact: true }).boundingBox();
+          expect(Math.abs(currency!.y + currency!.height / 2 - (saveButton!.y + saveButton!.height / 2)), 'Save level with Currency').toBeLessThan(4);
           await page.screenshot({ path: path.join(OUT, `pricing-first-viewport-${width}x${width === 1440 ? 900 : 800}.png`) });
         }
         await expect(main(page).getByText('Not saved', { exact: true })).toBeVisible();
@@ -135,8 +135,11 @@ test.describe.serial('Finance planning: product pricing', () => {
     await expect(page).toHaveURL(/\/finance\/planning/);
     await expect(main(page).getByLabel('Labor hours', { exact: true })).toHaveValue('3');
     expect(asked).toBe(1);
-    await main(page).getByRole('button', { name: 'Clear' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Clear estimate' }).click();
+    // New scenario discards the unsaved estimate, after asking.
+    await main(page).getByRole('button', { name: 'Scenario actions' }).click();
+    await page.getByRole('menuitem', { name: 'New scenario', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Discard and start new' }).click();
+    await expect(main(page).getByLabel('Labor hours', { exact: true })).toHaveValue('');
     await page.getByRole('link', { name: 'Finance', exact: true }).first().click();
     await expect(page).not.toHaveURL(/\/finance\/planning/);
     expect(asked).toBe(1);
@@ -214,8 +217,13 @@ test.describe.serial('Finance planning: product pricing', () => {
     } finally {
       for (const feature of features) await enableOrganizationFeature(db, { organizationId, featureId: feature.featureId });
     }
-    // The old Package simulator address is removed, not redirected.
-    await page.goto(`/organizations/${organizationId}/finance/economics/packages`);
+    // The old Package simulator address is removed, not redirected. The address is asked for once
+    // before the page opens it: on a dev server its first answer compiles the route, and a page
+    // navigating meanwhile can be cut off by that compile (net::ERR_ABORTED); a complete answer is
+    // the readiness signal.
+    const removed = `/organizations/${organizationId}/finance/economics/packages`;
+    await (await page.request.get(removed)).body();
+    await page.goto(removed);
     await expect(page.getByRole('heading', { name: /^This page does not exist/ })).toBeVisible();
     const foreign = await provisionFinanceBusiness({ db, userId, ownerEmail }, `Private planning ${Date.now()}`);
     const context = await browser.newContext({ storageState: COLLEAGUE_STORAGE_STATE });

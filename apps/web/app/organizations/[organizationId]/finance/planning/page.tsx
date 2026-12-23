@@ -4,7 +4,8 @@ import { PageHeader } from '@/components/headers/page-header';
 import { EmptyState } from '@/components/surfaces/section';
 import { Card } from '@/components/surfaces/card';
 import { PlanningViews } from '@/features/finance/planning/planning-views';
-import { ProductPricing } from '@/features/finance/planning/product-pricing';
+import { PricingScenarioWorkspace } from '@/features/finance/planning/pricing-scenarios';
+import type { OpenedScenario } from '@/features/finance/planning/scenario-actions';
 import { PackageSimulator } from '@/features/finance/economics/package-simulator';
 import { MarginTargetsSheet, UsageAssumptionSheet } from '@/features/finance/economics/assumptions';
 import { planningView, planningViews } from '@/lib/application/finance/planning';
@@ -13,6 +14,7 @@ import { listDraftScenarios, PRICE_BASES, simulatePackageEconomics, type PriceBa
 import { listMeters } from '@/lib/domain/commercial/catalogue';
 import { listTenants } from '@/lib/domain/platform/tenants';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
+import { getPricingScenario, getScenarioRevision } from '@/lib/domain/pricing/scenarios';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 import type { Db } from '@/lib/db/types';
 
@@ -29,7 +31,10 @@ const SIMULATED_METERS = ['voice_minutes', 'sms_segment', 'mms_messages', 'rcs_m
  * estimated cost at three target margins; the Package simulator (ADR-057) states a plan's, a draft's
  * or a business's expected margin from prices, allowances, usage assumptions and supplier costs.
  * Each view is offered and read under its own rule (`planningViews`): a view a member is not offered
- * is never read. Nothing here changes a price, a quote or an invoice.
+ * is never read. Product pricing keeps saved scenarios (ADR-073) for members with `cost.read`;
+ * `scenario` and `revision` in the address open one. A member offered Product pricing without
+ * `cost.read` gets the scratch calculator only: no saved scenario is read or sent to the browser.
+ * Nothing here changes a price, a quote or an invoice.
  */
 export default async function PlanningPage({ params, searchParams }: PageProps<'/organizations/[organizationId]/finance/planning'> & { searchParams: Search }) {
   const { organizationId } = await params;
@@ -40,7 +45,7 @@ export default async function PlanningPage({ params, searchParams }: PageProps<'
   if (!initial) notFound();
 
   const [pricing, packages] = await Promise.all([
-    offered.includes('pricing') ? listPriceBookItems(db, { organizationId }) : null,
+    offered.includes('pricing') ? loadPricing(db, organizationId, query, organization.capabilities.includes('cost.read')) : null,
     offered.includes('packages') ? loadPackages(db, query) : null,
   ]);
   const mayManageCosts = organization.capabilities.includes('cost.manage');
@@ -52,7 +57,19 @@ export default async function PlanningPage({ params, searchParams }: PageProps<'
       <PlanningViews
         initial={initial}
         panels={{
-          ...(pricing ? { pricing: <ProductPricing key={organizationId} currency={organization.currency} items={pricing} /> } : {}),
+          ...(pricing ? {
+            pricing: (
+              <PricingScenarioWorkspace
+                key={`${organizationId}:${pricing.opened?.scenario.id ?? ''}:${pricing.opened?.revision.revision ?? ''}`}
+                organizationId={organizationId}
+                currency={organization.currency}
+                items={pricing.items}
+                mayRead={pricing.mayRead}
+                mayManage={pricing.mayRead && organization.capabilities.includes('price.manage')}
+                initial={pricing.opened}
+              />
+            ),
+          } : {}),
           ...(packages ? {
             packages: packages.initial ? (
               <PackageSimulator
@@ -80,6 +97,33 @@ export default async function PlanningPage({ params, searchParams }: PageProps<'
       />
     </AppPage>
   );
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Everything Product pricing opens with; read only when the view is offered. The catalog offers the
+ * one-off items still sold. A link's `scenario` opens that saved scenario at its current revision,
+ * or at `revision`; without `cost.read` no scenario is read, and a link to one is not found, exactly
+ * as one that does not exist.
+ */
+async function loadPricing(db: Db, organizationId: string, query: Record<string, string | string[] | undefined>, mayRead: boolean) {
+  const scenarioId = one(query.scenario);
+  const revisionText = one(query.revision);
+  if (scenarioId && (!mayRead || !UUID.test(scenarioId))) notFound();
+  if (revisionText && (!scenarioId || !/^[1-9][0-9]{0,8}$/.test(revisionText))) notFound();
+  const [items, scenario] = await Promise.all([
+    listPriceBookItems(db, { organizationId }),
+    scenarioId ? getPricingScenario(db, { organizationId, scenarioId }) : null,
+  ]);
+  if (scenarioId && !scenario) notFound();
+  let opened: OpenedScenario | null = null;
+  if (scenario) {
+    const revision = await getScenarioRevision(db, { organizationId, scenarioId: scenario.id, revision: revisionText ? Number(revisionText) : scenario.currentRevision });
+    if (!revision) notFound();
+    opened = { scenario, revision };
+  }
+  return { items: items.filter((item) => item.saleStatus !== 'archived'), opened, mayRead };
 }
 
 /** Everything the Package simulator opens with; read only when the view is offered. A link's `source`, `id` and `basis` open that simulation. */

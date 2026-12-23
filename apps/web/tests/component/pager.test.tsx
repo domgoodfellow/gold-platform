@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Pager } from '@/components/patterns/pager';
 import { pageHref } from '@/lib/route/pagination';
 import { describeViolations, runAxe } from '@/tests/support/axe';
@@ -46,6 +46,22 @@ describe('Pager', () => {
     expect(screen.getByText('1–25')).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('in a dialog, asks for a page with buttons instead of links, and holds both while one loads', async () => {
+    const onPage = vi.fn();
+    const { container, rerender } = render(<Pager label="Revisions pages" page={2} pageSize={25} total={520} onPage={onPage} />);
+    const nav = screen.getByRole('navigation', { name: 'Revisions pages' });
+    expect(nav).toHaveTextContent('26–50 of 520');
+    expect(within(nav).queryByRole('link')).not.toBeInTheDocument();
+    fireEvent.click(within(nav).getByRole('button', { name: 'Next' }));
+    fireEvent.click(within(nav).getByRole('button', { name: 'Previous' }));
+    expect(onPage.mock.calls).toEqual([[3], [1]]);
+    rerender(<Pager label="Revisions pages" page={21} pageSize={25} total={520} onPage={onPage} busy />);
+    expect(screen.getByRole('navigation')).toHaveTextContent('501–520 of 520');
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(describeViolations(await runAxe(container))).toBe('');
   });
 
   it('shows nothing for an empty collection, whose empty state already speaks', () => {

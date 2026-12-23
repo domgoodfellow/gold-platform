@@ -12190,6 +12190,182 @@ export type Database = {
           },
         ]
       }
+      pricing_scenario_revisions: {
+        Row: {
+          balanced_bp: number
+          calculation_version: number
+          catalog_amount_minor: number | null
+          catalog_currency: string | null
+          catalog_item_id: string | null
+          catalog_item_name: string | null
+          catalog_read_at: string | null
+          catalog_unit: string | null
+          conservative_bp: number
+          created_at: string
+          created_by: string
+          currency: string
+          currency_digits: number
+          decision_note: string | null
+          fx_rate: number | null
+          fx_source_date: string | null
+          labor_hours_milli: number
+          labor_rate_minor: number
+          materials_minor: number
+          organization_id: string
+          other_minor: number
+          premium_bp: number
+          priced_unit: string
+          rationale: string | null
+          request_id: string
+          restored_from: number | null
+          results: Json
+          revision: number
+          scenario_id: string
+          scenario_name: string
+          selected_strategy: string
+          supplier_minor: number
+          zero_cost_note: string | null
+        }
+        Insert: {
+          balanced_bp: number
+          calculation_version: number
+          catalog_amount_minor?: number | null
+          catalog_currency?: string | null
+          catalog_item_id?: string | null
+          catalog_item_name?: string | null
+          catalog_read_at?: string | null
+          catalog_unit?: string | null
+          conservative_bp: number
+          created_at?: string
+          created_by: string
+          currency: string
+          currency_digits: number
+          decision_note?: string | null
+          fx_rate?: number | null
+          fx_source_date?: string | null
+          labor_hours_milli: number
+          labor_rate_minor: number
+          materials_minor: number
+          organization_id: string
+          other_minor: number
+          premium_bp: number
+          priced_unit: string
+          rationale?: string | null
+          request_id: string
+          restored_from?: number | null
+          results: Json
+          revision: number
+          scenario_id: string
+          scenario_name: string
+          selected_strategy: string
+          supplier_minor: number
+          zero_cost_note?: string | null
+        }
+        Update: {
+          balanced_bp?: number
+          calculation_version?: number
+          catalog_amount_minor?: number | null
+          catalog_currency?: string | null
+          catalog_item_id?: string | null
+          catalog_item_name?: string | null
+          catalog_read_at?: string | null
+          catalog_unit?: string | null
+          conservative_bp?: number
+          created_at?: string
+          created_by?: string
+          currency?: string
+          currency_digits?: number
+          decision_note?: string | null
+          fx_rate?: number | null
+          fx_source_date?: string | null
+          labor_hours_milli?: number
+          labor_rate_minor?: number
+          materials_minor?: number
+          organization_id?: string
+          other_minor?: number
+          premium_bp?: number
+          priced_unit?: string
+          rationale?: string | null
+          request_id?: string
+          restored_from?: number | null
+          results?: Json
+          revision?: number
+          scenario_id?: string
+          scenario_name?: string
+          selected_strategy?: string
+          supplier_minor?: number
+          zero_cost_note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_scenario_revisions_organization_id_scenario_id_fkey"
+            columns: ["organization_id", "scenario_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_scenarios"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      pricing_scenarios: {
+        Row: {
+          archived_at: string | null
+          archived_by: string | null
+          created_at: string
+          created_by: string
+          current_revision: number
+          decision_note: string | null
+          id: string
+          lifecycle: string
+          name: string
+          organization_id: string
+          priced_unit: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
+          created_at?: string
+          created_by: string
+          current_revision: number
+          decision_note?: string | null
+          id?: string
+          lifecycle?: string
+          name: string
+          organization_id: string
+          priced_unit: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          archived_by?: string | null
+          created_at?: string
+          created_by?: string
+          current_revision?: number
+          decision_note?: string | null
+          id?: string
+          lifecycle?: string
+          name?: string
+          organization_id?: string
+          priced_unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_scenarios_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pricing_scenarios_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       public_communication_rate_limits: {
         Row: {
           count: number
@@ -18126,6 +18302,19 @@ export type Database = {
           resource_id: string
         }[]
       }
+      duplicate_pricing_scenario: {
+        Args: {
+          p_name: string
+          p_organization_id: string
+          p_request_id: string
+          p_revision: number
+          p_scenario_id: string
+        }
+        Returns: {
+          revision: number
+          scenario_id: string
+        }[]
+      }
       effective_usage_prices: {
         Args: { p_at?: string; p_currency: string; p_organization_id: string }
         Returns: {
@@ -20175,6 +20364,15 @@ export type Database = {
         Args: { p_form_id: string; p_name: string; p_organization_id: string }
         Returns: undefined
       }
+      rename_pricing_scenario: {
+        Args: {
+          p_decision_note: string
+          p_name: string
+          p_organization_id: string
+          p_scenario_id: string
+        }
+        Returns: undefined
+      }
       rename_resource_capability: {
         Args: { p_id: string; p_name: string }
         Returns: undefined
@@ -20280,6 +20478,19 @@ export type Database = {
         Returns: number
       }
       restore_membership: { Args: { p_membership_id: string }; Returns: string }
+      restore_pricing_scenario_revision: {
+        Args: {
+          p_expected_revision: number
+          p_organization_id: string
+          p_request_id: string
+          p_revision: number
+          p_scenario_id: string
+        }
+        Returns: {
+          revision: number
+          scenario_id: string
+        }[]
+      }
       retry_calendar_event_push: {
         Args: { p_event_id: string; p_organization_id: string }
         Returns: undefined
@@ -20441,6 +20652,34 @@ export type Database = {
           p_organization_id: string
         }
         Returns: string
+      }
+      save_pricing_scenario: {
+        Args: {
+          p_catalog_from_revision: number
+          p_catalog_item_id: string
+          p_currency: string
+          p_currency_digits: number
+          p_expected_revision: number
+          p_labor_hours_milli: number
+          p_labor_rate_minor: number
+          p_margins_bp: number[]
+          p_materials_minor: number
+          p_name: string
+          p_organization_id: string
+          p_other_minor: number
+          p_priced_unit: string
+          p_rationale: string
+          p_request_id: string
+          p_reviewed: Json
+          p_scenario_id: string
+          p_selected_strategy: string
+          p_supplier_minor: number
+          p_zero_cost_note: string
+        }
+        Returns: {
+          revision: number
+          scenario_id: string
+        }[]
       }
       save_service_disclosure: {
         Args: {
@@ -20781,6 +21020,14 @@ export type Database = {
           p_enabled: boolean
           p_form_id: string
           p_organization_id: string
+        }
+        Returns: undefined
+      }
+      set_pricing_scenario_archived: {
+        Args: {
+          p_archived: boolean
+          p_organization_id: string
+          p_scenario_id: string
         }
         Returns: undefined
       }

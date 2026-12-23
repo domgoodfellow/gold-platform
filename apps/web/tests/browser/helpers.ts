@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { provisionOrganization } from '../../lib/domain/platform/provision';
 import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
 import { chooseOption } from './select-field';
+import type { Page } from '@playwright/test';
 
 /**
  * Where the context and signed-in browser states live. The demo setup writes them beside this file;
@@ -72,4 +73,22 @@ export async function addContactManually(
   await done.waitFor();
   await done.getByRole('button', { name: 'Close', exact: true }).first().click();
   await done.waitFor({ state: 'detached' });
+}
+
+/**
+ * Signs in through the login form and returns once the session exists, which is what a saved
+ * browser state needs. It waits for the sign-in answer itself (the form's POST to /login) and its
+ * session cookie, not for the page the sign-in leads to: on a dev server that page may still be
+ * compiling for the first time after an edit, which is no part of signing in and took longer than
+ * any fixed wait for it could promise. A refused sign-in fails here, saying so.
+ */
+export async function signInWithForm(page: Page, account: { email: string; password: string }, timeout = 120_000): Promise<void> {
+  await page.goto('/login');
+  await page.getByLabel('Email', { exact: true }).fill(account.email);
+  await page.getByLabel('Password', { exact: true }).fill(account.password);
+  const answered = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/login', { timeout });
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await (await answered).finished();
+  const cookies = await page.context().cookies();
+  if (!cookies.some((cookie) => /^sb-.+-auth-token/.test(cookie.name))) throw new Error(`Sign-in for ${account.email} was refused: no session after the login answer.`);
 }

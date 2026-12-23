@@ -32,6 +32,11 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-23
+
+- **Saved pricing scenarios.** A Product pricing estimate can be saved under a name. Each save is a revision that never changes and keeps everything needed to read it again: name, currency, inputs, all three strategies, the catalog price it was compared with and the figures the database worked out, which must match the figures shown or nothing is saved. History lists every revision with who saved it and what changed, Restore copies an earlier one forward, Revert changes puts the screen back to the saved revision without saving, and Compare sets two or three revisions side by side, from any scenario found by search or page. A catalog price that changes later stays as it was saved until Refresh catalog price shows the change and saves a new revision. Two people saving the same scenario at once cannot overwrite each other, and unsaved changes are never discarded without asking. Reading saved scenarios needs the permission to read costs and changing them also needs the permission to manage prices; Manager and Sales keep the unsaved calculator. Saving changes nothing a customer buys or pays.
+- Browser test sign-in waits for the sign-in answer and its session, not a fixed time for the next page.
+
 ## 2026-12-22
 
 - **Finance → Planning.** Pricing estimates have one place. Product pricing estimates what a service costs to deliver and prices it at three target margins (Conservative, Balanced, Premium) side by side, with a price build-up chart and a comparison table; it replaces the planner that sat inside Financial reports. GildOps' package simulator moves here from Economics → Packages; a business offered one view sees no switcher, and switching views keeps what was typed. The old Packages address is removed. A business needs the Price book or Quoting for Product pricing.

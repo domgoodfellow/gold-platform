@@ -107,6 +107,10 @@ describe('SECURITY DEFINER functions in app', () => {
         // expenses, expense categories and expense attributions call it as the caller; it answers
         // only about the caller's own memberships and permissions.
         'expenses_allowed',
+        // Whether the caller may read saved pricing scenarios in a business: an active membership
+        // with `cost.read` and a pricing Feature. The `pricing_scenarios` and `pricing_scenario_revisions` read
+        // policies call it as the caller; it answers only about the caller's own memberships.
+        'pricing_scenarios_readable',
         // Whether the caller's own business may change a one-off (`price_book`) or recurring
         // (`recurring_items`) catalog item. The `price_book_items` insert and update policies and the
         // invoker `create_price_book_item` and `update_price_book_item` call it as the caller; it

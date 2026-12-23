@@ -6,6 +6,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { populateFinanceBusiness, provisionFinanceBusiness, signInOwner } from './finance-fixtures';
 import { createFixtureAccount } from './fixture-account';
+import { signInWithForm } from './helpers';
 import { assignFixturePlan, createFixturePlanGranting } from '../support/plans';
 import { createRole } from '../../lib/domain/tenancy/roles';
 import { addMember } from '../../lib/domain/tenancy/members';
@@ -146,11 +147,7 @@ async function expectAgreement(page: Page, organizationId: string, rows: Row[], 
 async function signIn(browser: Browser, email: string, password: string) {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto('/login');
-  await page.getByLabel('Email', { exact: true }).fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Log in', exact: true }).click();
-  await page.waitForURL(/\/organizations/, { timeout: 20_000 });
+  await signInWithForm(page, { email, password });
   return { context, page };
 }
 

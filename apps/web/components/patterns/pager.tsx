@@ -10,6 +10,9 @@ const count = new Intl.NumberFormat('en');
  * address from `hrefFor` (usually `pageHref`, which keeps every other parameter), so a page is a
  * real link: it survives a refresh, can be shared, and Back returns to it.
  *
+ * Inside a dialog, where a page is not an address, `onPage` replaces `hrefFor`: Previous and Next
+ * are buttons that ask the caller for that page, with everything else the same.
+ *
  * The range shows whenever there is anything to count, so "1–3 of 3" is still said on a single
  * page. The two buttons appear only when there is more than one page; on the first and last page
  * the one that leads nowhere stays in place, disabled, so the other does not move.
@@ -20,6 +23,8 @@ export function Pager({
   pageSize,
   total,
   hrefFor,
+  onPage,
+  busy,
   className,
 }: {
   /** Names the navigation landmark, e.g. "Sources pages". */
@@ -28,9 +33,12 @@ export function Pager({
   pageSize: number;
   /** Every matching row across all pages, as the query counted it. */
   total: number;
-  hrefFor: (page: number) => string;
   className?: string;
-}) {
+} & (
+  | { hrefFor: (page: number) => string; onPage?: never; busy?: never }
+  /** In place of addresses: called with the page asked for. `busy` holds both controls while one loads. */
+  | { onPage: (page: number) => void; busy?: boolean; hrefFor?: never }
+)) {
   const at = pageWindow({ page, pageSize, total });
   if (at.total === 0) return null;
 
@@ -49,8 +57,17 @@ export function Pager({
     <nav aria-label={label} className={cx('flex flex-wrap items-center justify-between gap-3', className)}>
       {range}
       <div className="flex items-center gap-2">
-        {at.hasPrevious ? (
-          <ButtonLink tone="secondary" size="small" href={hrefFor(at.page - 1)} rel="prev">
+        {onPage ? (
+          <>
+            <Button type="button" tone="secondary" size="small" disabled={!at.hasPrevious || busy} onClick={() => onPage(at.page - 1)}>
+              Previous
+            </Button>
+            <Button type="button" tone="secondary" size="small" disabled={!at.hasNext || busy} onClick={() => onPage(at.page + 1)}>
+              Next
+            </Button>
+          </>
+        ) : at.hasPrevious ? (
+          <ButtonLink tone="secondary" size="small" href={hrefFor!(at.page - 1)} rel="prev">
             Previous
           </ButtonLink>
         ) : (
@@ -58,8 +75,8 @@ export function Pager({
             Previous
           </Button>
         )}
-        {at.hasNext ? (
-          <ButtonLink tone="secondary" size="small" href={hrefFor(at.page + 1)} rel="next">
+        {onPage ? null : at.hasNext ? (
+          <ButtonLink tone="secondary" size="small" href={hrefFor!(at.page + 1)} rel="next">
             Next
           </ButtonLink>
         ) : (

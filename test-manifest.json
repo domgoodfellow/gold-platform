@@ -189,11 +189,14 @@
     "apps/web/tests/component/configuration-continuity.test.tsx": {"category":"component","concerns":["setup","configuration","platform","security"]},
     "apps/web/tests/browser/guided-configuration.spec.ts": {"category":"playwright-acceptance","concerns":["work","finance","crm","scheduling","setup","accessibility"]},
     "apps/web/tests/unit/pricing-planning.test.ts": {"category":"unit","concerns":["finance","pricing","money"]},
+    "apps/web/tests/unit/pricing-scenarios.test.ts": {"category":"unit","concerns":["finance","pricing","money"],"note":"Saved pricing scenarios (ADR-073): the shared calculation cases (tests/support/pricing-calculation-fixtures.ts) through the editor's calculation, the figures a save is checked against, a revision read back into the editor with its stored decimal places, its catalog comparison read as saved, the saved-state test, and Compare (differences, margins in pp, refusal across currencies or units)."},
+    "apps/web/tests/component/pricing-scenarios.test.tsx": {"category":"component","concerns":["finance","pricing","accessibility"],"note":"The saved pricing scenario workspace with its server actions replaced: the scratch calculator alone without cost.read, Save and Save revision with the figures on screen, a failed save keeping what was typed, a conflict, Revert changes and New scenario asking before discarding, History paged, Compare choosing exact revisions without touching the draft, Archive and Restore, read-only access, and focus returned to the menu."},
     "apps/web/tests/unit/finance-dashboard-access.test.ts": {"category":"unit","concerns":["finance","dashboards","security"],"note":"The Finance Dashboard by Feature and permission: invoices, invoice history, expenses, price book, quoting and subscriptions each open only their own widgets and activity; no amount chart without report.read; recurring revenue as monthly equivalents per currency with unpriced subscriptions counted apart."},
     "apps/web/tests/unit/finance-calculations.test.ts": {"category":"unit","concerns":["finance","pricing","money","margins"],"note":"Shared Finance arithmetic: monthly and annual normalization (contracted amount, monthly equivalent, rounding residual, cash schedule), one-time fees outside recurring revenue, named rounding directions, margin on revenue, conversion only at a recorded rate, and pricing strategies that agree with the single calculation."},
     "apps/web/tests/unit/package-economics-calculation.test.ts": {"category":"unit","concerns":["finance","pricing","money","margins"]},
     "apps/web/tests/component/product-pricing.test.tsx": {"category":"component","concerns":["finance","pricing","accessibility"],"note":"Planning → Product pricing: one cost priced at three margins side by side (the design brief’s CAD 1,250 example), the chosen strategy summarised, unknown never zero, a zero cost explained, each margin validated on its own, catalog comparison without change or cross-currency reading, and the not-saved state."},
     "apps/web/tests/browser/finance-access.spec.ts": {"category":"playwright-acceptance","concerns":["finance","security","entitlement","responsive"],"note":"Limited Finance access: Expenses, Invoices, Subscriptions, Product pricing or Package simulator only, both Planning views, no Finance, retained invoice history, a manager and a member without report.read. Sidebar, Dashboard with a saved layout, direct links, Finance search, Help Open actions and the database agree; a Feature refusal refuses the owner too, a permission refusal only the member. Run with tests/browser/configs/isolated.config.ts."},
+    "apps/web/tests/browser/finance-scenarios.spec.ts": {"category":"playwright-acceptance","concerns":["finance","pricing","security","responsive"],"note":"Saved Product pricing scenarios (ADR-073): acceptance example 2 saved, revised to 12 h and compared (+CA$200, +CA$400, +CA$200, 0 pp), reload by address, restore copying forward, a stale save as a conflict, archive and the archived list, a read-only member without change controls; catalog, quotes, invoices, subscriptions and priced lines unchanged. Run with tests/browser/configs/isolated.config.ts."},
     "apps/web/tests/browser/finance-planning.spec.ts": {"category":"playwright-acceptance","concerns":["finance","pricing","security","responsive"],"note":"Finance → Planning → Product pricing: the design brief’s synthetic example at three margins at 390, 820, 1280, 1440 and 1920 (and dark), unknown, zero and invalid input, the leave-page dialog, reduced role, disabled pricing Features and the retired packages address not found, a non-member refused, an empty business at phone width; nothing persisted. Run with tests/browser/configs/isolated.config.ts."},
     "apps/web/tests/browser/business-foundations.spec.ts": {"category":"playwright-acceptance","concerns":["tenancy","navigation","platform"]},
     "apps/web/tests/integration/database/business-foundations.test.ts": {"category":"database-integration","concerns":["tenancy","communications","security","ai"]},
@@ -590,7 +593,7 @@
     "apps/web/tests/component/pager.test.tsx": {
       "category": "component",
       "concerns": ["pagination", "ui", "accessibility"],
-      "note": "The shared Pager: the range out of the exact total, Previous and Next as links that keep the rest of the address, a disabled control where a page leads nowhere, the range alone on a single page, nothing for an empty collection."
+      "note": "The shared Pager: the range out of the exact total, Previous and Next as links that keep the rest of the address (or, in a dialog, buttons that ask for the page), a disabled control where a page leads nowhere, the range alone on a single page, nothing for an empty collection."
     },
     "apps/web/tests/component/sources-table.test.tsx": {
       "category": "component",
@@ -2253,6 +2256,15 @@
         "billing",
         "customers"
       ]
+    },
+    "apps/web/tests/integration/database/pricing-scenarios.test.ts": {
+      "category": "database-integration",
+      "concerns": [
+        "finance",
+        "pricing",
+        "security"
+      ],
+      "note": "Saved pricing scenarios (20261222190000, ADR-073): the shared calculation cases through the database's calculation and refusals, a save refused when its figures differ from those reviewed, immutable revisions keeping name, note, unit, currency and decimal places, conflicts, repeated requests, restore, duplicate, rename, archive, catalog evidence kept as saved through repricing, renaming and archiving and refreshed only on confirmation, paging of 46 scenarios and 520 revisions in a stable order, search across every page, no commercial side effects, and every right (cost.read to read, price.manage with cost.read to change, revoked and suspended members, report.read and price.manage alone, another business, no pricing Feature, anon)."
     },
     "apps/web/tests/integration/database/recurring-price-book.test.ts": {
       "category": "database-integration",

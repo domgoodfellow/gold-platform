@@ -20,6 +20,7 @@ import { BUSINESSES, DEMO_PASSWORD, demoShape } from '../../scripts/demo/busines
 import { cleanupAbandonedRuns } from './isolated-cleanup';
 import { assignFixturePlan, createFixturePlan, recordFixtureTerm } from '../support/plans';
 import { createFixtureAccount } from './fixture-account';
+import { signInWithForm } from './helpers';
 
 /**
  * Disposable fixtures for the navigation specs that used to need the shared demo businesses
@@ -116,11 +117,7 @@ export default async function isolatedSetup(config: FullConfig): Promise<void> {
   try {
     for (const [name, account] of [['owner', owner], ['colleague', colleague]] as const) {
       const page = await browser.newPage({ baseURL } as never);
-      await page.goto(`${baseURL}/login`);
-      await page.getByLabel('Email', { exact: true }).fill(account.email);
-      await page.getByLabel('Password', { exact: true }).fill(account.password);
-      await page.getByRole('button', { name: 'Log in', exact: true }).click();
-      await page.waitForURL(/\/organizations/, { timeout: 20_000 });
+      await signInWithForm(page, account);
       await page.context().storageState({ path: path.join(FIXTURE_DIR, '.auth', `${name}.json`) });
       await page.close();
     }
