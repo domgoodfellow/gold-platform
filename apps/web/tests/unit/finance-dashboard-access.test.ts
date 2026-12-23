@@ -68,18 +68,18 @@ describe('recurring revenue on the Dashboard', () => {
 describe('the Planning views a member is offered', () => {
   const views = (features: string[], capabilities: string[]) => planningViews({ featureAvailability: new Set(features), capabilities: new Set(capabilities) });
 
-  it('offers Product pricing with a pricing Feature to those who manage prices, read reports or read costs', () => {
-    expect(views(['price_book'], ['price.manage'])).toEqual(['pricing']);
-    expect(views(['quote_creation'], ['report.read'])).toEqual(['pricing']);
+  it('offers Product pricing and Offerings with a pricing Feature to those who manage prices, read reports or read costs', () => {
+    expect(views(['price_book'], ['price.manage'])).toEqual(['pricing', 'offerings']);
+    expect(views(['quote_creation'], ['report.read'])).toEqual(['pricing', 'offerings']);
     expect(views(['invoices', 'expenses'], ['price.manage', 'report.read'])).toEqual([]);
     expect(views(['price_book'], ['work_item.price', 'customer.read'])).toEqual([]);
   });
 
   it('offers the Package simulator only with the operator Feature and cost.read', () => {
-    expect(views(['price_book', 'package_economics'], ['price.manage', 'cost.read'])).toEqual(['pricing', 'packages']);
+    expect(views(['price_book', 'package_economics'], ['price.manage', 'cost.read'])).toEqual(['pricing', 'offerings', 'packages']);
     expect(views(['package_economics'], ['cost.read'])).toEqual(['packages']);
     expect(views(['package_economics'], ['price.manage'])).toEqual([]);
-    expect(views(['price_book'], ['cost.read'])).toEqual(['pricing']);
+    expect(views(['price_book'], ['cost.read'])).toEqual(['pricing', 'offerings']);
   });
 
   it('is offered in the sidebar, by Help and on direct navigation exactly when it offers a view', () => {
@@ -101,6 +101,8 @@ describe('the Planning views a member is offered', () => {
   it('opens the view the address asks for when offered, otherwise the first', () => {
     expect(planningView('packages', ['pricing', 'packages'])).toBe('packages');
     expect(planningView('packages', ['pricing'])).toBe('pricing');
+    expect(planningView('offerings', ['pricing', 'offerings'])).toBe('offerings');
+    expect(planningView('offerings', ['packages'])).toBe('packages');
     expect(planningView(undefined, ['packages'])).toBe('packages');
     expect(planningView('pricing', [])).toBeNull();
   });

@@ -1,13 +1,14 @@
 import { AREAS, openAccessPaths } from '@/lib/navigation/workspaces';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
-export type PlanningView = 'pricing' | 'packages';
-export const PLANNING_VIEW_LABEL: Record<PlanningView, string> = { pricing: 'Product pricing', packages: 'Package simulator' };
+export type PlanningView = 'pricing' | 'offerings' | 'packages';
+export const PLANNING_VIEW_LABEL: Record<PlanningView, string> = { pricing: 'Product pricing', offerings: 'Offerings', packages: 'Package simulator' };
 
 /**
  * The Planning views this member is offered, under the Features and permissions each view's work
  * belongs to. Product pricing estimates a selling price: it follows the Features that set and quote
  * prices (the price book, Quoting) and is for those who manage prices, read financial reports or read
- * costs. The Package simulator reads supplier rates and margin targets, which only the operator
+ * costs. Offerings compose several products and services into one simulated offering and follow
+ * the same rule as Product pricing (ADR-074). The Package simulator reads supplier rates and margin targets, which only the operator
  * Product (`package_economics`, GildOps' own plan) holds, and takes `cost.read`; the rows it reads are
  * guarded by the same permission in the database (`app.platform_seller_has('cost.read')`).
  */

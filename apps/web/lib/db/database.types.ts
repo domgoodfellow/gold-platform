@@ -12190,6 +12190,107 @@ export type Database = {
           },
         ]
       }
+      pricing_offering_revisions: {
+        Row: {
+          calculation_version: number
+          components: Json
+          created_at: string
+          created_by: string
+          currency: string
+          currency_digits: number
+          offering_id: string
+          offering_name: string
+          organization_id: string
+          rationale: string | null
+          request_id: string
+          results: Json
+          revision: number
+        }
+        Insert: {
+          calculation_version: number
+          components: Json
+          created_at?: string
+          created_by: string
+          currency: string
+          currency_digits: number
+          offering_id: string
+          offering_name: string
+          organization_id: string
+          rationale?: string | null
+          request_id: string
+          results: Json
+          revision: number
+        }
+        Update: {
+          calculation_version?: number
+          components?: Json
+          created_at?: string
+          created_by?: string
+          currency?: string
+          currency_digits?: number
+          offering_id?: string
+          offering_name?: string
+          organization_id?: string
+          rationale?: string | null
+          request_id?: string
+          results?: Json
+          revision?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_offering_revisions_organization_id_offering_id_fkey"
+            columns: ["organization_id", "offering_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_offerings"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      pricing_offerings: {
+        Row: {
+          created_at: string
+          created_by: string
+          current_revision: number
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          current_revision: number
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          current_revision?: number
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_offerings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pricing_offerings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pricing_scenario_revisions: {
         Row: {
           balanced_bp: number
@@ -20652,6 +20753,24 @@ export type Database = {
           p_organization_id: string
         }
         Returns: string
+      }
+      save_pricing_offering: {
+        Args: {
+          p_components: Json
+          p_currency: string
+          p_currency_digits: number
+          p_expected_revision: number
+          p_name: string
+          p_offering_id: string
+          p_organization_id: string
+          p_rationale: string
+          p_request_id: string
+          p_reviewed: Json
+        }
+        Returns: {
+          offering_id: string
+          revision: number
+        }[]
       }
       save_pricing_scenario: {
         Args: {

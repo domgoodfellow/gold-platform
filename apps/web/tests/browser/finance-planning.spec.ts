@@ -27,6 +27,8 @@ const EXAMPLE: [string, string][] = [
   ['Why is a cost zero?', 'No materials needed for remote setup.'], ['Conservative target margin (%)', '30'], ['Balanced target margin (%)', '50'], ['Premium target margin (%)', '65'],
 ];
 const main = (page: Page) => page.getByRole('main');
+// Offerings stays mounted, hidden, beside Product pricing with a Currency of its own: only the shown one counts.
+const currencyField = (page: Page) => main(page).getByLabel('Currency', { exact: true }).filter({ visible: true });
 async function fillExample(page: Page) {
   for (const [label, value] of EXAMPLE) await main(page).getByLabel(label, { exact: true }).fill(value);
 }
@@ -67,7 +69,7 @@ test.describe.serial('Finance planning: product pricing', () => {
         await page.goto(url);
         await expect(page.getByRole('heading', { name: 'Planning', level: 1 })).toBeVisible();
         // The first interaction after load: typing straight away is kept (hydration never swaps a field).
-        await chooseOption(main(page).getByLabel('Currency', { exact: true }), 'CAD');
+        await chooseOption(currencyField(page), 'CAD');
         await fillExample(page);
         await expect(main(page).getByTestId('suggested-price')).toHaveText('CA$2,500.00');
         await expect(comparisonRow(page, 'Conservative')).toContainText('CA$1,785.72');
@@ -84,12 +86,12 @@ test.describe.serial('Finance planning: product pricing', () => {
           else expect(await inFirstViewport(page, 'Price build-up')).toBe(true);
           await expect(main(page).getByTestId('suggested-price')).toBeInViewport();
           // The toolbar's controls share one line; hints sit beneath them, not beside.
-          const currency = await main(page).getByLabel('Currency', { exact: true }).boundingBox();
+          const currency = await currencyField(page).boundingBox();
           const saveButton = await main(page).getByRole('button', { name: 'Save', exact: true }).boundingBox();
           expect(Math.abs(currency!.y + currency!.height / 2 - (saveButton!.y + saveButton!.height / 2)), 'Save level with Currency').toBeLessThan(4);
           await page.screenshot({ path: path.join(OUT, `pricing-first-viewport-${width}x${width === 1440 ? 900 : 800}.png`) });
         }
-        await expect(main(page).getByText('Not saved', { exact: true })).toBeVisible();
+        await expect(main(page).getByText('Not saved', { exact: true }).filter({ visible: true })).toBeVisible();
         // A comparison table scrolls inside itself; the page never scrolls sideways.
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
         const height = await page.locator('main').evaluate((node) => node.scrollHeight);
@@ -100,7 +102,7 @@ test.describe.serial('Finance planning: product pricing', () => {
           await main(page).getByRole('button', { name: 'Premium', exact: true }).click();
           await expect(main(page).getByRole('button', { name: /^Premium: price/ })).toHaveAttribute('aria-pressed', 'true');
           await expect(main(page).getByTestId('suggested-price')).toHaveText('CA$3,571.43');
-          await main(page).getByText('How this is calculated').click();
+          await main(page).getByText('How this is calculated').filter({ visible: true }).click();
           await expect(main(page).getByText(/Cost ÷ \(1 − 65%\)/)).toBeVisible();
           await guardedShot(page, { url, content: main(page).getByRole('heading', { name: 'Strategy comparison', exact: true }) },
             { path: path.join(OUT, 'pricing-three-strategies-1440.png'), fullPage: true });
@@ -147,7 +149,7 @@ test.describe.serial('Finance planning: product pricing', () => {
 
   test('unknown, documented zero, invalid input and foreign currency stay explicit', async ({ page }) => {
     await page.goto(planningUrl(loadDemoContext().organizationId));
-    await chooseOption(main(page).getByLabel('Currency', { exact: true }), 'CAD');
+    await chooseOption(currencyField(page), 'CAD');
     await expect(main(page).getByTestId('suggested-price')).toHaveText('Unknown');
     await expect(main(page).getByText('Unknown until every cost is entered.')).toBeVisible();
     for (const label of ['Labor hours', 'Cost per hour', 'Materials', 'Suppliers', 'Other direct costs']) await main(page).getByLabel(label, { exact: true }).fill('0');
@@ -155,7 +157,7 @@ test.describe.serial('Finance planning: product pricing', () => {
     await expect(main(page)).toContainText('Explain each zero-cost assumption');
     await main(page).getByLabel('Why is a cost zero?', { exact: true }).fill('Volunteer work; no purchased inputs.');
     await expect(main(page).getByTestId('suggested-price')).toHaveText('CA$0.00');
-    await expect(main(page).locator('[data-slot="metric-tile"]').filter({ hasText: 'Gross margin' })).toContainText('Not defined');
+    await expect(main(page).locator('[data-slot="metric-tile"]').filter({ hasText: 'Gross margin', visible: true })).toContainText('Not defined');
     await main(page).getByLabel('Materials', { exact: true }).fill('-1');
     await expect(main(page).getByTestId('suggested-price')).toHaveText('Unknown');
     await main(page).getByLabel('Materials', { exact: true }).fill('20');
@@ -164,12 +166,12 @@ test.describe.serial('Finance planning: product pricing', () => {
     await expect(main(page).getByLabel('Balanced target margin (%)', { exact: true })).not.toHaveAttribute('aria-invalid');
     await chooseOption(main(page).getByLabel('Compare with catalog item'), { label: 'Cross-border consultation · hour · USD' });
     await expect(main(page)).toContainText('Different currencies');
-    await chooseOption(main(page).getByLabel('Currency', { exact: true }), 'JPY');
+    await chooseOption(currencyField(page), 'JPY');
     // A currency change names the amounts it clears; cancelled, nothing changes.
     await expect(page.getByRole('dialog')).toContainText('will be cleared');
     await page.getByRole('dialog').getByRole('button', { name: 'Keep editing' }).click();
     await expect(main(page).getByLabel('Materials', { exact: true })).toHaveValue('20');
-    await chooseOption(main(page).getByLabel('Currency', { exact: true }), 'JPY');
+    await chooseOption(currencyField(page), 'JPY');
     await page.getByRole('dialog').getByRole('button', { name: 'Change currency' }).click();
     await expect(main(page).getByLabel('Materials', { exact: true })).toHaveValue('');
   });

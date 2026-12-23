@@ -46,7 +46,7 @@ type Fixture = {
   /** Rows the owner (every permission) is offered, in sidebar order. */
   rows: Row[];
   /** Planning's views, when Planning is offered. */
-  views?: ('Product pricing' | 'Package simulator')[];
+  views?: ('Product pricing' | 'Offerings' | 'Package simulator')[];
   /** The Package simulator reads GildOps' own supplier rates: the business stands in as the operating organization while it is checked. */
   operator?: boolean;
   dashboard: { shown: string[]; hidden: string[] } | 'off';
@@ -55,9 +55,9 @@ const FIXTURES: Fixture[] = [
   { name: 'Expenses only', features: ['expenses'], rows: ['Expenses'], dashboard: { shown: ['Financial overview'], hidden: ['Needs attention', 'Invoices by status', 'Payments received'] } },
   { name: 'Invoices only', features: ['invoices'], rows: ['Invoices', 'Payments', 'Financial reports'], dashboard: { shown: ['Financial overview', 'Needs attention'], hidden: ['Expenses by classification'] } },
   { name: 'Subscriptions only', features: ['subscriptions'], rows: ['Subscriptions'], dashboard: { shown: ['Financial overview'], hidden: ['Needs attention', 'Invoices by status', 'Expenses by classification'] } },
-  { name: 'Product pricing only', features: ['price_book'], rows: ['Catalog & Pricing', 'Planning'], views: ['Product pricing'], dashboard: { shown: ['Financial overview'], hidden: ['Needs attention', 'Expenses by classification'] } },
+  { name: 'Pricing views only', features: ['price_book'], rows: ['Catalog & Pricing', 'Planning'], views: ['Product pricing', 'Offerings'], dashboard: { shown: ['Financial overview'], hidden: ['Needs attention', 'Expenses by classification'] } },
   { name: 'Package simulator only', features: ['package_economics'], rows: ['Planning'], views: ['Package simulator'], operator: true, dashboard: 'off' },
-  { name: 'Both Planning views', features: ['price_book', 'package_economics'], rows: ['Catalog & Pricing', 'Planning'], views: ['Product pricing', 'Package simulator'], operator: true, dashboard: { shown: ['Financial overview'], hidden: ['Needs attention'] } },
+  { name: 'Every Planning view', features: ['price_book', 'package_economics'], rows: ['Catalog & Pricing', 'Planning'], views: ['Product pricing', 'Offerings', 'Package simulator'], operator: true, dashboard: { shown: ['Financial overview'], hidden: ['Needs attention'] } },
   { name: 'No Finance access', features: ['contacts'], rows: [], dashboard: 'off' },
 ];
 
@@ -189,13 +189,13 @@ test.describe.serial('Finance limited access', () => {
           await page.screenshot({ path: path.join(OUT, `${fixture.name.toLowerCase().replaceAll(' ', '-')}-dashboard-1440.png`), fullPage: true });
           if (fixture.views) {
             await page.goto(`${base(organizationId)}/finance/planning`);
-            const switcher = page.getByRole('main').getByRole('link', { name: /^(Product pricing|Package simulator)$/ });
-            if (fixture.views.length > 1) await expect(switcher).toHaveCount(2);
+            const switcher = page.getByRole('main').getByRole('link', { name: /^(Product pricing|Offerings|Package simulator)$/ });
+            if (fixture.views.length > 1) await expect(switcher).toHaveCount(fixture.views.length);
             else await expect(switcher).toHaveCount(0);
             await expect(page.getByRole('main').getByLabel(fixture.views[0] === 'Product pricing' ? 'Labor hours' : 'Simulate', { exact: true })).toBeVisible();
             // A view the business does not hold is not opened by naming it.
-            for (const [view, field] of [['pricing', 'Labor hours'], ['packages', 'Simulate']] as const) {
-              const held = fixture.views.includes(view === 'pricing' ? 'Product pricing' : 'Package simulator');
+            for (const [view, field, label] of [['pricing', 'Labor hours', 'Product pricing'], ['offerings', 'Offering actions', 'Offerings'], ['packages', 'Simulate', 'Package simulator']] as const) {
+              const held = fixture.views.includes(label);
               await page.goto(`${base(organizationId)}/finance/planning?view=${view}`);
               if (!held) await expect(page.getByRole('main').getByLabel(field, { exact: true })).toHaveCount(0);
             }

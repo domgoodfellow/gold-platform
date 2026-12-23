@@ -326,7 +326,8 @@ function SaveDialog({ organizationId, opened, draft, items, unit, requestId, onC
   );
 }
 
-type ListState = { q: string; archived: boolean; page: number };
+export type ScenarioListState = { q: string; archived: boolean; page: number };
+type ListState = ScenarioListState;
 type ScenarioPage = { rows: PricingScenarioSummary[]; total: number; page: number; pageSize: number };
 
 /**
@@ -334,7 +335,7 @@ type ScenarioPage = { rows: PricingScenarioSummary[]; total: number; page: numbe
  * scenario this member may read. Its search, filter and page are the caller's, so they survive
  * moving away and back. `onChoose` answers with a refusal to show, or null.
  */
-function ScenarioList({ organizationId, state, onState, onChoose, label }: {
+export function ScenarioList({ organizationId, state, onState, onChoose, label }: {
   organizationId: string; state: ListState; onState: (next: ListState) => void; onChoose: (row: PricingScenarioSummary) => Promise<string | null>; label: string;
 }) {
   const [list, setList] = useState<ScenarioPage | null>(null);

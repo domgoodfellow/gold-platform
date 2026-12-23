@@ -19,7 +19,7 @@ export default defineConfig({
     '**/drawer-refinement.spec.ts',
     '**/quote-to-work-delivery.spec.ts', '**/shared-surfaces.spec.ts', '**/visual-system.spec.ts', '**/settings-routes.spec.ts',
     '**/conversations-context.spec.ts', '**/call-list-details.spec.ts', '**/dialer-popout.spec.ts', '**/header-connections.spec.ts',
-    '**/communications-empty-states.spec.ts', '**/guided-configuration.spec.ts', '**/finance-planning.spec.ts', '**/finance-scenarios.spec.ts', '**/finance-access.spec.ts', '**/adaptive-shell.spec.ts',
+    '**/communications-empty-states.spec.ts', '**/guided-configuration.spec.ts', '**/finance-planning.spec.ts', '**/finance-scenarios.spec.ts', '**/finance-offerings.spec.ts', '**/finance-access.spec.ts', '**/adaptive-shell.spec.ts',
     '**/breadcrumbs.spec.ts', '**/studio-navigation.spec.ts', '**/crm-form-drawers.spec.ts', '**/responsive-shell.spec.ts',
     '**/crm-configuration.spec.ts', '**/configuration-entry-points.spec.ts', '**/dialog-and-popover-surfaces.spec.ts', '**/page-composition.spec.ts',
     '**/crm-dashboard.spec.ts', '**/crm-home.spec.ts', '**/crm-intake.spec.ts', '**/crm-contact-record-and-stages.spec.ts',

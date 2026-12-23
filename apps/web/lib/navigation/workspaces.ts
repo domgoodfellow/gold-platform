@@ -436,13 +436,14 @@ export const AREAS: readonly Area[] = [
   { segment: 'finance-costs', label: 'Costs', group: 'workspaces', workspace: 'finance', route: 'finance/costs', module: 'billing', relevantCapabilities: ['cost.read'], featureKeys: ['supplier_costs'] },
   { segment: 'finance-economics', label: 'Economics', group: 'workspaces', workspace: 'finance', route: 'finance/economics', module: 'billing', relevantCapabilities: ['cost.read'], featureKeys: ['cost_to_serve'] },
   { segment: 'finance-reports', label: 'Financial reports', group: 'workspaces', workspace: 'finance', route: 'finance/reports', module: 'billing', relevantCapabilities: ['report.read'], featureKeys: ['invoices', 'invoice_history'] },
-  // Planning: unsaved estimates before a price is set. Product pricing follows the Features that set
-  // and quote prices, for those who manage prices or read financial reports; the Package simulator is
+  // Planning: unsaved estimates before a price is set. Product pricing and Offerings follow the Features
+  // that set and quote prices, for those who manage prices or read financial reports; the Package simulator is
   // the operator Product's (`package_economics`, GildOps' own plan only) and reads costs (`cost.read`).
   // The page offers each view under its own rule (`planningViews`).
   { segment: 'finance-planning', label: 'Planning', group: 'workspaces', workspace: 'finance', route: 'finance/planning', module: 'billing', relevantCapabilities: ['price.manage', 'report.read', 'cost.read'], featureKeys: ['price_book', 'quote_creation', 'package_economics'],
     accessPaths: [
       { key: 'pricing', featureKeys: ['price_book', 'quote_creation'], capabilities: ['price.manage', 'report.read', 'cost.read'] },
+      { key: 'offerings', featureKeys: ['price_book', 'quote_creation'], capabilities: ['price.manage', 'report.read', 'cost.read'] },
       { key: 'packages', featureKeys: ['package_economics'], capabilities: ['cost.read'] },
     ] },
   // Automations: building, reviewing and observing rules is ongoing work, so it is a workspace.

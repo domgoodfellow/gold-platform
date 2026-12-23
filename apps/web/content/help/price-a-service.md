@@ -5,7 +5,7 @@ title: Price a service with Planning
 summary: Estimate what a service costs to deliver, then compare selling prices at different margins.
 category: finance
 keywords: planning, pricing, estimate, cost, labor, supplier, gross margin, markup, selling price, strategy, compare prices
-related: finance, monthly-and-annual-prices, package-economics
+related: finance, monthly-and-annual-prices, plan-an-offering, package-economics
 destination: area:finance-planning
 destinationLabel: Open Planning
 status: published

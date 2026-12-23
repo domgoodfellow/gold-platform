@@ -5,6 +5,8 @@ import { EmptyState } from '@/components/surfaces/section';
 import { Card } from '@/components/surfaces/card';
 import { PlanningViews } from '@/features/finance/planning/planning-views';
 import { PricingScenarioWorkspace } from '@/features/finance/planning/pricing-scenarios';
+import { OfferingWorkspace, type CatalogOption } from '@/features/finance/planning/offerings';
+import type { OpenedOffering } from '@/features/finance/planning/offering-actions';
 import type { OpenedScenario } from '@/features/finance/planning/scenario-actions';
 import { PackageSimulator } from '@/features/finance/economics/package-simulator';
 import { MarginTargetsSheet, UsageAssumptionSheet } from '@/features/finance/economics/assumptions';
@@ -14,6 +16,9 @@ import { listDraftScenarios, PRICE_BASES, simulatePackageEconomics, type PriceBa
 import { listMeters } from '@/lib/domain/commercial/catalogue';
 import { listTenants } from '@/lib/domain/platform/tenants';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
+import { currentItemPrices, listItemPrices, listRecurringItems } from '@/lib/domain/pricing/recurring-items';
+import { listItemExpectedCosts } from '@/lib/domain/pricing/expected-costs';
+import { getOffering, getOfferingRevision } from '@/lib/domain/pricing/offerings';
 import { getPricingScenario, getScenarioRevision } from '@/lib/domain/pricing/scenarios';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 import type { Db } from '@/lib/db/types';
@@ -34,6 +39,9 @@ const SIMULATED_METERS = ['voice_minutes', 'sms_segment', 'mms_messages', 'rcs_m
  * is never read. Product pricing keeps saved scenarios (ADR-073) for members with `cost.read`;
  * `scenario` and `revision` in the address open one. A member offered Product pricing without
  * `cost.read` gets the scratch calculator only: no saved scenario is read or sent to the browser.
+ * Offerings (ADR-074) compose catalog items and planning components into one simulated offering,
+ * under Product pricing's rule; saved offerings (`offering`, `offeringRevision`) and the catalog's
+ * expected costs are read only for `cost.read`.
  * Nothing here changes a price, a quote or an invoice.
  */
 export default async function PlanningPage({ params, searchParams }: PageProps<'/organizations/[organizationId]/finance/planning'> & { searchParams: Search }) {
@@ -44,8 +52,10 @@ export default async function PlanningPage({ params, searchParams }: PageProps<'
   const initial = planningView(one(query.view), offered);
   if (!initial) notFound();
 
-  const [pricing, packages] = await Promise.all([
-    offered.includes('pricing') ? loadPricing(db, organizationId, query, organization.capabilities.includes('cost.read')) : null,
+  const mayReadCosts = organization.capabilities.includes('cost.read');
+  const [pricing, offerings, packages] = await Promise.all([
+    offered.includes('pricing') ? loadPricing(db, organizationId, query, mayReadCosts) : null,
+    offered.includes('offerings') ? loadOfferings(db, organizationId, query, mayReadCosts) : null,
     offered.includes('packages') ? loadPackages(db, query) : null,
   ]);
   const mayManageCosts = organization.capabilities.includes('cost.manage');
@@ -67,6 +77,19 @@ export default async function PlanningPage({ params, searchParams }: PageProps<'
                 mayRead={pricing.mayRead}
                 mayManage={pricing.mayRead && organization.capabilities.includes('price.manage')}
                 initial={pricing.opened}
+              />
+            ),
+          } : {}),
+          ...(offerings ? {
+            offerings: (
+              <OfferingWorkspace
+                key={`${organizationId}:${offerings.opened?.offering.id ?? ''}:${offerings.opened?.revision.revision ?? ''}`}
+                organizationId={organizationId}
+                currency={organization.currency}
+                catalog={offerings.catalog}
+                mayRead={mayReadCosts}
+                mayManage={mayReadCosts && organization.capabilities.includes('price.manage')}
+                initial={offerings.opened}
               />
             ),
           } : {}),
@@ -124,6 +147,49 @@ async function loadPricing(db: Db, organizationId: string, query: Record<string,
     opened = { scenario, revision };
   }
   return { items: items.filter((item) => item.saleStatus !== 'archived'), opened, mayRead };
+}
+
+/**
+ * Everything Offerings opens with; read only when the view is offered. The catalog offers each
+ * item still sold at its current prices, one option per price: a one-off item's amount, a
+ * recurring item's monthly or annual price in each currency. Expected costs prefill a component's
+ * direct cost only for `cost.read`. A link's `offering` opens that saved offering at its current
+ * revision, or at `offeringRevision`; without `cost.read` a link to one is not found.
+ */
+async function loadOfferings(db: Db, organizationId: string, query: Record<string, string | string[] | undefined>, mayRead: boolean) {
+  const offeringId = one(query.offering);
+  const revisionText = one(query.offeringRevision);
+  if (offeringId && (!mayRead || !UUID.test(offeringId))) notFound();
+  if (revisionText && (!offeringId || !/^[1-9][0-9]{0,8}$/.test(revisionText))) notFound();
+  const [units, recurring, offering] = await Promise.all([
+    listPriceBookItems(db, { organizationId }),
+    listRecurringItems(db, { organizationId }),
+    offeringId ? getOffering(db, { organizationId, offeringId }) : null,
+  ]);
+  if (offeringId && !offering) notFound();
+  const sold = { units: units.filter((item) => item.saleStatus !== 'archived'), recurring: recurring.filter((item) => item.saleStatus !== 'archived') };
+  const [prices, costs] = await Promise.all([
+    listItemPrices(db, { organizationId, itemIds: sold.recurring.map((item) => item.id) }),
+    mayRead ? listItemExpectedCosts(db, { organizationId }) : Promise.resolve([]),
+  ]);
+  const costOf = (itemId: string, currency: string) => {
+    const lines = costs.filter((line) => line.itemId === itemId && line.currency === currency);
+    return lines.length ? lines.reduce((total, line) => total + line.amountMinor, 0) : null;
+  };
+  const catalog: CatalogOption[] = [
+    ...sold.units.map((item) => ({ key: `${item.id}:one_time`, itemId: item.id, name: item.name, unit: item.unit, currency: item.currency, kind: 'one_time' as const, amountMinor: item.unitAmountMinor, interval: null, expectedCostMinor: costOf(item.id, item.currency) })),
+    ...currentItemPrices(prices).filter((price) => price.billingInterval === 'month' || price.billingInterval === 'year').flatMap((price) => {
+      const item = sold.recurring.find((candidate) => candidate.id === price.itemId);
+      return item ? [{ key: `${item.id}:${price.currency}:${price.billingInterval}`, itemId: item.id, name: item.name, unit: item.unit, currency: price.currency, kind: 'recurring' as const, amountMinor: price.amountMinor, interval: price.billingInterval as 'month' | 'year', expectedCostMinor: costOf(item.id, price.currency) }] : [];
+    }),
+  ].sort((a, b) => a.name.localeCompare(b.name));
+  let opened: OpenedOffering | null = null;
+  if (offering) {
+    const revision = await getOfferingRevision(db, { organizationId, offeringId: offering.id, revision: revisionText ? Number(revisionText) : offering.currentRevision });
+    if (!revision) notFound();
+    opened = { offering, revision };
+  }
+  return { catalog, opened };
 }
 
 /** Everything the Package simulator opens with; read only when the view is offered. A link's `source`, `id` and `basis` open that simulation. */

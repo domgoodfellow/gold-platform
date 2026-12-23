@@ -36,7 +36,8 @@ const EXAMPLE: [string, string][] = [
   ['Why is a cost zero?', 'Remote setup: no materials or suppliers.'],
   ['Conservative target margin (%)', '30'], ['Balanced target margin (%)', '50'], ['Premium target margin (%)', '65'],
 ];
-const field = (page: Page, label: string) => main(page).getByLabel(label, { exact: true });
+// Offerings stays mounted, hidden, beside Product pricing with fields and a saved state of its own: only the shown one counts.
+const field = (page: Page, label: string) => main(page).getByLabel(label, { exact: true }).filter({ visible: true });
 const toolbar = {
   name: (page: Page) => main(page).getByTestId('scenario-name'),
   revision: (page: Page) => main(page).getByTestId('scenario-revision'),
@@ -111,7 +112,7 @@ test.describe.serial('Finance planning: saved pricing scenarios', () => {
     await chooseOption(field(page, 'Currency'), 'CAD');
     for (const [label, value] of EXAMPLE) await field(page, label).fill(value);
     await expect(main(page).getByTestId('suggested-price')).toHaveText('CA$2,500.00');
-    await expect(main(page).getByText('Not saved', { exact: true })).toBeVisible();
+    await expect(main(page).getByText('Not saved', { exact: true }).filter({ visible: true })).toBeVisible();
     await page.screenshot({ path: path.join(OUT, 'new-unsaved-1440.png') });
 
     await toolbar.save(page).click();
@@ -125,14 +126,14 @@ test.describe.serial('Finance planning: saved pricing scenarios', () => {
     await expect(page.getByText(`Saved ${NAME}`)).toBeVisible();
     await expect(toolbar.name(page)).toHaveText(NAME);
     await expect(toolbar.revision(page)).toHaveText('Revision 1');
-    await expect(main(page).getByText('Saved', { exact: true })).toBeVisible();
+    await expect(main(page).getByText('Saved', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(toolbar.save(page)).toBeDisabled();
     await expect(page).toHaveURL(/[?&]scenario=[0-9a-f-]{36}/);
     scenarioUrl = page.url();
 
     await field(page, 'Labor hours').fill('12');
     await expect(main(page).getByTestId('suggested-price')).toHaveText('CA$2,900.00');
-    await expect(main(page).getByText('Not saved', { exact: true })).toBeVisible();
+    await expect(main(page).getByText('Not saved', { exact: true }).filter({ visible: true })).toBeVisible();
     await toolbar.save(page).click();
     await expect(dialog.getByRole('heading', { name: 'Save revision 2' })).toBeVisible();
     await dialog.getByLabel('What changed', { exact: true }).fill('Labor measured at 12 hours.');
@@ -184,14 +185,14 @@ test.describe.serial('Finance planning: saved pricing scenarios', () => {
     await expect(page.getByRole('menuitem', { name: 'Revert changes' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await field(page, 'Labor hours').fill('15');
-    await expect(main(page).getByText('Not saved', { exact: true })).toBeVisible();
+    await expect(main(page).getByText('Not saved', { exact: true }).filter({ visible: true })).toBeVisible();
     await menu(page, 'Revert changes');
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'Revert to revision 2?' })).toBeVisible();
     await page.screenshot({ path: path.join(OUT, 'revert-confirm-1440.png') });
     await dialog.getByRole('button', { name: 'Revert changes' }).click();
     await expect(field(page, 'Labor hours')).toHaveValue('12');
-    await expect(main(page).getByText('Saved', { exact: true })).toBeVisible();
+    await expect(main(page).getByText('Saved', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(toolbar.revision(page)).toHaveText('Revision 2');
     await expect(toolbar.menu(page)).toBeFocused();
     expect(await revisionCount(organizationId)).toBe(saved);
@@ -209,7 +210,7 @@ test.describe.serial('Finance planning: saved pricing scenarios', () => {
     await dialog.getByRole('button', { name: 'Open revision 1' }).click();
     await dialog.getByRole('button', { name: 'Discard and open revision 1' }).click();
     await expect(toolbar.revision(page)).toHaveText('Revision 1');
-    await expect(main(page).getByText('Revision 2 is current', { exact: true })).toBeVisible();
+    await expect(main(page).getByText('Revision 2 is current', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(field(page, 'Labor hours')).toHaveValue('10');
     await expect(page).toHaveURL(/[?&]revision=1(&|$)/);
     expect(await revisionCount(organizationId)).toBe(saved);
@@ -250,7 +251,7 @@ test.describe.serial('Finance planning: saved pricing scenarios', () => {
     // An older revision opens read as it was, marked as not current.
     await page.goto(`${scenarioUrl}&revision=2`);
     await expect(toolbar.revision(page)).toHaveText('Revision 2');
-    await expect(main(page).getByText('Revision 3 is current', { exact: true })).toBeVisible();
+    await expect(main(page).getByText('Revision 3 is current', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(field(page, 'Labor hours')).toHaveValue('12');
   });
 

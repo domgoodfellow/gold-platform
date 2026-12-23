@@ -1,0 +1,33 @@
+# ADR-074 — Planned offerings composed from independent components
+
+**Date:** 2026-12-23 (Phase 2.1.6B)
+**Status:** Accepted
+**Supersedes:** None
+**Superseded by:** None
+
+## Context
+
+Product pricing (ADR-072, ADR-073) prices one unit of one service. A business usually sells several things together: a setup fee, monthly software, channels billed by use. It needs to see what a combination brings in once and every month, what it costs to deliver and what margin it leaves, before anything is put in the catalog or offered to a customer. Channels in particular must be weighed one at a time: a business offering email and SMS should not have to plan voice or website chat to see the figures.
+
+## Decision
+
+1. **An offering is planning, never a commercial fact.** Finance → Planning gains a third view, Offerings, between Product pricing and the Package simulator. An offering is a named set of components; saving one changes no catalog price, subscription, quote, invoice, customer plan or entitlement, and provisions nothing. `pricing_offerings` holds the offering (name, current revision, creator, timestamps); `pricing_offering_revisions` holds every saved state.
+2. **Components are independent.** Each component is a catalog item or a custom planning component with its own quantity, an optional one-time price, an optional monthly or annual price, optional usage (unit, included units with their allowance basis, price per unit beyond them, expected units a month) and its own direct costs (one-time, monthly, and per usage unit). A component is included or optional; an optional one counts only while selected. No component requires another, so each channel is added, made optional or removed on its own. Usage with no included units is pay as you go from the first unit. Included units have an allowance basis: shared across the component (the default; for example 2,000 minutes shared by 10 users) or per unit purchased (for example 500 minutes per agent, so 3 agents include 1,500).
+3. **One calculation, in the editor and the database.** Calculation version 1, in integer arithmetic, identical in `calculateOffering` and `app.pricing_offering_results`:
+   - one-time revenue: quantity × one-time price, kept apart from every monthly figure;
+   - monthly recurring base: quantity × monthly price, or quantity × annual price ÷ 12 rounded half up;
+   - estimated usage revenue: (expected − included) × price per unit, never below zero, rounded half up once per component, where included is the component's included units when shared, or included units × quantity when per unit purchased;
+   - monthly direct costs: quantity × monthly cost plus expected units × usage cost;
+   - projected monthly revenue: recurring base + estimated usage revenue, always shown with both parts;
+   - gross margin: (projected monthly revenue − monthly direct costs) ÷ projected monthly revenue, truncated to hundredths of a percent, stated only when every cost is known and revenue is above zero.
+   A blank cost is unknown and a typed 0 is a confirmed zero. Each priced part needs its own cost (a one-time price its one-time cost, a recurring price its monthly cost, usage its usage cost); a missing one makes the total unknown and is counted, never treated as zero.
+4. **Saving follows saved pricing scenarios.** Each save is an immutable revision (a trigger refuses every update) holding the name, currency and its decimal places, every component as entered, a rationale, the results, the calculation version, the author and the time. The database recomputes the figures and refuses a save whose one-time revenue, one-time cost, monthly revenue or monthly cost differ from those reviewed (`40001`, `pricing_offering_figures_changed`). A save names the expected revision (a stale one is a conflict naming the current revision) and a request identifier (a repeat saves once). Saving under a new name renames the offering.
+5. **Evidence is read in the business, at save.** A catalog component keeps the item's identifier, name, pricing model and the time it was read; the item must belong to the business. A component may reference a saved pricing scenario revision, for its estimated cost only or for its estimated cost and suggested price (the selected strategy's price). The revision must belong to the business and be in the offering's currency; the database reads its cost itself, which becomes the component's one-time cost per unit, and with the second choice records the suggested price beside it. An imported price fills the component's one-time price and stays editable: the price saved is the one on screen, and the suggested price kept as evidence shows whether it was changed. The revision referenced stays the one chosen, even after the scenario is revised. Neither is refreshed later: the revision keeps what was true when it was saved.
+6. **Rights are the saved scenario rights, unchanged.** The view is offered with a pricing Feature (Price book or Quoting) to members who hold `price.manage`, `report.read` or `cost.read`, as Product pricing is. Every member offered the view can simulate an offering without saving it. Because a saved offering holds costs, reading saved offerings and their history, and referencing a pricing scenario, need `cost.read` (`app.pricing_scenarios_readable`); saving also needs `price.manage` (`app.require_pricing_scenario_manager`). Catalog items' expected costs prefill a component's costs only for `cost.read`. No role gained a capability.
+
+## Consequences
+
+- Offerings shows a toolbar (currency, offering name, revision, saved state, Save and a menu: New offering, Revert changes while unsaved, Open, History), four headline figures (one-time revenue; projected monthly revenue with its recurring base and estimated usage; monthly direct costs; gross margin), the component table, usage assumptions, projected results, a revenue and cost chart by component and the calculation details. Components are added and edited in the shared page drawer. The address names the offering and, for a past one, the revision open.
+- The allowance basis and the scenario choice came with forward migration `20261223110000`. Calculation version 1 is unchanged: a revision saved without an allowance basis reads as shared and one without a scenario choice as cost only, which is how its figures were computed.
+- Offerings has no archive, duplicate, restore or compare in this phase; reopening a past revision and saving it creates the next revision.
+- Forecasting (Phase 2.1.7) may read saved offerings as planning inputs; it must not treat one as a contracted price. Supplier costs and alternatives (2.1.6C) may later supply component costs the way a pricing scenario does.
