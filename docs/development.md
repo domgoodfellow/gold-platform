@@ -231,7 +231,7 @@ This:
 
 There is no SQL seed: `supabase/config.toml` has the seed turned off, and the demo script is the seed.
 
-The `infra` stack (`pnpm db:start`) is the working development database. Run `db:reset` there only when somebody wants their local data rebuilt. Automated database-backed tests, and any verification that needs a database to start empty or is destructive, run on a disposable stack declared with `GOLD_TEST_STACK=disposable` (see `docs/testing.md`, "Which local database a check may use" and "clean database run"), never on `infra`; the test harness refuses `infra` before connecting.
+The `infra` stack (`pnpm db:start`) is the working development database. Run `db:reset` there only when somebody wants their local data rebuilt. Automated database-backed tests, and any verification that needs a database to start empty or is destructive, run on the test environments `gold_test_db` and `gold_test_browser` through `pnpm env:run` (see "Testing during development" below and `docs/testing.md`, "Test environments"), never on `infra`; the test harness refuses `infra` before connecting.
 
 It does **not** replace the need to restart Supabase after changing runtime configuration.
 
@@ -241,13 +241,13 @@ Never run a destructive reset command against Production.
 
 ## Generate database types
 
-After schema changes:
+After schema changes, from the database test environment (it applies new migrations first):
 
 ```bash
-pnpm db:types
+pnpm env:types
 ```
 
-This writes:
+`pnpm db:types` reads `infra` instead, which is only as current as the owner has migrated it. Either writes:
 
 ```text
 apps/web/lib/db/database.types.ts
@@ -262,9 +262,9 @@ The normal sequence is:
 ```text
 write migration
 ↓
-reset/apply local database
+apply it to gold_test_db (pnpm env:sync db; pnpm env:run does it too)
 ↓
-regenerate types
+regenerate types (pnpm env:types)
 ↓
 run tests/typecheck
 ```
@@ -566,42 +566,26 @@ and provider/dashboard context to confirm target state where appropriate.
 
 ## Testing during development
 
-Start with the narrowest useful command.
+Database and browser tests run on two reusable test environments, never on `infra`: `gold_test_db` and `gold_test_browser` (`docs/testing.md`, "Test environments"). `pnpm env:run` starts the environment if needed, applies new migrations, holds it for the length of the command, and for browser tests starts or reuses its test server.
 
-Examples:
+| Task | Command |
+| --- | --- |
+| See both environments | `pnpm env:status` |
+| Unit or component files | `pnpm --filter @gold/web exec vitest run <files>` |
+| Database files | `pnpm env:run db -- pnpm --filter @gold/web exec vitest run <files>` |
+| Browser specs | `pnpm env:run browser -- pnpm --filter @gold/web exec playwright test --config tests/browser/configs/isolated.config.ts <specs>` |
+| A whole tier | `pnpm test:fast`; `pnpm env:run db -- pnpm test:local` |
+| The broad gate (milestones) | `pnpm env:run db -- pnpm check` |
+| A new migration | `pnpm env:sync db`, then `pnpm env:types` |
+| Refused drift, or a rebuild for a milestone | `pnpm env:rebuild db` (or `browser`) |
+| Wait for a busy environment | add `--wait <seconds>` after `db` or `browser` |
+| Stop, keeping data | `pnpm env:server stop`; `pnpm env:down db` |
 
-```bash
-pnpm test:unit
-pnpm test:component
-pnpm test:architecture
-pnpm test:contract
-```
-
-When database behavior matters:
-
-```bash
-pnpm test:local
-```
-
-Before completing meaningful shared work:
-
-```bash
-pnpm check
-```
-
-For browser/visual verification, follow `docs/testing.md`.
+Routine edits use the narrowest commands above; whole suites belong to milestones (`docs/testing.md`, "Verification levels").
 
 ---
 
 ## Browser acceptance prerequisites
-
-Typical local Playwright acceptance flow:
-
-```bash
-pnpm db:start
-pnpm demo
-pnpm --filter @gold/web dev
-```
 
 Install Chromium if needed:
 
@@ -609,15 +593,11 @@ Install Chromium if needed:
 pnpm --filter @gold/web exec playwright install chromium
 ```
 
-Then:
+Then run specs on the browser test environment, which starts or reuses its own test server on port 3320 and never conflicts with a developer's own `pnpm --filter @gold/web dev`:
 
 ```bash
-pnpm test:e2e
+pnpm env:run browser -- pnpm --filter @gold/web exec playwright test --config tests/browser/configs/isolated.config.ts <specs>
 ```
-
-The Playwright config intentionally does not start another web server automatically.
-
-This avoids creating a second local server that conflicts with a developer's existing dev process.
 
 ---
 
@@ -657,8 +637,8 @@ New database change:
 
 1. add a forward migration;
 2. never edit already-applied migration history merely for cleanup;
-3. reset local database;
-4. regenerate types;
+3. apply it to `gold_test_db` (`pnpm env:sync db`); `pnpm env:rebuild db` for a clean rebuild;
+4. regenerate types (`pnpm env:types`);
 5. run targeted database tests;
 6. run broader checks according to blast radius.
 

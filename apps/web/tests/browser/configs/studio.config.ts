@@ -8,7 +8,8 @@ import base, { BROWSER_TESTS, REPO_ROOT } from '../../../playwright.config';
  * revision history (`tests/browser/studio-fixture.ts`). Run only against a disposable stack and a
  * tokened test server.
  */
-process.env.E2E_FIXTURE_DIR ??= path.join(REPO_ROOT, '.artifacts', 'e2e-studio', `${process.pid}`);
+// `pnpm env:run browser` keeps each test environment's run folders apart (E2E_FIXTURE_ROOT).
+process.env.E2E_FIXTURE_DIR ??= path.join(process.env.E2E_FIXTURE_ROOT ?? path.join(REPO_ROOT, '.artifacts'), 'e2e-studio', String(process.pid));
 
 export default defineConfig({
   ...base,

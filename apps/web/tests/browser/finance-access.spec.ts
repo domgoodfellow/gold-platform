@@ -2,6 +2,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
+import { designateOperatingOrganization } from '../support/operating-organization';
+import { DESIGNATION_FILE } from './isolated-cleanup';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { populateFinanceBusiness, provisionFinanceBusiness, signInOwner } from './finance-fixtures';
@@ -84,19 +86,22 @@ async function holdOnly(organizationId: string, features: string[], label: strin
   await assignFixturePlan({ organizationId, planId, periodStart: '2020-01-01', periodEnd: '9999-12-31' });
 }
 
-/** Makes the business the operating organization for `work`, then restores the designation that was there. */
+/**
+ * Makes the business the operating organization for `work`, then restores the designation and every
+ * Platform plan's catalog links as they were. The record is kept in the run's folder until then, so
+ * the run's cleanup restores it if the run is killed first.
+ */
 async function asOperator<T>(organizationId: string, work: () => Promise<T>): Promise<T> {
   const pg = new Client(process.env.SUPABASE_DB_URL!);
   await pg.connect();
-  const previous = (await pg.query<{ id: string | null }>('select operating_organization_id as id from public.platform_settings where singleton')).rows[0]?.id ?? null;
   try {
-    // The designation is cleared before it changes; it is never moved from one business straight to another.
-    await pg.query('update public.platform_settings set operating_organization_id = null where singleton');
-    await pg.query('update public.platform_settings set operating_organization_id = $1 where singleton', [organizationId]);
-    return await work();
+    const restore = await designateOperatingOrganization(pg, organizationId, path.join(process.env.E2E_FIXTURE_DIR!, DESIGNATION_FILE));
+    try {
+      return await work();
+    } finally {
+      await restore();
+    }
   } finally {
-    await pg.query('update public.platform_settings set operating_organization_id = null where singleton');
-    await pg.query('update public.platform_settings set operating_organization_id = $1 where singleton', [previous]);
     await pg.end();
   }
 }

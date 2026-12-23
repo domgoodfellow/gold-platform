@@ -10,13 +10,13 @@ It is not a second copy of every Vitest/database assertion.
 
 ## Prerequisites
 
-From repository root:
+Browser tests run on the `gold_test_browser` test environment, never on `infra` (`docs/testing.md`, "Test environments"). From the repository root:
 
 ```bash
-pnpm db:start
-pnpm demo:fresh
-pnpm --filter @gold/web dev
+pnpm env:run browser -- pnpm --filter @gold/web exec playwright test --config tests/browser/configs/isolated.config.ts <specs>
 ```
+
+`pnpm env:run browser` starts the environment if needed, applies new migrations, holds it for the run, and starts or reuses its own test server (port 3320, with an instance token and no provider secrets). The Playwright configurations themselves start no web server.
 
 Install Chromium if needed:
 
@@ -24,15 +24,7 @@ Install Chromium if needed:
 pnpm --filter @gold/web exec playwright install chromium
 ```
 
-Then run:
-
-```bash
-pnpm test:e2e
-```
-
-The Playwright acceptance configuration intentionally does not start another web server.
-
-A developer often already has the app running.
+The default configuration (`playwright.config.ts`) expects the seeded demo businesses, which the test environments do not have; the configurations in `configs/` provision their own businesses.
 
 ## Run configurations
 

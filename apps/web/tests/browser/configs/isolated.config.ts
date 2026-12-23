@@ -9,7 +9,8 @@ import base, { BROWSER_TESTS, REPO_ROOT } from '../../../playwright.config';
  * need Platform staff stay out: Platform needs GildOps' own operating organization, which a
  * disposable business cannot stand in for, so they remain unverified here.
  */
-process.env.E2E_FIXTURE_DIR ??= path.join(REPO_ROOT, '.artifacts', 'e2e-isolated', `${process.pid}`);
+// `pnpm env:run browser` keeps each test environment's run folders apart (E2E_FIXTURE_ROOT).
+process.env.E2E_FIXTURE_DIR ??= path.join(process.env.E2E_FIXTURE_ROOT ?? path.join(REPO_ROOT, '.artifacts'), 'e2e-isolated', String(process.pid));
 
 export default defineConfig({
   ...base,

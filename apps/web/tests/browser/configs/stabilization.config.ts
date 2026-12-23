@@ -2,7 +2,8 @@ import path from 'node:path';
 import { defineConfig } from '@playwright/test';
 import base, { BROWSER_TESTS, REPO_ROOT } from '../../../playwright.config';
 
-process.env.E2E_FIXTURE_DIR ??= path.join(REPO_ROOT, '.artifacts', 'v11-browser-fixtures', String(process.pid));
+// `pnpm env:run browser` keeps each test environment's run folders apart (E2E_FIXTURE_ROOT).
+process.env.E2E_FIXTURE_DIR ??= path.join(process.env.E2E_FIXTURE_ROOT ?? path.join(REPO_ROOT, '.artifacts'), 'v11-browser-fixtures', String(process.pid));
 export default defineConfig({
   ...base,
   use: { ...base.use, actionTimeout: 15_000 },

@@ -1,6 +1,8 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
+import { designateOperatingOrganization } from '../support/operating-organization';
+import { DESIGNATION_FILE } from './isolated-cleanup';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { loadDemoContext, OWNER_STORAGE_STATE } from './helpers';
@@ -317,12 +319,10 @@ test('capture: Administration composition', async ({ browser, baseURL }) => {
   const results: Record<string, unknown>[] = [];
   const user = await pg.query<{ id: string }>('select id from auth.users where email = $1', [ctx.ownerEmail]);
   const userId = user.rows[0].id;
-  const previous = await pg.query<{ operating_organization_id: string | null }>('select operating_organization_id from platform_settings');
+  let restore: (() => Promise<void>) | null = null;
   try {
     await pg.query('insert into platform_staff (user_id, name) values ($1, $2) on conflict (user_id) do nothing', [userId, 'Composition capture']);
-    // The designation is cleared before it changes: the database never moves it from one business straight to another.
-    await pg.query('update platform_settings set operating_organization_id = null');
-    await pg.query('update platform_settings set operating_organization_id = $1', [ctx.organizationId]);
+    restore = await designateOperatingOrganization(pg, ctx.organizationId, path.join(process.env.E2E_FIXTURE_DIR!, DESIGNATION_FILE));
     const { context, page } = await signIn(browser, baseURL!, ctx.ownerEmail);
     const capture = capturer(page, ctx.organizationId, results);
     for (const [width, height] of [[1440, 900], [1024, 800], [390, 844]] as const) {
@@ -332,11 +332,9 @@ test('capture: Administration composition', async ({ browser, baseURL }) => {
     await context.close();
   } finally {
     // Naming the operating organization moved every Platform plan's item, with its prices and usage prices, into
-    // this business. Naming the previous one again moves them back (app.sync_plan_catalog_items), so it comes first;
-    // only when there was none do items stay here, and those are unlinked so the business can be removed.
-    await pg.query('update platform_settings set operating_organization_id = null').catch(() => undefined);
-    await pg.query('update platform_settings set operating_organization_id = $1', [previous.rows[0]?.operating_organization_id ?? null]).catch(() => undefined);
-    await pg.query('update platform_plans set price_book_item_id = null where price_book_item_id in (select id from price_book_items where organization_id = $1)', [ctx.organizationId]).catch(() => undefined);
+    // this business; the restore puts the designation and those links back as they were (the run's cleanup
+    // does the same from the record if this capture is killed first).
+    await restore?.();
     await pg.query('delete from platform_staff where user_id = $1', [userId]).catch(() => undefined);
     await pg.end();
     writeFileSync(path.join(out, 'metrics-administration.json'), JSON.stringify({ phase, captured: new Date().toISOString(), results }, null, 2));

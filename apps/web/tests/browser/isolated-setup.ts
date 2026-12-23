@@ -56,7 +56,7 @@ export default async function isolatedSetup(config: FullConfig): Promise<void> {
   // The demo password, because the configuration-permissions spec signs the owner in with it; the account is local and run-unique.
   const owner = { email: `isolated-owner-${run}@example.test`, password: DEMO_PASSWORD };
   const colleague = { email: `isolated-colleague-${run}@example.test`, password: randomUUID() };
-  const created = { organizationIds: [] as string[], userIds: [] as string[], planKeys: [] as string[] };
+  const created = { supabaseUrl: url, organizationIds: [] as string[], userIds: [] as string[], planKeys: [] as string[] };
   const record = () => writeFileSync(path.join(FIXTURE_DIR, 'fixtures.json'), JSON.stringify(created, null, 2));
 
   for (const account of [owner, colleague]) {

@@ -1,5 +1,7 @@
 import path from 'node:path';
 import { Client } from 'pg';
+import { designateOperatingOrganization } from '../support/operating-organization';
+import { DESIGNATION_FILE } from './isolated-cleanup';
 import { test, expect } from '@playwright/test';
 import { OWNER_STORAGE_STATE, COLLEAGUE_STORAGE_STATE, loadDemoContext, platformUrl } from './helpers';
 import { provisionFinanceBusiness, signInOwner } from './finance-fixtures';
@@ -278,9 +280,8 @@ test.describe.serial('UX drift and guided configuration', () => {
     const linksBefore = await destinations();
     const pg = new Client(process.env.SUPABASE_DB_URL!);
     await pg.connect();
-    const previous = (await pg.query('select operating_organization_id from platform_settings where singleton')).rows[0].operating_organization_id;
+    const restore = await designateOperatingOrganization(pg, own, path.join(process.env.E2E_FIXTURE_DIR!, DESIGNATION_FILE));
     try {
-      await pg.query('update platform_settings set operating_organization_id=$1 where singleton', [own]);
       await page.reload();
       await expect.poll(destinations).toEqual(linksBefore);
       expect((await getOrganization(owner.db, own))!.capabilities).toEqual(roleBefore);
@@ -309,7 +310,7 @@ test.describe.serial('UX drift and guided configuration', () => {
       await expect(limited.getByRole('heading', { name: /not available|does not exist/i })).toBeVisible();
       await context.close();
     } finally {
-      await pg.query('update platform_settings set operating_organization_id=$1 where singleton', [previous]);
+      await restore();
       await pg.query('delete from platform_staff where user_id=$1', [owner.userId]);
       await pg.end();
     }

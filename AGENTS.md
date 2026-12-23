@@ -79,8 +79,11 @@ Users are trained, repeat operators. Screens do not explain themselves.
 ## Verification and delivery
 
 Register every test in test-manifest.json. scripts/test.mjs owns category execution.
-Run proportionate focused checks; pnpm check is the broad repository gate.
-The `infra` local stack is the owner's working database. `pnpm db:reset` wipes it and reseeds demo data; run it only when the owner asks. Empty-database or destructive verification uses a disposable stack (docs/testing.md), never `infra`.
+The `infra` local stack is the owner's working database. `pnpm db:reset` wipes it and reseeds demo data; run it only when the owner asks. Database and browser tests run on `gold_test_db` and `gold_test_browser` through `pnpm env:run db|browser -- <command>` (docs/testing.md, "Test environments"), never on `infra`.
+Verify at two levels (docs/testing.md, "Verification levels"):
+- Routine development: typecheck and lint, the affected unit and component files, the affected database files and browser journeys, and /ui-review for a changed interface. Do not rerun whole suites for an unrelated routine edit.
+- Milestone and release: pnpm check, the local tier, a migration rebuild with its baseline comparison, the production build, wider browser coverage and the governance checks.
+A migration, a security boundary or a contract a change touches gets the verification it requires at either level.
 Test database invariants against local PostgreSQL, including negative authorization cases.
 Inspect rendered UI at desktop/tablet/phone and verify relevant interactions/states.
 Distinguish mocks, local runtime, hosted evidence, provider sandbox and production.

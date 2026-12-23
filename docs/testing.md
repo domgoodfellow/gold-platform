@@ -5,8 +5,62 @@
 The `infra` stack (`pnpm db:start`, ports 54321/54322) is the working development database. Its accounts and demo data are what a person signs in with, so verification must not wipe it.
 
 - `pnpm db:reset` rebuilds `infra` **and reseeds it with the demo** (`apps/web/scripts/demo/run.ts`). Run it only when a person asks for their local data to be rebuilt, never as a verification step.
-- Automated database-backed tests (database integration, database architecture and the browser suites) never use `infra`. They run only on a stack the run declares disposable (`GOLD_TEST_STACK=disposable`), with its own project ID and ports (see "For a clean database run" below). `pnpm demo` remains a development command and may seed `infra` when a person asks.
+- Automated database-backed tests (database integration, database architecture and the browser suites) never use `infra`. They run only on a stack the run declares disposable (`GOLD_TEST_STACK=disposable`), with its own project ID and ports: normally `gold_test_db` or `gold_test_browser` through `pnpm env:run` (see "Test environments" below). `pnpm demo` remains a development command and may seed `infra` when a person asks.
 - The target is resolved once per run by `apps/web/tests/support/test-stack.ts`, before any connection. Vitest's setup asks it for every file the manifest classifies as `requires: database` (and for any file the manifest does not list); other files get no stack at all. The browser guard asks it when the Playwright config loads. It accepts the whole stack from the run's own environment, or from a `.env.test` that itself says `GOLD_TEST_STACK=disposable`. It refuses a run that names nothing, a local stack not declared disposable, a partly named stack, a `DATABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL` that disagrees with the target, a hosted address, and the working stack's API, database or mail port from `supabase/config.toml`, even when declared. CI is the one exception to the last rule (`CI=true`): its runner starts that project fresh and writes a `.env.test` declaring it disposable. Shared test helpers take the target from `stackValue` and have no default address. A plain `.env.test` written for `infra` is therefore refused, and `pnpm test` or `pnpm check` with no disposable stack named fails its database files without connecting.
+- A run aimed at `gold_test_db` or `gold_test_browser` must also hold it: the environment's lock names a token, `pnpm env:run` gives the run that token (`GOLD_TEST_ENV_LOCK`), and the guard refuses any other run, naming who holds it. Two sessions therefore never share a test database during a run.
+
+## Test environments
+
+Three local stacks, each with one job:
+
+| Stack | API / database ports | Use |
+| --- | --- | --- |
+| `infra` | 54321 / 54322 | The owner's working database. No test uses it, and nothing below starts, migrates or stops it. |
+| `gold_test_db` | 54421 / 54422 | Database tests. |
+| `gold_test_browser` | 54521 / 54522, test server 3320 | Browser tests and their test server. |
+
+`scripts/test-env.mjs` owns the two test environments (`pnpm env:*`):
+
+- **Configuration.** Each one's project is written under `.artifacts/test-env/<name>/` from `supabase/config.toml`, with its own project ID and ports; a copy that would share a port with `infra` is refused. Studio, analytics and its log collector, Realtime and the edge runtime are off, and Postgres-meta and the image proxy are not started: the app subscribes to no Realtime channel and has no edge functions, and no test reads Studio or the logs. Auth, the REST API, storage and mail stay on.
+- **Migrations.** Applied only by the Supabase CLI: `supabase start` on a new volume, `supabase migration up` afterwards and `supabase db reset` for a rebuild. The tool records each applied file's hash and the history the database recorded. Before every use it compares them with the checkout. Newer migrations are applied. A changed applied file, a migration only another branch has, one older than the newest applied, or a history changed outside the tool is refused, with `pnpm env:rebuild <name>` as the way out. Nothing is recorded as applied that the CLI did not apply.
+- **Locks.** One holder at a time (`lock.json` names the process, what it runs and since when). `pnpm env:run` holds the environment for the length of its command. A lock whose process has ended is recovered, and the recovery is reported. `--wait <seconds>` waits for a busy environment instead of failing.
+- **Test server.** `gold_test_browser`'s server starts once and is reused while it still answers for its token with this stack and no provider secrets. It is a dev server on port 3320 with `GOLD_NEXT_DIST_DIR=build/next-test-browser`, the stack's own URLs and keys, every provider secret named in `apps/web/.env.local` set empty, unanswered local addresses for the API and assistant, and a fresh `E2E_INSTANCE_TOKEN`. Its log is `.artifacts/test-env/gold_test_browser/server.log`.
+- **Fixtures.** Browser run folders are kept per environment (`E2E_FIXTURE_ROOT`), so an abandoned run is only ever cleaned against the stack it used. `pnpm env:rebuild` clears them with the database.
+
+```bash
+pnpm env:status                      # both environments: running, migrations, holder, test server
+pnpm env:up db                       # start (or create) and bring migrations up to date
+pnpm env:run db -- <command>         # hold, sync and run, e.g. pnpm env:run db -- pnpm test:db
+pnpm env:run browser -- <command>    # the same, and start or reuse the test server
+pnpm env:sync db                     # apply new migrations only
+pnpm env:rebuild db                  # rebuild from every migration (milestones, refused drift)
+pnpm env:types                       # regenerate lib/db/database.types.ts from gold_test_db
+pnpm env:server stop                 # stop the browser test server
+pnpm env:down db                     # stop, keeping the data
+```
+
+When the environment a session needs is busy, wait for it (`--wait`) rather than create another. A temporary additional stack is only for a run that cannot share either, such as a base-revision comparison while the current branch is still under test. Make it by hand as "For a clean database run" describes, with its own project ID and ports, and stop it afterwards.
+
+## Verification levels
+
+**Routine development**, for each edit-and-check loop:
+
+- typecheck and lint for the package touched (`pnpm --filter @gold/web typecheck`, `pnpm --filter @gold/web lint`);
+- the unit and component files for the code touched, named directly (`pnpm --filter @gold/web exec vitest run <files>`);
+- when tables, functions, policies or migrations are touched, their database files: `pnpm env:run db -- pnpm --filter @gold/web exec vitest run <files>`;
+- when screens or journeys are touched, their browser specs: `pnpm env:run browser -- pnpm --filter @gold/web exec playwright test --config tests/browser/configs/isolated.config.ts <specs>`;
+- `/ui-review` (Claude Code), or the same rules by hand, for a changed interface.
+
+A routine loop does not rerun whole tiers for an unrelated edit.
+
+**Milestone and release**, before a commit that completes a work order, when a migration lands, and before a release:
+
+- the broad suites: `pnpm env:run db -- pnpm check` (typecheck, lint, every Vitest file, production build, API tests) and `pnpm env:run db -- pnpm test:local`;
+- for a migration: `pnpm env:rebuild db` and the base-versus-change comparison of the whole local tier (see "A migration is compared against its base" below);
+- the production build and wider browser coverage: the browser configurations for every affected area, on `gold_test_browser`;
+- governance: `node scripts/contract-guard.mjs`, the UI copy check, a registered manifest, and the CHANGELOG and decision records the change needs.
+
+Security, migration and contract verification that a change requires is never put off to save time: a migration, a policy, a grant or a security boundary gets its database tests at the routine level and its full comparison at the milestone.
 
 ## Purpose
 
@@ -59,9 +113,9 @@ under ignored `.artifacts/visual-system/`; `VISUAL_SYSTEM_PHASE=before` captures
 
 `tests/browser/configs/stabilization.config.ts` runs Contacts identity/affiliations/classification, reviewed CSV duplicates and repeat imports, simulated worksheet removal, existing contact history, legacy CRM redirects, workspace Dashboard navigation, breadcrumbs and responsive shell checks. It uses the manifest-owned isolated setup/teardown, not shared demo organizations. Platform staff journeys require a separate operating-organization fixture and are excluded explicitly.
 
-For a clean database run, copy `supabase/config.toml`, `supabase/migrations` and `supabase/templates` into an ignored disposable project directory. Choose a unique project ID and unused API/database/mail/shadow ports; do not copy the linked-project metadata. There is no SQL seed and the copied `config.toml` already has `db.seed` turned off. Run `supabase start --workdir <disposable-directory>` to apply the complete migration chain to new volumes; to start over, `supabase db reset --workdir <disposable-directory>` resets only that copy. Never run `pnpm db:reset`, `demo:fresh` or `supabase db reset` without `--workdir` for this verification: those act on the `infra` development database.
+For a clean database run, `pnpm env:rebuild db` (or `browser`) rebuilds that test environment from every migration (`supabase db reset --workdir`). An additional temporary stack is made by hand: copy `supabase/config.toml`, `supabase/migrations` and `supabase/templates` into an ignored disposable project directory. Choose a unique project ID and unused API/database/mail/shadow ports; do not copy the linked-project metadata. There is no SQL seed and the copied `config.toml` already has `db.seed` turned off. Run `supabase start --workdir <disposable-directory>` to apply the complete migration chain to new volumes; to start over, `supabase db reset --workdir <disposable-directory>` resets only that copy. Never run `pnpm db:reset`, `demo:fresh` or `supabase db reset` without `--workdir` for this verification: those act on the `infra` development database.
 
-Read the disposable project's `supabase status --workdir <disposable-directory> --output json` privately. Set `SUPABASE_URL`, `SUPABASE_DB_URL`, `DATABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_MAIL_URL` from that project's API, database, keys and mail URL, and `GOLD_TEST_STACK=disposable`. Every database-backed Vitest file and every Playwright run resolves its target once (`apps/web/tests/support/test-stack.ts`, described under "Which local database a check may use"), before any connection, and refuses anything but a declared disposable stack named whole. `createFixtureAccount` also checks that its database connection holds the account it just created through the API before it writes anything. Set the web process's `NEXT_PUBLIC_SUPABASE_URL` and public key to the same project. Start a separate app port with `GOLD_NEXT_DIST_DIR` set to a separate build directory under `apps/web/build/` (for example `build/next-<work>`), and set `E2E_BASE_URL` to that app. Then run `pnpm --filter @gold/web exec playwright test --config tests/browser/configs/stabilization.config.ts`. The harness refuses to start (`apps/web/tests/browser/environment-guard.ts`) if any Supabase, database or app URL is not on this machine or a live provider secret is set. Checking the runner is not enough, because a server started normally reads `apps/web/.env.local`, which may point at a hosted project. So start the test server with a random `E2E_INSTANCE_TOKEN` (32+ characters) and give the runner the same value; the harness then calls `/api/e2e/instance` on the target and refuses unless that server answers for the token, reports this run's local `SUPABASE_URL`, and holds no provider secrets. Any other server, including one started normally, answers 404 and is refused. The route never answers in a production build. Keep generated credentials, authentication states and screenshots in ignored artifacts. Database regression tests should use a separate disposable project so global fixture changes cannot affect the browser run.
+`pnpm env:run` does the rest of this paragraph for the two test environments; by hand, for an additional stack: read the disposable project's `supabase status --workdir <disposable-directory> --output json` privately. Set `SUPABASE_URL`, `SUPABASE_DB_URL`, `DATABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_MAIL_URL` from that project's API, database, keys and mail URL, and `GOLD_TEST_STACK=disposable`. Every database-backed Vitest file and every Playwright run resolves its target once (`apps/web/tests/support/test-stack.ts`, described under "Which local database a check may use"), before any connection, and refuses anything but a declared disposable stack named whole. `createFixtureAccount` also checks that its database connection holds the account it just created through the API before it writes anything. Set the web process's `NEXT_PUBLIC_SUPABASE_URL` and public key to the same project. Start a separate app port with `GOLD_NEXT_DIST_DIR` set to a separate build directory under `apps/web/build/` (for example `build/next-<work>`), and set `E2E_BASE_URL` to that app. Then run `pnpm --filter @gold/web exec playwright test --config tests/browser/configs/stabilization.config.ts`. The harness refuses to start (`apps/web/tests/browser/environment-guard.ts`) if any Supabase, database or app URL is not on this machine or a live provider secret is set. Checking the runner is not enough, because a server started normally reads `apps/web/.env.local`, which may point at a hosted project. So start the test server with a random `E2E_INSTANCE_TOKEN` (32+ characters) and give the runner the same value; the harness then calls `/api/e2e/instance` on the target and refuses unless that server answers for the token, reports this run's local `SUPABASE_URL`, and holds no provider secrets. Any other server, including one started normally, answers 404 and is refused. The route never answers in a production build. Keep generated credentials, authentication states and screenshots in ignored artifacts. Database regression tests should use a separate disposable project so global fixture changes cannot affect the browser run.
 
 The ordinary demo setup is not a substitute: its empty-database guard and plan/configuration requirements must both succeed before the default complete browser suite is usable. Some other browser specs obtain `supabase status` from the root project or hard-code mail ports; inspect those targets before running them against a separate stack. A selected-suite pass does not establish complete-suite or live-provider acceptance. Worksheet snapshots in the CRM acceptance test simulate the provider through the authorized local machine functions; they do not exercise Google/Microsoft OAuth or automatic CRM scheduling.
 
@@ -228,7 +282,7 @@ Start from a disposable stack (see "For a clean database run"), not `pnpm db:res
 build. Database tests and simulated delivery callbacks are local evidence only. Manifest categories
 already register the notification database, component, API and browser suites.
 
-Isolated browser runs (`tests/browser/configs/isolated.config.ts`) remove exactly what their manifest records through `tests/browser/isolated-cleanup.ts`: rows whose foreign key does not cascade from the business are found from the catalogue and deleted children-first in one transaction, triggers and foreign keys are never disabled, a record that cannot lawfully be removed (a published website revision) fails the run with the reason, and a final check proves none of the run's businesses, accounts or plans remain. A run killed before its teardown is cleaned by the next run's setup, only once the process that wrote it has exited. `tests/support/founding.ts` creates a Platform staff account per process that it never removes; isolated specs provision through the run's own owner instead.
+Isolated browser runs (`tests/browser/configs/isolated.config.ts`) remove exactly what their manifest records through `tests/browser/isolated-cleanup.ts`: rows whose foreign key does not cascade from the business are found from the catalogue and deleted children-first in one transaction, triggers and foreign keys are never disabled, a record that cannot lawfully be removed (a published website revision) fails the run with the reason, and a final check proves none of the run's businesses, accounts or plans remain. A run killed before its teardown is cleaned by the next run's setup, only once the process that wrote it has exited, and only by a run on the same stack (the manifest records its `supabaseUrl`). A spec that names one of the run's businesses GildOps' operating organization does it through `designateOperatingOrganization` (`tests/support/operating-organization.ts`). Naming it moves every Platform plan's price book item, prices and add-on links into that business, and clearing the designation moves nothing back. So the helper first records the designation and those links in the run's folder, and its restore puts them back exactly, including rows such as usage prices that move with an item. The cleanup restores from that record if the run was killed first. With no record it clears a designation still held by one of the run's businesses and unlinks Platform-plan rows from plan items made inside them. If items moved in from another business carry rows that would be removed with the business, it refuses and removes nothing. `operating-organization-restore.test.ts` (database integration) proves each path. `tests/support/founding.ts` creates a Platform staff account per process that it never removes; isolated specs provision through the run's own owner instead.
 
 | Prepared case | Deterministic authority / remaining provider evidence |
 | --- | --- |
@@ -772,6 +826,8 @@ Includes:
 
 Requires no local database.
 
+Vitest runs the files the manifest classifies as needing nothing several at a time (a quarter of the processors, no more than free memory allows at 0.75 GiB a worker after keeping 1 GiB back, at most six; `GOLD_TEST_WORKERS` sets the number). Database files, and any file the manifest does not list, then run one at a time (`apps/web/vitest.config.mts`).
+
 The broader fast repository gate is:
 
 ```bash
@@ -831,7 +887,8 @@ Run it without `GOLD_NEXT_DIST_DIR`, as CI does: the web typecheck validates the
 default `.next` directory. `apps/web/build/` holds separate acceptance builds whose generated route
 types are snapshots of an older route tree, so the web TypeScript program excludes it. When an
 acceptance server starts there, Next.js adds that directory's type paths to `apps/web/tsconfig.json`;
-they have no effect, and are not committed.
+they have no effect. The browser test environment's fixed directory (`build/next-test-browser`) is listed
+there already, so its server leaves the file alone; any other directory's entries are not committed.
 
 Use it before completion when the change has meaningful repository-wide blast radius.
 
@@ -1092,7 +1149,7 @@ For schema/migration work, verify as applicable:
 
 Do not declare a database invariant verified based only on TypeScript mocks.
 
-A migration is compared against its base with the whole local tier (`pnpm test:local`: database architecture and database integration), run once on a disposable stack built from the base revision and once with the change, and the two complete lists of failures compared. `pnpm test:db` alone is not that comparison: it leaves out database architecture, where index, grant and capability-enforcement rules live. Rerunning only the files that already failed is not a baseline either: it cannot see a new failure in a file that used to pass, or in a category that was never run. Say which categories a comparison covered, and claim no regression beyond them.
+This is a milestone check. A migration is compared against its base with the whole local tier (`pnpm test:local`: database architecture and database integration), run once on a disposable stack built from the base revision and once with the change, and the two complete lists of failures compared. `pnpm test:db` alone is not that comparison: it leaves out database architecture, where index, grant and capability-enforcement rules live. Rerunning only the files that already failed is not a baseline either: it cannot see a new failure in a file that used to pass, or in a category that was never run. Say which categories a comparison covered, and claim no regression beyond them.
 
 ---
 

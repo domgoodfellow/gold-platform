@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'dotenv';
 
@@ -28,15 +28,18 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 const REPO_ROOT = path.join(__dirname, '..', '..', '..', '..');
 export const ENV_TEST_PATH = path.join(REPO_ROOT, '.env.test');
 export const SUPABASE_CONFIG_PATH = path.join(REPO_ROOT, 'supabase', 'config.toml');
+/** Where `scripts/test-env.mjs` keeps gold_test_db and gold_test_browser (ignored by git). */
+export const TEST_ENV_HOME = path.join(REPO_ROOT, '.artifacts', 'test-env');
 
 /** The protected working stack's ports, as `supabase/config.toml` declares them. */
 export type WorkingStack = { api: string | null; database: string | null; mail: string | null };
 
 export const HOW_TO_SELECT =
-  'Database tests run only on a disposable stack. Start one with its own project ID and ports '
-  + '(docs/testing.md, "For a clean database run"), then set GOLD_TEST_STACK=disposable with '
-  + `${STACK_KEYS.join(', ')} (and DATABASE_URL, SUPABASE_MAIL_URL where used) for that stack. `
-  + 'Tests that need no database run without one.';
+  'Database tests run only on a disposable stack. Run them through `pnpm env:run db -- <command>` '
+  + '(browser tests: `pnpm env:run browser -- <command>`), which starts, migrates and holds a reusable '
+  + 'test environment (docs/testing.md, "Test environments"). For another disposable stack with its own '
+  + `project ID and ports, set GOLD_TEST_STACK=disposable with ${STACK_KEYS.join(', ')} (and DATABASE_URL, `
+  + 'SUPABASE_MAIL_URL where used) for that stack. Tests that need no database run without one.';
 
 const present = (value: string | undefined): value is string => typeof value === 'string' && value !== '';
 
@@ -82,7 +85,7 @@ export function readWorkingStack(file = SUPABASE_CONFIG_PATH): WorkingStack {
   return existsSync(file) ? workingStackFrom(readFileSync(file, 'utf8')) : { api: null, database: null, mail: null };
 }
 
-export type TargetOptions = { working?: WorkingStack; ci?: boolean };
+export type TargetOptions = { working?: WorkingStack; ci?: boolean; home?: string };
 
 /**
  * Problems with the target a database-backed run would resolve to. `shell` is the process
@@ -150,6 +153,35 @@ export function testStackProblems(shell: Env, file: Env, options: TargetOptions 
   return [...new Set(problems)];
 }
 
+type HeldEnvironment = { ports?: { api?: number } };
+type EnvironmentLock = { token?: string; owner?: string; purpose?: string; since?: string };
+const readJsonFile = <T>(file: string): T | null => {
+  try {
+    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as T : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * A run whose target is one of `scripts/test-env.mjs`'s environments must hold it: the environment's
+ * lock names a token, and only the run started with that token (`GOLD_TEST_ENV_LOCK`, which
+ * `pnpm env:run` sets) may use it. Two sessions therefore never share a test database mid-run.
+ */
+export function managedEnvironmentProblems(env: Env, home = TEST_ENV_HOME): string[] {
+  const api = endpoint(env.SUPABASE_URL);
+  if (!api || !existsSync(home)) return [];
+  for (const name of readdirSync(home)) {
+    const state = readJsonFile<HeldEnvironment>(path.join(home, name, 'state.json'));
+    if (!state?.ports?.api || api !== `127.0.0.1:${state.ports.api}`) continue;
+    const lock = readJsonFile<EnvironmentLock>(path.join(home, name, 'lock.json'));
+    if (!lock?.token) return [`${name} is a shared test environment and this run does not hold it; run through \`pnpm env:run\`.`];
+    if (lock.token !== env.GOLD_TEST_ENV_LOCK) return [`${name} is held by ${lock.owner ?? 'another run'} (${lock.purpose ?? 'unknown'}, since ${lock.since ?? 'unknown'}); run through \`pnpm env:run\`, which waits for it with --wait.`];
+    return [];
+  }
+  return [];
+}
+
 /** `.env.test` as parsed, without touching the process environment. */
 export function readEnvTest(file = ENV_TEST_PATH): Env {
   return existsSync(file) ? parse(readFileSync(file)) : {};
@@ -167,8 +199,10 @@ export function loadTestStack(
   options: TargetOptions = { working: readWorkingStack(), ci: process.env.CI === 'true' },
 ): void {
   const problems = testStackProblems(env, file, options);
+  const fromRun = STACK_KEYS.some((key) => present(env[key])) || present(env.GOLD_TEST_STACK);
+  if (!problems.length && !options.ci) problems.push(...managedEnvironmentProblems(fromRun ? env : file, options.home));
   if (problems.length) throw new Error(`Refusing to run ${context}:\n- ${problems.join('\n- ')}\n${HOW_TO_SELECT}`);
-  if (STACK_KEYS.some((key) => present(env[key])) || present(env.GOLD_TEST_STACK)) return;
+  if (fromRun) return;
   for (const [key, value] of Object.entries(file)) {
     if (!present(env[key])) env[key] = value;
   }
