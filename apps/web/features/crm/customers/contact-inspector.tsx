@@ -100,7 +100,7 @@ export function ContactInspector({ organizationId, inspected, closeHref, mayCall
   // The contact's whole history is global Activity narrowed to this contact, not a second feed.
   const { organizationActivity, openActivity } = useWorkspaceRail();
   return (
-    <PageDrawer open onOpenChange={(open) => { if (!open) close(); }} size="standard" resizable expandable phone="fullscreen" widthKey="crm.contact.preview">
+    <PageDrawer open onOpenChange={(open) => { if (!open) close(); }} size="standard" expandable phone="fullscreen" widthKey="crm.contact.preview">
       <PageDrawerContent>
         <PageDrawerView
           name="preview"

@@ -37,7 +37,7 @@ export function SecretSheet(props: SheetProps) {
   const replacing = props.mode === 'replace';
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="secrets.credential" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         {props.mode === 'replace' ? (
           <Button type="button" tone="secondary" size="small">

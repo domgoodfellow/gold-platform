@@ -128,3 +128,36 @@ test('drawers preserve the collection, contextual Activity, resizing and phone a
   await settings.click();
   await capture(page, 'configure-1440');
 });
+
+test('a drawer that names no size of its own, New agent, resizes and remembers its width', async ({ page }) => {
+  const { organizationId } = loadDemoContext();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(`/organizations/${organizationId}/ai`);
+  const drawer = page.locator('[data-page-drawer]:visible');
+  const open = async () => {
+    await page.getByRole('button', { name: 'New agent', exact: true }).click();
+    await expect(drawer.getByRole('heading', { name: 'New agent', exact: true })).toBeVisible();
+  };
+  await open();
+  const handle = page.getByRole('separator', { name: 'Resize panel' });
+  await expect(handle).toHaveAttribute('aria-valuenow', '448');
+  await handle.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(handle).toHaveAttribute('aria-valuenow', '472');
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 80, box.y + 200, { steps: 5 });
+  await page.mouse.up();
+  const dragged = Number(await handle.getAttribute('aria-valuenow'));
+  expect(dragged).toBeGreaterThan(530);
+  await drawer.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(drawer).toHaveCount(0);
+  await open();
+  await expect(handle).toHaveAttribute('aria-valuenow', String(dragged));
+  await handle.dblclick();
+  await expect(handle).toHaveAttribute('aria-valuenow', '448');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(drawer).toBeVisible();
+  await expect(handle).toHaveCount(0);
+});

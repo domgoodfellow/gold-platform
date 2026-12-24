@@ -34,7 +34,7 @@ export function LocationCoordinatesDrawer({
     : 'Coordinates';
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="locations.location.coordinates" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small" aria-label={`Coordinates for ${location.label}`}>
           <MapPin aria-hidden className="size-4" /> {label}

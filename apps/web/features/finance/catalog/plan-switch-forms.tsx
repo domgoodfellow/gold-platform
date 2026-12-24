@@ -58,7 +58,7 @@ export function EditPlanSwitchesSheet({ target, plan }: { target: PlanTarget; pl
   useSavedFeedback(state, () => setOpen(false), 'Plan saved.');
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="finance.plan.edit" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small">
           Edit
@@ -163,7 +163,7 @@ export function QuotaSheet({ target, quota }: { target: PlanTarget; quota?: Plan
   const [overageBehavior, setOverageBehavior] = useState(quota?.overageBehavior ?? 'not_applicable');
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="finance.plan.allowance" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small">
           {quota ? 'Edit' : 'Add allowance'}

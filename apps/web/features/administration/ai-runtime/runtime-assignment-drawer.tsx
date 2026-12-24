@@ -33,7 +33,7 @@ export function RuntimeAssignmentDrawer({
   triggerLabel: string;
 }) {
   return (
-    <PageDrawer>
+    <PageDrawer widthKey="administration.ai-runtime.assignment">
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small">
           {triggerLabel}

@@ -47,7 +47,7 @@ export function CreateResourceSheetProvider({
   return (
     <CreateResourceSheetContext.Provider value={() => setOpen(true)}>
       {children}
-      <PageDrawer open={open} onOpenChange={setOpen}>
+      <PageDrawer widthKey="resources.resource.create" open={open} onOpenChange={setOpen}>
         <PageDrawerContent className="flex flex-col gap-0 p-0">
           <PageDrawerHeader>
             <PageDrawerTitle><BusinessLabel>New resource</BusinessLabel></PageDrawerTitle>

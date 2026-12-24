@@ -17,7 +17,7 @@ import { NewFormDrawer } from './new-form-drawer';
 function PreviewButton({ template, organizationId }: { template: FormTemplate; organizationId: string }) {
   const [values, setValues] = useState<FormValues>({});
   return (
-    <PageDrawer>
+    <PageDrawer widthKey="studio.form.template">
       <PageDrawerTrigger asChild><Button tone="secondary" size="small" aria-label={`Preview ${template.name}`}>Preview</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>{template.name}</PageDrawerTitle></PageDrawerHeader>

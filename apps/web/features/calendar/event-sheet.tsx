@@ -49,7 +49,7 @@ export function EventSheet({ context, workspace, event, startsAt, mayEdit = true
 }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  return <PageDrawer open={open} onOpenChange={setOpen}>
+  return <PageDrawer widthKey="calendar.event" open={open} onOpenChange={setOpen}>
     <PageDrawerTrigger asChild><Button tone={event || slot ? 'text' : 'primary'} className={slot ? 'h-full w-full rounded-none p-0 hover:bg-accent/10' : event ? 'h-auto w-full justify-start whitespace-normal p-0 text-left text-inherit' : undefined}>{children ?? 'New event'}</Button></PageDrawerTrigger>
     <PageDrawerContent><PageDrawerHeader><PageDrawerTitle>{event ? mayEdit ? 'Edit event' : 'Event' : 'New event'}</PageDrawerTitle></PageDrawerHeader>
       {open ? <>

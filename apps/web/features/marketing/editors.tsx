@@ -26,7 +26,7 @@ export function CampaignEditor({ organizationId, members, campaign, defaultOpen 
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [requestId, setRequestId] = useState<string | null>(() => defaultOpen ? crypto.randomUUID() : null);
-  return <PageDrawer open={open} onOpenChange={(value) => { setOpen(value); if (value && !requestId) setRequestId(crypto.randomUUID()); }}>
+  return <PageDrawer widthKey="marketing.campaign" open={open} onOpenChange={(value) => { setOpen(value); if (value && !requestId) setRequestId(crypto.randomUUID()); }}>
     <PageDrawerTrigger asChild><Button tone={campaign ? 'secondary' : 'primary'} size="small">{campaign ? 'Edit campaign' : '+ New campaign'}</Button></PageDrawerTrigger>
     <PageDrawerContent>
       <PageDrawerHeader><PageDrawerTitle>{campaign ? 'Edit campaign' : 'New campaign'}</PageDrawerTitle><PageDrawerDescription>Plan the objective and timing. Assemble audiences and acquisition sources in the campaign.</PageDrawerDescription></PageDrawerHeader>
@@ -108,7 +108,7 @@ export function AcquisitionLink({ publicKey, token, campaignName }: { publicKey:
 export function AudienceEditor({ organizationId, stages, audience, mayManage }: { organizationId: string; stages: MarketingData['stages']; audience?: Audience; mayManage: boolean }) {
   const [open, setOpen] = useState(false); const [pending, start] = useTransition(); const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ total: number; customers: { id: string; name: string }[] } | null>(null); const id = useId(); const router = useRouter();
-  return <PageDrawer open={open} onOpenChange={setOpen}><PageDrawerTrigger asChild><Button tone={audience ? 'secondary' : 'primary'} size="small">{audience ? 'Inspect segment' : '+ New audience'}</Button></PageDrawerTrigger><PageDrawerContent>
+  return <PageDrawer widthKey="marketing.audience" open={open} onOpenChange={setOpen}><PageDrawerTrigger asChild><Button tone={audience ? 'secondary' : 'primary'} size="small">{audience ? 'Inspect segment' : '+ New audience'}</Button></PageDrawerTrigger><PageDrawerContent>
     <PageDrawerHeader><PageDrawerTitle>{audience?.name ?? 'New audience'}</PageDrawerTitle><PageDrawerDescription>Being in an audience does not mean someone agreed to be contacted.</PageDrawerDescription></PageDrawerHeader>
     <PageDrawerBody><form id={id} className="grid gap-4" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); start(async () => { const r = await marketingCommandAction(organizationId, 'audience.save', { id: audience?.id, name: String(f.get('name')), description: String(f.get('description')), stage: String(f.get('stage')), from: String(f.get('from')), before: String(f.get('before')) }); if (r.error) setError(r.error); else { toast.success('Audience saved'); setOpen(false); router.refresh(); } }); }}>
       <Field label="Audience name"><TextInput name="name" defaultValue={audience?.name} required maxLength={160} disabled={!mayManage} /></Field>
@@ -131,7 +131,7 @@ export function LeadInspector({ organizationId, timezone, inquiryId, mayManage, 
   }, [organizationId, inquiryId]);
   const change = (command: string, input: Record<string, Json | undefined>) => start(async () => { setError(null); const r = await marketingCommandAction(organizationId, command, { id: inquiryId, ...input }); if(r.error) setError(r.error); else { setDetail(await inspectInquiryAction(organizationId, inquiryId)); toast.success('Inquiry updated'); router.refresh(); } });
   const locked = !mayManage || !detail || ['handed_off', 'disqualified'].includes(detail.status);
-  return <PageDrawer open onOpenChange={open => { if (!open) onClose(); }}><PageDrawerContent><PageDrawerHeader><PageDrawerTitle>Review inquiry</PageDrawerTitle><PageDrawerDescription>Inspect the original response and explicitly hand qualified interest into CRM.</PageDrawerDescription></PageDrawerHeader><PageDrawerBody>
+  return <PageDrawer widthKey="marketing.inquiry" open onOpenChange={open => { if (!open) onClose(); }}><PageDrawerContent><PageDrawerHeader><PageDrawerTitle>Review inquiry</PageDrawerTitle></PageDrawerHeader><PageDrawerBody>
     <FormError>{error}</FormError>{!detail ? <p role="status">{loading ? 'Loading inquiry…' : 'Inquiry unavailable.'}</p> : <div className="grid gap-5">
       <div className="rounded-md border border-border p-3 text-sm"><p className="font-semibold">{detail.form_name_at_capture}</p><p>{detail.campaign_name_at_capture ?? 'Unattributed'} · {detail.status.replaceAll('_', ' ')}</p><p className="mt-2 text-xs text-muted">Captured campaign and form names are historical source context.</p>{Object.entries(detail.source_context).filter(([k]) => k.startsWith('utm_')).map(([k, v]) => <p key={k} className="break-all text-xs">{k}: {v}</p>)}</div>
       <div className="text-xs text-muted"><p>Submitted {new Intl.DateTimeFormat('en-CA', { timeZone: timezone, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(detail.occurred_at))} · {detail.source}</p><p className="mt-1 break-all">Original submission: {detail.submission_id}</p></div>

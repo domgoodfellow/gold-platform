@@ -33,7 +33,7 @@ export function FollowUpSheet(props: Props) {
     setOpen(next);
     if(next && props.reference){setLoaded(null);setLoadError(null);void readFollowUpForDrawer(props.organizationId,props.reference.id).then(result=>{setLoaded(result);if(!result)setLoadError('This task is no longer available.');}).catch(()=>setLoadError('Task could not be loaded. Close and try again.'));}
   };
-  return <PageDrawer open={open} onOpenChange={changeOpen}>
+  return <PageDrawer widthKey="crm.follow-up" open={open} onOpenChange={changeOpen}>
     <PageDrawerTrigger asChild><Button tone={props.item || props.reference ? 'text' : 'primary'} className={props.children || props.reference ? 'h-auto justify-start whitespace-normal p-0 text-left' : undefined}>{props.children ?? props.reference?.title ?? (props.item ? 'Edit task' : 'New task')}</Button></PageDrawerTrigger>
     <PageDrawerContent><PageDrawerHeader><PageDrawerTitle>{item ? props.mayManage && item.status==='open' ? 'Edit task' : 'Task' : props.reference?'Task':'New task'}</PageDrawerTitle></PageDrawerHeader>
       {showForm ? <FollowUpForm {...props} item={item} formId={formId} onSaved={()=>setOpen(false)} onPendingChange={setPending} /> : <div><p role="status">{loadError??'Loading task…'}</p></div>}

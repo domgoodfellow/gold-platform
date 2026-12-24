@@ -23,7 +23,7 @@ export function NumberDrawer({ title, status, href, children }: { title: string;
   const [open, setOpen] = useState(false);
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen} size="standard" expandable>
+    <PageDrawer widthKey="communications.number" open={open} onOpenChange={setOpen} size="standard" expandable>
       <PageDrawerTrigger asChild>
         <button type="button" className="text-left font-medium underline underline-offset-4">{title}</button>
       </PageDrawerTrigger>

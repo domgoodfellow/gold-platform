@@ -18,7 +18,7 @@ export function WrapUpCallSheet({ organizationId, call, outcomes, askDuration = 
   const [pending, setPending] = useState(false);
   const formId = useId();
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="communications.call.wrap-up" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild><Button type="button" tone="text" size="small"><ClipboardCheck aria-hidden /> Wrap up</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>Wrap up call</PageDrawerTitle></PageDrawerHeader>

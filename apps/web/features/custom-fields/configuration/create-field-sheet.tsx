@@ -33,7 +33,7 @@ export function CreateFieldSheet({
   const label = CUSTOM_FIELD_ENTITY_LABELS[entityType];
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="custom-fields.field.create" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" size="small">
           <Plus aria-hidden className="size-4" /> New field

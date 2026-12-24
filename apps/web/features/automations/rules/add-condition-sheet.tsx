@@ -73,7 +73,7 @@ export function AddConditionSheet({
           : [];
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="automations.rule.condition" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size={size}>
           {condition ? <Pencil aria-hidden className="size-4" /> : <Plus aria-hidden className="size-4" />}{' '}

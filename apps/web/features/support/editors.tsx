@@ -116,7 +116,7 @@ export function DrawerForm({
     [pending, start] = useTransition(),
     [error, setError] = useState<string | null>(null);
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="support.record.form" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button
           size={primary ? "default" : "small"}

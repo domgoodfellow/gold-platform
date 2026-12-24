@@ -56,7 +56,7 @@ function ManagedAutomationDrawer({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="automations.managed.detail" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" size="small" tone="secondary" aria-label={`Inspect ${entry.name}`}>
           Inspect

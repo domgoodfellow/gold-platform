@@ -71,7 +71,7 @@ export function InvoiceInspector({ organizationId, row, invoice, timezone, today
   };
   // Standard, so the collection keeps its rows beside it; the person may resize it (the width is kept
   // for the next invoice) or expand it. A record, so on a phone it is the whole screen under the header.
-  return <PageDrawer open onOpenChange={open => { if (!open) close(); }} size="standard" resizable expandable phone="fullscreen" widthKey="finance.invoice.preview">
+  return <PageDrawer open onOpenChange={open => { if (!open) close(); }} size="standard" expandable phone="fullscreen" widthKey="finance.invoice.preview">
     <PageDrawerContent>
       <PageDrawerHeader status={<InvoiceStandingBadge row={row} />}><PageDrawerTitle>Invoice #{row.number}</PageDrawerTitle></PageDrawerHeader>
       <PageDrawerBody><div className="flex flex-col gap-4">

@@ -95,7 +95,7 @@ export function OrganizationReadiness({
   const percent = overview.total === 0 ? 100 : Math.round((overview.ready / overview.total) * 100);
 
   return (
-    <PageDrawer>
+    <PageDrawer widthKey="setup.readiness">
       <Card as="section" aria-labelledby="organization-readiness-heading">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">

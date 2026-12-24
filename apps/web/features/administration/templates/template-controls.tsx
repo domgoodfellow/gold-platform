@@ -51,7 +51,7 @@ export function RenameTemplateSheet({ templateKey, name, category }: { templateK
   const formId = useId();
   const [state, action, pending] = useActionState(withFeedback(renameTemplateAction, () => setOpen(false)), TEMPLATE_INITIAL);
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="administration.templates.rename" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small">Rename</Button>
       </PageDrawerTrigger>

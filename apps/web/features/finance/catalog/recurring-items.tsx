@@ -101,7 +101,7 @@ function NewRecurringItemDrawer({ organizationId, sellsPlans }: { organizationId
     router.push(`/organizations/${organizationId}/finance/catalog/${state.itemId}`);
   }, [state, organizationId, router]);
   return (
-    <PageDrawer>
+    <PageDrawer widthKey="finance.recurring-item.create">
       <PageDrawerTrigger asChild>
         <Button size="small"><Plus aria-hidden className="size-4" />New recurring item</Button>
       </PageDrawerTrigger>
@@ -166,7 +166,7 @@ export function EditRecurringItemDrawer({ organizationId, item }: { organization
     if (state.success) setOpen(false);
   }
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="finance.recurring-item.edit" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild><Button tone="secondary" size="small">Edit</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>Edit {item.name}</PageDrawerTitle></PageDrawerHeader>
@@ -260,7 +260,7 @@ function RecordPriceDrawer({ organizationId, itemId, defaultCurrency }: { organi
     if (state.success) setOpen(false);
   }
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="finance.recurring-item.price" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild><Button size="small"><Plus aria-hidden className="size-4" />Record price</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>Record price</PageDrawerTitle></PageDrawerHeader>
@@ -414,7 +414,7 @@ function RecordUsagePriceDrawer({ organizationId, itemId, allowance, defaultCurr
     if (state.success) setOpen(false);
   }
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="finance.recurring-item.allowance" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild><Button tone="secondary" size="small" aria-label={`Record price for ${allowance.label}`}>Record price</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>{allowance.label}</PageDrawerTitle></PageDrawerHeader>

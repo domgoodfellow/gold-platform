@@ -25,7 +25,7 @@ export function MarginTargetsSheet({ organizationId, plans, currency }: { organi
   const [open, setOpen] = useState(false);
   useRecorded(state, () => setOpen(false), 'Margin targets recorded.');
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="finance.economics.margin-targets" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild><Button type="button" tone="secondary">Margin targets</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>Margin targets</PageDrawerTitle></PageDrawerHeader>
@@ -52,7 +52,7 @@ export function UsageAssumptionSheet({ organizationId, plans, allowances }: { or
   const [open, setOpen] = useState(false);
   useRecorded(state, () => setOpen(false), 'Usage assumption recorded.');
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="finance.economics.usage-assumption" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild><Button type="button" tone="secondary">Usage assumptions</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>Usage assumption</PageDrawerTitle></PageDrawerHeader>

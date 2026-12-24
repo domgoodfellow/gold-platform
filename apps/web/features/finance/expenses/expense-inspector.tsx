@@ -31,7 +31,7 @@ export function ExpenseInspector({ organizationId, row, history, reversed, attri
   const router = useRouter();
   const close = () => { sessionStorage.setItem('expense-inspector-return', row.id); router.push(closeHref, { scroll: false }); };
   const date = (value: string) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-  return <PageDrawer open onOpenChange={open => { if (!open) close(); }}><PageDrawerContent>
+  return <PageDrawer widthKey="finance.expense.preview" open onOpenChange={open => { if (!open) close(); }}><PageDrawerContent>
     <PageDrawerHeader><PageDrawerTitle>Expense</PageDrawerTitle></PageDrawerHeader>
     <PageDrawerBody><div className="flex flex-col gap-4">
       <RecordSummary title={row.description} facts={[

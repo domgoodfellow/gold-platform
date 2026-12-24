@@ -80,7 +80,7 @@ export function SectionLibrary({ open, onOpenChange, forms, patterns, onAdd }: {
   ];
 
   return (
-    <PageDrawer open={open} onOpenChange={onOpenChange}>
+    <PageDrawer widthKey="studio.website.section-library" open={open} onOpenChange={onOpenChange}>
       <PageDrawerContent>
         <PageDrawerHeader>
           <PageDrawerTitle>Add section</PageDrawerTitle>

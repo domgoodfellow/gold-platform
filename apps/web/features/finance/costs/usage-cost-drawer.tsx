@@ -55,7 +55,7 @@ export function UsageEventDrawer({
   meterUnit: string;
 }) {
   return (
-    <PageDrawer>
+    <PageDrawer widthKey="finance.usage-cost.detail">
       <PageDrawerTrigger className="font-medium underline-offset-4 hover:underline">
         {event.organizationName}
       </PageDrawerTrigger>

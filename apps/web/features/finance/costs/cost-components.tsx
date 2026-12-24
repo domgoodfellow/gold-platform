@@ -25,7 +25,7 @@ export function RecordCostComponent({ organizationId, businesses, suppliers, cur
     if (state.recorded) toast.success('Cost recorded.');
   }, [state]);
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="finance.cost.record" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild><Button>Record cost</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>Record cost</PageDrawerTitle></PageDrawerHeader>

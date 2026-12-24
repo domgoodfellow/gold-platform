@@ -460,7 +460,7 @@ function ComponentDrawer({ editing, currency, catalog, organizationId, mayReadSc
   const formId = useId();
   // The drawer places its header and footer only as its own direct children.
   return (
-    <PageDrawer open={editing !== null} onOpenChange={(next) => { if (!next) onClose(); }} size="standard" phone="fullscreen">
+    <PageDrawer widthKey="finance.offering.component" open={editing !== null} onOpenChange={(next) => { if (!next) onClose(); }} size="standard" phone="fullscreen">
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>{!editing || editing.adding ? 'Add component' : `Edit ${editing.component.name || 'component'}`}</PageDrawerTitle></PageDrawerHeader>
         <PageDrawerBody>

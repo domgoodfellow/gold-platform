@@ -45,8 +45,9 @@ import { useWorkspaceRail } from './workspace-right-rail';
  * optional navigation band (tabs, or the path through views), a body that alone scrolls, and an
  * optional footer whose actions stay in reach. An unused region takes no space.
  *
- * **Size.** A drawer asks for a `size` (compact, standard, wide or expanded) and may let the person
- * resize it (`resizable`) or expand it over the content area (`expandable`); the rail host decides
+ * **Size.** A drawer asks for a `size` (compact, standard, wide or expanded). Every drawer can be
+ * resized, remembering the width under its `widthKey`, and may offer Expand over the content area
+ * (`expandable`); the rail host decides
  * what fits (`drawer-geometry.ts`), docking beside the page while the page stays usable and
  * overlaying it otherwise. Changing size never remounts the content.
  *
@@ -105,7 +106,7 @@ export function PageDrawer({
   open: controlledOpen,
   onOpenChange,
   size = 'standard',
-  resizable = false,
+  resizable = true,
   expandable = false,
   phone = 'sheet',
   widthKey,
@@ -116,7 +117,7 @@ export function PageDrawer({
   onOpenChange?: (open: boolean) => void;
   /** The width this drawer prefers; the rail host gives it what fits. Standard is the default. */
   size?: DrawerSize;
-  /** Lets the person drag its leading edge, or step it by keyboard, on a tablet or desktop. */
+  /** Every drawer can be resized by its leading edge, or by keyboard, on a tablet or desktop; false is a rare, justified exception. */
   resizable?: boolean;
   /** Offers Expand in the header: over the content area on a desktop or tablet, fullscreen on a phone. */
   expandable?: boolean;
@@ -143,10 +144,14 @@ export function PageDrawer({
   const returnFocus = useRef<HTMLElement | null>(null);
   const initialKey = asPath(initialView).join('\u0000');
   const [path, setPath] = useState<readonly string[]>(() => asPath(initialView));
-  // Each opening starts at the view it was asked for.
-  useEffect(() => {
-    if (!open) setPath(initialKey ? initialKey.split('\u0000') : []);
-  }, [open, initialKey]);
+  // Each opening starts at the view it was asked for: closing, or a new starting view while
+  // closed, puts the path back (adjusted while rendering, so no effect sets state).
+  const resetTo = open ? null : initialKey;
+  const [lastReset, setLastReset] = useState<string | null>(resetTo);
+  if (resetTo !== lastReset) {
+    setLastReset(resetTo);
+    if (resetTo !== null) setPath(resetTo ? resetTo.split('\u0000') : []);
+  }
 
   const setOpen = useCallback(
     (next: boolean) => {
@@ -196,7 +201,10 @@ export function PageDrawer({
   }, []);
 
   const request = useRef({ size, resizable, phone, widthKey });
-  request.current = { size, resizable, phone, widthKey };
+  // Kept current after every commit, before the effect below reads it.
+  useLayoutEffect(() => {
+    request.current = { size, resizable, phone, widthKey };
+  });
   useEffect(() => {
     if (!open) return;
     openPage(id, request.current);
@@ -225,7 +233,9 @@ export function usePageDrawerUnsavedChanges(dirty: boolean) {
   const view = useContext(ViewContext);
   const [token] = useState(() => ({}));
   const latest = useRef(dirty);
-  latest.current = dirty;
+  useLayoutEffect(() => {
+    latest.current = dirty;
+  });
   const register = drawer?.register;
   const setDirty = drawer?.setDirty;
   useEffect(() => {
@@ -349,7 +359,7 @@ const FOCUSABLE_FIELD = '[data-autofocus], input:not([type=hidden]):not(:disable
 
 export function PageDrawerContent({ className, children }: { className?: string; children: ReactNode }) {
   const drawer = useDrawer();
-  const { id, open, setOpen, titleId, requestClose, requestLeave, leaving, cancelLeave, guarded, returnFocus, path: askedPath, setPath } = drawer;
+  const { id, open, titleId, requestClose, requestLeave, leaving, cancelLeave, guarded, returnFocus, path: askedPath, setPath } = drawer;
   const { pageSlot, pageStack, showPage } = useWorkspaceRail();
   const ref = useRef<HTMLDivElement>(null);
   const discarding = useRef(false);
@@ -363,6 +373,7 @@ export function PageDrawerContent({ className, children }: { className?: string;
   const path = root ? [root, ...askedPath.filter((name, index) => names.includes(name) && !(index === 0 && name === root))] : [];
   const top = path[path.length - 1] ?? null;
   const pathKey = path.join('\u0000');
+  const namesKey = names.join('\u0000');
 
   // Where each view was when a deeper one opened over it, to put scroll and focus back on Back.
   const bodies = useRef(new Map<string, HTMLElement>());
@@ -395,7 +406,7 @@ export function PageDrawerContent({ className, children }: { className?: string;
       goTo,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathKey, names.join('\u0000'), moveTo, requestLeave]);
+  }, [pathKey, namesKey, moveTo, requestLeave]);
 
   // Deeper: focus the new view's first field, or its title. Back: restore scroll, then focus.
   useLayoutEffect(() => {
@@ -443,8 +454,9 @@ export function PageDrawerContent({ className, children }: { className?: string;
   }, [open, visible, showPage, guarded, leaving, requestClose]);
 
   // The leave the confirmation is about, kept after it closes so Discard can still carry it out.
-  const pendingLeave = useRef<Leave | null>(null);
-  if (leaving) pendingLeave.current = leaving;
+  // Held in state and adjusted while rendering, so the closing confirmation keeps its wording.
+  const [pendingLeave, setPendingLeave] = useState<Leave | null>(null);
+  if (leaving && leaving !== pendingLeave) setPendingLeave(leaving);
 
   if (!open || !pageSlot) return null;
 
@@ -464,6 +476,9 @@ export function PageDrawerContent({ className, children }: { className?: string;
   };
 
   let layout: ReactNode;
+  // `viewsValue` holds navigation callbacks; `moveTo` reads the views' scroll memory only when one runs
+  // on a click, never while rendering. The compiler counts the captured callback as a ref read.
+  // eslint-disable-next-line react-hooks/refs
   if (root && viewsValue) {
     const active = views.find((view) => view.props.name === top)!;
     const back = path.length > 1 ? (
@@ -535,8 +550,8 @@ export function PageDrawerContent({ className, children }: { className?: string;
             showCloseButton={false}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
-              const leave = pendingLeave.current;
-              pendingLeave.current = null;
+              const leave = pendingLeave;
+              setPendingLeave(null);
               if (discarding.current) {
                 discarding.current = false;
                 leave?.proceed();
@@ -549,7 +564,7 @@ export function PageDrawerContent({ className, children }: { className?: string;
             <DialogHeader>
               <DialogTitle>Discard unsaved changes?</DialogTitle>
               <DialogDescription>
-                {(leaving ?? pendingLeave.current)?.kind === 'back'
+                {(leaving ?? pendingLeave)?.kind === 'back'
                   ? 'Your changes here have not been saved. Discarding goes back and keeps everything as it was.'
                   : 'Your changes in this panel have not been saved. Discarding closes it and keeps everything as it was.'}
               </DialogDescription>

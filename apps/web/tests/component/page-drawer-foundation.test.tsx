@@ -368,12 +368,19 @@ describe('covering, expanding and resizing keep the drawer mounted', () => {
     expect(screen.getByRole('separator', { name: 'Resize panel' })).toHaveAttribute('aria-valuenow', '664');
   });
 
-  it('a drawer that does not opt in offers neither a resize handle nor Expand', async () => {
+  it('a plain drawer can be resized by default but offers Expand only when it asks for it', async () => {
     const user = userEvent.setup();
     render(<Harness><PageDrawer><PageDrawerTrigger>Open plain</PageDrawerTrigger><PageDrawerContent><PageDrawerHeader><PageDrawerTitle>Plain</PageDrawerTitle></PageDrawerHeader><p>Body</p></PageDrawerContent></PageDrawer></Harness>);
     await user.click(screen.getByRole('button', { name: 'Open plain' }));
-    expect(screen.queryByRole('separator', { name: 'Resize panel' })).not.toBeInTheDocument();
+    expect(screen.getByRole('separator', { name: 'Resize panel' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Expand panel' })).not.toBeInTheDocument();
+  });
+
+  it('a drawer that turns resizing off offers no resize handle', async () => {
+    const user = userEvent.setup();
+    render(<Harness><PageDrawer resizable={false}><PageDrawerTrigger>Open fixed</PageDrawerTrigger><PageDrawerContent><PageDrawerHeader><PageDrawerTitle>Fixed</PageDrawerTitle></PageDrawerHeader><p>Body</p></PageDrawerContent></PageDrawer></Harness>);
+    await user.click(screen.getByRole('button', { name: 'Open fixed' }));
+    expect(screen.queryByRole('separator', { name: 'Resize panel' })).not.toBeInTheDocument();
   });
 
   it('a draft survives Agent covering the drawer and is still protected when it shows again', async () => {

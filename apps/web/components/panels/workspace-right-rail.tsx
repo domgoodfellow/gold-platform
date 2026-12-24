@@ -238,8 +238,11 @@ const RailContext = createContext<RailContextValue | null>(null);
 
 export function WorkspaceRailProvider({ children, organizationActivity, organizationHelp }: { children: ReactNode; organizationActivity?: ReactNode; organizationHelp?: ReactNode }) {
   const layout = useRailLayout();
-  const preferenceScope = useRef<string | null | undefined>(null);
-  preferenceScope.current = useShellLayout().preferenceScope;
+  const shellScope = useShellLayout().preferenceScope;
+  const preferenceScope = useRef<string | null | undefined>(shellScope);
+  useLayoutEffect(() => {
+    preferenceScope.current = shellScope;
+  }, [shellScope]);
   const [agentOpen, setAgentOpen] = useState(false);
   const [agentLaunch, setAgentLaunch] = useState<{ id: number; prompt: string; newChat?: boolean } | null>(null);
   const [supportMode, setSupportMode] = useState<SupportMode | null>(null);
@@ -319,8 +322,10 @@ export function WorkspaceRailProvider({ children, organizationActivity, organiza
   // it — however many times its trigger is pressed. Read through a ref so the trigger's handler
   // always sees the mode on screen.
   const supportGuards = useRef(new Map<SupportMode, SupportGuard>());
-  const currentSupport = useRef<SupportMode | null>(null);
-  currentSupport.current = supportMode;
+  const currentSupport = useRef<SupportMode | null>(supportMode);
+  useLayoutEffect(() => {
+    currentSupport.current = supportMode;
+  }, [supportMode]);
   const registerSupportGuard = useCallback((mode: SupportMode, guard: SupportGuard) => {
     supportGuards.current.set(mode, guard);
     return () => {
@@ -361,7 +366,9 @@ export function WorkspaceRailProvider({ children, organizationActivity, organiza
     });
   }, []);
   const presentationsRef = useRef(pagePresentations);
-  presentationsRef.current = pagePresentations;
+  useLayoutEffect(() => {
+    presentationsRef.current = pagePresentations;
+  }, [pagePresentations]);
   const resizePage = useCallback((id: string, width: number | null, remember = false) => {
     const request = presentationsRef.current[id]?.request;
     if (remember && request) rememberWidth(request, width, preferenceScope.current);
@@ -722,12 +729,16 @@ export function PagePanel() {
   const [pending, setPending] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (!collapse || !area) return;
+    // Measured before paint, together with the sidebar's hold, so the first frame already has the right width.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPending(area.width + gain);
     holdCollapsed?.(true);
   }, [collapse, area, gain, holdCollapsed]);
   useEffect(() => {
     if (pending === null) return;
     if (!area || area.width >= pending - 1 || hold !== 'held') {
+      // Follows the sidebar's animation and the measured area, which change outside React's render.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPending(null);
       return;
     }

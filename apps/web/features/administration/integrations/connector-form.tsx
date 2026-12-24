@@ -332,7 +332,7 @@ export function AppFeatureControls({
 /** Edits one app in a drawer over the connector, with the same form that adds one. */
 export function EditAppSheet({ connectorKey, app }: { connectorKey: string; app: ConnectorApp }) {
   return (
-    <PageDrawer>
+    <PageDrawer widthKey="administration.integrations.connector">
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small">Edit</Button>
       </PageDrawerTrigger>

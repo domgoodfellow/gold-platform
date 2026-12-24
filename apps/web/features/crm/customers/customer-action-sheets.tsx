@@ -9,7 +9,7 @@ import { CallCustomerForm } from '@/features/communications/voice/call-customer-
 // Editing moved to EditContactDialog (V1.4). Calling keeps its contextual drawer.
 export function CallCustomerSheet({ organizationId, customer }: { organizationId: string; customer: Contact }) {
   return (
-    <PageDrawer>
+    <PageDrawer widthKey="crm.customer.call">
       <PageDrawerTrigger asChild><Button type="button"><Phone aria-hidden /> Call</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>Call {customer.name}</PageDrawerTitle><PageDrawerDescription>Call from GildOps, or log a call made elsewhere.</PageDrawerDescription></PageDrawerHeader>

@@ -45,7 +45,7 @@ export function EditProductSheet({ product }: { product: CatalogProduct }) {
   const [state, action, pending] = useActionState(withToast(updateCatalogProductAction, 'Product saved.', () => setOpen(false)), INITIAL);
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="administration.catalog.product" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small">
           Edit Product
@@ -100,7 +100,7 @@ export function EditModuleSheet({ module, familyKey }: { module: CatalogModule; 
   const [state, action, pending] = useActionState(withToast(updateCatalogModuleAction, 'Module saved.', () => setOpen(false)), INITIAL);
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="administration.catalog.module" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small">
           Edit module
@@ -161,7 +161,7 @@ export function FeatureSheet({
   const [state, action, pending] = useActionState(withToast(updateCatalogFeatureAction, 'Feature saved.'), INITIAL);
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="administration.catalog.feature" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>{trigger}</PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader>

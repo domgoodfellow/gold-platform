@@ -33,7 +33,7 @@ export function EditFieldSheet({
   const formId = useId();
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="custom-fields.field.edit" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small" aria-label={`Edit ${definition.label}`}>
           <Pencil aria-hidden className="size-4" /> Edit

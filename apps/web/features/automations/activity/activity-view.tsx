@@ -222,6 +222,7 @@ export function ActivityView({
         )}
       </div>
       <PageDrawer
+        widthKey="automations.activity.inspection"
         open={!!selectedRun || !!selectedDelivery}
         onOpenChange={(open) => {
           if (!open) close();

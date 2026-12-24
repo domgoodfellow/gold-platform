@@ -60,7 +60,7 @@ function useRecorded(state: SubscriptionActionState, close: () => void, message:
 /** One drawer per change: a trigger, a title and the form. */
 function ChangeDrawer({ trigger, title, open, onOpenChange, children }: { trigger: ReactNode; title: string; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {
   return (
-    <PageDrawer open={open} onOpenChange={onOpenChange}>
+    <PageDrawer widthKey="finance.subscription.change" open={open} onOpenChange={onOpenChange}>
       <PageDrawerTrigger asChild>{trigger}</PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>{title}</PageDrawerTitle></PageDrawerHeader>

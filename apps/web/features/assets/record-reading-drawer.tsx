@@ -38,7 +38,7 @@ export function RecordReadingDrawer({
   const [open, setOpen] = useState(false);
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="assets.reading.record" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size="small" aria-label={`Record reading for ${assetName}`}>
           <Gauge aria-hidden className="size-4" /> Record reading

@@ -306,13 +306,13 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
         </>
       ) : (
         <>
-          <PageDrawer open={drawer === 'structure'} onOpenChange={(open) => setDrawer(open ? 'structure' : null)}>
+          <PageDrawer widthKey="studio.editor.structure" open={drawer === 'structure'} onOpenChange={(open) => setDrawer(open ? 'structure' : null)}>
             <PageDrawerContent>
               <PageDrawerHeader><PageDrawerTitle>{structureLabel}</PageDrawerTitle></PageDrawerHeader>
               {structure}
             </PageDrawerContent>
           </PageDrawer>
-          <PageDrawer open={drawer === 'inspector'} onOpenChange={(open) => setDrawer(open ? 'inspector' : null)}>
+          <PageDrawer widthKey="studio.editor.inspector" open={drawer === 'inspector'} onOpenChange={(open) => setDrawer(open ? 'inspector' : null)}>
             <PageDrawerContent>
               <PageDrawerHeader><PageDrawerTitle>{inspectorLabel}</PageDrawerTitle></PageDrawerHeader>
               {inspector}

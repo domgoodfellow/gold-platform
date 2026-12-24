@@ -47,7 +47,7 @@ export function NewFormDrawer({ organizationId, templateKey, defaultName = '', t
   };
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="studio.form.create" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild><Button tone={triggerTone} size={triggerSize}>{triggerLabel}</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader>

@@ -66,7 +66,7 @@ export function DraftScenarioDrawer(props: DrawerProps) {
   // Each opening is a new form: a refusal from an earlier attempt never shows against empty fields.
   const [opening, setOpening] = useState(0);
   return (
-    <PageDrawer open={open} onOpenChange={(next) => { if (next) setOpening((count) => count + 1); setOpen(next); }}>
+    <PageDrawer widthKey="finance.scenario.create" open={open} onOpenChange={(next) => { if (next) setOpening((count) => count + 1); setOpen(next); }}>
       <PageDrawerTrigger asChild><Button type="button" tone="secondary">New draft scenario</Button></PageDrawerTrigger>
       <DraftScenarioForm key={opening} {...props} onSaved={() => setOpen(false)} />
     </PageDrawer>

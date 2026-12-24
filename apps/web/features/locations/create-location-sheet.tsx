@@ -41,7 +41,7 @@ export function CreateLocationSheetProvider({
   return (
     <CreateLocationSheetContext.Provider value={() => setOpen(true)}>
       {children}
-      <PageDrawer open={open} onOpenChange={setOpen}>
+      <PageDrawer widthKey="locations.location.create" open={open} onOpenChange={setOpen}>
         <PageDrawerContent className="flex flex-col gap-0 p-0">
           <PageDrawerHeader>
             <PageDrawerTitle><BusinessLabel>New location</BusinessLabel></PageDrawerTitle>

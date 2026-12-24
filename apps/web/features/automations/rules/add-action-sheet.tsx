@@ -81,7 +81,7 @@ export function AddActionSheet({
   );
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="automations.rule.action" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         <Button type="button" tone="secondary" size={size}>
           {action ? <Pencil aria-hidden className="size-4" /> : <Plus aria-hidden className="size-4" />}{' '}

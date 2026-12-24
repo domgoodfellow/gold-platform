@@ -69,7 +69,7 @@ export function MessageSheet({
     );
 
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="automations.template.message" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild>
         {template ? (
           <Button

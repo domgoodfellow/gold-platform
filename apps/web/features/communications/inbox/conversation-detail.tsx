@@ -158,7 +158,7 @@ export function ConversationDetailView({
           {callHref ? <ButtonLink href={callHref} tone="secondary" size="small"><Phone aria-hidden />Call</ButtonLink> : null}
           {contactContext ? <>
             <Button tone="secondary" size="small" aria-label="Contact details" aria-expanded={showContact} aria-controls={contactPanelId} onClick={() => setShowContact(value => !value)} className="hidden @min-[64rem]/conversations:inline-flex"><PanelRight aria-hidden /></Button>
-            <div className="@min-[64rem]/conversations:hidden"><PageDrawer><PageDrawerTrigger asChild><Button tone="secondary" size="small" aria-label="Contact details"><PanelRight aria-hidden /></Button></PageDrawerTrigger><PageDrawerContent><PageDrawerHeader><PageDrawerTitle>Contact details</PageDrawerTitle></PageDrawerHeader><div className="space-y-4">{contactContext}</div></PageDrawerContent></PageDrawer></div>
+            <div className="@min-[64rem]/conversations:hidden"><PageDrawer widthKey="communications.inbox.contact"><PageDrawerTrigger asChild><Button tone="secondary" size="small" aria-label="Contact details"><PanelRight aria-hidden /></Button></PageDrawerTrigger><PageDrawerContent><PageDrawerHeader><PageDrawerTitle>Contact details</PageDrawerTitle></PageDrawerHeader><div className="space-y-4">{contactContext}</div></PageDrawerContent></PageDrawer></div>
           </> : null}
         </div>
 

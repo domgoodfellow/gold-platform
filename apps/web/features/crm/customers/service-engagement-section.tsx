@@ -115,7 +115,7 @@ function EngagementDetails({ item, options }: { item: Engagement; options: Optio
 
 function EngagementDrawer({ item, options }: { item?: Engagement; options: Options }) {
   const [open, setOpen] = useState(false);
-  return <PageDrawer open={open} onOpenChange={setOpen}><PageDrawerTrigger asChild><Button tone={item ? 'text' : 'primary'}>{item ? 'View engagement' : 'Add engagement'}</Button></PageDrawerTrigger>
+  return <PageDrawer widthKey="crm.engagement" open={open} onOpenChange={setOpen}><PageDrawerTrigger asChild><Button tone={item ? 'text' : 'primary'}>{item ? 'View engagement' : 'Add engagement'}</Button></PageDrawerTrigger>
     <PageDrawerContent><PageDrawerHeader><PageDrawerTitle>{item?.name ?? 'New engagement'}</PageDrawerTitle></PageDrawerHeader>
       {open ? item ? <EngagementDetails item={item} options={options}/> : <NewEngagement options={options} onSaved={() => setOpen(false)}/> : null}
     </PageDrawerContent>

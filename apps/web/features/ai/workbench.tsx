@@ -887,6 +887,7 @@ export function AgentWorkbench({
         />
       )}
       <PageDrawer
+        widthKey="ai.agent.version"
         open={Boolean(versionInspected)}
         onOpenChange={(open) => {
           if (!open) setVersionInspected(null);
@@ -1093,6 +1094,7 @@ function DeploymentEditor({
   }
   return (
     <PageDrawer
+      widthKey="ai.agent.deployment"
       open
       onOpenChange={(open) => {
         if (!open) dismiss();

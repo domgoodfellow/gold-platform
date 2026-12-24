@@ -61,7 +61,7 @@ export function NewAgent({
     if (!next && requested) router.replace(`/organizations/${organizationId}/ai/agents`, { scroll: false });
   };
   return (
-    <PageDrawer open={open} onOpenChange={change}>
+    <PageDrawer widthKey="ai.agent.create" open={open} onOpenChange={change}>
       <PageDrawerTrigger asChild>
         <Button disabled={!canManage}>
           <Plus size={15} />
@@ -687,6 +687,7 @@ export function AiWorkspace({
         </OperationalPanel>
       )}
       <PageDrawer
+        widthKey="ai.execution.inspector"
         open={Boolean(inspected)}
         onOpenChange={(open) => {
           if (!open) setInspected(null);

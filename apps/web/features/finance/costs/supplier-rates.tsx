@@ -43,7 +43,7 @@ export function AddSupplierRate({
     if (state.recorded) toast.success('Rate recorded.');
   }, [state]);
   return (
-    <PageDrawer open={open} onOpenChange={setOpen}>
+    <PageDrawer widthKey="finance.supplier-rate.create" open={open} onOpenChange={setOpen}>
       <PageDrawerTrigger asChild><Button>Add rate</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>Add rate</PageDrawerTitle></PageDrawerHeader>
@@ -74,7 +74,7 @@ export function AddSupplierRate({
 
 export function SupplierRateDrawer({ rate, history, label }: { rate: ProviderCostRate; history: ProviderCostRate[]; label: string }) {
   return (
-    <PageDrawer>
+    <PageDrawer widthKey="finance.supplier-rate.detail">
       <PageDrawerTrigger className="font-medium underline-offset-4 hover:underline">{label}</PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>{label}</PageDrawerTitle><p className="text-sm text-muted">{rate.providerKey}</p></PageDrawerHeader>

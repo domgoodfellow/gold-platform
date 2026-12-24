@@ -48,7 +48,7 @@ export function WebsiteHistorySheet({ organizationId, timezone, history, working
   useEffect(() => { if (state.success) toast.success(state.success); }, [state]);
   const canRestore = workingId === null;
   return (
-    <PageDrawer open={open} onOpenChange={onOpenChange}>
+    <PageDrawer widthKey="studio.website.revision-history" open={open} onOpenChange={onOpenChange}>
       <PageDrawerTrigger asChild>
         <Button tone="text" size="small">History</Button>
       </PageDrawerTrigger>

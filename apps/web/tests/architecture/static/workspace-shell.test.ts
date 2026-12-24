@@ -120,7 +120,8 @@ describe('Agent is workspace-global and the support modes are page-level', () =>
 
   it('SupportTrigger is a separate export a page header places, with pressed state per mode', () => {
     expect(workspaceRightRail).toContain('export function SupportTrigger');
-    expect(workspaceRightRail).toContain('aria-pressed={supportMode === mode}');
+    expect(workspaceRightRail).toContain('aria-pressed={active}');
+    expect(workspaceRightRail).toContain(': supportMode === mode;');
     const agentBody = workspaceRightRail.slice(
       workspaceRightRail.indexOf('export function AgentTrigger'),
       workspaceRightRail.indexOf('export function SupportTrigger'),
@@ -324,14 +325,14 @@ describe('the right rail — Agent and the page drawer are independent panels', 
     expect(workspaceRightRail).toContain('const DOCK_BREAKPOINT = 1280');
     expect(workspaceRightRail).toContain('const TABLET_BREAKPOINT = 768');
     expect(workspaceRightRail).toContain("const roomForBoth = layout === 'wide' && selected === 'page'");
-    expect(workspaceRightRail).toContain("const panelLayout = layout === 'phone' ? 'phone' : 'overlay'");
+    expect(workspaceRightRail).toContain("layout: layout === 'phone' ? 'phone' : 'overlay'");
     expect(workspaceRightRail).toMatch(/const \[agentOpen, setAgentOpen\]/);
     expect(workspaceRightRail).toMatch(/const \[supportMode, setSupportMode\]/);
   });
 
   it('keeps one Agent across layouts, with phone-only native modal behavior and nonmodal page panels', () => {
     const source = code(workspaceRightRail);
-    expect(source).not.toMatch(/<Sheet|<Drawer|<DialogContent/);
+    expect(source).not.toMatch(/<Sheet\b|<Drawer\b|<DialogContent\b/);
     expect(source).toContain('dialog.showModal()');
     expect(source).toContain('phone && showAgent');
     expect(source).toContain('<AgentPanel />');
@@ -366,7 +367,11 @@ describe('the right rail — Agent and the page drawer are independent panels', 
 
   it('a drawer header is one compact band read from the shared tokens, thinner than the workspace header', () => {
     expect(code(appShell)).toContain('PAGE_PADDING');
-    for (const token of ['DRAWER_HEADER', 'DRAWER_BODY', 'DRAWER_FOOTER', 'DRAWER_ICON_BUTTON']) expect(code(pageDrawer)).toContain(token);
+    for (const token of ['DRAWER_BODY', 'DRAWER_FOOTER']) expect(code(pageDrawer)).toContain(token);
+    // The header band and its icon controls are the shared `DrawerHeaderBar`, which page drawers and Activity both use.
+    const drawerHeader = readFileSync(`${WEB}/components/panels/drawer-header.tsx`, 'utf8');
+    for (const token of ['DRAWER_HEADER', 'DRAWER_ICON_BUTTON']) expect(code(drawerHeader)).toContain(token);
+    expect(code(pageDrawer)).toContain('<DrawerHeaderBar');
     expect(workspaceGeometry).toContain("PAGE_PADDING = 'p-4 sm:p-6 lg:p-8'");
     expect(workspaceGeometry).toContain("DRAWER_HEADER = 'min-h-12 py-2 pl-4 pr-2'");
     expect(workspaceGeometry).toContain("DRAWER_BODY = 'px-4 pt-4 pb-6'");
@@ -437,8 +442,45 @@ describe('the right rail — Agent and the page drawer are independent panels', 
   });
 
   it('Agent and every resizable drawer share one resize handle', () => {
-    expect(code(workspaceRightRail).match(/<ResizeHandle/g)?.length).toBe(2);
+    // Agent, the page drawer slot, and the global Activity and Help panel.
+    expect(code(workspaceRightRail).match(/<ResizeHandle/g)?.length).toBe(3);
     expect(code(workspaceRightRail)).not.toMatch(/addEventListener\('pointermove'/);
+  });
+
+  it('every page drawer in a feature can be resized and remembers its width under its own key', () => {
+    expect(readFileSync(`${WEB}/components/panels/page-drawer.tsx`, 'utf8')).toContain('resizable = true,');
+    const problems: string[] = [];
+    const owners = new Map<string, string>();
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const file = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) { if (file !== `${WEB}/features/dev`) walk(file); continue; }
+        if (!file.endsWith('.tsx')) continue;
+        const source = readFileSync(file, 'utf8');
+        if (!source.includes('<PageDrawer')) continue;
+        const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+        const lines = source.split(/\r?\n/);
+        const visit = (node: ts.Node) => {
+          if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && node.tagName.getText(tree) === 'PageDrawer') {
+            const line = tree.getLineAndCharacterOfPosition(node.getStart(tree)).line;
+            const where = `${file.slice(WEB.length)}:${line + 1}`;
+            const attribute = (name: string) => node.attributes.properties.find((property): property is ts.JsxAttribute => ts.isJsxAttribute(property) && property.name.getText(tree) === name);
+            const key = attribute('widthKey')?.initializer;
+            if (!key || !ts.isStringLiteral(key)) problems.push(`${where} has no widthKey string`);
+            else if (owners.has(key.text)) problems.push(`${where} reuses widthKey "${key.text}" from ${owners.get(key.text)}`);
+            else owners.set(key.text, where);
+            const resizable = attribute('resizable')?.initializer;
+            const turnedOff = resizable && ts.isJsxExpression(resizable) && resizable.expression?.kind === ts.SyntaxKind.FalseKeyword;
+            if (turnedOff && !/drawer-resize-allow: \S/.test(lines[line - 1] ?? '')) problems.push(`${where} turns resizing off without a drawer-resize-allow reason`);
+          }
+          ts.forEachChild(node, visit);
+        };
+        visit(tree);
+      }
+    };
+    walk(`${WEB}/features`);
+    expect(problems).toEqual([]);
+    expect(owners.size).toBeGreaterThan(50);
   });
 
   it('Configure is the configure mode of the one support rail, closed when its page unmounts', () => {

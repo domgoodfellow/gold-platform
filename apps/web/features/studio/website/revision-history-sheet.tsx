@@ -24,7 +24,7 @@ export function RevisionHistorySheet({ organizationId, formId, history }: { orga
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   return (
-    <PageDrawer>
+    <PageDrawer widthKey="studio.form.revision-history">
       <PageDrawerTrigger asChild>
         <Button tone="text" size="small">History</Button>
       </PageDrawerTrigger>
