@@ -1,20 +1,17 @@
-import { Hint } from '@/components/controls/inputs';
-import { PageHeading } from '@/components/surfaces/section';
 import { Button } from '@/components/controls/button';
 import { redirect } from 'next/navigation';
 import { getDb } from '@/lib/db/server';
-import type { Db } from '@/lib/db/types';
+import { getPublicDb } from '@/lib/db/public';
 import { DomainError } from '@/lib/domain/errors';
 import { signOut } from '@/lib/domain/identity/credentials';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 import { listMyOrganizations } from '@/lib/domain/tenancy/organizations';
 import { callerOperatingOrganization } from '@/lib/domain/platform/operating-organization';
+import { getPublishedGoldHomepage } from '@/lib/domain/public-site/cached';
+import { PLATFORM_NAME } from '@/lib/brand';
 import { organizationHomeHref } from '@/lib/navigation/workspaces';
 import { firstReviewHref, readLastOrganizationId, resolveOrganizationsLanding } from '@/lib/route/landing';
-import { CreateBusinessForm, type FoundingPlan } from '@/features/tenancy/create-business-form';
-import { publicPlanCatalog } from '@/lib/domain/catalogue/public-catalog';
-import { formatMoney } from '@/lib/domain/work-items/consumption';
-import { readChosenPlan } from '@/lib/route/chosen-plan';
+import { Welcome } from '@/features/tenancy/welcome';
 import { AccountAppearance } from '@/features/appearance/account-appearance';
 
 export const dynamic = 'force-dynamic';
@@ -27,10 +24,10 @@ async function signOutAction() {
 }
 
 /**
- * Where a sign-in lands, and where somebody with no business yet founds their first. It is not a
- * directory of businesses and not how anyone switches context — the context switcher links
- * straight to a business. Anyone with a business is sent into it, so what this
- * page renders is only the founding form.
+ * Where a sign-in lands, and the welcome for somebody with no business yet. It is not a directory
+ * of businesses and not how anyone switches context — the context switcher links straight to a
+ * business. Anyone with a business is sent into it, always: nothing remembered from the public
+ * site can keep a member here. A member founds another business only with New business in the app.
  */
 export default async function OrganizationsPage() {
   const db = await getDb();
@@ -58,55 +55,36 @@ export default async function OrganizationsPage() {
     preferredOrganizationId: preferredOrganization?.id,
     lastOrganizationId: await readLastOrganizationId(),
   });
-
-  const plan = await foundingPlan(db);
-
-  // A plan chosen on Pricing founds a new business here, even for someone who already runs one.
-  if (landing.kind === 'enter' && !plan) {
+  if (landing.kind === 'enter') {
     redirect(await firstReviewHref(db, landing) ?? organizationHomeHref(landing.organizationId, landing.operationalState));
   }
 
+  const [{ data }, site] = await Promise.all([db.auth.getUser(), getPublishedGoldHomepage().catch(() => null)]);
+  // GildOps' own brand, as its sign-in screens wear it; the plain name when the homepage cannot be read.
+  const logoUrl = site?.brand.logoPath
+    ? getPublicDb().storage.from('brand').getPublicUrl(site.brand.logoPath).data.publicUrl
+    : null;
+
   return (
-    <AccountAppearance><main className="mx-auto w-full max-w-2xl p-8">
-      <div className="flex items-baseline justify-between">
-        <PageHeading>Set up your business</PageHeading>
-        <form action={signOutAction}>
-          <Button type="submit" tone="text" size="small">
-            Log out
-          </Button>
-        </form>
+    <AccountAppearance brand={site?.brand}>
+      <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-8 px-4 py-6 sm:py-10">
+        <header className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+            {logoUrl ? (
+              // Organization-owned bytes in the public brand bucket; the host is deployment data.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt="" className="max-h-7 max-w-24 object-contain" />
+            ) : null}
+            {PLATFORM_NAME}
+          </span>
+          <form action={signOutAction}>
+            <Button type="submit" tone="text" size="small">Log out</Button>
+          </form>
+        </header>
+        <main className="flex flex-1 flex-col justify-center pb-[10vh]">
+          <Welcome email={data.user?.email ?? ''} />
+        </main>
       </div>
-
-      {/* **Founding is open again, and both doors are now open at once** (the one-creation-path rule, amended). This
-          page used to end here, with a sentence saying businesses are set up *for* you and
-          nothing to press — which meant somebody who signed up had no way forward at all. The
-          argument for closing it was about the *quality* of a self-served business, and what it
-          actually produced was a door with nothing behind it. */}
-      <div className="mt-3 max-w-prose">
-        <p className="text-base opacity-80">
-          Two questions and yours exists. Everything else — what you call your work, how a job
-          moves, what you charge — comes next, and none of it is set in stone.
-        </p>
-
-        <CreateBusinessForm plan={plan} />
-
-        {/* Quieter than the form and below it, because it applies to a minority of readers and
-            the ones it does not apply to should not have to read past it to reach the fields. */}
-        <Hint weight="subtle" className="mt-10 border-t border-border pt-4">
-          Spoken to us about being set up already? Yours will appear here as soon as it exists
-          — there is no need to make a second one.
-        </Hint>
-      </div>
-    </main></AccountAppearance>
+    </AccountAppearance>
   );
-}
-
-/** The plan chosen on Pricing, while it is still offered at a monthly list price. */
-async function foundingPlan(db: Db): Promise<FoundingPlan | null> {
-  const chosen = await readChosenPlan();
-  if (!chosen) return null;
-  const plan = (await publicPlanCatalog(db)).find((entry) => entry.key === chosen.planKey && entry.kind === 'plan');
-  const price = plan?.prices.find((entry) => entry.billingInterval === 'month');
-  if (!plan || !price) return null;
-  return { ...chosen, label: plan.label, price: formatMoney(price.amountMinor, price.currency) };
 }

@@ -109,7 +109,7 @@ export function ProductLanding({ product }: { product: Product }) {
         heading={offering.availability === 'not_yet' ? `Talk to us about ${product.name}.` : `Start with ${product.name}.`}
         body={offering.availability === 'not_yet'
           ? `Tell us how your business works today. We'll say what setting up ${product.name} involves, what it costs and when it can be ready.`
-          : 'Choose a plan that includes it, describe your business, and check the setup GildOps drafts before it is applied.'}
+          : 'See the plans that include it, and talk to us about the one that fits and what it costs.'}
         product={offering}
       />
     </MarketingPage>

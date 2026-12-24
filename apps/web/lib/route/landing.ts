@@ -4,7 +4,6 @@ import { organizationHomeHref } from '@/lib/navigation/workspaces';
 import { cookies } from 'next/headers';
 import { LAST_ORGANIZATION_COOKIE } from '@/lib/route/last-organization';
 import { consumePendingInviteDestination } from '@/lib/route/pending-invite';
-import { readChosenPlan } from '@/lib/route/chosen-plan';
 import { requestedDestination } from '@/lib/route/return-path';
 import type { Db } from '@/lib/db/types';
 import type { OperationalState } from '@/lib/domain/tenancy/lifecycle';
@@ -18,7 +17,7 @@ import { awaitsFirstReview, currentConfigurationProposal } from '@/lib/domain/co
  *
  * This is where a *sign-in* lands, never how somebody switches context: that is the context
  * switcher, which links straight to a business. There is no directory outcome:
- * the only page `/organizations` still renders is the one that founds a first business.
+ * the only page `/organizations` still renders is the welcome for somebody with no business.
  */
 export type OrganizationsLanding =
   | { kind: 'onboarding' }
@@ -87,17 +86,17 @@ export async function readLastOrganizationId(): Promise<string | null> {
  * invitation email link — ends here, so the order is decided once:
  *
  * 1. an invitation being accepted;
- * 2. a plan chosen on Pricing, which founds a new business;
- * 3. the page the person asked for before signing in (`return-path.ts`), when it is personal
+ * 2. the page the person asked for before signing in (`return-path.ts`), when it is personal
  *    Settings or a business they belong to — never more access, since the page checks it again;
- * 4. their business: the operating organization, else the one last worked in, else the first;
- *    or founding a first business when they have none.
+ * 3. their business: the operating organization, else the one last worked in, else the first;
+ *    or the welcome page when they have none.
+ *
+ * Nothing remembered from the public site takes part: an existing member always lands in a
+ * business they belong to, and founding another is only ever New business, chosen in the app.
  */
 export async function resolvePostAuthDestination(db: Db, requested?: string | null): Promise<string> {
   const invite = await consumePendingInviteDestination();
   if (invite) return invite;
-  // A plan chosen on Pricing founds a new business, even for someone who already runs one.
-  if (await readChosenPlan()) return '/organizations';
 
   const [organizations, preferredOrganization] = await Promise.all([listMyOrganizations(db), callerOperatingOrganization(db)]);
   const returnPath = requestedDestination(requested, organizations);

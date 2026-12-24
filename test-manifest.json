@@ -3099,6 +3099,16 @@
         "lifecycle"
       ]
     },
+    "apps/web/tests/browser/sign-in-landing.spec.ts": {"category": "playwright-acceptance", "concerns": ["routing", "security", "billing", "onboarding", "responsive"], "note": "Production incident regression in a real browser, every account carrying a stale gold.chosen-plan cookie: Pricing opened and scrolled at 1440/768/390 issues no /start request, links to no Start address, shows no price and sets no cookie; an old /start link returns to Pricing; the proxy clears the cookie and keeps the session; a platform administrator with two memberships, a business owner and the last business worked in all land in a business, never the founding form; a new account lands on the welcome (set up, join by invitation, contact) with no plan and no sideways scroll, and Set up opens the founding form without a plan; a valid invitation opens first and joins; organizations, platform subscriptions, Finance subscriptions and customer links unchanged. Run with tests/browser/configs/standalone.config.ts --project landing."},
+    "apps/web/tests/unit/sign-in-landing.test.ts": {
+      "category": "unit",
+      "concerns": [
+        "routing",
+        "security",
+        "billing"
+      ],
+      "note": "Every sign-in's landing through the real Google callback, password action and /organizations page: a stale gold.chosen-plan cookie never outranks a membership (administrator with two memberships, owner, several memberships), a new account lands on the welcome, an invitation and an authorized return address keep their precedence; /start opened or prefetched redirects to Pricing with no cookie; the proxy clears only the retired cookie; founding ignores a posted plan and writes no subscription; no source reads the cookie or calls choose_platform_plan, and Pricing shows no price."
+    },
     "apps/web/tests/unit/return-path.test.ts": {
       "category": "unit",
       "concerns": [

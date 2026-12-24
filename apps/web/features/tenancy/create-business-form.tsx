@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button } from '@/components/controls/button';
 import { FormField } from '@/components/controls/form';
@@ -12,29 +11,18 @@ import { createBusinessAction, type CreateBusinessState } from './create-busines
 
 const INITIAL: CreateBusinessState = { error: null };
 
-/** A plan chosen on Pricing, carried into the business this form founds. */
-export type FoundingPlan = { planKey: string; label: string; price: string };
-
 /**
  * Account identity is collected at signup; this screen creates the business with the three things
  * worth knowing on day one — what it is called, where it is, and roughly what it does. The clock
  * and currency are worked out from the location and shown for confirmation, so nobody has to know
- * what an IANA zone is. Street address and the rest are completed later in Settings.
+ * what an IANA zone is. Street address and the rest are completed later in Settings. It carries
+ * no GildOps plan: founding a business never buys one.
  */
-export function CreateBusinessForm({ plan }: { plan?: FoundingPlan | null } = {}) {
+export function CreateBusinessForm() {
   const [state, formAction, pending] = useActionState(createBusinessAction, INITIAL);
 
   return (
     <form action={formAction} className="mt-8 flex flex-col gap-6">
-      {plan ? (
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-y border-border py-3">
-          <p className="text-sm">
-            <span className="font-medium">{plan.label}</span> · {plan.price} a month
-          </p>
-          <Link href="/pricing" className="text-sm text-muted underline underline-offset-4 hover:text-foreground">Change plan</Link>
-          <input type="hidden" name="planKey" value={plan.planKey} />
-        </div>
-      ) : null}
       <FormField id="business-name" label="What is the business called?">
         {(field) => <TextInput {...field} name="name" type="text" required maxLength={200} autoFocus className="w-full" />}
       </FormField>

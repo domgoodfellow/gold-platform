@@ -376,7 +376,7 @@ A signed-out visit to an operator page returns there once sign-in completes (`we
 - The proxy sends the visit to `/login?next=<path and query>`; the sign-in and sign-up pages carry it in their forms and between each other. Google sign-in and email verification hold it in a 30-minute `httpOnly` cookie for their callback, written only when that attempt starts and cleared when it ends; a password sign-in clears any left behind.
 - Only `/organizations/{uuid}/…` and `/settings…` are accepted, normalized as a same-origin path, without fragment, backslash or control characters. It is checked when written and again when read.
 - A business path is honoured only for an active member of that business; otherwise sign-in lands as if nothing had been asked for. The page opened then applies its usual authorization, so a return address never grants access.
-- Precedence: invitation being accepted, plan chosen on Pricing, requested page, ordinary landing. Accepting an invitation lands on that business's Home, even when the earlier link was in the same business. A signed-in visit to `/login?next=…` goes straight to the checked page.
+- Precedence: invitation being accepted, requested page, ordinary landing. Nothing remembered from the public site takes part: a member always lands in a business they belong to, and the welcome page is only for somebody with none. Accepting an invitation lands on that business's Home, even when the earlier link was in the same business. A signed-in visit to `/login?next=…` goes straight to the checked page.
 - Password recovery, invitation email links and Connection callbacks take no return address.
 
 ---

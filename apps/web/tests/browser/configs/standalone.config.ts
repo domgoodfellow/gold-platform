@@ -16,6 +16,8 @@ import base from '../../../playwright.config';
  *   stale saves, another business and archive, on businesses the spec founds (ADR-069).
  * - contextual-help: Help for this page over Contacts, Invoices, the Dialer and a Knowledge draft,
  *   with Activity and Agent, a member without the Dialer, another business and a phone (ADR-070).
+ * - landing: where a sign-in lands with a stale plan cookie, the welcome, an invitation, and Pricing
+ *   recording nothing, on accounts and businesses the spec makes.
  */
 const chrome = devices['Desktop Chrome'];
 
@@ -34,5 +36,6 @@ export default defineConfig({
     { name: 'contextual-help', use: chrome, testMatch: ['**/contextual-help.spec.ts'] },
     { name: 'location', use: chrome, testMatch: ['**/page-location.spec.ts'] },
     { name: 'navigation', use: chrome, testMatch: ['**/workspace-navigation.spec.ts'] },
+    { name: 'landing', use: chrome, testMatch: ['**/sign-in-landing.spec.ts'] },
   ],
 });

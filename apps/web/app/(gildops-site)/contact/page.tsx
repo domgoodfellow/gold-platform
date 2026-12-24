@@ -37,7 +37,7 @@ export default async function ContactPage() {
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
             For a general question, an existing account, billing or a partnership. Want GildOps for your
             own business?{' '}
-            <Link href="/pricing" className="font-medium text-foreground underline underline-offset-4">Choose a plan</Link>{' '}
+            <Link href="/pricing" className="font-medium text-foreground underline underline-offset-4">See the plans</Link>{' '}
             or{' '}
             <Link href="/demo" className="font-medium text-foreground underline underline-offset-4">talk to us</Link>.
           </p>
@@ -74,7 +74,7 @@ export default async function ContactPage() {
 
       <CtaBand
         heading="Want to see GildOps on your business?"
-        body="Choose a plan and start today, or tell us how you run and we’ll show you the parts that fit."
+        body="Tell us how you run and we’ll show you the parts that fit, and what they cost."
       />
     </MarketingPage>
   );

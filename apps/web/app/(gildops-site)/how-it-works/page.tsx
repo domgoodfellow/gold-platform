@@ -43,7 +43,7 @@ export default function HowItWorksPage() {
 
       <CtaBand
         heading="Ready to set it up for your own business?"
-        body="Choose a plan, describe your business and check the setup GildOps drafts. Or tell us how you run today."
+        body="Tell us how you run today and we’ll agree a plan with you. Then describe your business and check the setup GildOps drafts."
       />
     </MarketingPage>
   );

@@ -32,7 +32,7 @@ const PUBLIC_PATHS = [
   '/how-it-works',
   '/integrations',
   '/pricing',
-  // A plan's Start on Pricing: remembers the plan and sends the visitor on to sign up.
+  // Pricing's retired Start address: old links go back to Pricing, remembering nothing.
   '/start',
   '/demo',
   '/contact',

@@ -3,7 +3,7 @@ import { ButtonLink } from '@/components/controls/button';
 import { consultationHref, pricingHref, type Offering } from '@/lib/marketing/content';
 
 /**
- * A product's actions: start on a plan that includes it, or ask about it. A product not yet
+ * A product's actions: see the plans that include it, or ask about it. A product not yet
  * available to new businesses is only asked about.
  */
 export function StartActions({ offering }: { offering: Pick<Offering, 'id' | 'inSentence' | 'availability'> }) {

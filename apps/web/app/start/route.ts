@@ -1,17 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { getDb } from '@/lib/db/server';
-import { parseChosenPlan, storeChosenPlan } from '@/lib/route/chosen-plan';
 
 /**
- * A pricing page's Start: remember the plan chosen, then found a business with it. A visitor
- * signs up first; someone already signed in goes straight to the founding screen. An unknown
- * plan is not remembered and goes back to Pricing. The destinations are fixed literals.
+ * The address Pricing's retired "Start with {plan}" buttons pointed at. Plans are no longer bought
+ * on the public site, so an old link or bookmark goes to Pricing and nothing else: no plan is
+ * remembered, chosen or checked, whatever `?plan=` says, because a GET (including a link prefetch)
+ * must never record purchase intent. A stale plan cookie is cleared by the proxy.
  */
-export async function GET(request: NextRequest) {
-  const choice = parseChosenPlan(request.nextUrl.searchParams.get('plan'));
-  if (!choice) return NextResponse.redirect(new URL('/pricing', request.url), 303);
-
-  await storeChosenPlan(choice);
-  const { data } = await (await getDb()).auth.getUser();
-  return NextResponse.redirect(new URL(data.user ? '/organizations' : '/sign-up', request.url), 303);
+export function GET(request: NextRequest) {
+  return NextResponse.redirect(new URL('/pricing', request.url), 308);
 }

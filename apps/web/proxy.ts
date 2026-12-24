@@ -7,14 +7,20 @@ import { LAST_ORGANIZATION_COOKIE, LAST_ORGANIZATION_COOKIE_OPTIONS } from '@/li
 import { organizationIdFromPath } from '@/lib/route/platform-context';
 import { isServablePageSlug } from '@/lib/domain/public-site/paths';
 import { redirectTarget } from '@/lib/route/return-path';
+import { clearRetiredCookies } from '@/lib/route/retired-cookies';
 
 /**
  * The routing rules themselves — the closed public-path set and `decideRedirect` — live in
  * `lib/route/access.ts`, plain TypeScript with no Next.js runtime import, so they can be unit
  * tested directly (`session-identity.test.ts`). This file is only the Next-specific glue: refresh
- * the session, ask what to do, act on it.
+ * the session, ask what to do, act on it. Whatever it answers also clears any cookie GildOps has
+ * retired (`retired-cookies.ts`), and nothing else.
  */
 export async function proxy(request: NextRequest) {
+  return clearRetiredCookies(request, await route(request));
+}
+
+async function route(request: NextRequest) {
   const { response, identity } = await updateSession(request, {
     portal: request.nextUrl.pathname === '/portal' || request.nextUrl.pathname.startsWith('/portal/'),
     proposal: request.nextUrl.pathname === '/proposal' || request.nextUrl.pathname.startsWith('/proposal/'),
