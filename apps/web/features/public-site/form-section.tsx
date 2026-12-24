@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { FormPublication } from '@/lib/domain/forms/schema';
 import { FormPreview } from '@/features/forms/form-preview';
 import { KeyedPublicForm } from '@/features/forms/keyed-public-form';
@@ -16,6 +17,17 @@ export type FormSectionContext = {
    * by prefixing every in-site path; the public site and the canvas leave it unset.
    */
   linkBase?: string;
+  /**
+   * How a visual composition moves: following the window's scroll (only where `CompositionMotion`
+   * runs: a marketing page that owns its window), held at a point (Studio's scrubber), or, when
+   * unset, shown whole.
+   */
+  composition?: 'scroll' | { progress: number };
+  /**
+   * The hosting page's own actions, where it has them (a GildOps product page's, from its
+   * catalogue). A composition draws them where its words ask; nothing in a revision writes them.
+   */
+  pageActions?: ReactNode;
 };
 
 /**

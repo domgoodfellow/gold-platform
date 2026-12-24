@@ -12488,6 +12488,86 @@ export type Database = {
         }
         Relationships: []
       }
+      public_composition_template_versions: {
+        Row: {
+          created_at: string
+          created_by: string
+          document: Json
+          organization_id: string
+          template_id: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          document: Json
+          organization_id: string
+          template_id: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          document?: Json
+          organization_id?: string
+          template_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_composition_template_ve_organization_id_template_id_fkey"
+            columns: ["organization_id", "template_id"]
+            isOneToOne: false
+            referencedRelation: "public_composition_templates"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      public_composition_templates: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          latest_version: number
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          latest_version: number
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          latest_version?: number
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_composition_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_composition_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       public_page_templates: {
         Row: {
           category: string
@@ -17768,6 +17848,14 @@ export type Database = {
           written: boolean
         }[]
       }
+      composition_template_document: {
+        Args: {
+          p_organization_id: string
+          p_template_id: string
+          p_version: number
+        }
+        Returns: Json
+      }
       configure_calendar_sync: {
         Args: {
           p_conflict_policy: string
@@ -18876,6 +18964,10 @@ export type Database = {
           title: string
         }[]
       }
+      list_composition_templates: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
       list_form_submission_page: {
         Args: {
           p_form_id: string
@@ -19594,6 +19686,7 @@ export type Database = {
       }
       published_form_by_key: { Args: { p_key: string }; Returns: Json }
       published_gold_homepage: { Args: never; Returns: Json }
+      published_gold_page: { Args: { p_slug: string }; Returns: Json }
       published_hostname_form: {
         Args: { p_form_slug: string; p_hostname: string }
         Returns: Json
@@ -20713,6 +20806,15 @@ export type Database = {
           p_scenario_id: string
         }
         Returns: string
+      }
+      save_composition_template: {
+        Args: {
+          p_document: Json
+          p_name: string
+          p_organization_id: string
+          p_template_id: string
+        }
+        Returns: Json
       }
       save_contact_affiliation: {
         Args: {

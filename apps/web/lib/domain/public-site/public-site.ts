@@ -1,5 +1,7 @@
 import { PageTemplatesSchema, PublicSiteProjectionSchema, PublicWebsiteSnapshotSchema, RevisionContextSchema, SectionPatternsSchema, SiteTemplatesSchema, WebsiteContentSchema, WebsiteEditorStateSchema, type NavigationItem, type PageTemplate, type PublicSiteProjection, type PublicWebsiteSnapshot, type RevisionContext, type SectionPattern, type SiteExperience, type SiteTemplate, type WebsiteContent, type WebsitePage } from '@/lib/domain/public-site/schema';
+import { z } from 'zod';
 import type { Db } from '@/lib/db/types';
+import { TemplateSourceSchema, VisualDocumentSchema, type TemplateSource, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 export type { PublicSiteProjection, PublicWebsiteSnapshot, RevisionContext, SiteExperience } from '@/lib/domain/public-site/schema';
 
@@ -76,6 +78,16 @@ export async function publishedGoldHomepage(db: Db): Promise<PublicSiteProjectio
   if (error) throw fromDatabaseError(error, 'public_site.read_failed');
   if (!data) throw new DomainError('No GildOps homepage has been published.', 'public_site.not_published');
   return projection(data);
+}
+
+/**
+ * One page of GildOps' published website that a GildOps route draws (`/dialer`), from the same
+ * published snapshot as the homepage; null while that revision has no page at that path.
+ */
+export async function publishedGoldPage(db: Db, slug: string): Promise<PublicSiteProjection | null> {
+  const { data, error } = await db.rpc('published_gold_page', { p_slug: slug });
+  if (error) throw fromDatabaseError(error, 'public_site.read_failed');
+  return data ? projection(data) : null;
 }
 
 export async function sitePreview(db: Db, input: { organizationId: string; revisionId: string }): Promise<PublicWebsiteSnapshot> {
@@ -161,4 +173,46 @@ export async function listSectionPatterns(db: Db): Promise<SectionPattern[]> {
   const { data, error } = await db.rpc('list_section_patterns');
   if (error) throw fromDatabaseError(error, 'public_site.templates_failed');
   return SectionPatternsSchema.parse(data ?? []);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Composition templates: a business's own, with immutable numbered versions.
+// ---------------------------------------------------------------------------------------------
+
+export const CompositionTemplateSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  /** The newest version. */
+  version: z.number().int().min(1),
+  updatedAt: z.string(),
+}).strict();
+export type CompositionTemplate = z.infer<typeof CompositionTemplateSchema>;
+
+/**
+ * Saves a document as a new template (no `templateId`) or as the next version of one. Earlier
+ * versions, and every composition made from them, are unchanged.
+ */
+export async function saveCompositionTemplate(db: Db, input: { organizationId: string; templateId: string | null; name: string; document: VisualDocument }): Promise<TemplateSource> {
+  const document = VisualDocumentSchema.parse(input.document);
+  const { data, error } = await db.rpc('save_composition_template', {
+    // A new template is asked for with no id: SQL null, which the generated argument type does not spell.
+    p_organization_id: input.organizationId, p_template_id: input.templateId as string, p_name: input.name, p_document: document,
+  });
+  if (error) throw forbiddenOr(error, 'public_site.template_failed');
+  return TemplateSourceSchema.parse(data);
+}
+
+export async function listCompositionTemplates(db: Db, organizationId: string): Promise<CompositionTemplate[]> {
+  const { data, error } = await db.rpc('list_composition_templates', { p_organization_id: organizationId });
+  if (error) throw forbiddenOr(error, 'public_site.template_failed');
+  return z.array(CompositionTemplateSchema).parse(data ?? []);
+}
+
+/** One template version's document, exactly as saved. */
+export async function compositionTemplateDocument(db: Db, input: { organizationId: string } & TemplateSource): Promise<VisualDocument> {
+  const { data, error } = await db.rpc('composition_template_document', {
+    p_organization_id: input.organizationId, p_template_id: input.templateId, p_version: input.version,
+  });
+  if (error) throw forbiddenOr(error, 'public_site.template_failed');
+  return VisualDocumentSchema.parse(data);
 }

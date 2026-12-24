@@ -9,25 +9,30 @@
  * pages into a site revision later is a data migration, not a rewrite.
  *
  * **Never more than the catalogue says.** Each offering names the catalogue features its
- * description depends on and states its availability; `marketing-availability.test.ts` derives
- * that state from GildOps' commercial catalogue and fails when this file claims more. A claim that
- * rests on a feature the catalogue lists as planned is not made here. Prices are not written here:
- * `/pricing` reads them from GildOps' Finance through the public plan catalogue.
+ * description depends on and records its commercial availability; `marketing-availability.test.ts`
+ * derives that state from GildOps' commercial catalogue and fails when this file claims more. A
+ * claim that rests on a feature the catalogue lists as planned is not made here. Availability
+ * decides a product's actions (whether it leads to the plans or only to a consultation); it is
+ * never shown as a label or explained in the copy: readiness stays internal. Prices are not
+ * written here: `/pricing` reads them from GildOps' Finance through the public plan catalogue.
  */
 
 /**
  * Whether a business can have an offering today, as the commercial catalogue records it:
  * `available` when every feature it depends on is available and stable; `testing` when one is
  * partly built or its catalogue product is in beta or experimental; `not_yet` when one is planned,
- * its catalogue product is not on sale, or the catalogue does not list it at all.
+ * its catalogue product is not on sale, or the catalogue does not list it at all. Internal: it
+ * governs a product's actions (`purchasable`) and is never displayed.
  */
 export type Availability = 'available' | 'testing' | 'not_yet';
 
-export const AVAILABILITY: Record<Availability, { label: string; note: string }> = {
-  available: { label: 'Available', note: 'Start on a plan that includes it, or talk to us first.' },
-  testing: { label: 'In testing', note: 'It works today and is still being tested.' },
-  not_yet: { label: 'Not yet available', note: 'Not yet available to new businesses. Ask now and we’ll tell you when it can be set up for you.' },
-};
+/**
+ * Whether an offering may lead to the plans that include it. One that is not yet available is
+ * only asked about: it gets no Get started, plan or activation path anywhere on the site.
+ */
+export function purchasable(offering: Pick<Offering, 'availability'>): boolean {
+  return offering.availability !== 'not_yet';
+}
 
 /** How a visitor gets an offering, which is the first thing they need to tell apart. */
 export type OfferingGroupKey = 'tools' | 'ai' | 'connected';
@@ -275,8 +280,8 @@ export function offeringsIn(group: OfferingGroupKey): Offering[] {
 
 /**
  * The Dialer's own page. Each feature is a part of the Dialer the application has
- * (`features/communications/voice`); the catalogue does not yet list the Dialer as available, so
- * the page says so and asks for a consultation rather than offering it.
+ * (`features/communications/voice`). The catalogue does not list the Dialer as available, so the
+ * page's actions lead to a consultation rather than to the plans.
  */
 export const DIALER = {
   heading: 'A business phone your team uses in the browser.',
@@ -312,17 +317,16 @@ export const DIALER = {
     { title: 'Who may call', body: 'Each person who calls signs in with their own GildOps login. You choose who may place calls and who may play recordings.' },
     { title: 'What you need to start', body: 'A computer with a current browser, a microphone or headset, and a business phone number we set up for you.' },
     { title: 'What it costs', body: 'It depends on how many people make calls, how many numbers you need and how many call minutes you use. We quote it after a short conversation.' },
-    { title: 'When you can have it', body: 'The Dialer is not yet available to new businesses. Tell us how your team calls and we’ll tell you when it can be set up for you.' },
   ],
   comparison: {
     heading: 'The Dialer and the AI receptionist do different jobs.',
     dialer: 'Your team makes and takes the calls, with the call list, the customer’s history and the outcome in front of them.',
-    receptionist: 'An AI answers calls to your number with information you approve, and passes the caller to your team when a person is needed. It is not yet available to new businesses; when it is, it is set up with you and tested before it answers customers.',
+    receptionist: 'An AI answers calls to your number with information you approve, and passes the caller to your team when a person is needed. It is set up with you and tested before it answers customers.',
     together: 'Used together, the receptionist answers first and passes callers to the people taking calls in the Dialer.',
   },
   faq: [
     { question: 'Do we need desk phones or an app?', answer: 'No. Calls are made and taken in the browser, on a computer with a microphone or headset.' },
-    { question: 'Will we be able to use the Dialer without the rest of GildOps?', answer: 'Yes. The Dialer comes with contacts, the call list and call history. Other products can be added later, and the calls already made stay on the same customer records.' },
+    { question: 'Can we use the Dialer without the rest of GildOps?', answer: 'Yes. The Dialer comes with contacts, the call list and call history. Other products can be added later, and the calls already made stay on the same customer records.' },
     { question: 'What happens to a call if I close the tab?', answer: 'The call carries on for the customer, but you are no longer on it. Moving between pages in GildOps keeps you on the call.' },
     { question: 'Who can listen to recordings?', answer: 'Only the people you allow to play recordings, and only your own business’s calls.' },
   ],
@@ -368,7 +372,7 @@ export const PRODUCTS: Product[] = [
     ],
     featureGroups: [
       { title: 'Pipeline & customers', items: ['Pipeline stages your team defines', 'Full customer history', 'Custom fields for what you track'] },
-      { title: 'Communication', items: ['Email', 'Conversation history on the customer record', 'Calls, with the Dialer, when it is available'] },
+      { title: 'Communication', items: ['Email', 'Conversation history on the customer record'] },
       { title: 'Follow-up & automation', items: ['Tasks with due dates', 'Rules for what happens next', 'Human review on anything consequential'] },
       { title: 'Visibility', items: ['Reporting on pipeline and outcomes'] },
     ],
@@ -378,7 +382,7 @@ export const PRODUCTS: Product[] = [
     ],
     integrations: ['Resend'],
     faq: [
-      { question: 'Does this replace our phone system?', answer: 'Not yet. Calls in GildOps are made and taken in the Dialer, which is not yet available to new businesses. Sales works without it: your contacts, pipeline, tasks and email stay on one customer record.' },
+      { question: 'Does this replace our phone system?', answer: 'No. Sales works alongside the phones you already use: your contacts, pipeline, tasks and email stay on one customer record. Calls made in GildOps go through the Dialer, which we set up with you separately.' },
       { question: 'Can we keep our existing pipeline stages?', answer: 'Pipeline stages are set by your team, not fixed by GildOps — you set them to match how you actually sell.' },
       { question: 'Does the AI send messages on its own?', answer: 'No. AI in GildOps answers your team’s questions about your records and changes nothing unless a person approves.' },
     ],

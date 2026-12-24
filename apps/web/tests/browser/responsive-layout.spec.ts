@@ -15,7 +15,7 @@ const sizes = [
   { width: 3440, height: 1440 },
 ];
 
-test('marketing uses the available viewport width, with readable text and usable navigation', async ({ page }) => {
+test('marketing fills the window up to its 1920 composition width, then stays centred, with readable text and usable navigation', async ({ page }) => {
   mkdirSync(captures, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -25,14 +25,21 @@ test('marketing uses the available viewport width, with readable text and usable
     await expect(page.locator('[data-marketing-home]')).toBeVisible();
     await expect(page.locator('h1')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    const box = await page.locator('[data-marketing-site] > main').boundingBox();
-    expect(box!.width).toBe(size.width);
     const geometry = await page.evaluate(() => {
       const main = document.querySelector<HTMLElement>('[data-marketing-site] > main')!;
       const header = document.querySelector<HTMLElement>('[data-marketing-site] > header')!;
+      const bar = header.firstElementChild as HTMLElement;
       const footer = document.querySelector<HTMLElement>('.marketing-footer-inner')!;
       const copy = document.querySelector<HTMLElement>('.ms-hero-copy > p');
+      const box = main.getBoundingClientRect();
+      const gutter = parseFloat(getComputedStyle(main).paddingLeft);
       return {
+        mainWidth: box.width,
+        mainLeft: box.left,
+        mainRight: innerWidth - box.right,
+        contentWidth: box.width - 2 * gutter,
+        barWidth: bar.getBoundingClientRect().width,
+        background: document.querySelector<HTMLElement>('[data-marketing-site]')!.getBoundingClientRect().width,
         overflow: document.documentElement.scrollWidth > innerWidth,
         gutters: [main, header, footer].map(node => parseFloat(getComputedStyle(node).paddingLeft)),
         copyWidth: copy?.getBoundingClientRect().width ?? 0,
@@ -43,6 +50,12 @@ test('marketing uses the available viewport width, with readable text and usable
       };
     });
     expect(geometry.overflow).toBe(false);
+    // The background always fills the window; the content stops at 1920 and is centred beyond it.
+    expect(geometry.background).toBe(size.width);
+    expect(geometry.contentWidth).toBeLessThanOrEqual(1920);
+    expect(geometry.barWidth).toBeLessThanOrEqual(1920);
+    if (size.width <= 1920) expect(geometry.mainWidth).toBe(size.width);
+    else expect(Math.abs(geometry.mainLeft - geometry.mainRight)).toBeLessThanOrEqual(1);
     expect(new Set(geometry.gutters).size).toBe(1);
     expect(geometry.copyWidth).toBeLessThanOrEqual(544);
     expect(geometry.heroLinks.length).toBeGreaterThan(0);
@@ -51,6 +64,18 @@ test('marketing uses the available viewport width, with readable text and usable
       expect(link.height, link.text).toBeGreaterThanOrEqual(40);
     }
     await page.screenshot({ path: path.join(captures, `marketing-${size.width}.png`), fullPage: true });
+  }
+  // Running content is held to 1440, centred, while compositions use the wider measure.
+  await page.setViewportSize({ width: 2560, height: 1440 });
+  await page.goto('/products');
+  const sections = await page.locator('[data-marketing-page] .marketing-section').evaluateAll(nodes => nodes.map(node => {
+    const rect = node.getBoundingClientRect();
+    return { composed: Boolean(node.querySelector('.fg')), width: rect.width, left: rect.left, right: innerWidth - rect.right };
+  }));
+  expect(sections.some(section => !section.composed)).toBe(true);
+  for (const section of sections.filter(entry => !entry.composed)) {
+    expect(section.width).toBeLessThanOrEqual(1440);
+    expect(Math.abs(section.left - section.right)).toBeLessThanOrEqual(1);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

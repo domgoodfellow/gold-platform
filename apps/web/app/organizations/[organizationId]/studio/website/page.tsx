@@ -5,7 +5,7 @@ import { areaLabel, workspaceAncestry } from '@/lib/navigation/workspaces';
 import { WebsiteWorkbench, type WebsiteFrame } from '@/features/studio/website/website-workbench';
 import { logoUrl } from '@/lib/domain/branding/brand';
 import { listForms } from '@/lib/domain/forms/forms';
-import { listPageTemplates, listSectionPatterns, listSiteTemplates, siteEditorState, sitePreview } from '@/lib/domain/public-site/public-site';
+import { listCompositionTemplates, listPageTemplates, listSectionPatterns, listSiteTemplates, siteEditorState, sitePreview } from '@/lib/domain/public-site/public-site';
 import { requireOrganization } from '@/lib/route/organization';
 import { Card } from '@/components/surfaces/card';
 
@@ -37,6 +37,8 @@ export default async function StudioWebsitePage({ params, searchParams }: PagePr
   // The frame (profile, brand, logo) comes from the same snapshot the preview reads, so the canvas
   // is drawn with exactly what a visitor would see around the page.
   const shown = state?.working ?? state?.published ?? null;
+  // Compositions are offered on GildOps' own website only (the database refuses them elsewhere).
+  const compositionTemplates = state?.experience === 'gildops_marketing' ? await listCompositionTemplates(db, organizationId) : null;
   const snapshot = state && shown ? await sitePreview(db, { organizationId, revisionId: shown.id }) : null;
   const frame: WebsiteFrame | null = state && snapshot ? {
     experience: state.experience,
@@ -65,6 +67,7 @@ export default async function StudioWebsitePage({ params, searchParams }: PagePr
           siteTemplates={siteTemplates}
           pageTemplates={pageTemplates}
           sectionPatterns={sectionPatterns}
+          compositionTemplates={compositionTemplates}
         />
       ) : (
         <Card><Hint>{`Your role, ${organization.role}, cannot edit or preview this website.`}</Hint></Card>

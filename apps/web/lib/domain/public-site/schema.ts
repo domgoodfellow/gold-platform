@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { FormPublicationSchema } from '@/lib/domain/forms/schema';
+import { InternalHrefSchema, PublicLinkSchema } from '@/lib/domain/public-site/links';
+import { CompositionSectionFields, opensPage } from '@/lib/domain/public-site/visual-document';
 
 /**
  * The website vocabulary: a Site is pages, a Page is an ordered list of typed sections, and
@@ -11,18 +13,6 @@ import { FormPublicationSchema } from '@/lib/domain/forms/schema';
  * URL field; text is text and React escapes it. A link may point only within the website.
  */
 
-/**
- * A path inside this website, optionally followed by an anchor (`/products#booking`), or an anchor
- * on the same page (`#contact`). `app.public_internal_href_ok` repeats this in the database.
- */
-const InternalHrefSchema = z.string().trim().regex(/^(?:\/[A-Za-z0-9\-/_]*(?:#[A-Za-z][A-Za-z0-9-]*)?|#[A-Za-z][A-Za-z0-9-]*)$/);
-
-const PublicLinkSchema = z.object({
-  label: z.string().trim().min(1).max(80),
-  // Content editors may link only within this website. External redirects and executable URL
-  // schemes are not part of the section vocabulary.
-  href: InternalHrefSchema,
-}).strict();
 
 const PublicTextItemSchema = z.object({
   title: z.string().trim().min(1).max(120),
@@ -106,6 +96,10 @@ export const WebsiteSectionSchema = z.discriminatedUnion('kind', [
     primaryCta: PublicLinkSchema,
     secondaryCta: PublicLinkSchema.optional(),
   }).strict(),
+  // A visual composition: a validated visual document (`visual-document.ts`), the template version
+  // it was made from, if any, and which parts of it differ from that version. It is the business's
+  // own copy; editing the template never changes it.
+  z.object({ id, kind: z.literal('composition'), ...CompositionSectionFields }).strict(),
 ]);
 
 export type WebsiteSection = z.infer<typeof WebsiteSectionSchema>;
@@ -114,7 +108,7 @@ export type SectionOf<K extends SectionKind> = Extract<WebsiteSection, { kind: K
 export type PublicLink = z.infer<typeof PublicLinkSchema>;
 
 /** Every kind, in the order the chooser lists them when it has no better one. */
-export const SECTION_KINDS = ['hero', 'content', 'capabilities', 'process', 'trust', 'problem', 'form', 'cta'] as const satisfies readonly SectionKind[];
+export const SECTION_KINDS = ['hero', 'content', 'capabilities', 'process', 'trust', 'problem', 'form', 'cta', 'composition'] as const satisfies readonly SectionKind[];
 
 /**
  * Single-segment paths that already mean something on a business's own hostname. A page may not
@@ -179,6 +173,12 @@ export function websiteContentProblem(content: { pages: WebsitePage[]; navigatio
     for (const section of page.sections) {
       if (sectionIds.has(section.id)) return 'Two sections share an id.';
       sectionIds.add(section.id);
+    }
+    // A composition that opens the page holds its main heading; it replaces the page's hero rather
+    // than repeating it, so the page's heading has one source.
+    const openings = page.sections.filter((section) => section.kind === 'composition' && opensPage(section.document)).length;
+    if (openings > 0 && openings + page.sections.filter((section) => section.kind === 'hero').length > 1) {
+      return `“${page.name}” has more than one main heading. A composition that opens the page takes the place of its hero.`;
     }
   }
   if (homes !== 1) return 'A website has exactly one homepage.';

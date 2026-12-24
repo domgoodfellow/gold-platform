@@ -92,6 +92,7 @@ export const EXCLUDED_PATHS = [
   /^apps\/web\/app\/\(customer-pages\)\//, // public customer pages: booking, portal, proposal, forms
   /^apps\/web\/app\/\(sign-in\)\//, // sign-in
   /^apps\/web\/features\/marketing-site\/(contact|demo)-form\.tsx$/, // GildOps marketing site forms
+  /^apps\/web\/features\/marketing-site\/dialer-page\.tsx$/, // GildOps marketing site: the Dialer page's code-owned part
   /^apps\/web\/features\/booking\//, // public booking pages
   /^apps\/web\/features\/proposals\//, // public proposal response
   /^apps\/web\/features\/sign-in\//, // sign-in screens

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { WebsiteSectionSchema, type SectionOf, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { MarketingHomepage } from '@/features/marketing-site/homepage';
 import { homepageBlocks } from '@/features/marketing-site/homepage-model';
-import { AVAILABILITY, OFFERINGS, offeringHref } from '@/lib/marketing/content';
+import { OFFERINGS, offeringHref } from '@/lib/marketing/content';
 
 const MIGRATIONS = fileURLToPath(new URL('../../../../../supabase/migrations', import.meta.url));
 const read = (relative: string) => readFileSync(fileURLToPath(new URL(`../../../${relative}`, import.meta.url)), 'utf8');
@@ -49,14 +49,13 @@ describe('the homepage composes its published content, never replaces it', () =>
     }
   });
 
-  it('shows each product\'s availability from the inventory, matched by destination', () => {
+  it('matches each product to the inventory by destination, and draws only its published words', () => {
     for (const section of sections.filter((entry): entry is SectionOf<'capabilities'> => entry.kind === 'capabilities')) {
       for (const item of section.items) {
         const offering = OFFERINGS.find((entry) => offeringHref(entry) === item.href)!;
         expect(offering, item.href).toBeDefined();
         const link = new RegExp(`<a[^>]*href="${item.href!.replace(/[#/]/g, '\\$&')}"[^>]*>([\\s\\S]*?)</a>`).exec(html)?.[1] ?? '';
-        expect(link).toContain(item.title);
-        expect(link).toContain(AVAILABILITY[offering.availability].label);
+        expect(text(link).trim()).toBe(`${item.title} ${item.body}`);
       }
     }
   });
@@ -117,14 +116,16 @@ describe('the composition system stays out of tenant websites and Studio', () =>
     expect(view).toContain('<SiteView');
   });
 
-  it('ships one light for the page as the only client code, and no fracture artwork', () => {
+  it('ships one light and one motion controller for the page as the only client code, and no fracture artwork', () => {
     expect(read('features/visual-composition/lighting-controller.tsx')).toMatch(/^'use client';/);
+    expect(read('features/visual-composition/motion-controller.tsx')).toMatch(/^'use client';/);
     for (const file of ['features/visual-composition/fragment-group.tsx', 'features/visual-composition/seam-network.tsx', 'features/marketing-site/homepage.tsx', 'features/marketing-site/closing.tsx', 'features/marketing-site/product-landing.tsx', 'features/marketing-site/frame.tsx']) {
       expect(read(file), file).not.toMatch(/^['"]use client['"]/);
     }
-    // The marketing layout wears the one frame; the frame owns the light, only where it owns the window.
+    // The marketing layout wears the one frame; the frame owns the light and the motion controller,
+    // only where it owns the window.
     expect(read('app/(gildops-site)/layout.tsx')).toContain('<MarketingFrame');
-    expect(read('features/marketing-site/frame.tsx')).toContain('{standalone ? <LightingController /> : null}');
+    expect(read('features/marketing-site/frame.tsx')).toContain('{standalone ? <><LightingController /><CompositionMotion /></> : null}');
     expect(read('app/globals.css')).not.toMatch(/kintsugi|gilded/);
   });
 });

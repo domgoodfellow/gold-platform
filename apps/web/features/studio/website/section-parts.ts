@@ -13,6 +13,9 @@ const clip = (text: string, length = 48) => {
  * each named by its own words, so Structure reads like the page rather than a list of kinds.
  */
 export function sectionParts(section: WebsiteSection): SectionPart[] {
+  if (section.kind === 'composition') {
+    return [{ key: 'composition', label: clip(section.document.name) || 'Composition' }];
+  }
   const parts: SectionPart[] = [{ key: 'heading', label: clip(section.heading) || 'Heading' }];
   switch (section.kind) {
     case 'problem':

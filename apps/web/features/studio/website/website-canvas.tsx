@@ -20,7 +20,7 @@ export type Viewport = PreviewViewport;
  * breakpoints apply. Selection chrome (hover boundary, selected outline) wraps each section's
  * output and never changes it; links inside the page do not navigate while editing.
  */
-export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSelect, viewport, formNames }: {
+export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSelect, viewport, formNames, compositionProgress = null }: {
   experience: SiteExperience;
   site: Omit<ExperienceSite, 'pages' | 'navigation'> & Partial<Pick<ExperienceSite, 'pages' | 'navigation'>>;
   page: WebsitePage;
@@ -29,6 +29,8 @@ export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSel
   selected: Selection;
   onSelect: (selection: Selection) => void;
   viewport: Viewport;
+  /** Holds every composition at this point; null shows them whole. They never follow the scroll here. */
+  compositionProgress?: number | null;
 }) {
   const decorate = (section: WebsiteSection, rendered: ReactNode) => {
     const isSelected = isSection(selected) && selected.sectionId === section.id;
@@ -69,7 +71,7 @@ export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSel
             site={{ pages: site.pages ?? [page], navigation: site.navigation ?? [], profile: site.profile, brand: site.brand }}
             page={page}
             logoSrc={logoSrc}
-            context={{ mode: 'canvas', forms: {}, formNames }}
+            context={{ mode: 'canvas', forms: {}, formNames, composition: compositionProgress === null ? undefined : { progress: compositionProgress } }}
             decorate={decorate}
           />
         </div>

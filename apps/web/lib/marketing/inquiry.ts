@@ -1,4 +1,4 @@
-import { AVAILABILITY, OFFERINGS, type Offering } from './content';
+import { OFFERINGS, type Offering } from './content';
 
 /**
  * What the consultation form (`/demo`) asks, and how its answers become the text GildOps' CRM keeps.
@@ -26,13 +26,6 @@ export const INQUIRY_TOPICS: InquiryTopic[] = [
 export function inquiryTopic(value: unknown): InquiryTopic | null {
   if (typeof value !== 'string') return null;
   return INQUIRY_TOPICS.find((topic) => topic.value === value) ?? null;
-}
-
-/** One line under the product choice when that product cannot be had yet, so the visitor knows before sending. */
-export function inquiryTopicNote(topic: InquiryTopic | null): string | null {
-  if (!topic?.offering || topic.offering.availability !== 'not_yet') return null;
-  const name = topic.offering.inSentence;
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)} is ${AVAILABILITY.not_yet.label.toLowerCase()} to new businesses. We’ll talk through what you need and tell you when it can be set up for you.`;
 }
 
 /**

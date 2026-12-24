@@ -39,6 +39,15 @@ export async function publishedConnectors(db: Db): Promise<PublishedConnector[]>
   }));
 }
 
+/**
+ * The connectors the public Integrations page lists: those a business can connect, live or beta.
+ * A planned connector is not listed, because the page shows no readiness label and listing it
+ * would claim a connection that does not exist yet. Its catalogue status is unchanged.
+ */
+export function connectableConnectors(connectors: readonly PublishedConnector[]): PublishedConnector[] {
+  return connectors.filter((connector) => connector.status !== 'planned');
+}
+
 /** Group in catalogue order; a category is whatever the catalogue says, never a list kept here. */
 export function groupByCategory(connectors: readonly PublishedConnector[]): { category: string; items: PublishedConnector[] }[] {
   const groups = new Map<string, PublishedConnector[]>();

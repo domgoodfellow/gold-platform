@@ -3,9 +3,9 @@ import { OFFERINGS, OFFERING_GROUPS, offeringHref, type Offering, type OfferingG
 
 /**
  * The homepage's view model: GildOps' published sections, read alongside the product inventory,
- * as the blocks its compositions draw. Studio owns every word and link here; the inventory owns
- * each product's availability; this module only decides which composition can present a section
- * faithfully. A section no composition fits keeps the shared renderer, so authored content is
+ * as the blocks its compositions draw. Studio owns every word and link here; the inventory names
+ * the product behind each destination; this module only decides which composition can present a
+ * section faithfully. A section no composition fits keeps the shared renderer, so authored content is
  * never dropped, reordered or given claims it did not make.
  */
 
@@ -21,6 +21,7 @@ export type HomepageBlock =
   | { kind: 'process'; section: SectionOf<'process'> }
   | { kind: 'trust'; section: SectionOf<'trust'> }
   | { kind: 'closing'; section: SectionOf<'cta'> }
+  | { kind: 'composition'; section: SectionOf<'composition'> }
   | { kind: 'shared'; section: WebsiteSection; anchored: boolean };
 
 /** A composed product group as the hero points to it: the published heading and product titles. */
@@ -65,6 +66,8 @@ export function homepageBlocks(sections: WebsiteSection[]): HomepageBlock[] {
         return anchored && section.items.length === 4 ? { kind: 'trust', section } : shared;
       case 'cta':
         return { kind: 'closing', section };
+      case 'composition':
+        return { kind: 'composition', section };
       default:
         return shared;
     }

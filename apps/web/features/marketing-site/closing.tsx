@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { ButtonLink } from '@/components/controls/button';
-import { consultationHref, pricingHref, type Offering } from '@/lib/marketing/content';
+import { consultationHref, pricingHref, purchasable, type Offering } from '@/lib/marketing/content';
 import { FragmentGroup } from '@/features/visual-composition/fragment-group';
 import { CLOSING } from './compositions';
 import { MarketingSection } from '@/components/marketing/marketing-page';
@@ -80,7 +80,7 @@ export function CtaBand({
   const ask = { href: consultationHref(product), label: product ? `Ask about ${product.inSentence}` : 'Talk to us' };
   const primary = primaryHref && primaryLabel
     ? { href: primaryHref, label: primaryLabel }
-    : product?.availability === 'not_yet' ? ask : { href: pricingHref(product), label: 'Get started' };
+    : product && !purchasable(product) ? ask : { href: pricingHref(product), label: 'Get started' };
   const secondary = secondaryHref && secondaryLabel
     ? { href: secondaryHref, label: secondaryLabel }
     : primary.href === ask.href ? { href: '/how-it-works', label: 'See how it works' } : ask;

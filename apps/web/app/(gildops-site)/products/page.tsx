@@ -2,10 +2,9 @@ import type { Metadata } from 'next';
 import { MarketingPage, MarketingSection } from '@/components/marketing/marketing-page';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { AvailabilityLabel } from '@/components/marketing/availability-label';
 import { CtaBand } from '@/features/marketing-site/closing';
 import { FOCUS_RING, cx } from '@/components/class-names';
-import { AVAILABILITY, OFFERING_GROUPS, consultationHref, offeringsIn, pricingHref } from '@/lib/marketing/content';
+import { OFFERING_GROUPS, consultationHref, offeringsIn, pricingHref, purchasable } from '@/lib/marketing/content';
 
 const DESCRIPTION = 'Every GildOps product: tools you can use on their own, AI and automation set up with you, and connected applications. What each does and what you need to start.';
 
@@ -22,7 +21,8 @@ export const metadata: Metadata = {
  * rather than on a thin page of its own.
  *
  * Rows, not boxed cards: each product is read for what it needs and what it works with, which is
- * a comparison down a page, not a grid to scan across.
+ * a comparison down a page, not a grid to scan across. A product that cannot be had yet is only
+ * asked about: it has no Get started.
  */
 export default function ProductsPage() {
   return (
@@ -33,9 +33,8 @@ export default function ProductsPage() {
             Use one tool, or several together.
           </h1>
           <p className="max-w-xl text-pretty text-lg leading-relaxed text-muted">
-            Every product below works on its own. Each says whether you can have it today, what you
-            need to start, and what it works with if you add more later. Start on a plan that includes
-            it, or ask us about it first.
+            Every product below works on its own. Each shows what you need to start, and what it works
+            with if you add more later.
           </p>
           <nav aria-label="Product groups" className="flex flex-wrap gap-2 text-sm">
             {OFFERING_GROUPS.map((group) => (
@@ -68,14 +67,8 @@ export default function ProductsPage() {
                   className="grid scroll-mt-24 gap-6 border-t border-border py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-16"
                 >
                   <div className="flex flex-col items-start gap-3">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <h3 id={`${offering.id}-name`} className="text-xl font-semibold tracking-tight">{offering.name}</h3>
-                      <AvailabilityLabel availability={offering.availability} />
-                    </div>
+                    <h3 id={`${offering.id}-name`} className="text-xl font-semibold tracking-tight">{offering.name}</h3>
                     <p className="text-pretty leading-relaxed text-muted">{offering.summary}</p>
-                    {offering.availability === 'not_yet' ? (
-                      <p className="text-pretty text-sm leading-relaxed text-muted">{AVAILABILITY.not_yet.note}</p>
-                    ) : null}
                     <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
                       {offering.page ? (
                         <Link href={offering.page} className={cx('group inline-flex items-center gap-1.5 rounded', FOCUS_RING)}>
@@ -83,11 +76,11 @@ export default function ProductsPage() {
                           <ArrowRight aria-hidden size={14} className="transition-transform motion-safe:group-hover:translate-x-0.5" />
                         </Link>
                       ) : null}
-                      {offering.availability === 'not_yet' ? null : (
+                      {purchasable(offering) ? (
                         <Link href={pricingHref(offering)} className={cx('rounded font-medium underline underline-offset-4', FOCUS_RING)}>
                           Get started
                         </Link>
-                      )}
+                      ) : null}
                       <Link href={consultationHref(offering)} className={cx('rounded text-muted underline underline-offset-4 hover:text-foreground', FOCUS_RING)}>
                         Ask about {offering.inSentence}
                       </Link>

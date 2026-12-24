@@ -1,4 +1,5 @@
 import type { SectionKind, SectionOf } from '@/lib/domain/public-site/schema';
+import { startingDocument } from '@/lib/domain/public-site/visual-documents';
 
 /**
  * The one list of what a website page can hold. Each definition says what a kind is called, how it
@@ -11,7 +12,7 @@ import type { SectionKind, SectionOf } from '@/lib/domain/public-site/schema';
  * (`recommendedOnce`), never a rule, because nothing in the domain requires exactly one of anything.
  */
 
-export type SectionGroup = 'Hero' | 'Content' | 'Features' | 'Process' | 'Social proof' | 'Forms' | 'Calls to action';
+export type SectionGroup = 'Hero' | 'Content' | 'Features' | 'Process' | 'Social proof' | 'Forms' | 'Calls to action' | 'Compositions';
 
 export type SectionReference = { formId: string; name: string };
 
@@ -26,7 +27,13 @@ export type SectionDefinition<K extends SectionKind> = {
   recommendedOnce?: boolean;
   /** What the chooser must ask for before it can make one. */
   reference?: 'form';
-  create: (id: string, reference?: SectionReference) => SectionOf<K>;
+  /**
+   * Released to some websites only, for now (compositions: GildOps' own). A rollout decision, not
+   * a security boundary: the chooser offers it only where Studio is given it, and the database
+   * refuses it on any other site until it is released more widely.
+   */
+  limitedRelease?: boolean;
+  create: (id: string, reference?: SectionReference, variant?: string) => SectionOf<K>;
 };
 
 export const SECTION_REGISTRY: { [K in SectionKind]: SectionDefinition<K> } = {
@@ -98,10 +105,21 @@ export const SECTION_REGISTRY: { [K in SectionKind]: SectionDefinition<K> } = {
       primaryCta: { label: 'Contact us', href: '/contact' },
     }),
   },
+  composition: {
+    kind: 'composition', label: 'Composition', group: 'Compositions', limitedRelease: true,
+    description: 'Pieces joined by seams that come together as the visitor scrolls.',
+    variants: [
+      { value: 'assembly', label: 'Pieces come together' },
+      { value: 'repair', label: 'One piece returns' },
+    ],
+    create: (id, _reference, variant) => ({
+      id, kind: 'composition', document: startingDocument(variant === 'repair' ? 'repair' : 'assembly'), source: null, overrides: [],
+    }),
+  },
 };
 
 export function sectionLabel(kind: SectionKind): string {
   return SECTION_REGISTRY[kind].label;
 }
 
-export const SECTION_GROUPS: SectionGroup[] = ['Hero', 'Content', 'Features', 'Process', 'Social proof', 'Forms', 'Calls to action'];
+export const SECTION_GROUPS: SectionGroup[] = ['Hero', 'Compositions', 'Content', 'Features', 'Process', 'Social proof', 'Forms', 'Calls to action'];

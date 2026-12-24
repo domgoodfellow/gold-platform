@@ -14,13 +14,15 @@ import {
   moveNavigationItem, moveSection, pageFromTemplate, removeNavigationItem, removePage, removeSection,
   setHomepage, updateNavigationItem, updatePage, updateSection,
 } from '@/lib/domain/public-site/composition';
-import type { EditorRevision, PublicWebsiteSnapshot, RevisionHistoryEntry, SiteExperience } from '@/lib/domain/public-site/public-site';
+import type { CompositionTemplate, EditorRevision, PublicWebsiteSnapshot, RevisionHistoryEntry, SiteExperience } from '@/lib/domain/public-site/public-site';
 import {
   createDraftAction,
   discardDraftAction,
   publishRevisionAction,
   restartFromPublishedAction,
   saveDraftAction,
+  compositionTemplateDocumentAction,
+  saveCompositionTemplateAction,
   submitRevisionAction,
   type WebsiteActionState,
 } from '@/features/studio/website/actions';
@@ -131,8 +133,10 @@ function StaleAlert({ organizationId, working, published, dirty }: { organizatio
   );
 }
 
-function Editor({ organizationId, timezone, frame, working, published, history, forms, pageTemplates, sectionPatterns, historyOpen }: {
+function Editor({ organizationId, timezone, frame, working, published, history, forms, pageTemplates, sectionPatterns, historyOpen, compositionTemplates }: {
   organizationId: string;
+  /** The business's composition templates where compositions are offered (GildOps' own site); null elsewhere. */
+  compositionTemplates: CompositionTemplate[] | null;
   timezone: string;
   frame: WebsiteFrame;
   working: EditorRevision;
@@ -152,6 +156,9 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const [selected, setSelected] = useState<Selection>('page');
   const [viewport, setViewport] = useState<Viewport>('desktop');
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [templates, setTemplates] = useState(compositionTemplates);
+  // The canvas shows compositions whole unless the inspector holds them at a point.
+  const [scrub, setScrub] = useState<number | null>(null);
   const panel = useHistoryPanel(historyOpen);
   const inspectorRef = useRef<HTMLFieldSetElement>(null);
 
@@ -259,6 +266,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
           onChange={(next) => change(updateSection(content, page.id, next))}
           organizationId={organizationId}
           forms={forms}
+          composition={{ templates: templates ?? [], onTemplatesChange: setTemplates, scrub, onScrub: setScrub, saveTemplate: saveCompositionTemplateAction, templateDocument: compositionTemplateDocumentAction }}
         />
       ) : (
         <PageInspector
@@ -378,10 +386,14 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
           onSelect={setSelected}
           viewport={viewport}
           formNames={formNames}
+          compositionProgress={scrub}
         />
       </EditorLayout>
 
-      <SectionLibrary open={libraryOpen} onOpenChange={setLibraryOpen} forms={forms} patterns={sectionPatterns} onAdd={onAddSection} />
+      <SectionLibrary
+        open={libraryOpen} onOpenChange={setLibraryOpen} forms={forms} patterns={sectionPatterns} onAdd={onAddSection}
+        compositions={templates ? { organizationId, templates, templateDocument: compositionTemplateDocumentAction } : null}
+      />
     </div>
   );
 }
@@ -392,7 +404,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
  * at all it offers to create one; with a published website and no draft, to start one. Opening it,
  * its history or a preview, and changing the canvas width, never creates a revision.
  */
-export function WebsiteWorkbench({ organizationId, timezone = 'UTC', hasWebsite, frame, working, published, history, forms, siteTemplates, pageTemplates, sectionPatterns, initialPanel = null }: {
+export function WebsiteWorkbench({ organizationId, timezone = 'UTC', hasWebsite, frame, working, published, history, forms, siteTemplates, pageTemplates, sectionPatterns, initialPanel = null, compositionTemplates = null }: {
   organizationId: string;
   /** The business's time zone, for every date shown. */
   timezone?: string;
@@ -407,6 +419,8 @@ export function WebsiteWorkbench({ organizationId, timezone = 'UTC', hasWebsite,
   sectionPatterns: SectionPattern[];
   /** `history` when the page was opened to review publishing and history. */
   initialPanel?: 'history' | null;
+  /** Where compositions are offered (GildOps' own site), the business's templates; null elsewhere. */
+  compositionTemplates?: CompositionTemplate[] | null;
 }) {
   if (!hasWebsite || !frame) return <CreateWebsite organizationId={organizationId} templates={siteTemplates} />;
   if (!working) return <NoDraftState organizationId={organizationId} timezone={timezone} published={published} history={history} historyOpen={initialPanel === 'history'} />;
@@ -417,6 +431,7 @@ export function WebsiteWorkbench({ organizationId, timezone = 'UTC', hasWebsite,
       key={working.id}
       organizationId={organizationId} timezone={timezone} frame={frame} working={working} published={published} history={history} forms={forms}
       pageTemplates={pageTemplates} sectionPatterns={sectionPatterns} historyOpen={initialPanel === 'history'}
+      compositionTemplates={compositionTemplates}
     />
   );
 }

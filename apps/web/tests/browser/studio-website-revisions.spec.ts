@@ -17,6 +17,21 @@ const CONNECTION = () => process.env.SUPABASE_DB_URL!;
 mkdirSync(SHOTS, { recursive: true });
 const shot = (page: Page, name: string) => page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: false });
 
+/**
+ * A screen is ready to measure once it has loaded, its fonts are in and every preview frame on it
+ * (the Dashboard thumbnail, the canvas) has drawn its page, then two frames have been painted.
+ * Not `networkidle`: the preview frame is replaced while the page hydrates, and on a cold server
+ * Playwright's idle signal then never arrives although no request is open.
+ */
+async function ready(page: Page) {
+  await page.waitForLoadState('load');
+  await page.waitForFunction(() => document.fonts.status === 'loaded' && [...document.querySelectorAll('iframe[srcdoc]')].every((frame) => {
+    const root = (frame as HTMLIFrameElement).contentDocument?.getElementById('preview');
+    return root?.dataset.attached === 'true' && root.childElementCount > 0;
+  }));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
 test.use({ storageState: OWNER_STORAGE_STATE });
 
 test.describe.serial(`Studio stabilization (${PHASE})`, () => {
@@ -162,7 +177,7 @@ test.describe.serial(`Studio stabilization (${PHASE})`, () => {
       await page.setViewportSize({ width, height });
       for (const url of [`/organizations/${fixture.organizationId}/studio`, `/organizations/${fixture.organizationId}/studio/website`, `/preview/${fixture.organizationId}/${fixture.publishedId}`]) {
         await page.goto(url);
-        await page.waitForLoadState('networkidle');
+        await ready(page);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `${url} at ${name}`).toBeLessThanOrEqual(0);
       }

@@ -8,7 +8,7 @@ import { CheckboxField } from '@/components/controls/checkbox-field';
 import { ErrorText, FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';
 import { PUBLIC_INTAKE_LIMITS } from '@/lib/domain/public-intake/limits';
-import { DIALER_QUESTIONS, INQUIRY_TOPICS, inquiryTopic, inquiryTopicNote } from '@/lib/marketing/inquiry';
+import { DIALER_QUESTIONS, INQUIRY_TOPICS } from '@/lib/marketing/inquiry';
 
 export type DemoRequestValues = {
   name: string;
@@ -107,7 +107,6 @@ function DemoFields({
   initialProduct: string | null;
 }) {
   const [product, setProduct] = useState(values?.product ?? initialProduct ?? '');
-  const note = inquiryTopicNote(inquiryTopic(product));
   const { callers, numbers, direction, volume, extras } = DIALER_QUESTIONS;
 
   return (
@@ -121,9 +120,7 @@ function DemoFields({
           defaultValue={product}
           onValueChange={setProduct}
           options={TOPIC_OPTIONS}
-          aria-describedby={note ? 'product-note' : undefined}
         />
-        {note ? <Hint id="product-note">{note}</Hint> : null}
       </div>
 
       {product === 'dialer' ? (

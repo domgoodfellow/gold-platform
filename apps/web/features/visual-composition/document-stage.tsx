@@ -1,0 +1,123 @@
+import type { ReactNode } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { cx } from '@/components/class-names';
+import { ButtonLink } from '@/components/controls/button';
+import type { ContentComponent, VisualContent, VisualDocument } from '@/lib/domain/public-site/visual-document';
+import { FragmentGroup, type FragmentCell } from './fragment-group';
+import { documentComposition, documentMaterials, documentMotion, documentStageStyle } from './document';
+
+/**
+ * A visual document, drawn. The stage carries the document's width limit, gold and light, and the
+ * data attributes `CompositionMotion` follows; the group inside draws the stored geometry and
+ * tracks. Content is real HTML in the document's layer order, through the registered components
+ * below; nothing in a document chooses markup, styles or behaviour of its own.
+ *
+ * Without `progress` the stage follows the scroll (`CompositionMotion` writes `--kg-progress`);
+ * with it, it is held at that point, as Studio's scrubber and the development lab do. With
+ * `still`, reduced motion, or without JavaScript, the composition is shown whole.
+ *
+ * The engine names its own classes (`vd-*`) and no site's: the page hosting it gives them a look.
+ * `pageActions` are the hosting page's own actions (a product page's, from its catalogue), drawn
+ * where an `intro` asks for them; a document can never write them itself.
+ */
+export function DocumentStage({ id, document, progress, still = false, label, className, pageActions }: {
+  /** Unique on the page; namespaces the seam gradients. */
+  id: string;
+  document: VisualDocument;
+  progress?: number;
+  still?: boolean;
+  label?: string;
+  className?: string;
+  pageActions?: ReactNode;
+}) {
+  const manual = progress !== undefined;
+  const { materials, paints } = documentMaterials(document);
+  const cells = document.fragments.flatMap((fragment): FragmentCell[] => (fragment.content ? [contentCell(fragment.id, fragment.content, pageActions)] : []));
+  const style = { ...documentStageStyle(document), ...(manual ? { '--kg-progress': String(Math.min(1, Math.max(0, progress))) } : {}) };
+  const { scroll } = document.motion;
+  return (
+    <div
+      className={cx('fg-stage', className)}
+      style={style}
+      data-motion-stage={document.motion.behavior.mode}
+      data-motion-manual={manual ? '' : undefined}
+      data-motion-still={still ? '' : undefined}
+      data-scroll-anchor={scroll.anchor}
+      data-scroll-start={scroll.start}
+      data-scroll-end={scroll.end}
+      data-scroll-smoothing={scroll.smoothing}
+      data-gold-painted=""
+      data-shimmer-off={document.gold.shimmer ? undefined : ''}
+    >
+      <FragmentGroup
+        id={id}
+        composition={documentComposition(document)}
+        cells={cells}
+        materials={materials}
+        paints={paints}
+        label={label}
+        motion={documentMotion(document)}
+        lit={document.lighting.follow}
+        className={document.canvas.compact === 'still' ? 'fg-compact-still' : undefined}
+      />
+    </div>
+  );
+}
+
+export { opensPage } from '@/lib/domain/public-site/visual-document';
+
+/** The registered content components: each renders its own validated fields and nothing else. */
+const CONTENT: { [K in ContentComponent]: (fragment: string, content: Extract<VisualContent, { component: K }>, pageActions: ReactNode) => FragmentCell } = {
+  intro: (fragment, content, pageActions) => {
+    const Heading = content.level === 1 ? 'h1' : 'h2';
+    // Where the page supplies its own actions, they lead and every authored action is a plain link
+    // after them, so the page's primary action is never the document's.
+    const hosted = content.pageActions && pageActions ? pageActions : null;
+    const [primary, ...rest] = hosted ? [] : content.actions;
+    const links = hosted ? content.actions : rest;
+    return {
+      fragment,
+      className: 'vd-intro',
+      content: (
+        <>
+          {content.label ? <p className="vd-label text-sm font-medium text-muted">{content.label}</p> : null}
+          <Heading>{content.heading}</Heading>
+          {content.body ? <p>{content.body}</p> : null}
+          {hosted || primary ? (
+            <div className="vd-actions">
+              {hosted}
+              {primary ? <ButtonLink href={primary.href} tone="primary">{primary.label}</ButtonLink> : null}
+              {links.map((link) => <a key={`${link.href} ${link.label}`} href={link.href} className="vd-secondary">{link.label}</a>)}
+            </div>
+          ) : null}
+        </>
+      ),
+    };
+  },
+  link: (fragment, content) => ({
+    fragment,
+    href: content.href,
+    className: 'vd-item',
+    content: (
+      <>
+        <span className="vd-item-heading">{content.title} <ArrowRight aria-hidden size={16} /></span>
+        {content.body ? <span className="vd-item-body">{content.body}</span> : null}
+      </>
+    ),
+  }),
+  text: (fragment, content) => ({
+    fragment,
+    className: 'vd-item',
+    content: (
+      <>
+        <span className="vd-item-heading">{content.title}</span>
+        {content.body ? <span className="vd-item-body">{content.body}</span> : null}
+      </>
+    ),
+  }),
+};
+
+function contentCell(fragment: string, content: VisualContent, pageActions: ReactNode): FragmentCell {
+  const render = CONTENT[content.component] as (fragment: string, content: VisualContent, pageActions: ReactNode) => FragmentCell;
+  return render(fragment, content, pageActions);
+}

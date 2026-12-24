@@ -19,6 +19,8 @@ const actions = vi.hoisted(() => {
     createWebsiteAction: action(idle), createDraftAction: action(idle), saveDraftAction: action({ error: null, success: 'Draft saved.' }),
     submitRevisionAction: action(idle), publishRevisionAction: action(idle), discardDraftAction: action(idle),
     restartFromPublishedAction: action(idle),
+    saveCompositionTemplateAction: vi.fn(async () => ({ error: 'not in this test' })),
+    compositionTemplateDocumentAction: vi.fn(async () => ({ error: 'not in this test' })),
   };
 });
 vi.mock('@/features/studio/website/actions', () => actions);

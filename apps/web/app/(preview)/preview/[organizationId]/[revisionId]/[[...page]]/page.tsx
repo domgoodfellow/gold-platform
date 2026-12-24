@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ExperienceView } from '@/features/public-site/experience-view';
+import { servedPage } from '@/features/marketing-site/pages';
 import { pageHref } from '@/features/public-site/site-view';
 import { logoUrl } from '@/lib/domain/branding/brand';
 import { pageForSlug } from '@/lib/domain/public-site/paths';
@@ -65,7 +66,7 @@ export default async function WebsitePreview({ params }: PageProps<'/preview/[or
           {marketing ? (
             <p className="mt-1 text-xs text-muted">
               {sourceRevisionLabel(sourceRevision())}
-              {page.isHome ? '' : ' · Only the homepage of this site is served at the GildOps root'}
+              {page.isHome ? '' : servedPage(page.slug) ? ` · Served at /${page.slug}` : ' · Not served at the GildOps root'}
             </p>
           ) : null}
           <nav aria-label="Pages in this revision" className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted">

@@ -68,6 +68,8 @@ describe('the GildOps marketing experience', () => {
     );
     const preview = markup(<ExperienceView experience="gildops_marketing" site={site} page={home} context={CONTEXT} standalone />);
     expect(preview).toBe(live);
+    // Neither adds a product readiness label to the published words (owner decision, 2026-12-23).
+    expect(preview).not.toMatch(/Not yet available|In testing|>Available</);
     // The compositions are really there, not the business frame.
     expect(preview).toContain('data-marketing-home');
     expect(preview).toContain('data-marketing-site');

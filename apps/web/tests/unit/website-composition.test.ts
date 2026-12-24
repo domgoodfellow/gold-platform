@@ -213,3 +213,32 @@ describe('paths', () => {
     expect(availableSlug('portal', [])).toBe('portal-2');
   });
 });
+
+describe('one main heading per page', () => {
+  const composition = (variant: 'assembly' | 'repair', level: 1 | 2 = 1) => {
+    const section = SECTION_REGISTRY.composition.create(newId(), undefined, variant);
+    const intro = section.document.fragments.find((fragment) => fragment.content?.component === 'intro')!.content as { level: 1 | 2 };
+    intro.level = level;
+    return section;
+  };
+  const withSections = (...sections: ReturnType<typeof sectionOf>[]) => {
+    const content = site();
+    content.pages[0]!.sections = sections;
+    return WebsiteContentSchema.safeParse(content);
+  };
+
+  it('lets a composition that opens the page take the place of its hero', () => {
+    expect(withSections(composition('repair'), sectionOf('process')).success).toBe(true);
+  });
+
+  it('refuses an opening composition beside a hero, or a second one, and says why', () => {
+    for (const result of [withSections(sectionOf('hero'), composition('repair')), withSections(composition('assembly'), composition('repair'))]) {
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.message).toMatch(/more than one main heading/);
+    }
+  });
+
+  it('allows any number of compositions whose words do not open the page', () => {
+    expect(withSections(sectionOf('hero'), composition('repair', 2), composition('assembly', 2)).success).toBe(true);
+  });
+});

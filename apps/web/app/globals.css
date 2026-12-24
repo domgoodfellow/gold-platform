@@ -239,25 +239,37 @@
   }
 }
 
-/* Marketing fills the viewport; only individual reading blocks have a bounded measure.
-   One fluid gutter keeps the header, compositions and footer aligned on large screens. */
+/* Marketing widths. The background always fills the viewport. Header, main column and footer grow
+   with the window up to a 1920px composition width (plus the gutter either side), then stay
+   centred, so nothing keeps scaling on an ultrawide screen. `--marketing-vw` is 1vw that stops at
+   that width: fluid type and spacing written with it stop growing there too. Content blocks may
+   be held narrower (`--marketing-content-max`), and running text narrower still. */
 [data-marketing-site] {
-  --marketing-measure: 100%;
-  --marketing-gutter: clamp(1.5rem, 2.5vw, 4rem);
+  --marketing-composition-max: 1920px;
+  --marketing-content-max: 1440px;
+  --marketing-text-max: 40rem;
+  --marketing-vw: min(1vw, calc(var(--marketing-composition-max) / 100));
+  --marketing-gutter: clamp(1.5rem, calc(2.5 * var(--marketing-vw)), 4rem);
+  --marketing-measure: calc(var(--marketing-composition-max) + 2 * var(--marketing-gutter));
 }
 [data-marketing-site] .marketing-measure { max-width: var(--marketing-measure); }
+/* The header's bar sits inside the header's gutter rather than carrying its own. */
+[data-marketing-site] > header > .marketing-measure { max-width: var(--marketing-composition-max); }
 [data-marketing-site] > header,
 [data-marketing-site] > main,
 [data-marketing-site] .marketing-footer-inner { padding-inline: var(--marketing-gutter); }
 [data-marketing-page] { position: relative; padding-top: 1rem; }
 [data-marketing-page] .marketing-section { position: relative; padding-block: 2.5rem; }
+/* A section of running content holds to the content width, centred; a composition may use the
+   whole composition width. */
+[data-marketing-page] .marketing-section:not(:has(.fg)) { width: 100%; max-width: var(--marketing-content-max); margin-inline: auto; }
 [data-marketing-page] [data-marketing-section=hero] { padding-block: 2rem 2.5rem; }
-[data-marketing-page] [data-marketing-section=hero] h1 { font-size: clamp(2.5rem, 4.1vw, 5rem); line-height: 1.06; letter-spacing: -.045em; }
+[data-marketing-page] [data-marketing-section=hero] h1 { font-size: clamp(2.5rem, calc(4.1 * var(--marketing-vw)), 5rem); line-height: 1.06; letter-spacing: -.045em; }
 [data-marketing-page] [data-marketing-section=hero] p { font-size: 1.0625rem; }
 [data-marketing-page] [data-section=problem] > section { background: var(--secondary); border-radius: .75rem; }
 [data-marketing-page] [data-section=capabilities] > section { padding-block: .5rem; }
 [data-marketing-site] header a[href="/demo"],
-[data-marketing-page] [data-marketing-section=hero] a[href="/demo"]:not(.ms-hero-secondary) { background: linear-gradient(110deg, var(--marketing-gold-shadow) -45%, var(--marketing-gold) 30%, var(--marketing-gold-reflection) 180%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), 0 1px 2px rgb(67 48 17 / .12); }
+[data-marketing-page] [data-marketing-section=hero] a[href="/demo"]:not(.ms-hero-secondary, .vd-secondary) { background: linear-gradient(110deg, var(--marketing-gold-shadow) -45%, var(--marketing-gold) 30%, var(--marketing-gold-reflection) 180%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), 0 1px 2px rgb(67 48 17 / .12); }
 [data-marketing-site] > footer { background: var(--marketing-dark); color: #f5f7fa; --focus-color: #f5f7fa; }
 [data-marketing-site]:has([data-marketing-page]) > main { padding-bottom: 0; }
 [data-marketing-site]:has([data-marketing-page]) > footer { margin-top: 0; }

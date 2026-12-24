@@ -36,8 +36,14 @@ describe('visual configuration admission and precedence', () => {
     // The sidebar fixture (no sign-in, no database) on the same terms.
     expect(isPublic('/dev/sidebar')).toBe(true);
     expect(isPublic('/dev/sidebar/other')).toBe(false);
+    // The Kintsugi lab and the page it previews in its frame.
+    expect(isPublic('/dev/kintsugi')).toBe(true);
+    expect(isPublic('/dev/kintsugi/preview')).toBe(true);
+    expect(isPublic('/dev/kintsugi/other')).toBe(false);
     vi.stubEnv('NODE_ENV', 'production');
     expect(isPublic('/dev/design-system')).toBe(false);
     expect(isPublic('/dev/sidebar')).toBe(false);
+    expect(isPublic('/dev/kintsugi')).toBe(false);
+    expect(isPublic('/dev/kintsugi/preview')).toBe(false);
   });
 });

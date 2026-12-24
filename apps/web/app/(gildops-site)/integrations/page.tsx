@@ -1,7 +1,7 @@
 import { MarketingPage, MarketingSection } from '@/components/marketing/marketing-page';
 import type { Metadata } from 'next';
 import { CtaBand } from '@/features/marketing-site/closing';
-import { groupByCategory } from '@/lib/domain/integrations/published';
+import { connectableConnectors, groupByCategory } from '@/lib/domain/integrations/published';
 import { getPublishedConnectors } from '@/lib/domain/integrations/published-cache';
 
 // Read at request time: the catalogue is data an admin edits, and is cached and expired by tag.
@@ -9,19 +9,17 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Integrations · GildOps',
-  description: 'The tools GildOps connects to, and the ones on the way, organized by what they do for your business.',
+  description: 'The tools GildOps connects to, organized by what they do for your business.',
   alternates: { canonical: '/integrations' },
   openGraph: {
     title: 'Integrations · GildOps',
-    description: 'The tools GildOps connects to, and the ones on the way, organized by what they do for your business.',
+    description: 'The tools GildOps connects to, organized by what they do for your business.',
     url: '/integrations',
   },
 };
 
-const STATUS_WORD = { planned: 'Planned', beta: 'Beta', live: null } as const;
-
 export default async function IntegrationsPage() {
-  const groups = groupByCategory(await getPublishedConnectors());
+  const groups = groupByCategory(connectableConnectors(await getPublishedConnectors()));
 
   return (
     <MarketingPage>
@@ -45,17 +43,12 @@ export default async function IntegrationsPage() {
               <div className="mt-4 flex flex-col gap-4">
                 {group.items.map((item) => (
                   <div key={item.key} className="border-t-2 border-foreground pt-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        {item.logoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={item.logoUrl} alt="" className="h-5 w-5 shrink-0 object-contain" />
-                        ) : null}
-                        <h3 className="font-semibold">{item.name}</h3>
-                      </div>
-                      {STATUS_WORD[item.status] ? (
-                        <span className="shrink-0 font-mono text-xs uppercase tracking-wide text-subtle">{STATUS_WORD[item.status]}</span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      {item.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={item.logoUrl} alt="" className="h-5 w-5 shrink-0 object-contain" />
                       ) : null}
+                      <h3 className="font-semibold">{item.name}</h3>
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-muted">{item.summary}</p>
                     {item.apps.length > 0 ? <p className="mt-1 text-xs text-subtle">{item.apps.join(' · ')}</p> : null}

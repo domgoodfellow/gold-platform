@@ -1,0 +1,304 @@
+import {
+  VISUAL_DOCUMENT_FORMAT, VISUAL_DOCUMENT_VERSION, VisualDocumentSchema,
+  type VisualDocument, type VisualFragment, type VisualLayout, type VisualMaterial, type Paint,
+} from '@/lib/domain/public-site/visual-document';
+import { BREAKPOINTS, type Breakpoint, type Composition } from './composition';
+import { chainLength, deriveGeometry, type GridArea } from './geometry';
+import { planMotion, seamWindow, type MotionLayouts } from './motion';
+
+/**
+ * Authoring tools for visual documents. They draw geometry from a grid arrangement, write animation
+ * tracks from a named behaviour, and make the structural edits Studio offers (split a piece, merge
+ * one into a neighbour, move a shared edge, reorder layers). Each takes a document and returns a new
+ * one, or the reason it cannot; none of them is needed to draw a document, only to change one.
+ */
+
+export type Edited = { document: VisualDocument } | { error: string };
+
+// ---------------------------------------------------------------------------------------------
+// Starting values: GildOps' own materials and gold, as plain colours
+// ---------------------------------------------------------------------------------------------
+
+const paint = (top: string, bottom: string, sheen: string, ink: string, muted: string, reflectivity: number): Paint => ({ top, bottom, sheen, ink, muted, reflectivity });
+
+/** GildOps' material set, light and dark, as starting points for a document's own materials. */
+export const MATERIAL_PRESETS: Record<string, VisualMaterial> = {
+  ground: { id: 'ground', label: 'Page', ground: true },
+  porcelain: { id: 'porcelain', label: 'Porcelain', ground: false, light: paint('#ffffff', '#e3e8ef', '#fffffff2', '#15191f', '#505b6b', 0.75), dark: paint('#2b3547', '#192030', '#c4d2ec38', '#f5f7fa', '#b3bdcb', 0.75) },
+  mist: { id: 'mist', label: 'Mist', ground: false, light: paint('#eef2f7', '#d3dbe7', '#ffffffd9', '#15191f', '#4c5768', 0.65), dark: paint('#222b3a', '#151b26', '#c4d2ec2e', '#f5f7fa', '#b3bdcb', 0.65) },
+  quiet: { id: 'quiet', label: 'Quiet', ground: false, light: paint('#f3f5f8', '#e8ecf1', '#ffffffb3', '#15191f', '#505b6b', 0.4), dark: paint('#1c2330', '#161c27', '#c4d2ec24', '#f5f7fa', '#b3bdcb', 0.4) },
+  cobalt: { id: 'cobalt', label: 'Cobalt', ground: false, light: paint('#2d52a3', '#122655', '#b0c8ff80', '#f5f7fa', '#d6dff2', 0.8), dark: paint('#27478f', '#0f2048', '#b0c8ff80', '#f5f7fa', '#d6dff2', 0.8) },
+  charcoal: { id: 'charcoal', label: 'Charcoal', ground: false, light: paint('#232b38', '#0e1218', '#ffe4a029', '#f5f7fa', '#f5f7fabd', 0.9), dark: paint('#1f2735', '#080b10', '#ffe4a029', '#f5f7fa', '#f5f7fabd', 0.9) },
+  graphite: { id: 'graphite', label: 'Graphite', ground: false, light: paint('#333d4d', '#1a212c', '#dce4f538', '#f5f7fa', '#f5f7fabd', 0.8), dark: paint('#333d4d', '#1a212c', '#dce4f538', '#f5f7fa', '#f5f7fabd', 0.8) },
+};
+
+/** Gold finishes, as starting points for a document's own gold. */
+export const GOLD_PRESETS: Record<string, { label: string; light: VisualDocument['gold']['light']; dark: VisualDocument['gold']['dark'] }> = {
+  classic: { label: 'Classic', light: { shadow: '#87601d', metal: '#d6ac43', reflection: '#ffe6a0', groove: '#43301138' }, dark: { shadow: '#87601d', metal: '#d6ac43', reflection: '#ffe6a0', groove: '#00000080' } },
+  pale: { label: 'Pale', light: { shadow: '#a0864a', metal: '#e6cf8a', reflection: '#fff6d6', groove: '#43301138' }, dark: { shadow: '#a0864a', metal: '#e6cf8a', reflection: '#fff6d6', groove: '#00000080' } },
+  rose: { label: 'Rose', light: { shadow: '#8a5a3c', metal: '#d49a6e', reflection: '#ffe0c8', groove: '#43301138' }, dark: { shadow: '#8a5a3c', metal: '#d49a6e', reflection: '#ffe0c8', groove: '#00000080' } },
+  antique: { label: 'Antique', light: { shadow: '#5e4515', metal: '#a9812f', reflection: '#e8c873', groove: '#43301138' }, dark: { shadow: '#5e4515', metal: '#a9812f', reflection: '#e8c873', groove: '#00000080' } },
+};
+
+// ---------------------------------------------------------------------------------------------
+// Geometry and motion, drawn into the document
+// ---------------------------------------------------------------------------------------------
+
+/** A layout's geometry drawn from its grid, areas and roughness. Seam timing is filled in by `retimeSeams`. */
+export function drawLayout(layout: Pick<VisualLayout, 'columns' | 'rows' | 'areas' | 'roughness'>, shimmerCount: number): VisualLayout {
+  const geometry = deriveGeometry({ columns: layout.columns, rows: layout.rows, areas: layout.areas, irregularity: layout.roughness });
+  const seams = geometry.seams.map((points, index) => ({
+    between: [...geometry.seamPairs[index]!] as [string, string],
+    points: points.map(([x, y]) => [x, y] as [number, number]),
+    fill: { start: -1, end: 0 },
+  }));
+  const shimmer = geometry.seams
+    .map((seam, index) => ({ index, length: chainLength(seam) }))
+    .sort((a, b) => b.length - a.length)
+    .slice(0, shimmerCount)
+    .map(({ index }) => index);
+  return {
+    columns: layout.columns,
+    rows: layout.rows,
+    roughness: { ...layout.roughness },
+    areas: Object.fromEntries(Object.entries(layout.areas).map(([key, value]) => [key, [...value] as [number, number, number, number]])),
+    outlines: Object.fromEntries(Object.entries(geometry.outlines).map(([key, points]) => [key, points.map(([x, y]) => [x, y] as [number, number])])),
+    edges: Object.fromEntries(Object.entries(geometry.edges).map(([key, runs]) => [key, runs.map((run) => run.map(([x, y]) => [x, y] as [number, number]))])),
+    seams,
+    shimmer,
+  };
+}
+
+function motionLayouts(document: VisualDocument): MotionLayouts {
+  return {
+    seed: document.motion.behavior.seed,
+    layouts: Object.fromEntries(BREAKPOINTS.map((breakpoint) => {
+      const layout = document.layouts[breakpoint];
+      return [breakpoint, { columns: layout.columns, rows: layout.rows, areas: layout.areas as Record<string, GridArea>, seamPairs: layout.seams.map((seam) => seam.between) }];
+    })) as unknown as MotionLayouts['layouts'],
+  };
+}
+
+/** Which fragments a behaviour moves: every surfaced piece in assembly, the missing one in repair. */
+export function movingFragments(document: VisualDocument): string[] {
+  const { behavior } = document.motion;
+  if (behavior.mode === 'repair') return behavior.missing ? [behavior.missing] : [];
+  const ground = new Set(document.materials.filter((material) => material.ground).map((material) => material.id));
+  return document.fragments.filter((fragment) => !ground.has(fragment.material)).map((fragment) => fragment.id);
+}
+
+/** Rewrites the animation tracks, socket and seam timing from the named behaviour. */
+export function rebuildMotion(document: VisualDocument): VisualDocument {
+  const { behavior } = document.motion;
+  const moving = movingFragments(document);
+  const plan = planMotion(motionLayouts(document), { ...behavior, easing: document.motion.easing, compact: document.canvas.compact }, moving);
+  const next = structuredClone(document);
+  next.motion.socket = plan.socket;
+  next.motion.tracks = document.fragments.filter((fragment) => plan.fragments[fragment.id]).map((fragment) => {
+    const motion = plan.fragments[fragment.id]!;
+    return {
+      fragment: fragment.id,
+      start: motion.start,
+      end: motion.end,
+      from: Object.fromEntries(BREAKPOINTS.map((breakpoint) => {
+        const { dx, dy, rot } = motion.offsets[breakpoint];
+        return [breakpoint, { dx, dy, rot }];
+      })) as VisualDocument['motion']['tracks'][number]['from'],
+    };
+  });
+  for (const breakpoint of BREAKPOINTS) {
+    next.layouts[breakpoint].seams.forEach((seam, index) => { seam.fill = plan.seams[breakpoint][index]!; });
+  }
+  return next;
+}
+
+/** Seam timing from the tracks as they stand, after a track or the geometry was changed by hand. */
+export function retimeSeams(document: VisualDocument): VisualDocument {
+  const next = structuredClone(document);
+  const arrivals = new Map(next.motion.tracks.map((track) => [track.fragment, track.end]));
+  for (const breakpoint of BREAKPOINTS) {
+    for (const seam of next.layouts[breakpoint].seams) seam.fill = seamWindow(seam.between, arrivals, next.motion.behavior.seamFill);
+  }
+  return next;
+}
+
+/** Redraws one width (or all) from its arrangement, keeping the tracks, and checks the result. */
+export function redraw(document: VisualDocument, breakpoints: readonly Breakpoint[] = BREAKPOINTS): Edited {
+  const next = structuredClone(document);
+  for (const breakpoint of breakpoints) {
+    const layout = next.layouts[breakpoint];
+    next.layouts[breakpoint] = drawLayout(layout, layout.shimmer.length);
+  }
+  return checked(retimeSeams(next));
+}
+
+function checked(document: VisualDocument): Edited {
+  const parsed = VisualDocumentSchema.safeParse(document);
+  return parsed.success ? { document: parsed.data } : { error: parsed.error.issues[0]?.message ?? 'That change would make the composition invalid.' };
+}
+
+// ---------------------------------------------------------------------------------------------
+// A document from a code composition: how the existing compositions became documents
+// ---------------------------------------------------------------------------------------------
+
+export function documentFromComposition(composition: Composition, input: {
+  name: string;
+  materials: VisualMaterial[];
+  fragments: VisualFragment[];
+  canvas: VisualDocument['canvas'];
+  gold: VisualDocument['gold'];
+  lighting: VisualDocument['lighting'];
+  motion: Omit<VisualDocument['motion'], 'socket' | 'tracks'>;
+}): VisualDocument {
+  const layouts = Object.fromEntries(BREAKPOINTS.map((breakpoint) => {
+    const layout = composition.layouts[breakpoint];
+    const roughness = layout.irregularity ?? { x: 0.12, y: 0.08, seed: `${composition.name}-${breakpoint}` };
+    return [breakpoint, drawLayout({ columns: layout.columns, rows: layout.rows, areas: layout.areas as VisualLayout['areas'], roughness }, composition.shimmer ?? 1)];
+  })) as VisualDocument['layouts'];
+  const document: VisualDocument = {
+    format: VISUAL_DOCUMENT_FORMAT,
+    version: VISUAL_DOCUMENT_VERSION,
+    name: input.name,
+    canvas: input.canvas,
+    materials: input.materials,
+    fragments: input.fragments,
+    layouts,
+    gold: input.gold,
+    lighting: input.lighting,
+    motion: { ...input.motion, socket: null, tracks: [] },
+  };
+  const result = checked(rebuildMotion(document));
+  if ('error' in result) throw new Error(result.error);
+  return result.document;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Structural edits
+// ---------------------------------------------------------------------------------------------
+
+export type Side = 'left' | 'right' | 'up' | 'down';
+
+function freshId(document: VisualDocument, base: string): string {
+  const taken = new Set(document.fragments.map((fragment) => fragment.id));
+  const stem = base.slice(0, 28);
+  for (let index = 2; ; index += 1) {
+    const candidate = `${stem}-${index}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
+/**
+ * Splits a piece in two at every width, along its longer side, and gives the second half to a new
+ * piece placed just above it in the layers. A piece one cell in size at some width cannot be split.
+ */
+export function splitFragment(document: VisualDocument, fragmentId: string): Edited {
+  const fragment = document.fragments.find((entry) => entry.id === fragmentId);
+  if (!fragment) return { error: 'That piece does not exist.' };
+  const created = freshId(document, fragmentId);
+  const next = structuredClone(document);
+  for (const breakpoint of BREAKPOINTS) {
+    const layout = next.layouts[breakpoint];
+    const [column, row, columns, rows] = layout.areas[fragmentId]!;
+    if (columns < 2 && rows < 2) return { error: `“${fragment.label}” is one cell at ${breakpoint === 'compact' ? 'narrow' : breakpoint} width and cannot be split.` };
+    if (columns >= rows) {
+      const half = Math.ceil(columns / 2);
+      layout.areas[fragmentId] = [column, row, half, rows];
+      layout.areas[created] = [column + half, row, columns - half, rows];
+    } else {
+      const half = Math.ceil(rows / 2);
+      layout.areas[fragmentId] = [column, row, columns, half];
+      layout.areas[created] = [column, row + half, columns, rows - half];
+    }
+  }
+  const surfaced = next.materials.find((material) => material.id === fragment.material && !material.ground)
+    ?? next.materials.find((material) => !material.ground);
+  const index = next.fragments.findIndex((entry) => entry.id === fragmentId);
+  next.fragments.splice(index + 1, 0, { id: created, label: `${fragment.label} (2)`.slice(0, 60), material: surfaced?.id ?? fragment.material, content: null });
+  return structural(next);
+}
+
+/** Two areas whose union is a rectangle, as that rectangle; otherwise null. */
+function union(a: GridArea, b: GridArea): [number, number, number, number] | null {
+  const [ac, ar, aw, ah] = a;
+  const [bc, br, bw, bh] = b;
+  if (ar === br && ah === bh && (ac + aw === bc || bc + bw === ac)) return [Math.min(ac, bc), ar, aw + bw, ah];
+  if (ac === bc && aw === bw && (ar + ah === br || br + bh === ar)) return [ac, Math.min(ar, br), aw, ah + bh];
+  return null;
+}
+
+/**
+ * Removes a piece; at every width a neighbour sharing a whole side with it takes its place. Where no
+ * neighbour can, at any width, the piece cannot be removed.
+ */
+export function removeFragment(document: VisualDocument, fragmentId: string): Edited {
+  const fragment = document.fragments.find((entry) => entry.id === fragmentId);
+  if (!fragment) return { error: 'That piece does not exist.' };
+  if (document.fragments.length <= 2) return { error: 'A composition keeps at least two pieces.' };
+  if (document.motion.behavior.missing === fragmentId) return { error: `“${fragment.label}” is the missing piece. Choose another one first.` };
+  const next = structuredClone(document);
+  for (const breakpoint of BREAKPOINTS) {
+    const layout = next.layouts[breakpoint];
+    const own = layout.areas[fragmentId]!;
+    const taker = next.fragments.map((entry) => entry.id).find((other) => other !== fragmentId && union(own, layout.areas[other]!));
+    if (!taker) return { error: `At ${breakpoint === 'compact' ? 'narrow' : breakpoint} width no neighbour shares a whole side with “${fragment.label}”, so it cannot be removed.` };
+    layout.areas[taker] = union(own, layout.areas[taker]!)!;
+    delete layout.areas[fragmentId];
+  }
+  next.fragments = next.fragments.filter((entry) => entry.id !== fragmentId);
+  return structural(next);
+}
+
+/**
+ * Moves one side of a piece by a grid line at one width: outward takes the strip beyond it from the
+ * one neighbour there (which must span that whole side and be at least two lines deep); inward gives
+ * the piece's own outer strip to the neighbour that spans that side.
+ */
+export function moveEdge(document: VisualDocument, breakpoint: Breakpoint, fragmentId: string, side: Side, outward: boolean): Edited {
+  const next = structuredClone(document);
+  const layout = next.layouts[breakpoint];
+  const own = layout.areas[fragmentId];
+  if (!own) return { error: 'That piece does not exist.' };
+  const [column, row, columns, rows] = own;
+  const horizontal = side === 'left' || side === 'right';
+  // The neighbour across this side: same span along the side, touching it.
+  const neighbour = Object.entries(layout.areas).find(([other, [c, r, w, h]]) => {
+    if (other === fragmentId) return false;
+    if (horizontal) return r === row && h === rows && (side === 'right' ? c === column + columns : c + w === column);
+    return c === column && w === columns && (side === 'down' ? r === row + rows : r + h === row);
+  });
+  if (!neighbour) return { error: 'No single neighbour spans that whole side, so it cannot move.' };
+  const [otherId, [c, r, w, h]] = neighbour;
+  const giver = outward ? { span: horizontal ? w : h } : { span: horizontal ? columns : rows };
+  if (giver.span < 2) return { error: outward ? 'The neighbour on that side is too thin to give up a line.' : 'This piece is too thin to give up a line.' };
+  const step = outward ? 1 : -1;
+  if (side === 'right') { layout.areas[fragmentId] = [column, row, columns + step, rows]; layout.areas[otherId] = [c + step, r, w - step, h]; }
+  if (side === 'left') { layout.areas[fragmentId] = [column - step, row, columns + step, rows]; layout.areas[otherId] = [c, r, w - step, h]; }
+  if (side === 'down') { layout.areas[fragmentId] = [column, row, columns, rows + step]; layout.areas[otherId] = [c, r + step, w, h - step]; }
+  if (side === 'up') { layout.areas[fragmentId] = [column, row - step, columns, rows + step]; layout.areas[otherId] = [c, r, w, h - step]; }
+  return redraw(next, [breakpoint]);
+}
+
+/** Moves a piece one place up or down the layers (and the reading order of content). */
+export function moveLayer(document: VisualDocument, fragmentId: string, direction: -1 | 1): VisualDocument {
+  const next = structuredClone(document);
+  const index = next.fragments.findIndex((entry) => entry.id === fragmentId);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= next.fragments.length) return document;
+  [next.fragments[index], next.fragments[target]] = [next.fragments[target]!, next.fragments[index]!];
+  return next;
+}
+
+/** After pieces were added or removed: redraw every width and rebuild the motion, then check. */
+function structural(document: VisualDocument): Edited {
+  const drawn = structuredClone(document);
+  for (const breakpoint of BREAKPOINTS) drawn.layouts[breakpoint] = drawLayout(drawn.layouts[breakpoint], drawn.layouts[breakpoint].shimmer.length || 1);
+  drawn.motion.tracks = drawn.motion.tracks.filter((track) => drawn.fragments.some((fragment) => fragment.id === track.fragment));
+  if (drawn.motion.socket && !drawn.motion.tracks.some((track) => track.fragment === drawn.motion.socket)) drawn.motion.socket = null;
+  return checked(rebuildMotion(drawn));
+}
+
+/** Re-applies the behaviour after a change that alters which pieces move (a material switched to or from the page). */
+export function rebuilt(document: VisualDocument): Edited {
+  try { return checked(rebuildMotion(document)); }
+  catch (error) { return { error: error instanceof Error ? error.message : 'The motion could not be rebuilt.' }; }
+}

@@ -1,9 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import type { SectionKind, SectionPattern, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { Button } from '@/components/controls/button';
-import { FieldLabel, Hint } from '@/components/controls/inputs';
+import { ErrorText, FieldLabel, Hint, TextArea } from '@/components/controls/inputs';
+import type { CompositionTemplate } from '@/lib/domain/public-site/public-site';
+import { importVisualDocument, VISUAL_IMPORT_LIMIT } from '@/lib/domain/public-site/visual-document';
+import type { compositionTemplateDocumentAction } from './actions';
 import { GroupHeading } from '@/components/surfaces/section';
 import {
   PageDrawer, PageDrawerContent, PageDrawerDescription, PageDrawerHeader, PageDrawerTitle,
@@ -13,14 +16,14 @@ import { SECTION_GROUPS, SECTION_REGISTRY, type SectionGroup } from '@/lib/domai
 import type { FormOption } from './types';
 import { SelectField } from '@/components/controls/select-field';
 
-type Choice = { key: string; name: string; description: string; make: () => WebsiteSection };
+type Choice = { key: string; name: string; description?: string; make: () => WebsiteSection };
 
 function ChoiceRow({ choice, onAdd }: { choice: Choice; onAdd: (section: WebsiteSection) => void }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
       <div className="min-w-0">
         <p className="font-medium">{choice.name}</p>
-        <p className="text-sm text-muted">{choice.description}</p>
+        {choice.description ? <p className="text-sm text-muted">{choice.description}</p> : null}
       </div>
       <Button type="button" tone="secondary" size="small" aria-label={`Add ${choice.name}`} onClick={() => onAdd(choice.make())}>Add</Button>
     </li>
@@ -54,25 +57,87 @@ function FormChoice({ forms, onAdd }: { forms: FormOption[]; onAdd: (section: We
   );
 }
 
+/** Compositions from the business's own templates, and from a file someone exported. */
+function CompositionChoices({ organizationId, templates, templateDocument, onAdd }: { organizationId: string; templates: CompositionTemplate[]; templateDocument: typeof compositionTemplateDocumentAction; onAdd: (section: WebsiteSection) => void }) {
+  const [pasted, setPasted] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const place = (source: string) => {
+    const result = importVisualDocument(source);
+    if ('error' in result) { setProblem(result.error); return; }
+    setProblem(null);
+    setPasted('');
+    onAdd({ id: newId(), kind: 'composition', document: result.document, source: null, overrides: [] });
+  };
+  const fromTemplate = (template: CompositionTemplate) => startTransition(async () => {
+    const result = await templateDocument({ organizationId, templateId: template.id, version: template.version });
+    if ('error' in result) { setProblem(result.error); return; }
+    setProblem(null);
+    onAdd({ id: newId(), kind: 'composition', document: result.document, source: { templateId: template.id, version: template.version }, overrides: [] });
+  });
+  return (
+    <div className="grid gap-3 py-3">
+      {templates.length ? (
+        <ul className="divide-y divide-border" aria-label="Your composition templates">
+          {templates.map((template) => (
+            <li key={template.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+              <div className="min-w-0">
+                <p className="font-medium">{template.name}</p>
+                <p className="text-sm text-muted">Version {template.version}</p>
+              </div>
+              <Button type="button" tone="secondary" size="small" disabled={pending} aria-label={`Add ${template.name}`} onClick={() => fromTemplate(template)}>Add</Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <FieldLabel className="grid gap-1 text-sm">
+        Import a composition file
+        <input
+          type="file" accept="application/json,.json" className="text-sm"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (!file) return;
+            if (file.size > VISUAL_IMPORT_LIMIT) { setProblem('This file is too large to be a composition.'); return; }
+            void file.text().then(place);
+          }}
+        />
+      </FieldLabel>
+      <FieldLabel className="grid gap-1 text-sm">
+        Or paste one
+        <TextArea rows={3} className="font-mono text-xs" value={pasted} onChange={(event) => setPasted(event.target.value)} />
+      </FieldLabel>
+      <div><Button type="button" tone="secondary" size="small" disabled={!pasted.trim()} onClick={() => place(pasted)}>Import</Button></div>
+      <ErrorText>{problem}</ErrorText>
+    </div>
+  );
+}
+
 /**
  * The section chooser. Every entry comes from the section registry — a blank section of each
  * registered kind — and from the platform's section patterns, which become real sections of a
  * registered kind with nothing left pointing back at the pattern. There is no second hand-kept list.
  */
-export function SectionLibrary({ open, onOpenChange, forms, patterns, onAdd }: {
+export function SectionLibrary({ open, onOpenChange, forms, patterns, onAdd, compositions = null }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   forms: FormOption[];
   patterns: SectionPattern[];
   onAdd: (section: WebsiteSection) => void;
+  /** Offered on GildOps' own website only; null elsewhere. */
+  compositions?: { organizationId: string; templates: CompositionTemplate[]; templateDocument: typeof compositionTemplateDocumentAction } | null;
 }) {
-  const kinds = Object.keys(SECTION_REGISTRY) as SectionKind[];
+  const kinds = (Object.keys(SECTION_REGISTRY) as SectionKind[]).filter((kind) => compositions || !SECTION_REGISTRY[kind].limitedRelease);
   const choicesIn = (group: SectionGroup): Choice[] => [
     ...kinds
       .filter((kind) => SECTION_REGISTRY[kind].group === group && !SECTION_REGISTRY[kind].reference)
-      .map((kind) => {
+      .flatMap((kind): Choice[] => {
         const definition = SECTION_REGISTRY[kind];
-        return { key: `kind:${kind}`, name: definition.label, description: definition.description, make: () => definition.create(newId()) };
+        // A kind whose variants start from different content offers each one, by its own name only.
+        if (definition.limitedRelease && definition.variants) {
+          return definition.variants.map((variant) => ({ key: `kind:${kind}:${variant.value}`, name: variant.label, make: () => definition.create(newId(), undefined, variant.value) }));
+        }
+        return [{ key: `kind:${kind}`, name: definition.label, description: definition.description, make: () => definition.create(newId()) }];
       }),
     ...patterns
       .filter((pattern) => SECTION_REGISTRY[pattern.kind].group === group)
@@ -90,7 +155,8 @@ export function SectionLibrary({ open, onOpenChange, forms, patterns, onAdd }: {
           {SECTION_GROUPS.map((group) => {
             const choices = choicesIn(group);
             const hasForm = group === 'Forms';
-            if (choices.length === 0 && !hasForm) return null;
+            const hasCompositions = group === 'Compositions' && compositions !== null;
+            if (choices.length === 0 && !hasForm && !hasCompositions) return null;
             return (
               <section key={group} aria-label={group}>
                 <GroupHeading>{group}</GroupHeading>
@@ -98,6 +164,7 @@ export function SectionLibrary({ open, onOpenChange, forms, patterns, onAdd }: {
                   {choices.map((choice) => <ChoiceRow key={choice.key} choice={choice} onAdd={onAdd} />)}
                 </ul>
                 {hasForm ? <FormChoice forms={forms} onAdd={onAdd} /> : null}
+                {hasCompositions ? <CompositionChoices organizationId={compositions.organizationId} templates={compositions.templates} templateDocument={compositions.templateDocument} onAdd={onAdd} /> : null}
               </section>
             );
           })}

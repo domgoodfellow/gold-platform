@@ -113,12 +113,11 @@ describe('the homepage presents products the way a visitor can buy them', () => 
     expect(renderer).not.toMatch(/['"]\/(sales|operations|customer-service|dialer|products)['"]/);
   });
 
-  it('says a product is not yet available wherever the catalogue does not list it as available', () => {
-    // The homepage is database content, so it cannot read `availability`; it states it in words,
-    // and this keeps those words in step with the inventory the catalogue test checks.
-    for (const item of groups.flatMap((group) => group.items)) {
-      const offering = OFFERINGS.find((candidate) => candidate.name === item.title)!;
-      expect(item.body.includes('Not yet available'), item.title).toBe(offering.availability === 'not_yet');
+  it('states no product readiness in the seeded words (owner decision, 2026-12-23)', () => {
+    // Readiness stays internal; a product's availability decides only its actions, in code.
+    const words = JSON.stringify(seededSections);
+    for (const forbidden of [/not yet available/i, /in testing/i, /what is ready/i, /coming soon/i, /\bbeta\b/i]) {
+      expect(words).not.toMatch(forbidden);
     }
   });
 

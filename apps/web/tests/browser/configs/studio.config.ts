@@ -15,7 +15,8 @@ export default defineConfig({
   ...base,
   globalSetup: path.join(BROWSER_TESTS, 'studio-setup.ts'),
   globalTeardown: path.join(BROWSER_TESTS, 'studio-teardown.ts'),
-  testMatch: '**/studio-website-revisions.spec.ts',
+  // Revisions first: it expects the fixture's legacy draft, which the composition run discards.
+  testMatch: ['**/studio-website-revisions.spec.ts', '**/studio-website-visual-compositions.spec.ts'],
   timeout: 90_000,
   outputDir: path.join(REPO_ROOT, '.artifacts', 'studio-s1-results'),
 });

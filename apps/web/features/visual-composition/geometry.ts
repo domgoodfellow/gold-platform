@@ -35,6 +35,12 @@ export interface FragmentGeometry {
   outlines: Record<string, Point[]>;
   /** Every boundary two fragments share, as continuous polylines. */
   seams: Point[][];
+  /**
+   * The two fragments each seam lies between, parallel to `seams`. A chain only continues through
+   * a joint where exactly two shared edges meet, and both of those edges separate the same two
+   * fragments, so every chain has one pair. Motion uses it to fill a seam once both pieces are home.
+   */
+  seamPairs: [string, string][];
   /** Each fragment's edges on the composition's outer boundary, as continuous polylines. */
   edges: Record<string, Point[][]>;
 }
@@ -42,7 +48,7 @@ export interface FragmentGeometry {
 const DEFAULT_IRREGULARITY = { x: 0.12, y: 0.08, seed: 'composition' };
 
 /** A stable value in [-1, 1] for a key: FNV-1a, then scaled. Not random, never time-dependent. */
-function wobble(seed: string, key: string): number {
+export function wobble(seed: string, key: string): number {
   let hash = 0x811c9dc5;
   for (const char of `${seed}:${key}`) {
     hash ^= char.charCodeAt(0);
@@ -141,7 +147,8 @@ export function deriveGeometry(layout: FragmentLayout): FragmentGeometry {
     edges[id] = joinRuns(outer);
   }
 
-  return { columns, rows, outlines, seams: seamChains(owners, columns, rows, vertex, step), edges };
+  const { chains, pairs } = seamChains(owners, columns, rows, vertex, step);
+  return { columns, rows, outlines, seams: chains, seamPairs: pairs, edges };
 }
 
 /** A closed walk may split one boundary run across its starting corner; rejoin it. */
@@ -162,13 +169,14 @@ function seamChains(
   rows: number,
   vertex: (x: number, y: number) => Point,
   step: (x1: number, y1: number, x2: number, y2: number) => Point[],
-): Point[][] {
-  type Edge = { a: string; b: string; ax: number; ay: number; bx: number; by: number };
+): { chains: Point[][]; pairs: [string, string][] } {
+  type Edge = { a: string; b: string; ax: number; ay: number; bx: number; by: number; between: [string, string] };
+  const pair = (one: string, other: string): [string, string] => (one < other ? [one, other] : [other, one]);
   const shared: Edge[] = [];
   for (let x = 0; x < columns; x += 1) {
     for (let y = 0; y < rows; y += 1) {
-      if (x + 1 < columns && owners[x]![y] !== owners[x + 1]![y]) shared.push({ a: `${x + 1},${y}`, b: `${x + 1},${y + 1}`, ax: x + 1, ay: y, bx: x + 1, by: y + 1 });
-      if (y + 1 < rows && owners[x]![y] !== owners[x]![y + 1]) shared.push({ a: `${x},${y + 1}`, b: `${x + 1},${y + 1}`, ax: x, ay: y + 1, bx: x + 1, by: y + 1 });
+      if (x + 1 < columns && owners[x]![y] !== owners[x + 1]![y]) shared.push({ a: `${x + 1},${y}`, b: `${x + 1},${y + 1}`, ax: x + 1, ay: y, bx: x + 1, by: y + 1, between: pair(owners[x]![y]!, owners[x + 1]![y]!) });
+      if (y + 1 < rows && owners[x]![y] !== owners[x]![y + 1]) shared.push({ a: `${x},${y + 1}`, b: `${x + 1},${y + 1}`, ax: x, ay: y + 1, bx: x + 1, by: y + 1, between: pair(owners[x]![y]!, owners[x]![y + 1]!) });
     }
   }
   const touching = new Map<string, Edge[]>();
@@ -177,6 +185,7 @@ function seamChains(
   }
   const used = new Set<Edge>();
   const chains: Point[][] = [];
+  const pairs: [string, string][] = [];
   const extend = (from: string, edge: Edge): { points: Point[]; end: string } => {
     const forward = edge.a === from;
     const points = forward ? step(edge.ax, edge.ay, edge.bx, edge.by) : step(edge.bx, edge.by, edge.ax, edge.ay);
@@ -200,9 +209,10 @@ function seamChains(
         edge = touching.get(at)!.length === 2 ? next[0] : undefined;
       }
       chains.push(chain);
+      pairs.push(first.between);
     }
   }
-  return chains;
+  return { chains, pairs };
 }
 
 /** Area of a closed outline (shoelace), positive when the outline runs clockwise on screen. */

@@ -3,7 +3,7 @@ import { updateTag } from 'next/cache';
 import { getPublicDb } from '@/lib/db/public';
 import type { Db } from '@/lib/db/types';
 import { DomainError } from '@/lib/domain/errors';
-import { publishedGoldHomepage } from './public-site';
+import { publishedGoldHomepage, publishedGoldPage } from './public-site';
 
 export const GOLD_HOMEPAGE_CACHE_TAG = 'public-site:gold:home';
 
@@ -15,6 +15,16 @@ export const GOLD_HOMEPAGE_CACHE_TAG = 'public-site:gold:home';
 export const getPublishedGoldHomepage = unstable_cache(
   async () => publishedGoldHomepage(getPublicDb()),
   ['published-gold-homepage'],
+  { tags: [GOLD_HOMEPAGE_CACHE_TAG], revalidate: 3600 },
+);
+
+/**
+ * A page of GildOps' published website that a GildOps route draws, cached with the homepage: the
+ * same tag expires both when that site publishes, so a visitor never sees two revisions.
+ */
+export const getPublishedGoldPage = unstable_cache(
+  async (slug: string) => publishedGoldPage(getPublicDb(), slug),
+  ['published-gold-page'],
   { tags: [GOLD_HOMEPAGE_CACHE_TAG], revalidate: 3600 },
 );
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OFFERINGS, consultationHref } from '@/lib/marketing/content';
-import { DIALER_QUESTIONS, INQUIRY_TOPICS, dialerNeeds, inquiryTopic, inquiryTopicNote, topicNeeds } from '@/lib/marketing/inquiry';
+import { DIALER_QUESTIONS, INQUIRY_TOPICS, dialerNeeds, inquiryTopic, topicNeeds } from '@/lib/marketing/inquiry';
 
 function form(entries: [string, string][]): FormData {
   const data = new FormData();
@@ -30,12 +30,9 @@ describe('the product a consultation request names', () => {
     for (const offering of OFFERINGS) expect(inquiryTopic(new URL(consultationHref(offering), 'https://x.test').searchParams.get('product'))?.offering).toBe(offering);
   });
 
-  it('says before sending when the chosen product is not yet available, and only then', () => {
-    expect(inquiryTopicNote(inquiryTopic('dialer'))).toBe('The Dialer is not yet available to new businesses. We’ll talk through what you need and tell you when it can be set up for you.');
-    for (const offering of OFFERINGS) {
-      expect(inquiryTopicNote(inquiryTopic(offering.id)) !== null, offering.id).toBe(offering.availability === 'not_yet');
-    }
-    expect(inquiryTopicNote(inquiryTopic('several'))).toBeNull();
+  it('lets a visitor ask about every product, whatever its availability, with no readiness note', () => {
+    // Owner decision, 2026-12-23: readiness stays internal; asking is the path for every product.
+    for (const offering of OFFERINGS) expect(inquiryTopic(offering.id)?.offering, offering.id).toBe(offering);
   });
 });
 

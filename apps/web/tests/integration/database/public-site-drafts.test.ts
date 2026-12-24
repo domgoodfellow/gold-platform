@@ -50,7 +50,10 @@ async function pgQuery(text: string, values: unknown[] = []) {
 const revisionCount = async (t: Tenant) =>
   (await pgQuery('select count(*)::int as n from public.public_site_revisions where organization_id = $1', [t.organizationId])).rows[0].n as number;
 
-const homeHeading = (pages: { isHome: boolean; sections: { heading?: string }[] }[]) => pages.find((page) => page.isHome)!.sections[0]?.heading;
+const homeHeading = (pages: { isHome: boolean; sections: object[] }[]) => {
+  const first = pages.find((page) => page.isHome)!.sections[0];
+  return first && 'heading' in first ? first.heading : undefined;
+};
 
 /** What 20261108000001 – 20261109000004 did to GildOps' site: archive the published homepage and publish a new one, without touching any draft. */
 async function publishByMigration(t: Tenant, heading: string) {

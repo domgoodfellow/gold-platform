@@ -34,7 +34,7 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
-      <MarketingHomepage sections={site.sections} context={{ mode: 'live', forms: site.forms }} />
+      <MarketingHomepage sections={site.sections} context={{ mode: 'live', forms: site.forms, composition: 'scroll' }} />
       <PublicSiteCommunication siteId={site.siteId} />
     </>
   );

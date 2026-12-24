@@ -7,6 +7,7 @@ import { FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inp
 import { SECTION_REGISTRY, sectionLabel } from '@/lib/domain/public-site/section-registry';
 import type { FormOption } from './types';
 import { SelectField } from '@/components/controls/select-field';
+import { CompositionSectionEditor, type CompositionStudio } from './composition-section-editor';
 
 /**
  * How each kind of section is edited. `SECTION_EDITORS` is keyed by every registered kind, so a
@@ -19,6 +20,8 @@ type EditorProps<K extends SectionKind> = {
   onChange: (section: SectionOf<K>) => void;
   organizationId: string;
   forms: FormOption[];
+  /** Templates and the canvas scrubber, for a composition section. */
+  composition?: CompositionStudio;
 };
 
 /** `part` marks the field Structure can bring into view (`section-parts.ts`). */
@@ -217,13 +220,20 @@ function FormEditor({ section, onChange, organizationId, forms }: EditorProps<'f
   );
 }
 
+const unavailable = async () => ({ error: 'Templates are not available here.' });
+const STILL: CompositionStudio = { templates: [], onTemplatesChange: () => {}, scrub: null, onScrub: () => {}, saveTemplate: unavailable, templateDocument: unavailable };
+
+function Composition({ section, onChange, organizationId, composition }: EditorProps<'composition'>) {
+  return <CompositionSectionEditor section={section} onChange={onChange} organizationId={organizationId} studio={composition ?? STILL} />;
+}
+
 export const SECTION_EDITORS: { [K in SectionKind]: (props: EditorProps<K>) => ReactNode } = {
-  hero: Hero, problem: Problem, content: Content, capabilities: Capabilities, process: Process, trust: Trust, cta: Cta, form: FormEditor,
+  hero: Hero, problem: Problem, content: Content, capabilities: Capabilities, process: Process, trust: Trust, cta: Cta, form: FormEditor, composition: Composition,
 };
 
-export function SectionEditor({ section, onChange, organizationId, forms }: {
-  section: WebsiteSection; onChange: (section: WebsiteSection) => void; organizationId: string; forms: FormOption[];
+export function SectionEditor({ section, onChange, organizationId, forms, composition }: {
+  section: WebsiteSection; onChange: (section: WebsiteSection) => void; organizationId: string; forms: FormOption[]; composition?: CompositionStudio;
 }) {
   const Edit = SECTION_EDITORS[section.kind] as (props: EditorProps<SectionKind>) => ReactNode;
-  return <>{Edit({ section: section as never, onChange: onChange as never, organizationId, forms })}</>;
+  return <>{Edit({ section: section as never, onChange: onChange as never, organizationId, forms, composition })}</>;
 }

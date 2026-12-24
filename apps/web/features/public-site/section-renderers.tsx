@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, ClipboardList, MessageSquare, Users } from 'l
 import type { PublicLink, SectionKind, SectionOf, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { ButtonLink } from '@/components/controls/button';
 import { FOCUS_RING, cx } from '@/components/class-names';
+import { CompositionSection } from './composition-section';
 import { FormSection, type FormSectionContext } from './form-section';
 
 /**
@@ -221,8 +222,12 @@ function Form({ section, context, anchored }: RenderProps<'form'>) {
   return <FormSection heading={section.heading} body={section.body} formId={section.formId} context={context} anchorId={anchored ? 'contact' : undefined} />;
 }
 
+function Composition({ section, context }: RenderProps<'composition'>) {
+  return <CompositionSection section={section} context={context} />;
+}
+
 export const SECTION_RENDERERS: { [K in SectionKind]: (props: RenderProps<K>) => ReactNode } = {
-  hero: Hero, problem: Problem, content: Content, capabilities: Capabilities, process: Process, trust: Trust, cta: Cta, form: Form,
+  hero: Hero, problem: Problem, content: Content, capabilities: Capabilities, process: Process, trust: Trust, cta: Cta, form: Form, composition: Composition,
 };
 
 /** One section, rendered exactly as the public website would. */

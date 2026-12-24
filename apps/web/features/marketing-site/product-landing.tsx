@@ -2,9 +2,8 @@ import { MarketingPage, MarketingSection } from '@/components/marketing/marketin
 import { CtaBand } from './closing';
 import { StartActions } from './start-actions';
 import { FaqSection, faqStructuredData } from '@/components/marketing/faq-section';
-import { AvailabilityLabel } from '@/components/marketing/availability-label';
 import { canonicalUrl } from '@/lib/seo/site';
-import { AVAILABILITY, offeringById, type Product } from '@/lib/marketing/content';
+import { offeringById, purchasable, type Product } from '@/lib/marketing/content';
 
 /**
  * The shared skeleton for the connected applications, `/sales`, `/operations` and
@@ -32,17 +31,11 @@ export function ProductLanding({ product }: { product: Product }) {
       <MarketingSection kind="hero">
         <section className="max-w-3xl">
           <div className="flex flex-col items-start gap-6">
-            <p className="flex flex-wrap items-center gap-3 text-sm font-medium text-muted">
-              {product.name}
-              <AvailabilityLabel availability={offering.availability} />
-            </p>
+            <p className="text-sm font-medium text-muted">{product.name}</p>
             <h1 className="max-w-2xl text-4xl font-semibold leading-[1.04] tracking-tight sm:text-5xl">
               {product.tagline}
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-muted">{product.problem}</p>
-            {offering.availability === 'available' ? null : (
-              <p className="max-w-xl text-pretty text-sm leading-relaxed text-muted">{AVAILABILITY[offering.availability].note}</p>
-            )}
             <StartActions offering={offering} />
           </div>
         </section>
@@ -106,10 +99,10 @@ export function ProductLanding({ product }: { product: Product }) {
       </MarketingSection> : null}
 
       <CtaBand
-        heading={offering.availability === 'not_yet' ? `Talk to us about ${product.name}.` : `Start with ${product.name}.`}
-        body={offering.availability === 'not_yet'
-          ? `Tell us how your business works today. We'll say what setting up ${product.name} involves, what it costs and when it can be ready.`
-          : 'See the plans that include it, and talk to us about the one that fits and what it costs.'}
+        heading={purchasable(offering) ? `Start with ${product.name}.` : `Talk to us about ${product.name}.`}
+        body={purchasable(offering)
+          ? 'See the plans that include it, and talk to us about the one that fits and what it costs.'
+          : `Tell us how your business works today. We'll say what setting up ${product.name} involves and what it costs.`}
         product={offering}
       />
     </MarketingPage>

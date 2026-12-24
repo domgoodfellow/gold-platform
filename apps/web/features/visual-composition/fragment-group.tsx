@@ -4,6 +4,7 @@ import { cx } from '@/components/class-names';
 import { clipPath } from './geometry';
 import { BREAKPOINTS, fragmentIds, resolveComposition, type Breakpoint, type Composition } from './composition';
 import { SeamNetwork } from './seam-network';
+import { fragmentMotionStyle, type MotionPlan } from './motion';
 
 /**
  * A material name from the page's material set (`data-material`). `ground` is the page itself:
@@ -33,17 +34,31 @@ export interface FragmentCell {
  *
  * The group is a lit target (`data-lit`) for `LightingController`; without it, or with reduced
  * motion, the static light from the stylesheet applies.
+ *
+ * With a `motion` plan the group can come apart: each moving piece (its surface and its content
+ * together) carries its starting offset and travel window, its seams fill with gold as it arrives,
+ * and a repaired piece leaves a socket while it is away. All of it is drawn from one progress
+ * (`--kg-progress`) set on an ancestor (`DocumentStage`). Without a plan the markup is exactly
+ * the static composition.
  */
-export function FragmentGroup({ id, composition, cells, materials, as = 'div', className, label }: {
+export function FragmentGroup({ id, composition, cells, materials, paints, as = 'div', className, label, motion, lit = true }: {
   /** Unique on the page; namespaces the seam gradients. */
   id: string;
   composition: Composition;
   cells: FragmentCell[];
   /** Material for every fragment of the composition, content or not. Unlisted fragments use `surface`. */
   materials: Readonly<Record<string, Material>>;
+  /**
+   * A fragment's own colours, as `--paint-*` custom properties (a visual document's material), in
+   * place of the page's material set. Such a fragment's material is `painted`.
+   */
+  paints?: Readonly<Record<string, CSSProperties>>;
   as?: 'div' | 'ul' | 'ol';
   className?: string;
   label?: string;
+  motion?: MotionPlan;
+  /** Whether the page light follows the reader here. Off keeps the stylesheet's static light. */
+  lit?: boolean;
 }) {
   const layouts = resolveComposition(composition);
   const ids = fragmentIds(composition);
@@ -75,25 +90,49 @@ export function FragmentGroup({ id, composition, cells, materials, as = 'div', c
     ];
   })) as CSSProperties;
 
-  const surface = (fragment: string, index: number) => (
-    <span
-      aria-hidden="true"
-      className="fg-surface"
-      data-material={materialOf(fragment)}
-      style={{ ...pick(placement(fragment), 'clip'), '--facet': `${138 + ((index * 29) % 54)}deg` } as CSSProperties}
-    />
-  );
+  /** A moving piece's motion properties and marker, for the element that carries them. */
+  const moves = (fragment: string) => {
+    const plan = motion?.fragments[fragment];
+    return plan ? { 'data-kg-fragment': fragment, style: fragmentMotionStyle(plan) } : null;
+  };
+
+  const surface = (fragment: string, index: number, carry = false) => {
+    const own = carry ? moves(fragment) : null;
+    return (
+      <span
+        aria-hidden="true"
+        className="fg-surface"
+        data-material={materialOf(fragment)}
+        data-kg-fragment={own?.['data-kg-fragment']}
+        style={{ ...pick(placement(fragment), 'clip'), '--facet': `${138 + ((index * 29) % 54)}deg`, ...paints?.[fragment], ...own?.style } as CSSProperties}
+      />
+    );
+  };
 
   const List = as;
   const Item = as === 'div' ? 'div' : 'li';
   return (
-    <div className={cx('fg', className)} data-fragment-group={composition.name} data-lit style={groupStyle}>
+    <div
+      className={cx('fg', className)}
+      data-fragment-group={composition.name}
+      data-lit={lit ? '' : undefined}
+      data-motion={motion?.mode}
+      data-easing={motion?.easing}
+      style={groupStyle}
+    >
       <List className="fg-cells" aria-label={label}>
         {cells.map((cell) => {
           const index = ids.indexOf(cell.fragment);
           const contentClass = cx('fg-content', cell.className);
+          const own = moves(cell.fragment);
           return (
-            <Item key={cell.key ?? cell.fragment} className="fg-cell" data-material={materialOf(cell.fragment)} style={pick(placement(cell.fragment), 'area')}>
+            <Item
+              key={cell.key ?? cell.fragment}
+              className="fg-cell"
+              data-material={materialOf(cell.fragment)}
+              data-kg-fragment={own?.['data-kg-fragment']}
+              style={{ ...pick(placement(cell.fragment), 'area'), ...paints?.[cell.fragment], ...own?.style }}
+            >
               {surface(cell.fragment, index)}
               {cell.href ? (
                 <Link href={cell.href} className={contentClass}>{cell.content}</Link>
@@ -105,9 +144,20 @@ export function FragmentGroup({ id, composition, cells, materials, as = 'div', c
         })}
       </List>
       <div className="fg-art" aria-hidden="true">
-        {ids.map((fragment, index) => (bound.has(fragment) ? null : <Fragment key={fragment}>{surface(fragment, index)}</Fragment>))}
+        {motion?.socket ? (
+          // Where the missing piece belongs, recessed, until it is home.
+          <span className="fg-socket" style={{ ...pick(placement(motion.socket), 'clip'), ...fragmentMotionStyle(motion.fragments[motion.socket]!) } as CSSProperties} />
+        ) : null}
+        {ids.map((fragment, index) => (bound.has(fragment) ? null : <Fragment key={fragment}>{surface(fragment, index, true)}</Fragment>))}
         {BREAKPOINTS.map((breakpoint: Breakpoint) => (
-          <SeamNetwork key={breakpoint} id={id} breakpoint={breakpoint} resolved={layouts[breakpoint]} surfaced={surfaced} />
+          <SeamNetwork
+            key={breakpoint}
+            id={id}
+            breakpoint={breakpoint}
+            resolved={layouts[breakpoint]}
+            surfaced={surfaced}
+            motion={motion ? { seams: motion.seams[breakpoint], fragments: motion.fragments } : undefined}
+          />
         ))}
       </div>
     </div>

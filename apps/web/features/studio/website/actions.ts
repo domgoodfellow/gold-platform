@@ -6,7 +6,8 @@ import { getDb } from '@/lib/db/server';
 import { requireOrganization } from '@/lib/route/organization';
 import { DomainError } from '@/lib/domain/errors';
 import { GOLD_HOMEPAGE_CACHE_TAG } from '@/lib/domain/public-site/cached';
-import { createSiteDraft, createWebsite, discardSiteDraft, publishSiteRevision, submitSiteRevision, updateSiteDraft } from '@/lib/domain/public-site/public-site';
+import { compositionTemplateDocument, createSiteDraft, createWebsite, discardSiteDraft, listCompositionTemplates, publishSiteRevision, saveCompositionTemplate, submitSiteRevision, updateSiteDraft, type CompositionTemplate } from '@/lib/domain/public-site/public-site';
+import { readVisualDocument, type TemplateSource, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 
 export type WebsiteActionState = { error: string | null; success?: string; /** The refusal was a stale revision: offer to replace the newer one. */ stale?: boolean };
 
@@ -112,4 +113,29 @@ export async function discardDraftAction(_state: WebsiteActionState, formData: F
   catch (error) { return failure(error); }
   refresh(identity.organizationId);
   return { error: null, success: 'Draft discarded.' };
+}
+
+export type CompositionTemplateResult =
+  | { error: string }
+  | { source: TemplateSource; templates: CompositionTemplate[] };
+
+/**
+ * Saves a composition as a new template of the business's own, or as the next version of one. The
+ * composition it came from is not changed here: the caller pins it to the returned version.
+ */
+export async function saveCompositionTemplateAction(input: { organizationId: string; templateId: string | null; name: string; document: unknown }): Promise<CompositionTemplateResult> {
+  const { db } = await requireOrganization(input.organizationId);
+  const document = readVisualDocument(input.document);
+  if (!document) return { error: 'This composition cannot be saved as a template until it is complete.' };
+  try {
+    const source = await saveCompositionTemplate(db, { organizationId: input.organizationId, templateId: input.templateId, name: input.name, document });
+    return { source, templates: await listCompositionTemplates(db, input.organizationId) };
+  } catch (error) { return failure(error) as { error: string }; }
+}
+
+/** One version of one of the business's templates, to make a composition from or update one to. */
+export async function compositionTemplateDocumentAction(input: { organizationId: string } & TemplateSource): Promise<{ error: string } | { document: VisualDocument }> {
+  const { db } = await requireOrganization(input.organizationId);
+  try { return { document: await compositionTemplateDocument(db, input) }; }
+  catch (error) { return failure(error) as { error: string }; }
 }

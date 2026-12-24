@@ -3,7 +3,8 @@
      per material (`[data-material=name]`): --surface-top, --surface-bottom, --surface-sheen,
        --surface-reflectivity (0-1), --surface-ink, --surface-muted, --surface-focus;
      per page: --seam-shadow, --seam-metal, --seam-reflection, --seam-groove, --seam-glint,
-       --composition-edge, and optionally --seam-width.
+       --composition-edge, --socket-top, --socket-bottom, and optionally --seam-width.
+   A stage (`CompositionStage`) may also set --light-scale, --light-angle, --gold-glow and --kg-lift.
    Geometry arrives as custom properties from the component; nothing here knows a shape.
    Breakpoints match `BREAKPOINT_MIN_REM` in composition.ts. */
 
@@ -24,7 +25,7 @@
   /* Equal tracks: every row is as tall as the tallest share any cell needs, so a grid unit is an
      exact fraction of the group's box and the outlines meet the cells where they should. */
   grid-template-columns: repeat(var(--columns-compact), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows-compact), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows-compact), minmax(var(--row-min, 0px), 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -46,7 +47,7 @@
   z-index: 0;
   pointer-events: none;
   clip-path: var(--clip-compact);
-  background: linear-gradient(var(--facet, 150deg), var(--surface-top), var(--surface-bottom));
+  background: linear-gradient(calc(var(--facet, 150deg) + var(--light-angle, 0deg)), var(--surface-top), var(--surface-bottom));
 }
 .fg-surface[data-material='ground'] { display: none; }
 /* Section light: one broad reflection across the whole group, clipped by each fragment, so the
@@ -61,7 +62,7 @@
     var(--surface-sheen),
     transparent 72%
   );
-  opacity: calc(var(--light) * var(--surface-reflectivity, 0.6) + var(--hover-light, 0));
+  opacity: calc(var(--light) * var(--surface-reflectivity, 0.6) * var(--light-scale, 1) + var(--hover-light, 0));
   transition: opacity 0.3s ease-out;
 }
 .fg-cell:hover > .fg-surface,
@@ -82,6 +83,12 @@
 }
 a.fg-content { cursor: pointer; }
 a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offset: -0.875rem; border-radius: 2px; }
+/* The registered content components' arrangement. Type and colour belong to the hosting page. */
+.vd-intro { gap: 1.5rem; }
+.vd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+.vd-item { gap: 0.5rem; }
+.vd-item-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.vd-item-heading > svg { flex: none; }
 
 .fg-art { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 
@@ -126,10 +133,160 @@ a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
   .fg[data-shimmer] .fg-glints { visibility: visible; animation: fg-glint 9s cubic-bezier(0.4, 0, 0.3, 1) infinite; }
 }
 
+/* ---------------------------------------------------------------------------------------------
+   Motion. A stage sets one number, --kg-progress, from 0 (apart) to 1 (whole); everything below is
+   a function of it, so scrolling back draws exactly the earlier state. The formulas match
+   `pieceAt` and `seamAt` in motion.ts. Without script, with reduced motion, or when a stage is
+   held still, progress is 1: the finished composition, every piece at home with no transform.
+   --------------------------------------------------------------------------------------------- */
+@property --kg-progress { syntax: '<number>'; inherits: true; initial-value: 1; }
+
+/* A visual document's own colours. Its materials arrive as --paint-* (light) and --paint-dark-*
+   custom properties on each painted fragment, its gold as --gold-* on the stage; these rules map
+   them onto the tokens the mechanism reads, for the page's colour scheme. */
+[data-material='painted'] {
+  --surface-top: var(--paint-top);
+  --surface-bottom: var(--paint-bottom);
+  --surface-sheen: var(--paint-sheen);
+  --surface-ink: var(--paint-ink);
+  --surface-muted: var(--paint-muted);
+  --surface-reflectivity: var(--paint-reflectivity);
+}
+[data-gold-painted] {
+  --seam-shadow: var(--gold-shadow);
+  --seam-metal: var(--gold-metal);
+  --seam-reflection: var(--gold-reflection);
+  --seam-groove: var(--gold-groove);
+}
+@media (prefers-color-scheme: dark) {
+  [data-material='painted'] {
+    --surface-top: var(--paint-dark-top);
+    --surface-bottom: var(--paint-dark-bottom);
+    --surface-sheen: var(--paint-dark-sheen);
+    --surface-ink: var(--paint-dark-ink);
+    --surface-muted: var(--paint-dark-muted);
+    --surface-reflectivity: var(--paint-dark-reflectivity);
+  }
+  [data-gold-painted] {
+    --seam-shadow: var(--gold-dark-shadow);
+    --seam-metal: var(--gold-dark-metal);
+    --seam-reflection: var(--gold-dark-reflection);
+    --seam-groove: var(--gold-dark-groove);
+  }
+}
+
+.fg-stage { position: relative; width: 100%; max-width: var(--stage-max, none); margin-inline: auto; }
+/* Script will drive this stage: until it does, show the start rather than the end, so the first
+   frame does not jump. With reduced motion or a still stage, the end wins below. */
+@media (scripting: enabled) {
+  [data-motion-stage]:not([data-motion-live]):not([data-motion-manual]) { --kg-progress: 0; }
+}
+[data-motion-stage][data-motion-still] { --kg-progress: 1 !important; }
+@media (prefers-reduced-motion: reduce) {
+  [data-motion-stage] { --kg-progress: 1 !important; }
+}
+
+/* Each moving piece: how far through its window it is (t), and how much of the journey is left. */
+.fg [data-kg-fragment], .fg-socket {
+  --kg-dx: var(--kg-dx-compact);
+  --kg-dy: var(--kg-dy-compact);
+  --kg-rot: var(--kg-rot-compact);
+  --kg-ox: var(--kg-ox-compact);
+  --kg-oy: var(--kg-oy-compact);
+  --kg-t: clamp(0, (var(--kg-progress) - var(--kg-start)) * var(--kg-rate), 1);
+  --kg-u: calc(1 - var(--kg-t));
+  --kg-away: calc(var(--kg-u) * var(--kg-u) * var(--kg-u));
+}
+.fg[data-easing='firm'] :is([data-kg-fragment], .fg-socket) { --kg-away: calc(var(--kg-u) * var(--kg-u) * var(--kg-u) * var(--kg-u) * var(--kg-u)); }
+.fg[data-easing='smooth'] :is([data-kg-fragment], .fg-socket) { --kg-away: calc(1 - var(--kg-t) * var(--kg-t) * (3 - 2 * var(--kg-t))); }
+.fg[data-easing='linear'] :is([data-kg-fragment], .fg-socket) { --kg-away: var(--kg-u); }
+
+/* A piece's surface and its content travel together: the same offset, turn and lift, about the
+   centre of its area. Surfaces pivot on that point of the group; content boxes are that area. */
+.fg [data-kg-fragment] > .fg-surface,
+.fg .fg-surface[data-kg-fragment],
+.fg [data-kg-fragment] > .fg-content {
+  translate: calc(var(--kg-dx) * var(--kg-away)) calc(var(--kg-dy) * var(--kg-away));
+  rotate: calc(var(--kg-rot) * var(--kg-away));
+  scale: calc(1 + var(--kg-lift, 0) * var(--kg-away));
+  will-change: translate, rotate;
+}
+.fg [data-kg-fragment] > .fg-surface,
+.fg .fg-surface[data-kg-fragment] { transform-origin: var(--kg-ox) var(--kg-oy); }
+/* A piece in flight passes over the others and their seams; once home (nothing left of its
+   journey) it drops back under the gold around its edge. */
+.fg .fg-surface[data-kg-fragment] { z-index: round(up, var(--kg-away), 1); }
+.fg .fg-edge[data-kg-fragment] { opacity: calc(1 - var(--kg-away)); }
+
+/* Repair: the missing piece's place, recessed, fading as the piece arrives. */
+.fg-socket {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--clip-compact);
+  background: linear-gradient(calc(160deg + var(--light-angle, 0deg)), var(--socket-top, rgb(0 0 0 / 0.16)), var(--socket-bottom, rgb(0 0 0 / 0.06)));
+  opacity: var(--kg-away);
+  pointer-events: none;
+}
+
+/* Gold fills a seam once both pieces beside it are home: the crack (groove) opens as they meet,
+   then the metal swells into it from nothing to its full width, glowing while it flows and
+   resting at a faint warmth. Strokes do not scale with the drawing, so every width here is in
+   screen pixels; for the same reason a dash drawn along the path (pathLength) is not used, since
+   browsers measure non-scaling dashes in pixels too, and a CSS filter would be in grid units. */
+.fg[data-motion] .fg-seam {
+  --kg-fill-t: clamp(0, (var(--kg-progress) - var(--kg-seam-start)) * var(--kg-seam-rate), 1);
+  --kg-fill: calc(1 - (1 - var(--kg-fill-t)) * (1 - var(--kg-fill-t)));
+  --kg-flow: calc(4 * var(--kg-fill-t) * (1 - var(--kg-fill-t)));
+}
+.fg[data-motion] .fg-seam .fg-seam-groove {
+  opacity: min(1, calc(var(--kg-fill-t) * 4));
+  stroke-width: calc((var(--seam-width, 3px) + 3px) * min(1, calc(0.35 + var(--kg-fill-t) * 3)));
+}
+.fg[data-motion] .fg-seam .fg-seam-metal {
+  opacity: min(1, calc(var(--kg-fill-t) * 12));
+  stroke-width: calc(var(--seam-width, 3px) * var(--kg-fill));
+}
+.fg[data-motion] .fg-seam .fg-seam-light { stroke-width: calc(1px * var(--kg-fill)); }
+.fg-seam-halo {
+  stroke: var(--seam-reflection);
+  stroke-width: calc(var(--seam-width, 3px) * var(--kg-fill, 1) + var(--gold-glow, 0) * (3px + 12px * var(--kg-flow, 0)));
+  opacity: calc(min(1, var(--kg-fill-t, 1) * 12) * var(--gold-glow, 0) * (0.1 + 0.35 * var(--kg-flow, 0)));
+}
+.fg[data-motion] .fg-seam .fg-seam-light { opacity: calc(min(1, var(--kg-fill-t) * 30) * (0.15 + var(--light) * 0.85)); }
+/* Glints only cross a finished composition. */
+.fg[data-motion] .fg-glints { opacity: clamp(0, (var(--kg-progress) - 0.98) * 50, 1); }
+[data-shimmer-off] .fg-glints { display: none; }
+
+@container fragment-group (max-width: 39.99rem) {
+  /* A narrow stage set to stay still shows the finished composition. */
+  .fg.fg-compact-still :is([data-kg-fragment], .fg-socket, .fg-seam, .fg-glints) { --kg-progress: 1; }
+}
+
+@container fragment-group (min-width: 40rem) {
+  .fg [data-kg-fragment], .fg-socket {
+    --kg-dx: var(--kg-dx-medium);
+    --kg-dy: var(--kg-dy-medium);
+    --kg-rot: var(--kg-rot-medium);
+    --kg-ox: var(--kg-ox-medium);
+    --kg-oy: var(--kg-oy-medium);
+  }
+  .fg-socket { clip-path: var(--clip-medium); }
+}
+@container fragment-group (min-width: 64rem) {
+  .fg [data-kg-fragment], .fg-socket {
+    --kg-dx: var(--kg-dx-wide);
+    --kg-dy: var(--kg-dy-wide);
+    --kg-rot: var(--kg-rot-wide);
+    --kg-ox: var(--kg-ox-wide);
+    --kg-oy: var(--kg-oy-wide);
+  }
+  .fg-socket { clip-path: var(--clip-wide); }
+}
+
 @container fragment-group (min-width: 40rem) {
   .fg-cells {
     grid-template-columns: repeat(var(--columns-medium), minmax(0, 1fr));
-    grid-template-rows: repeat(var(--rows-medium), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows-medium), minmax(var(--row-min, 0px), 1fr));
   }
   .fg-cell { grid-area: var(--area-medium); }
   .fg-surface { clip-path: var(--clip-medium); }
@@ -140,7 +297,7 @@ a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
 @container fragment-group (min-width: 64rem) {
   .fg-cells {
     grid-template-columns: repeat(var(--columns-wide), minmax(0, 1fr));
-    grid-template-rows: repeat(var(--rows-wide), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows-wide), minmax(var(--row-min, 0px), 1fr));
   }
   .fg-cell { grid-area: var(--area-wide); }
   .fg-surface { clip-path: var(--clip-wide); }
@@ -150,6 +307,6 @@ a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
 }
 
 @media (forced-colors: active) {
-  .fg-surface, .fg-seam-glint { display: none; }
+  .fg-surface, .fg-seam-glint, .fg-socket { display: none; }
   .fg-seams path { stroke: CanvasText; }
 }
