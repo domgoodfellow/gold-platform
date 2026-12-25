@@ -163,3 +163,81 @@
 @media (max-width: 639px) {
   [data-marketing-site] .ms-closing { --cell-pad-block: 2.5rem; --cell-pad-inline: 1.25rem; }
 }
+
+/* The mended look: the page is one slab of dark stone, and everything stands on it. These are also
+   what is seen before the surface draws, without WebGL and without JavaScript: the pieces keep
+   their outlines and seams, cut from the same stone. Always dark, whatever the visitor's scheme. */
+[data-marketing-site][data-look='mended'] {
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  --background: #131314;
+  --foreground: #ede9e1;
+  --surface: #1c1c1d;
+  --secondary: rgb(255 246 230 / 0.045);
+  --border: rgb(237 233 225 / 0.16);
+  --muted: #b5afa4;
+  --subtle: #d3a963;
+  --ring: rgb(237 233 225 / 0.45);
+  --on-accent: #1a1207;
+  --accent-text: #e0b978;
+  --accent-indicator: #d3a963;
+  --marketing-gold: #d4a154;
+  --marketing-gold-reflection: #ffe6b3;
+  --marketing-gold-shadow: #8f5e25;
+  --marketing-groove: rgb(0 0 0 / 0.55);
+  --marketing-dark: transparent;
+  --composition-edge: rgb(0 0 0 / 0.5);
+  --composition-crack: rgb(212 161 84 / 0.28);
+  --socket-top: rgb(0 0 0 / 0.7);
+  --socket-bottom: rgb(0 0 0 / 0.45);
+}
+[data-look='mended'] .mended-surface { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: #131314; }
+[data-look='mended'] .mended-surface canvas { position: absolute; top: 0; left: 0; display: block; }
+[data-look='mended'] [data-gold-painted] {
+  --seam-shadow: var(--marketing-gold-shadow);
+  --seam-metal: var(--marketing-gold);
+  --seam-reflection: var(--marketing-gold-reflection);
+  --seam-groove: var(--marketing-groove);
+}
+[data-look='mended'] [data-material]:not([data-material='ground']) {
+  --surface-top: #232324;
+  --surface-bottom: #171718;
+  --surface-sheen: rgb(255 236 200 / 0.1);
+  --surface-reflectivity: 0.8;
+  --surface-ink: #ede9e1;
+  --surface-muted: #b5afa4;
+  --surface-focus: #ffe6b3;
+}
+/* Once the surface draws, it draws the pieces and the gold; the page keeps the words and where they stand. */
+[data-surface-live] :is(.fg-surface, .fg-seams, .fg-socket) { visibility: hidden !important; animation: none !important; }
+[data-surface-live] .fg [data-vc-fragment] > .fg-content { scale: 1; }
+[data-look='mended'] .ms-closing .ms-closing-action { background: linear-gradient(168deg, #e6c78d, #b38438); color: #1a1207; }
+[data-look='mended'] .ms-closing .ms-closing-action:hover { background: linear-gradient(168deg, #f0d49c, #c19246); }
+[data-look='mended'] .vd-demo-item[data-marked]::before { background: var(--marketing-gold); }
+
+/* The plain look: straight panels with a gap between them, and no metal. */
+[data-look='plain'] .fg[data-plain] .fg-cells { gap: 0.75rem; }
+[data-look='plain'] .fg[data-plain] .fg-cell:not([data-material='ground']) > .fg-content { padding-inline: 1.5rem; border-radius: 0.75rem; background: linear-gradient(170deg, var(--surface-top), var(--surface-bottom)); box-shadow: inset 0 0 0 1px var(--composition-edge); }
+[data-look='plain'] .fg[data-plain] .fg-cell[data-material='ground'] > .fg-content { padding-inline-end: 2.5rem; }
+[data-look='plain'] .vd-demo-item[data-marked]::before { background: var(--accent-indicator); }
+/* Panels do not break apart: they rise into place where stone would tumble. */
+[data-look='plain'] .fg[data-plain] [data-vc-fragment] > .fg-content { translate: 0 calc(2.5rem * var(--vc-away)); rotate: none; scale: 1; opacity: calc(1 - var(--vc-away)); }
+
+/* In both, a composition's own headings lead their section, and words on bare ground keep clear of
+   the piece to their left. `--inset` follows the widths the composition is arranged for. */
+[data-look] .vd-intro { --inset: var(--area-inset-compact, 0); padding-inline: calc(var(--inset) * clamp(1.5rem, 4cqi, 4rem)) 1.5rem; }
+[data-look] .vd-intro h2 { font-size: clamp(1.75rem, calc(3.3 * var(--marketing-vw)), 3.25rem); line-height: 1.05; letter-spacing: -0.04em; }
+[data-look] .vd-intro > p { font-size: 1.0625rem; }
+@container fragment-group (min-width: 40rem) { [data-look] .vd-intro { --inset: var(--area-inset-medium, 0); } }
+@container fragment-group (min-width: 64rem) { [data-look] .vd-intro { --inset: var(--area-inset-wide, 0); } }
+/* Room for the pieces of one section to come from without crossing the words of another. */
+[data-look='mended'] [data-marketing-page] .marketing-section:has(.fg-stage) { padding-block: clamp(2.5rem, 5vh, 4rem); }
+[data-look='mended'] [data-marketing-page] .marketing-section:has(.fg-stage) + .marketing-section:has(.fg-stage) { margin-top: clamp(1rem, 7vh, 5rem); }
+[data-look='mended'] [data-marketing-page] [data-marketing-section='hero']:has(.fg-stage) { padding-top: clamp(1.5rem, 6vh, 4rem); }
+[data-look] .vd-demo { gap: 1.125rem; }
+[data-look] .vd-demo-title { font-size: 0.875rem; }
+[data-look] .vd-demo-text { font-size: 1rem; }
+[data-look] .vd-demo-meta, [data-look] .vd-demo-column-name { font-size: 0.8125rem; }
+[data-look] .vd-demo[data-view='call'] .vd-demo-item[data-lead] .vd-demo-text { font-size: 1.375rem; letter-spacing: -0.02em; }
+[data-look] .vd-demo[data-view='board'] .vd-demo-text { font-size: 0.875rem; }

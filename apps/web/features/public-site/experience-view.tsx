@@ -37,8 +37,9 @@ export function ExperienceView({ experience, site, page, context, logoSrc = null
 }) {
   // A page that owns its window follows the scroll there; inside a preview frame it keeps whatever
   // the caller asked for, which is standing still.
-  const playing: FormSectionContext = standalone ? { ...context, composition: context.composition ?? 'scroll' } : context;
+  const playing: FormSectionContext = { ...context, ...(standalone ? { composition: context.composition ?? 'scroll' } : {}) };
   if (experience === 'gildops_marketing') {
+    playing.look = site.frame?.look;
     return (
       <>
         {banner}

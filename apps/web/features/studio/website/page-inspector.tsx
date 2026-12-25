@@ -23,7 +23,7 @@ function slugProblem(content: WebsiteContent, page: WebsitePage, slug: string): 
  * changing it never breaks a link inside the website. It does change the public address, and the old
  * address is not redirected.
  */
-export function PageInspector({ content, page, onChange, onSetHome, onDuplicate, onDelete, onAddToNavigation, builtIn = null, onComplete }: {
+export function PageInspector({ content, page, onChange, onSetHome, onDuplicate, onDelete, onAddToNavigation, builtIn = null, onComplete, onStartHome }: {
   content: WebsiteContent;
   page: WebsitePage;
   onChange: (patch: PagePatch) => void;
@@ -34,7 +34,10 @@ export function PageInspector({ content, page, onChange, onSetHome, onDuplicate,
   /** On GildOps' own website: this page replaces the built-in one at its path, or only opens it. */
   builtIn?: 'replaces' | 'opens' | null;
   onComplete?: () => void;
+  /** On GildOps' homepage: replace its sections with the starting ones. */
+  onStartHome?: () => void;
 }) {
+  const [confirmingStart, setConfirmingStart] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const references = navigationReferences(content, page.id);
   const problem = page.isHome ? null : slugProblem(content, page, page.slug);
@@ -65,6 +68,18 @@ export function PageInspector({ content, page, onChange, onSetHome, onDuplicate,
           {problem ? <ErrorText id={problemId}>{problem}</ErrorText> : <Hint className="text-xs">Served at /{page.slug}. Changing it does not redirect the old address.</Hint>}
         </div>
       )}
+
+      {onStartHome ? (
+        confirmingStart ? (
+          <div className="grid gap-2 rounded-md border border-border p-3" role="alert">
+            <p className="text-sm">Replace this page’s {page.sections.length} sections with the starting homepage? The published website is unchanged until you publish.</p>
+            <div className="flex gap-2">
+              <Button type="button" tone="danger" size="small" onClick={() => { setConfirmingStart(false); onStartHome(); }}>Replace sections</Button>
+              <Button type="button" tone="secondary" size="small" onClick={() => setConfirmingStart(false)}>Keep them</Button>
+            </div>
+          </div>
+        ) : <div><Button type="button" tone="secondary" size="small" onClick={() => setConfirmingStart(true)}>Use the starting homepage</Button></div>
+      ) : null}
 
       {builtIn === 'opens' ? (
         <div className="grid gap-2 rounded-md border border-border p-3 text-sm">

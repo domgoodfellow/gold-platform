@@ -22,7 +22,7 @@ import { documentComposition, documentMaterials, documentMotion, documentStageSt
  * `pageActions` are the hosting page's own actions (a product page's, from its catalogue), drawn
  * where an `intro` asks for them; a document can never write them itself.
  */
-export function DocumentStage({ id, document, progress, still = false, label, className, pageActions }: {
+export function DocumentStage({ id, document, progress, still = false, label, className, pageActions, plain = false }: {
   /** Unique on the page; namespaces the seam gradients. */
   id: string;
   document: VisualDocument;
@@ -31,10 +31,14 @@ export function DocumentStage({ id, document, progress, still = false, label, cl
   label?: string;
   className?: string;
   pageActions?: ReactNode;
+  /** Drawn as straight panels on a grid, with nothing broken (`straight`). */
+  plain?: boolean;
 }) {
   const manual = progress !== undefined;
+  // Panels fade in as they rise, so an opening a visitor lands on is never left waiting for a scroll.
+  const rests = still || (plain && document.motion.scroll.anchor === 'page-top');
   const { materials, paints } = documentMaterials(document);
-  const cells = document.fragments.flatMap((fragment): FragmentCell[] => (fragment.content ? [contentCell(fragment.id, fragment.content, pageActions)] : []));
+  const cells = document.fragments.flatMap((fragment): FragmentCell[] => (fragment.content ? [{ ...contentCell(fragment.id, fragment.content, pageActions), place: fragment.place }] : []));
   const style = { ...documentStageStyle(document), ...(manual ? { '--vc-progress': String(Math.min(1, Math.max(0, progress))) } : {}) };
   const { scroll } = document.motion;
   return (
@@ -43,7 +47,7 @@ export function DocumentStage({ id, document, progress, still = false, label, cl
       style={style}
       data-motion-stage={document.motion.behavior.mode}
       data-motion-manual={manual ? '' : undefined}
-      data-motion-still={still ? '' : undefined}
+      data-motion-still={rests ? '' : undefined}
       data-scroll-anchor={scroll.anchor}
       data-scroll-start={scroll.start}
       data-scroll-end={scroll.end}
@@ -60,6 +64,7 @@ export function DocumentStage({ id, document, progress, still = false, label, cl
         label={label}
         motion={documentMotion(document)}
         lit={document.lighting.follow}
+        plain={plain}
         className={document.canvas.compact === 'still' ? 'fg-compact-still' : undefined}
       />
     </div>

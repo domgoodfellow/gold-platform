@@ -4,6 +4,7 @@ import { BrandStyle } from '@/features/branding/brand-style';
 import { MarketingShell } from '@/components/marketing/marketing-shell';
 import { LightingController } from '@/features/visual-composition/lighting-controller';
 import { CompositionMotion } from '@/features/visual-composition/motion-controller';
+import { MendedSurface } from '@/features/visual-composition/mended-surface';
 import { PLATFORM_NAME } from '@/lib/brand';
 import { foregroundOn, organizationPalette } from '@/lib/domain/branding/palette';
 
@@ -30,7 +31,7 @@ export function MarketingFrame({ brand, profile, logoUrl, frame = null, standalo
   return (
     <div data-brand>
       <BrandStyle brand={brand} />
-      <MarketingTheme theme={frame?.theme} />
+      <MarketingTheme theme={frame?.look === 'mended' ? { gold: frame.theme?.gold } : frame?.theme} />
       <MarketingShell
         name={PLATFORM_NAME}
         logoUrl={logoUrl}
@@ -39,6 +40,7 @@ export function MarketingFrame({ brand, profile, logoUrl, frame = null, standalo
         contactPhone={profile.contactPhone}
         fillViewport={standalone}
         frame={frame}
+        backdrop={frame?.look === 'mended' ? <MendedSurface gold={frame.theme?.gold} /> : undefined}
       >
         {children}
         {standalone ? <><LightingController /><CompositionMotion /></> : null}

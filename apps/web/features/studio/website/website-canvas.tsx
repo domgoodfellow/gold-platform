@@ -10,6 +10,8 @@ import { ExperienceView, type ExperienceSite } from '@/features/public-site/expe
 import { sectionLabel } from '@/lib/domain/public-site/section-registry';
 import type { SiteExperience } from '@/lib/domain/public-site/public-site';
 import { isSection, type Selection } from './types';
+import { PieceHandles } from './piece-handles';
+import { editedComposition } from './composition-section-editor';
 
 export type Viewport = PreviewViewport;
 
@@ -20,7 +22,7 @@ export type Viewport = PreviewViewport;
  * breakpoints apply. Selection chrome (hover boundary, selected outline) wraps each section's
  * output and never changes it; links inside the page do not navigate while editing.
  */
-export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSelect, viewport, formNames, compositionProgress = null }: {
+export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSelect, viewport, formNames, compositionProgress = null, onSection, piece = null, onPiece }: {
   experience: SiteExperience;
   site: Omit<ExperienceSite, 'pages' | 'navigation'> & Partial<Pick<ExperienceSite, 'pages' | 'navigation'>>;
   page: WebsitePage;
@@ -31,10 +33,14 @@ export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSel
   viewport: Viewport;
   /** Holds every composition at this point; null shows them whole. They never follow the scroll here. */
   compositionProgress?: number | null;
+  /** Changes a section from the canvas itself; absent while the draft cannot be edited. */
+  onSection?: (section: WebsiteSection) => void;
+  piece?: string | null;
+  onPiece?: (piece: string) => void;
 }) {
   const decorate = (section: WebsiteSection, rendered: ReactNode) => {
     const isSelected = isSection(selected) && selected.sectionId === section.id;
-    return (
+    const chrome = (
       <div
         role="button"
         tabIndex={0}
@@ -56,6 +62,19 @@ export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSel
         )}
       >
         <div inert className="pointer-events-none">{rendered}</div>
+      </div>
+    );
+    // The pieces of the selected composition can be taken hold of where they are drawn.
+    if (section.kind !== 'composition' || !isSelected || !onSection || !onPiece) return chrome;
+    return (
+      <div className="relative">
+        {chrome}
+        <PieceHandles
+          document={section.document}
+          onChange={(document) => onSection(editedComposition(section, document))}
+          selected={piece}
+          onSelect={onPiece}
+        />
       </div>
     );
   };

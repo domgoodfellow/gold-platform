@@ -326,33 +326,78 @@ export function removeFragment(document: VisualDocument, fragmentId: string): Ed
 }
 
 /**
- * Moves one side of a piece by a grid line at one width: outward takes the strip beyond it from the
- * one neighbour there (which must span that whole side and be at least two lines deep); inward gives
- * the piece's own outer strip to the neighbour that spans that side.
+ * Moves one side of a piece by a grid line at one width, taking the whole line it lies on: every
+ * piece that meets the line on either side moves with it, so a side can move where several pieces
+ * stand against it. Refused at the composition's own edge, where a piece crosses the line, and
+ * where a piece giving way is one line thin.
  */
-export function moveEdge(document: VisualDocument, breakpoint: Breakpoint, fragmentId: string, side: Side, outward: boolean): Edited {
+export function moveBorder(document: VisualDocument, breakpoint: Breakpoint, fragmentId: string, side: Side, outward: boolean): Edited {
   const next = structuredClone(document);
   const layout = next.layouts[breakpoint];
   const own = layout.areas[fragmentId];
   if (!own) return { error: 'That piece does not exist.' };
-  const [column, row, columns, rows] = own;
-  const horizontal = side === 'left' || side === 'right';
-  // The neighbour across this side: same span along the side, touching it.
-  const neighbour = Object.entries(layout.areas).find(([other, [c, r, w, h]]) => {
-    if (other === fragmentId) return false;
-    if (horizontal) return r === row && h === rows && (side === 'right' ? c === column + columns : c + w === column);
-    return c === column && w === columns && (side === 'down' ? r === row + rows : r + h === row);
-  });
-  if (!neighbour) return { error: 'No single neighbour spans that whole side, so it cannot move.' };
-  const [otherId, [c, r, w, h]] = neighbour;
-  const giver = outward ? { span: horizontal ? w : h } : { span: horizontal ? columns : rows };
-  if (giver.span < 2) return { error: outward ? 'The neighbour on that side is too thin to give up a line.' : 'This piece is too thin to give up a line.' };
-  const step = outward ? 1 : -1;
-  if (side === 'right') { layout.areas[fragmentId] = [column, row, columns + step, rows]; layout.areas[otherId] = [c + step, r, w - step, h]; }
-  if (side === 'left') { layout.areas[fragmentId] = [column - step, row, columns + step, rows]; layout.areas[otherId] = [c, r, w - step, h]; }
-  if (side === 'down') { layout.areas[fragmentId] = [column, row, columns, rows + step]; layout.areas[otherId] = [c, r + step, w, h - step]; }
-  if (side === 'up') { layout.areas[fragmentId] = [column, row - step, columns, rows + step]; layout.areas[otherId] = [c, r, w, h - step]; }
+  // Everything below reads areas as [along the line, across it, length, depth].
+  const across = side === 'left' || side === 'right';
+  const turned = ([c, r, w, h]: readonly number[]) => (across ? [r!, c!, h!, w!] : [c!, r!, w!, h!]) as [number, number, number, number];
+  const pieces = Object.entries(layout.areas).map(([id, value]) => ({ id, at: turned(value) }));
+  const [start, near, length, depth] = turned(own);
+  const far = side === 'right' || side === 'down';
+  const line = far ? near + depth : near;
+  if (line === 0 || line === (across ? layout.columns : layout.rows)) return { error: 'That side is the edge of the composition.' };
+  let [from, to] = [start, start + length];
+  const before = new Set<string>();
+  const after = new Set<string>();
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const { id, at: [p, q, l, d] } of pieces) {
+      if (p >= to || p + l <= from || before.has(id) || after.has(id)) continue;
+      if (q + d === line) before.add(id);
+      else if (q === line) after.add(id);
+      else if (q < line && q + d > line) return { error: `“${document.fragments.find((entry) => entry.id === id)?.label ?? id}” crosses that line, so it cannot move.` };
+      else continue;
+      [from, to] = [Math.min(from, p), Math.max(to, p + l)];
+      grew = true;
+    }
+  }
+  const step = far === outward ? 1 : -1;
+  const thin = pieces.find(({ id, at }) => (step > 0 ? after : before).has(id) && at[3] < 2);
+  if (thin) return { error: `“${document.fragments.find((entry) => entry.id === thin.id)?.label ?? thin.id}” is too thin to give up a line.` };
+  for (const { id, at: [p, q, l, d] } of pieces) {
+    if (before.has(id)) layout.areas[id] = turned([p, q, l, d + step]);
+    else if (after.has(id)) layout.areas[id] = turned([p, q + step, l, d - step]);
+  }
   return redraw(next, [breakpoint]);
+}
+
+/**
+ * Two pieces change places, with everything they hold, at one width or at all of them. Where two
+ * sizes differ each takes the other's, so the arrangement always still fits together.
+ */
+export function swapPieces(document: VisualDocument, one: string, other: string, breakpoints: readonly Breakpoint[] = BREAKPOINTS): Edited {
+  if (one === other || ![one, other].every((id) => document.fragments.some((fragment) => fragment.id === id))) return { error: 'Choose two different pieces.' };
+  const next = structuredClone(document);
+  const ground = groundPieces(next);
+  for (const breakpoint of breakpoints) {
+    const layout = next.layouts[breakpoint];
+    const styles = seamStyles(layout);
+    [layout.areas[one], layout.areas[other]] = [layout.areas[other]!, layout.areas[one]!];
+    next.layouts[breakpoint] = drawLayout(layout, layout.shimmer.length, { styles, ground });
+  }
+  return checked(rebuildMotion(next));
+}
+
+/** The piece beside another in a direction, nearest its middle; null at the edge of the composition. */
+export function neighbourOf(document: VisualDocument, breakpoint: Breakpoint, id: string, side: Side): string | null {
+  const { areas } = document.layouts[breakpoint];
+  const [c, r, w, h] = areas[id]!;
+  const across = side === 'left' || side === 'right';
+  const touching = Object.entries(areas).filter(([other, [oc, or, ow, oh]]) => {
+    if (other === id) return false;
+    if (across) return (side === 'right' ? oc === c + w : oc + ow === c) && or < r + h && or + oh > r;
+    return (side === 'down' ? or === r + h : or + oh === r) && oc < c + w && oc + ow > c;
+  });
+  const off = ([, [oc, or, ow, oh]]: (typeof touching)[number]) => (across ? Math.abs(or + oh / 2 - r - h / 2) : Math.abs(oc + ow / 2 - c - w / 2));
+  return touching.sort((a, b) => off(a) - off(b))[0]?.[0] ?? null;
 }
 
 /** Moves a piece one place up or down the layers (and the reading order of content). */

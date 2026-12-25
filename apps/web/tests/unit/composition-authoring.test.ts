@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKPOINTS } from '@/features/visual-composition/composition';
-import { joinKey, moveEdge, moveLayer, rebuilt, rebuildMotion, redraw, removeFragment, setSeamStyle, splitFragment, type Edited } from '@/features/visual-composition/authoring';
+import { swapPieces, neighbourOf, joinKey, moveBorder, moveLayer, rebuilt, rebuildMotion, redraw, removeFragment, setSeamStyle, splitFragment, type Edited } from '@/features/visual-composition/authoring';
+import { homeStarter } from '@/features/marketing-site/home-starter';
+import { WebsiteContentSchema } from '@/lib/domain/public-site/schema';
 import continuity from '@/features/dev/composition-continuity.json';
 import { VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { STARTING_DOCUMENTS, startingDocument } from '@/lib/domain/public-site/visual-documents';
@@ -47,13 +49,50 @@ describe('editing a composition', () => {
 
   it('moves an edge by one grid line, out and back, at one width only', () => {
     const document = startingDocument('repair');
-    const out = done(moveEdge(document, 'wide', 'p1', 'down', true));
+    const out = done(moveBorder(document, 'wide', 'p1', 'down', true));
     expect(out.layouts.wide.areas.p1).toEqual([6, 0, 2, 3]);
     expect(out.layouts.wide.areas.p4).toEqual([6, 3, 2, 1]);
     expect(out.layouts.medium).toEqual(document.layouts.medium);
-    const back = done(moveEdge(out, 'wide', 'p1', 'down', false));
+    const back = done(moveBorder(out, 'wide', 'p1', 'down', false));
     expect(back.layouts.wide.areas).toEqual(document.layouts.wide.areas);
-    expect(moveEdge(document, 'wide', 'copy', 'left', true)).toEqual({ error: expect.any(String) });
+    expect(moveBorder(document, 'wide', 'copy', 'left', true)).toEqual({ error: expect.any(String) });
+  });
+
+  it('moves a whole line where several pieces stand against it, and no further than the thinnest allows', () => {
+    const id = () => crypto.randomUUID();
+    const opening = homeStarter(id)[0]!;
+    if (opening.kind !== 'composition') throw new Error('The starting homepage opens with a composition.');
+    const { document } = opening;
+    const lower = done(moveBorder(document, 'wide', 'call', 'down', true));
+    // The invoice and the day under it give up a line together, and the record beside the call takes one.
+    expect(lower.layouts.wide.areas).toMatchObject({ call: [5, 0, 4, 4], record: [9, 0, 3, 4], day: [5, 4, 3, 2], invoice: [8, 4, 4, 2], words: [0, 0, 5, 6] });
+    expect(lower.layouts.medium.areas).toEqual(document.layouts.medium.areas);
+    const again = done(moveBorder(lower, 'wide', 'call', 'down', true));
+    expect(moveBorder(again, 'wide', 'call', 'down', true)).toEqual({ error: expect.stringMatching(/too thin/) });
+    expect(done(moveBorder(lower, 'wide', 'call', 'down', false)).layouts.wide.areas).toEqual(document.layouts.wide.areas);
+    expect(moveBorder(document, 'wide', 'call', 'up', true)).toEqual({ error: expect.stringMatching(/edge of the composition/) });
+  });
+
+  it('changes the places of two pieces with everything they hold, at every width', () => {
+    const document = startingDocument('assembly');
+    const next = done(swapPieces(document, 'first', 'base'));
+    for (const breakpoint of BREAKPOINTS) {
+      expect(next.layouts[breakpoint].areas.first).toEqual(document.layouts[breakpoint].areas.base);
+      expect(next.layouts[breakpoint].areas.base).toEqual(document.layouts[breakpoint].areas.first);
+    }
+    expect(next.fragments).toEqual(document.fragments);
+    expect(done(swapPieces(next, 'first', 'base'))).toEqual(done(rebuilt(document)));
+    expect(swapPieces(document, 'first', 'first')).toEqual({ error: expect.any(String) });
+    expect(neighbourOf(document, 'wide', 'first', 'right')).toBe('accent');
+    expect(neighbourOf(document, 'wide', 'copy', 'left')).toBeNull();
+  });
+
+  it('starts a homepage from documents Studio could have made, each at every width', () => {
+    const sections = homeStarter(() => crypto.randomUUID());
+    expect(sections.map((section) => section.kind)).toEqual(['composition', 'composition', 'composition', 'composition', 'cta']);
+    const content = { pages: [{ id: crypto.randomUUID(), name: 'Home', slug: '', isHome: true, seoTitle: 'Home', seoDescription: 'Home', sections }], navigation: [], frame: { look: 'mended' } };
+    expect(WebsiteContentSchema.safeParse(content).success).toBe(true);
+    for (const frame of [{ look: 'porcelain' }, { look: null }]) expect(WebsiteContentSchema.safeParse({ ...content, frame }).success).toBe(false);
   });
 
   it('redraws new breaks from a new seed without moving any area', () => {

@@ -44,18 +44,18 @@ export function MarketingHomepage({ sections, presentation, context, decorate }:
 
 function renderBlock(block: HomepageBlock, context: FormSectionContext) {
   switch (block.kind) {
-    case 'hero': return <Hero block={block} />;
+    case 'hero': return <Hero block={block} plain={context.look === 'plain'} />;
     case 'products': return <ProductGroup block={block} context={context} />;
     case 'process': return <Plain section={block.section} context={context} />;
     case 'trust': return <Plain section={block.section} context={context} />;
     case 'composition':
       return <CompositionBlock section={block.section} context={context} />;
-    case 'closing': return <ClosingSection section={block.section} />;
+    case 'closing': return <ClosingSection section={block.section} context={{ look: context.look }} />;
     default: return <MarketingSectionView section={block.section} context={context} anchored={block.anchored} />;
   }
 }
 
-function Hero({ block: { section, groups } }: { block: Block<'hero'> }) {
+function Hero({ block: { section, groups }, plain }: { block: Block<'hero'>; plain: boolean }) {
   const cells: FragmentCell[] = [
     {
       fragment: 'copy',
@@ -88,6 +88,7 @@ function Hero({ block: { section, groups } }: { block: Block<'hero'> }) {
       <FragmentGroup
         id={`hero-${section.id}`}
         composition={HERO}
+        plain={plain}
         cells={cells}
         materials={{ copy: 'ground', first: 'porcelain', second: 'cobalt', third: 'mist', accent: 'mist', base: 'porcelain' }}
       />

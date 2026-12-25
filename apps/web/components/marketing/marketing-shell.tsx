@@ -27,6 +27,7 @@ export function MarketingShell({
   contactPhone,
   fillViewport = true,
   frame = null,
+  backdrop,
   children,
 }: {
   name: string;
@@ -38,11 +39,14 @@ export function MarketingShell({
   fillViewport?: boolean;
   /** What the website changed in its header and footer; the built-in ones otherwise. */
   frame?: SiteFrame | null;
+  /** Drawn behind the whole page, header and footer included. */
+  backdrop?: ReactNode;
   children: ReactNode;
 }) {
   const { header, footer } = marketingFrame(frame);
   return (
-    <div data-marketing-site className={`flex ${fillViewport ? 'min-h-dvh ' : ''}w-full flex-col overflow-x-clip bg-background text-foreground`}>
+    <div data-marketing-site data-look={frame?.look} className={`flex ${fillViewport ? 'min-h-dvh ' : ''}w-full flex-col overflow-x-clip bg-background text-foreground`}>
+      {backdrop}
       <MarketingHeader name={name} logoUrl={logoUrl} content={header} />
       <main className="marketing-measure mx-auto flex w-full flex-1 flex-col p-6 sm:p-8">{children}</main>
       <MarketingFooter

@@ -81,6 +81,16 @@
   color: inherit;
   text-decoration: none;
 }
+/* Where a piece's content stands, when its document says. */
+.fg-content[data-place-y='start'] { justify-content: flex-start; }
+.fg-content[data-place-y='end'] { justify-content: flex-end; }
+.fg-content[data-place-x='start'] { align-items: flex-start; text-align: start; }
+.fg-content[data-place-x='center'] { align-items: center; }
+.fg-content[data-place-x='end'] { align-items: flex-end; }
+.fg-content[data-place-x='fill'] { align-items: stretch; }
+.fg-content[data-place-x='fill'] > .vd-demo { max-width: none; }
+.fg-content[data-place-x='center']:is(.vd-intro, .vd-item) { text-align: center; }
+.fg-content[data-place-x='center'] > .vd-actions { justify-content: center; }
 a.fg-content { cursor: pointer; }
 a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offset: -0.875rem; border-radius: 2px; }
 /* The registered content components' arrangement. Type and colour belong to the hosting page. */

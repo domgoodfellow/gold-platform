@@ -17,6 +17,7 @@ export function CompositionSection({ section, context }: { section: SectionOf<'c
       progress={typeof playback === 'object' ? playback.progress : undefined}
       still={playback === undefined}
       pageActions={context.pageActions}
+      plain={context.look === 'plain'}
     />
   );
 }

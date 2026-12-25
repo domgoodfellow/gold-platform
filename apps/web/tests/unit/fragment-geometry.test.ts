@@ -1,5 +1,9 @@
+import { FACE_FLOATS, mend, restingPieces, SEAM_FLOATS, type MendedInput, type Pt } from '@/features/visual-composition/mended-geometry';
+import { straight } from '@/features/visual-composition/composition';
+import { documentComposition } from '@/features/visual-composition/document';
+import { startingDocument } from '@/lib/domain/public-site/visual-documents';
 import { describe, expect, it } from 'vitest';
-import { deriveGeometry, outlineArea, clipPath, type FragmentLayout, type Point } from '@/features/visual-composition/geometry';
+import { deriveGeometry, outlineArea, ownership, clipPath, type FragmentLayout, type Point } from '@/features/visual-composition/geometry';
 import { BREAKPOINTS, resolveComposition, type Composition } from '@/features/visual-composition/composition';
 import { CLOSING, HERO } from '@/features/marketing-site/compositions';
 
@@ -92,5 +96,81 @@ describe('fragment geometry is one assembly, not separate cards', () => {
       },
     };
     expect(() => resolveComposition(broken)).toThrow(/different fragments/);
+  });
+});
+
+describe('an arrangement with nothing broken', () => {
+  it('keeps only the pieces that hold something, grown to fill what the empty ones leave, on straight lines', () => {
+    for (const mode of ['assembly', 'repair'] as const) {
+      const document = startingDocument(mode);
+      const holding = document.fragments.filter((fragment) => fragment.content).map((fragment) => fragment.id);
+      const plain = straight(documentComposition(document), holding);
+      for (const width of ['compact', 'medium', 'wide'] as const) {
+        const { layout, geometry } = resolveComposition(plain)[width];
+        expect(Object.keys(layout.areas)).toEqual(holding);
+        // Whole cells, none shared and none left over: `ownership` throws otherwise.
+        expect(ownership(layout).flat()).toHaveLength(layout.columns * layout.rows);
+        for (const outline of Object.values(geometry.outlines)) for (const [x, y] of outline) expect(Number.isInteger(x) || Number.isInteger(y)).toBe(true);
+      }
+    }
+  });
+});
+
+describe('the mended surface', () => {
+  const square = (x: number, y: number, size: number): Pt[] => [[x, y], [x + size, y], [x + size, y + size], [x, y + size]];
+  const input = (): MendedInput => ({
+    seed: 'page', width: 1200, height: 1800,
+    pieces: [
+      { outline: square(600, 200, 220), material: 1, arrives: { clock: 0, at: 1 }, pivot: [710, 310] },
+      { outline: square(820, 200, 220), material: 2, arrives: null, pivot: [930, 310] },
+      { outline: square(200, 1100, 260), material: 3, arrives: { clock: 1, at: 2 }, pivot: [330, 1230] },
+    ],
+    quiet: [[80, 200, 480, 420], [560, 1100, 1100, 1300]],
+  });
+
+  it('breaks the same page the same way, with every number drawable', () => {
+    const first = mend(input());
+    expect(mend(input())).toEqual(first);
+    for (const values of [first.faces, first.seams, first.shadows]) expect(values.every(Number.isFinite)).toBe(true);
+    expect(mend({ ...input(), seed: 'another' }).seams).not.toEqual(first.seams);
+  });
+
+  it('covers the whole page once, and cuts out each arriving piece to be drawn on its own', () => {
+    const { faces, parts, ground } = mend(input());
+    const area = ([from, count]: readonly [number, number]) => {
+      let sum = 0;
+      for (let at = from; at < from + count; at += 3) {
+        const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap((k) => [faces[(at + k) * FACE_FLOATS]!, faces[(at + k) * FACE_FLOATS + 1]!]) as [number, number, number, number, number, number];
+        sum += Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2;
+      }
+      return sum;
+    };
+    expect(area(ground) / (1200 * 1800)).toBeCloseTo(1, 1);
+    expect(parts.map((part) => part.faces[1] > 0)).toEqual([true, false, true]);
+    // A piece keeps its size to within its chipped edges.
+    expect(area(parts[0]!.faces) / (220 * 220)).toBeCloseTo(1, 0);
+  });
+
+  it('runs no crack through words, and lays gold beside a piece only once it is home', () => {
+    const { seams, network } = mend(input());
+    const [x0, y0, x1, y1] = [110, 230, 450, 390];
+    for (let at = network[0]; at < network[0] + network[1]; at += 1) {
+      const row = seams.subarray(at * SEAM_FLOATS, (at + 1) * SEAM_FLOATS);
+      const inside = row[0]! > x0 && row[0]! < x1 && row[1]! > y0 && row[1]! < y1;
+      expect(inside).toBe(false);
+      if (row[11]! === 0) expect(row[7]!).toBeGreaterThanOrEqual(1);
+      if (row[11]! === 1) expect(row[7]!).toBeGreaterThanOrEqual(2);
+      if (row[11]! === -1) expect(row[7]!).toBe(-1);
+    }
+  });
+
+  it('puts small repairs only where nothing stands', () => {
+    const { pieces, quiet, ...rest } = input();
+    const resting = restingPieces({ ...rest, pieces, quiet });
+    expect(resting.length).toBeGreaterThan(1);
+    for (const { outline, arrives } of resting) {
+      expect(arrives).toBeNull();
+      for (const [x0, y0, x1, y1] of quiet) expect(outline.some(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1)).toBe(false);
+    }
   });
 });

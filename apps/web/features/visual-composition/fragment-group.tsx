@@ -2,7 +2,7 @@ import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { cx } from '@/components/class-names';
 import { clipPath } from './geometry';
-import { BREAKPOINTS, fragmentIds, resolveComposition, type Breakpoint, type Composition } from './composition';
+import { BREAKPOINTS, fragmentIds, resolveComposition, straight, type Breakpoint, type Composition } from './composition';
 import { SeamNetwork } from './seam-network';
 import { fragmentMotionStyle, type MotionPlan } from './motion';
 
@@ -20,6 +20,8 @@ export interface FragmentCell {
   href?: string;
   /** Presentation for this cell's content box (typography, padding), never its geometry. */
   className?: string;
+  /** Where the content stands in the piece; absent, in the middle. */
+  place?: { x: string; y: string };
   key?: string;
 }
 
@@ -41,7 +43,7 @@ export interface FragmentCell {
  * (`--vc-progress`) set on an ancestor (`DocumentStage`). Without a plan the markup is exactly
  * the static composition.
  */
-export function FragmentGroup({ id, composition, cells, materials, paints, as = 'div', className, label, motion, lit = true }: {
+export function FragmentGroup({ id, composition: authored, cells, materials, paints, as = 'div', className, label, motion, lit = true, plain = false }: {
   /** Unique on the page; namespaces the seam gradients. */
   id: string;
   composition: Composition;
@@ -59,7 +61,10 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
   motion?: MotionPlan;
   /** Whether the page light follows the reader here. Off keeps the stylesheet's static light. */
   lit?: boolean;
+  /** Straight panels, one for each piece that holds something: no broken outlines, seams or socket. */
+  plain?: boolean;
 }) {
+  const composition = plain ? straight(authored, cells.map((cell) => cell.fragment)) : authored;
   const layouts = resolveComposition(composition);
   const ids = fragmentIds(composition);
   for (const cell of cells) {
@@ -87,6 +92,8 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
     return [
       [`--area-${breakpoint}`, `${row + 1} / ${column + 1} / span ${rows} / span ${columns}`],
       [`--clip-${breakpoint}`, clipPath(geometry, fragment)],
+      // Whether something stands to its left: words on bare ground then keep clear of it.
+      [`--area-inset-${breakpoint}`, column ? '1' : '0'],
     ];
   })) as CSSProperties;
 
@@ -116,11 +123,12 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
       className={cx('fg', className)}
       data-fragment-group={composition.name}
       data-lit={lit ? '' : undefined}
+      data-plain={plain ? '' : undefined}
       data-motion={motion?.mode}
       data-easing={motion?.easing}
       style={groupStyle}
     >
-      {motion?.socket ? (
+      {motion?.socket && !plain ? (
         // Where the missing piece belongs, recessed, until it is home: under every piece, so the
         // piece covers it on the way in, and under the seams.
         <span className="fg-socket" aria-hidden="true" style={{ ...pick(placement(motion.socket), 'clip'), ...fragmentMotionStyle(motion.fragments[motion.socket]!) } as CSSProperties} />
@@ -138,17 +146,17 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
               data-vc-fragment={own?.['data-vc-fragment']}
               style={{ ...pick(placement(cell.fragment), 'area'), ...paints?.[cell.fragment], ...own?.style }}
             >
-              {surface(cell.fragment, index)}
+              {plain ? null : surface(cell.fragment, index)}
               {cell.href ? (
-                <Link href={cell.href} className={contentClass}>{cell.content}</Link>
+                <Link href={cell.href} className={contentClass} data-place-x={cell.place?.x} data-place-y={cell.place?.y}>{cell.content}</Link>
               ) : (
-                <div className={contentClass}>{cell.content}</div>
+                <div className={contentClass} data-place-x={cell.place?.x} data-place-y={cell.place?.y}>{cell.content}</div>
               )}
             </Item>
           );
         })}
       </List>
-      <div className="fg-art" aria-hidden="true">
+      {plain ? null : <div className="fg-art" aria-hidden="true">
         {ids.map((fragment, index) => (bound.has(fragment) ? null : <Fragment key={fragment}>{surface(fragment, index, true)}</Fragment>))}
         {BREAKPOINTS.map((breakpoint: Breakpoint) => (
           <SeamNetwork
@@ -161,7 +169,7 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
             underlay={motion?.mode === 'connect'}
           />
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

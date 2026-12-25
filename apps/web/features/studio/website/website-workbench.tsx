@@ -12,7 +12,7 @@ import { cx } from '@/components/class-names';
 import {
   addNavigationExternal, addNavigationPage, addPage, addSection, blankPage, completePage, duplicatePage, duplicateSection,
   moveNavigationItem, moveSection, newId, pageFromTemplate, removeNavigationItem, removePage, removeSection,
-  setHomepage, updateFrame, updateNavigationItem, updatePage, updateSection,
+  setHomepage, updateFrame, updateNavigationItem, withLook, updatePage, updateSection,
 } from '@/lib/domain/public-site/composition';
 import type { CompositionTemplate, EditorRevision, PublicWebsiteSnapshot, RevisionHistoryEntry, SiteExperience } from '@/lib/domain/public-site/public-site';
 import {
@@ -37,6 +37,7 @@ import { NavigationEditor } from './navigation-editor';
 import { ColoursInspector, FooterInspector, HeaderInspector } from './frame-inspector';
 import { CreateWebsite } from './create-website';
 import { WebsiteHistorySheet } from './website-history-sheet';
+import { homeStarter } from '@/features/marketing-site/home-starter';
 import { builtInPage, builtInRest, BUILT_IN_PAGES, isServedPath, pageOffering, SERVED_PATHS, servedFromWebsite } from '@/lib/marketing/pages';
 import { isSection, type FormOption, type Selection } from './types';
 import { Card } from '@/components/surfaces/card';
@@ -160,6 +161,8 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const [templates, setTemplates] = useState(compositionTemplates);
   // The canvas shows compositions whole unless the inspector holds them at a point.
   const [scrub, setScrub] = useState<number | null>(null);
+  // The piece of the selected composition being worked on, shared by the canvas and the inspector.
+  const [piece, setPiece] = useState<string | null>(null);
   const panel = useHistoryPanel(historyOpen);
   const inspectorRef = useRef<HTMLFieldSetElement>(null);
 
@@ -271,7 +274,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
       ) : selected === 'footer' ? (
         <FooterInspector organizationId={organizationId} experience={frame.experience} profile={frame.profile} content={content.frame} onChange={(footer) => change(updateFrame(content, 'footer', footer))} />
       ) : selected === 'colours' ? (
-        <ColoursInspector theme={content.frame?.theme} onChange={(theme) => change(updateFrame(content, 'theme', theme))} />
+        <ColoursInspector look={content.frame?.look ?? null} onLook={(look) => change(withLook(content, look))} theme={content.frame?.theme} onChange={(theme) => change(updateFrame(content, 'theme', theme))} />
       ) : section ? (
         <SectionEditor
           // A new section is a new editor: its fields must not inherit the last one's focus or text.
@@ -281,7 +284,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
           organizationId={organizationId}
           forms={forms}
           productPage={own ? pageOffering(page.slug)?.inSentence : undefined}
-          composition={{ templates: templates ?? [], onTemplatesChange: setTemplates, scrub, onScrub: setScrub, saveTemplate: saveCompositionTemplateAction, templateDocument: compositionTemplateDocumentAction }}
+          composition={{ piece, onPiece: setPiece, templates: templates ?? [], onTemplatesChange: setTemplates, scrub, onScrub: setScrub, saveTemplate: saveCompositionTemplateAction, templateDocument: compositionTemplateDocumentAction }}
         />
       ) : (
         <PageInspector
@@ -302,6 +305,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
           }}
           onAddToNavigation={() => change(addNavigationPage(content, page.id))}
           builtIn={!own || !servedFromWebsite(page) ? null : page.complete ? 'replaces' : 'opens'}
+          onStartHome={own && page.isHome ? () => { change({ ...content, pages: content.pages.map((entry) => (entry.id === page.id ? { ...entry, sections: homeStarter(newId) } : entry)) }); } : undefined}
           onComplete={() => { if (isServedPath(page.slug)) change(completePage(content, page.id, builtInRest(page.slug, newId))); }}
         />
       )}
@@ -404,6 +408,9 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
           viewport={viewport}
           formNames={formNames}
           compositionProgress={scrub}
+          onSection={isDraft ? (next) => change(updateSection(content, page.id, next)) : undefined}
+          piece={piece}
+          onPiece={setPiece}
         />
       </EditorLayout>
 

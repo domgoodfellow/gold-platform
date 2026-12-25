@@ -317,9 +317,18 @@ describe('compositions are authored data in website revisions', () => {
     await expect(save(business, frame)).rejects.toThrow();
 
     const link = { label: 'Pricing', href: '/pricing' };
-    for (const entry of [frame, {}, { header: {} }, { header: { products: false } }, { header: { products: true } }, { header: { links: [] } }, { header: { links: [link] } }, { header: { links: [null] } }, { header: { links: Array.from({ length: 9 }, () => link) } }, { header: { action: { label: 'Out', href: 'https://example.test' } } }, { header: null }, { footer: { columns: [] } }, { footer: {} }, { footer: { columns: [{ heading: 'Empty', links: [] }] } }, { footer: { columns: [{ heading: 'Company', links: [link] }] } }, { footer: { columns: Array.from({ length: 5 }, () => ({ heading: 'Company', links: [link] })) } }, { theme: {} }, { theme: { light: {} } }, { theme: { gold: 'red' } }, { theme: { gold: '#D6AC43' } }, { theme: { gold: null } }, { theme: { light: { page: '#ffffff' }, footer: '#000000' } }, { theme: { light: { border: '#ffffff' } } }, { script: 'x' }, [], 'x']) {
+    for (const entry of [frame, { look: 'mended' }, { look: 'plain' }, { look: 'porcelain' }, { look: null }, { look: 'mended', theme: { closing: '#101010' } }, {}, { header: {} }, { header: { products: false } }, { header: { products: true } }, { header: { links: [] } }, { header: { links: [link] } }, { header: { links: [null] } }, { header: { links: Array.from({ length: 9 }, () => link) } }, { header: { action: { label: 'Out', href: 'https://example.test' } } }, { header: null }, { footer: { columns: [] } }, { footer: {} }, { footer: { columns: [{ heading: 'Empty', links: [] }] } }, { footer: { columns: [{ heading: 'Company', links: [link] }] } }, { footer: { columns: Array.from({ length: 5 }, () => ({ heading: 'Company', links: [link] })) } }, { theme: {} }, { theme: { light: {} } }, { theme: { gold: 'red' } }, { theme: { gold: '#D6AC43' } }, { theme: { gold: null } }, { theme: { light: { page: '#ffffff' }, footer: '#000000' } }, { theme: { light: { border: '#ffffff' } } }, { script: 'x' }, [], 'x']) {
       const { problem } = (await pgQuery('select app.public_site_frame_problem($1::jsonb) as problem', [JSON.stringify(entry)])).rows[0];
       expect(problem === null, `${JSON.stringify(entry)} -> ${problem}`).toBe(SiteFrameSchema.safeParse(entry).success);
+    }
+  });
+
+  it('checks where a piece\'s content stands as Studio does (20261225150000)', async () => {
+    for (const place of [undefined, { x: 'fill', y: 'start' }, { x: 'start', y: 'end' }, { x: 'start' }, { x: 'left', y: 'start' }, { x: 'start', y: 'fill' }, {}, null, 'start', { x: 'end', y: 'end', z: 1 }]) {
+      const document = structuredClone(startingDocument('assembly')) as unknown as { fragments: Record<string, unknown>[] };
+      if (place !== undefined) document.fragments[1]!.place = place;
+      const { problem } = (await pgQuery('select app.visual_document_problem($1::jsonb) as problem', [JSON.stringify(document)])).rows[0];
+      expect(problem === null, `${JSON.stringify(place)} -> ${problem}`).toBe(VisualDocumentSchema.safeParse(document).success);
     }
   });
 

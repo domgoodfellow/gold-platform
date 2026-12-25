@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { FRAME_LIMITS, type PublicLink, type PublicWebsiteSnapshot, type SiteFrame, type ThemeRole } from '@/lib/domain/public-site/schema';
+import { FRAME_LIMITS, type PublicLink, type PublicWebsiteSnapshot, type SiteFrame, type SiteLook, type ThemeRole } from '@/lib/domain/public-site/schema';
 import type { SiteExperience } from '@/lib/domain/public-site/public-site';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { ErrorText, FieldLabel, Hint, TextInput } from '@/components/controls/inputs';
@@ -147,17 +147,29 @@ function hardToRead(colours: Record<ThemeRole, string>): string[] {
 }
 
 /** The colours of every page of GildOps' website. Each starts as the built-in one and only a change is stored. */
-export function ColoursInspector({ theme, onChange }: { theme: SiteFrame['theme']; onChange: (theme: SiteFrame['theme'] | undefined) => void }) {
+const LOOK_OPTIONS = [
+  { value: 'porcelain', label: 'Porcelain and gold' },
+  { value: 'mended', label: 'Mended stone' },
+  { value: 'plain', label: 'Plain panels' },
+] as const;
+
+export function ColoursInspector({ look, onLook, theme, onChange }: { look: SiteLook | null; onLook: (look: SiteLook | null) => void; theme: SiteFrame['theme']; onChange: (theme: SiteFrame['theme'] | undefined) => void }) {
   const roles = Object.keys(ROLE_LABELS) as ThemeRole[];
   return (
     <div className="grid gap-5">
-      <h3 className="font-semibold">Colours</h3>
+      <h3 className="font-semibold">Look and colours</h3>
+      <FieldLabel className="grid gap-1 text-sm">
+        Look
+        <SelectField value={look ?? 'porcelain'} onValueChange={(next) => onLook(next === 'porcelain' ? null : next as SiteLook)} options={[...LOOK_OPTIONS]} />
+      </FieldLabel>
       <div className="grid gap-2">
         <ColourField label="Gold and main button" value={theme?.gold} builtIn={BUILT_IN_THEME.gold} onChange={(gold) => onChange({ gold })} />
+        {look === 'mended' ? null : <>
         <ColourField label="Footer" value={theme?.footer} builtIn={BUILT_IN_THEME.footer} onChange={(footer) => onChange({ footer })} />
         <ColourField label="Closing band" value={theme?.closing} builtIn={BUILT_IN_THEME.closing} onChange={(closing) => onChange({ closing })} />
+        </>}
       </div>
-      {(['light', 'dark'] as const).map((scheme) => (
+      {(look === 'mended' ? [] : ['light', 'dark'] as const).map((scheme) => (
         <div key={scheme} className="grid gap-2 border-t border-border pt-4">
           <h4 className="text-sm font-semibold">{scheme === 'light' ? 'On light screens' : 'On dark screens'}</h4>
           {roles.map((role) => (

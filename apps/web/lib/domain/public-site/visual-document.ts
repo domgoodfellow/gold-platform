@@ -155,11 +155,18 @@ export type VisualContent = z.infer<typeof ContentSchema>;
 /** The registered content components, for other documents that place the same content (`connected-sections.ts`). */
 export const VisualContentSchema = ContentSchema;
 
+/** Where content stands in its piece. Absent: in the middle, as every piece's did before this could be chosen. */
+export const PLACES_ACROSS = ['start', 'center', 'end', 'fill'] as const;
+export const PLACES_DOWN = ['start', 'center', 'end'] as const;
+const PlaceSchema = z.object({ x: z.enum(PLACES_ACROSS), y: z.enum(PLACES_DOWN) }).strict();
+export type VisualPlace = z.infer<typeof PlaceSchema>;
+
 const FragmentSchema = z.object({
   id,
   label: text(1, 60),
   material: id,
   content: ContentSchema.nullable(),
+  place: PlaceSchema.optional(),
 }).strict();
 export type VisualFragment = z.infer<typeof FragmentSchema>;
 

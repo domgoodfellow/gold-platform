@@ -264,9 +264,19 @@ export type ThemeRole = (typeof THEME_ROLES)[number];
 const ThemeSchemeSchema = z.object(Object.fromEntries(THEME_ROLES.map((role) => [role, hexColour.optional()])) as Record<ThemeRole, z.ZodOptional<typeof hexColour>>)
   .strict().refine(chosen, EMPTY_FRAME);
 
+/**
+ * What GildOps' website is made of. Absent: porcelain pieces joined with gold, the built-in look.
+ * `mended`: the whole page is one slab of dark stone, broken and joined with gold, that the pieces
+ * are cut from. `plain`: straight panels on a grid, with nothing broken. The content is the same in
+ * each; its geometry is worked out for the look, so a page is never left with another look's gaps.
+ */
+export const SITE_LOOKS = ['mended', 'plain'] as const;
+export type SiteLook = (typeof SITE_LOOKS)[number];
+
 export const FRAME_LIMITS = { headerLinks: 8, columns: 4, columnLinks: 12 } as const;
 
 export const SiteFrameSchema = z.object({
+  look: z.enum(SITE_LOOKS).optional(),
   header: z.object({
     /** `false` takes the Products menu, which lists the catalogue, out of the header. */
     products: z.literal(false).optional(),

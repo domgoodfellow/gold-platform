@@ -222,7 +222,7 @@ describe('the header and footer every page shares', () => {
     expect(screen.queryByRole('group', { name: 'Navigation' })).toBeNull();
     // A database without the frame yet: said plainly, and nothing is offered that could not be saved.
     expect(screen.getByText(/cannot be changed yet/)).toBeTruthy();
-    expect(within(structure()).queryByRole('button', { name: 'Colours' })).toBeNull();
+    expect(within(structure()).queryByRole('button', { name: 'Look and colours' })).toBeNull();
   });
 
   it('edits a built-in page of GildOps\' website from what it already says, and returns to it', async () => {
@@ -255,6 +255,27 @@ describe('the header and footer every page shares', () => {
     expect(within(builtIn()).getByRole('button', { name: 'Edit the built-in Sales page' })).toBeTruthy();
   });
 
+  it('changes what GildOps\' website is made of without touching what it says, and back', async () => {
+    const user = userEvent.setup();
+    renderWorkbench(revision([], { frame: null }), { frame: { ...FRAME, experience: 'gildops_marketing' } });
+    const saved = async () => {
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      return JSON.parse(String(actions.saveDraftAction.mock.calls.at(-1)![1].get('content'))) as WebsiteContent;
+    };
+    const before = await saved();
+    const choose = async (name: string) => {
+      await user.click(within(structure()).getByRole('button', { name: 'Look and colours' }));
+      await user.click(screen.getByRole('combobox', { name: 'Look' }));
+      await user.click(await screen.findByRole('option', { name }));
+    };
+    await choose('Mended stone');
+    // Stone brings its own colours: only the gold is still the website's to choose.
+    expect(screen.queryByText('On light screens')).toBeNull();
+    expect(await saved()).toEqual({ ...before, frame: { look: 'mended' } });
+    await choose('Porcelain and gold');
+    expect(await saved()).toEqual(before);
+  });
+
   it('offers built-in pages, products and working parts to no other website', () => {
     renderWorkbench(revision([]));
     expect(within(structure()).queryByRole('list', { name: 'Built-in pages' })).toBeNull();
@@ -276,7 +297,7 @@ describe('the header and footer every page shares', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Products menu' }));
     expect(await saved()).toEqual({ header: { products: false, action: { href: '/pricing', label: 'Talk to us' } } });
 
-    await user.click(within(structure()).getByRole('button', { name: 'Colours' }));
+    await user.click(within(structure()).getByRole('button', { name: 'Look and colours' }));
     fireEvent.change(screen.getByLabelText('Gold and main button'), { target: { value: '#4477aa' } });
     fireEvent.change(screen.getAllByLabelText('Text')[0]!, { target: { value: '#dddddd' } });
     expect(screen.getAllByText(/^Text on .* is hard to read/).length).toBeGreaterThan(0);

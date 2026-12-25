@@ -6,11 +6,11 @@ import { Button } from '@/components/controls/button';
 import { ErrorText } from '@/components/controls/inputs';
 import { cx } from '@/components/class-names';
 import {
-  ASSEMBLY_ORDERS, COMPACT_MOTION, COMPOSITION_EASINGS, CONTENT_COMPONENTS, DEMO_ICONS, DEMO_VIEWS, VISUAL_BREAKPOINTS, VISUAL_LIMITS,
-  type ContentComponent, type DemoIcon, type DemoView, type Paint, type VisualContent, type VisualDocument, type VisualMaterial,
+  ASSEMBLY_ORDERS, COMPACT_MOTION, COMPOSITION_EASINGS, CONTENT_COMPONENTS, DEMO_ICONS, DEMO_VIEWS, PLACES_ACROSS, PLACES_DOWN, VISUAL_BREAKPOINTS, VISUAL_LIMITS,
+  type ContentComponent, type DemoIcon, type DemoView, type Paint, type VisualContent, type VisualDocument, type VisualMaterial, type VisualPlace,
 } from '@/lib/domain/public-site/visual-document';
-import {
-  GOLD_PRESETS, MATERIAL_PRESETS, joinKey, moveEdge, moveLayer, rebuilt, redraw, removeFragment, retimeSeams, setSeamStyle, splitFragment,
+import { swapPieces,
+  GOLD_PRESETS, MATERIAL_PRESETS, joinKey, moveBorder, moveLayer, rebuilt, redraw, removeFragment, retimeSeams, setSeamStyle, splitFragment,
   type Edited, type Side,
 } from '@/features/visual-composition/authoring';
 import type { Breakpoint } from '@/features/visual-composition/composition';
@@ -38,6 +38,17 @@ const ICON_NAMES: Record<DemoIcon | 'none', string> = {
 };
 const SIDE_NAMES: Record<Side, string> = { left: 'Left', right: 'Right', up: 'Top', down: 'Bottom' };
 
+const ACROSS_NAMES: Record<string, string> = { start: 'Left', center: 'Middle', end: 'Right', fill: 'Full width' };
+const DOWN_NAMES: Record<string, string> = { start: 'Top', center: 'Middle', end: 'Bottom' };
+
+/** Puts a piece's content somewhere else in it; the middle, where it stands by default, is not stored. */
+function place(draft: VisualDocument, id: string, change: Partial<VisualPlace>) {
+  const fragment = draft.fragments.find((entry) => entry.id === id)!;
+  const next = { x: 'center', y: 'center', ...fragment.place, ...change } as VisualPlace;
+  if (next.x === 'center' && next.y === 'center' && fragment.content?.component === 'demo') delete fragment.place;
+  else fragment.place = next;
+}
+
 const options = (values: readonly string[], names: Record<string, string>) => values.map((value) => ({ value, label: names[value] ?? value }));
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
@@ -50,9 +61,11 @@ function blankContent(component: ContentComponent): VisualContent {
   }
 }
 
-export function CompositionEditor({ document, onChange }: { document: VisualDocument; onChange: (document: VisualDocument) => void }) {
+export function CompositionEditor({ document, onChange, piece, onPiece }: { document: VisualDocument; onChange: (document: VisualDocument) => void; piece?: string | null; onPiece?: (piece: string) => void }) {
   const [breakpoint, setBreakpoint] = useState<Breakpoint>('wide');
-  const [selectedId, setSelectedId] = useState(document.fragments[0]!.id);
+  const [ownId, setOwnId] = useState(document.fragments[0]!.id);
+  const selectedId = piece ?? ownId;
+  const setSelectedId = (id: string) => { setOwnId(id); onPiece?.(id); };
   const [materialId, setMaterialId] = useState(document.materials.find((material) => !material.ground)?.id ?? document.materials[0]!.id);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -129,6 +142,17 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
           content={selected.content}
           onChange={(content) => set((draft) => { draft.fragments.find((entry) => entry.id === selected.id)!.content = content; })}
         />
+        {selected.content ? (
+          <div className="grid grid-cols-2 gap-3">
+            <Choice id="vc-place-x" label="Across the piece" value={selected.place?.x ?? 'center'} options={options(PLACES_ACROSS, ACROSS_NAMES)} onChange={(value) => set((draft) => { place(draft, selected.id, { x: value as VisualPlace['x'] }); })} />
+            <Choice id="vc-place-y" label="Down the piece" value={selected.place?.y ?? 'center'} options={options(PLACES_DOWN, DOWN_NAMES)} onChange={(value) => set((draft) => { place(draft, selected.id, { y: value as VisualPlace['y'] }); })} />
+          </div>
+        ) : null}
+        <Choice
+          id="vc-swap" label="Change places with" value=""
+          options={document.fragments.filter((fragment) => fragment.id !== selected.id).map((fragment) => ({ value: fragment.id, label: fragment.label }))}
+          onChange={(value) => apply(swapPieces(document, selected.id, value))}
+        />
         <div className="grid gap-2">
           <p className="text-sm">{WIDTH_NAMES[breakpoint]}: columns {column + 1}–{column + columns}, rows {row + 1}–{row + rows} of {layout.columns} × {layout.rows}</p>
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1">
@@ -136,8 +160,8 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
               <div key={side} className="contents">
                 <span className="text-sm text-muted">{SIDE_NAMES[side]} edge</span>
                 <div className="flex gap-1">
-                  <Button type="button" tone="secondary" size="small" aria-label={`Move the ${SIDE_NAMES[side].toLowerCase()} edge out`} onClick={() => apply(moveEdge(document, breakpoint, selected.id, side, true))}>Out</Button>
-                  <Button type="button" tone="secondary" size="small" aria-label={`Move the ${SIDE_NAMES[side].toLowerCase()} edge in`} onClick={() => apply(moveEdge(document, breakpoint, selected.id, side, false))}>In</Button>
+                  <Button type="button" tone="secondary" size="small" aria-label={`Move the ${SIDE_NAMES[side].toLowerCase()} edge out`} onClick={() => apply(moveBorder(document, breakpoint, selected.id, side, true))}>Out</Button>
+                  <Button type="button" tone="secondary" size="small" aria-label={`Move the ${SIDE_NAMES[side].toLowerCase()} edge in`} onClick={() => apply(moveBorder(document, breakpoint, selected.id, side, false))}>In</Button>
                 </div>
               </div>
             ))}

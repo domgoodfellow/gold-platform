@@ -210,7 +210,7 @@ describe('the composition editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Words' }));
     fireEvent.click(screen.getByRole('button', { name: 'Move the left edge out' }));
     expect(seen).not.toHaveBeenCalled();
-    expect(screen.getByText(/No single neighbour spans that whole side/)).toBeTruthy();
+    expect(screen.getByText(/That side is the edge of the composition/)).toBeTruthy();
   });
 
   it('edits a demonstration\'s title and items, and marks one in gold', () => {

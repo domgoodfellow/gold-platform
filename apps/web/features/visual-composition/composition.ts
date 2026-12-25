@@ -37,6 +37,50 @@ export interface ResolvedLayout {
   cracks?: number[];
 }
 
+const straightened = new WeakMap<Composition, Map<string, Composition>>();
+
+/**
+ * The same arrangement with nothing broken: only the pieces that hold something, each grown into the
+ * room the empty ones leave, on straight lines. What surrounds a mended piece is part of the picture;
+ * beside a plain panel it is a hole, so a plain page never draws one.
+ */
+export function straight(composition: Composition, holding: readonly string[]): Composition {
+  const key = holding.join(' ');
+  const known = straightened.get(composition) ?? new Map<string, Composition>();
+  straightened.set(composition, known);
+  const cached = known.get(key);
+  if (cached) return cached;
+  const layouts = Object.fromEntries(BREAKPOINTS.map((breakpoint) => {
+    const { columns, rows, areas } = composition.layouts[breakpoint];
+    const grown = grow(Object.fromEntries(holding.map((id) => [id, [...areas[id]!] as [number, number, number, number]])), columns, rows);
+    return [breakpoint, { columns, rows, areas: grown, irregularity: { x: 0, y: 0, seed: 'straight' } }];
+  })) as unknown as Composition['layouts'];
+  const result: Composition = { name: composition.name, layouts, shimmer: 0 };
+  known.set(key, result);
+  return result;
+}
+
+/** Grows pieces a line at a time into the free cells beside them, the smallest first, until none can. */
+function grow(areas: Record<string, [number, number, number, number]>, columns: number, rows: number) {
+  const taken = (except: string, x: number, y: number) => Object.entries(areas).some(([id, [c, r, w, h]]) => id !== except && x >= c && x < c + w && y >= r && y < r + h);
+  const clear = (id: string, x0: number, y0: number, x1: number, y1: number) => {
+    if (x0 < 0 || y0 < 0 || x1 > columns || y1 > rows) return false;
+    for (let x = x0; x < x1; x += 1) for (let y = y0; y < y1; y += 1) if (taken(id, x, y)) return false;
+    return true;
+  };
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const [id, [c, r, w, h]] of Object.entries(areas).sort(([, a], [, b]) => a[2] * a[3] - b[2] * b[3])) {
+      const next = clear(id, c, r + h, c + w, r + h + 1) ? [c, r, w, h + 1]
+        : clear(id, c, r - 1, c + w, r) ? [c, r - 1, w, h + 1]
+          : clear(id, c + w, r, c + w + 1, r + h) ? [c, r, w + 1, h]
+            : clear(id, c - 1, r, c, r + h) ? [c - 1, r, w + 1, h] : null;
+      if (next) { areas[id] = next as [number, number, number, number]; changed = true; break; }
+    }
+  }
+  return areas;
+}
+
 export function fragmentIds(composition: Composition): string[] {
   return Object.keys(composition.layouts.wide.areas);
 }

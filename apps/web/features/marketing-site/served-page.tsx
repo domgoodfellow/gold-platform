@@ -33,7 +33,9 @@ async function currentPage(slug: ServedPath) {
   const page: WebsitePage = published
     ? { ...builtIn, sections: published.sections, seoTitle: published.seoTitle, seoDescription: published.seoDescription, presentation: published.presentation, complete: published.complete }
     : builtIn;
-  return { page, forms: published?.forms ?? {} };
+  // The look is the website's, whether or not this page has been edited.
+  const look = (published ?? await getPublishedGoldHomepage()).frame?.look;
+  return { page, look, forms: published?.forms ?? {} };
 }
 
 export async function servedMetadata(slug: ServedPath): Promise<Metadata> {
@@ -43,7 +45,7 @@ export async function servedMetadata(slug: ServedPath): Promise<Metadata> {
 
 /** `product` is the product the visitor came from (`?product=`); an unknown one is ignored rather than shown. */
 export async function ServedPage({ slug, product }: { slug: ServedPath; product?: string | string[] }) {
-  const { page, forms } = await currentPage(slug);
+  const { page, look, forms } = await currentPage(slug);
   const topic = offeringById((Array.isArray(product) ? product[0] : product) ?? '');
   const sections = [...page.sections, ...addedSections(page)];
   const questions = sections.flatMap((section) => (section.kind === 'faq' ? section.items : []));
@@ -51,7 +53,7 @@ export async function ServedPage({ slug, product }: { slug: ServedPath; product?
   return (
     <>
       {questions.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} /> : null}
-      <GildOpsPage page={page} topic={topic} context={{ mode: 'live', forms, composition: 'scroll', live: await liveParts(page, { topic, product }) }} />
+      <GildOpsPage page={page} topic={topic} context={{ mode: 'live', forms, composition: 'scroll', look, live: await liveParts(page, { topic, product }) }} />
     </>
   );
 }

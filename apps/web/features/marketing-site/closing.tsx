@@ -18,12 +18,13 @@ interface ClosingLink {
  * a seam that splits off two quieter pieces at its edge. The homepage draws its published closing
  * section through this, and so does every other marketing page.
  */
-export function ClosingComposition({ id, heading, body, primary, secondary }: {
+export function ClosingComposition({ id, heading, body, primary, secondary, plain }: {
   id: string;
   heading: string;
   body: string;
   primary?: ClosingLink;
   secondary?: ClosingLink;
+  plain?: boolean;
 }) {
   return (
     <MarketingSection kind="cta">
@@ -31,6 +32,7 @@ export function ClosingComposition({ id, heading, body, primary, secondary }: {
         <FragmentGroup
           id={id}
           composition={CLOSING}
+          plain={plain}
           materials={{ main: 'charcoal', upper: 'graphite', lower: 'cobalt' }}
           cells={[{
             fragment: 'main',
@@ -63,7 +65,7 @@ export function ClosingComposition({ id, heading, body, primary, secondary }: {
  * with the product's own actions: the plans that include it, with asking about it the quieter
  * link, or asking alone while it cannot be had (`purchasable`).
  */
-export function ClosingSection({ section, offering, context }: { section: SectionOf<'cta'>; offering?: Pick<Offering, 'id' | 'inSentence' | 'availability'>; context?: Pick<FormSectionContext, 'linkBase'> }) {
+export function ClosingSection({ section, offering, context }: { section: SectionOf<'cta'>; offering?: Pick<Offering, 'id' | 'inSentence' | 'availability'>; context?: Pick<FormSectionContext, 'linkBase' | 'look'> }) {
   const own = section.pageActions ? offering : undefined;
   const link = (authored: ClosingLink | undefined) => (authored && context?.linkBase !== undefined && authored.href.startsWith('/') ? { ...authored, href: `${context.linkBase}${authored.href}` } : authored);
   const ask = own ? { href: consultationHref(own), label: `Ask about ${own.inSentence}` } : undefined;
@@ -74,6 +76,7 @@ export function ClosingSection({ section, offering, context }: { section: Sectio
       heading={section.heading}
       body={section.body}
       primary={primary}
+      plain={context?.look === 'plain'}
       secondary={link(section.secondaryCta) ?? (primary === ask ? undefined : ask)}
     />
   );

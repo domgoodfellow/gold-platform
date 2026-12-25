@@ -1,4 +1,4 @@
-import { WebsiteSectionSchema, type NavigationItem, type PagePresentation, type PageTemplate, type SiteFrame, type SectionEntrance, type SectionPattern, type WebsiteContent, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
+import { WebsiteSectionSchema, type NavigationItem, type PagePresentation, type PageTemplate, type SiteFrame, type SiteLook, type SectionEntrance, type SectionPattern, type WebsiteContent, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { availableSlug, slugFromName } from './paths';
 
 /**
@@ -199,6 +199,11 @@ type Part = 'header' | 'footer' | 'theme';
 function pruned<T extends object>(value: T | undefined): T | undefined {
   const entries = Object.entries(value ?? {}).filter(([, entry]) => entry !== undefined);
   return entries.length ? Object.fromEntries(entries) as T : undefined;
+}
+
+/** What the website is made of; `null` returns to the built-in look. */
+export function withLook(content: WebsiteContent, look: SiteLook | null): WebsiteContent {
+  return { ...content, frame: pruned({ ...content.frame, look: look ?? undefined }) ?? null };
 }
 
 /** One part of the frame after a change; `undefined` returns that value, or the whole part, to the built-in one. */

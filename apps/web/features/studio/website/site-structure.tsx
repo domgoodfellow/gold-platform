@@ -187,7 +187,7 @@ export function SiteStructure({
         </ul>
       ) : null}
       <FrameRow label="Footer" selected={selected === 'footer'} onSelect={() => onSelect('footer')} />
-      {content.frame !== undefined ? <FrameRow label="Colours" selected={selected === 'colours'} onSelect={() => onSelect('colours')} /> : null}
+      {content.frame !== undefined ? <FrameRow label="Look and colours" selected={selected === 'colours'} onSelect={() => onSelect('colours')} /> : null}
       <div className="mt-3 border-t border-border pt-3">
         <AddPage templates={pageTemplates} disabled={!!disabled} onAdd={onAddPage} />
         {disabled ? <Hint className="mt-2 text-xs">Read-only while in review.</Hint> : null}

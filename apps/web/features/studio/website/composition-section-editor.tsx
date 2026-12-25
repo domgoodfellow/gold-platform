@@ -15,6 +15,9 @@ import { Group, Range, Text, Toggle } from './composition-controls';
 
 /** What Studio's composition inspector needs beyond the section: the business's templates and the canvas scrubber. */
 export type CompositionStudio = {
+  /** The piece selected on the canvas or here. */
+  piece?: string | null;
+  onPiece?: (piece: string) => void;
   templates: CompositionTemplate[];
   onTemplatesChange: (templates: CompositionTemplate[]) => void;
   /** The canvas holds every composition at this point; null shows them whole. */
@@ -29,6 +32,14 @@ const UNIT_NAMES: Record<OverrideUnit, string> = {
   name: 'name', canvas: 'boundaries', materials: 'materials', fragments: 'pieces', content: 'words and links',
   layouts: 'shapes', gold: 'gold', lighting: 'light', motion: 'motion',
 };
+
+/** The section with a changed document, recording which parts now differ from its template. */
+export function editedComposition(section: SectionOf<'composition'>, document: VisualDocument): SectionOf<'composition'> {
+  const overrides = section.source
+    ? OVERRIDE_UNITS.filter((unit) => section.overrides.includes(unit) || changedUnits(section.document, document).includes(unit))
+    : [];
+  return { ...section, document, overrides };
+}
 
 /** A file name from the composition's own name. */
 export function compositionFileName(document: VisualDocument): string {
@@ -61,12 +72,7 @@ export function CompositionSectionEditor({ section, onChange, organizationId, st
   const [pending, startTransition] = useTransition();
   const template = section.source ? studio.templates.find((entry) => entry.id === section.source!.templateId) ?? null : null;
 
-  const edit = (document: VisualDocument) => {
-    const overrides = section.source
-      ? OVERRIDE_UNITS.filter((unit) => section.overrides.includes(unit) || changedUnits(section.document, document).includes(unit))
-      : [];
-    onChange({ ...section, document, overrides });
-  };
+  const edit = (document: VisualDocument) => onChange(editedComposition(section, document));
 
   const saveTemplate = (asVersion: boolean) => startTransition(async () => {
     const result = await studio.saveTemplate({
@@ -133,7 +139,7 @@ export function CompositionSectionEditor({ section, onChange, organizationId, st
       </Group>
 
       <div data-part="composition">
-        <CompositionEditor document={section.document} onChange={edit} />
+        <CompositionEditor document={section.document} onChange={edit} piece={studio.piece} onPiece={studio.onPiece} />
       </div>
     </div>
   );
