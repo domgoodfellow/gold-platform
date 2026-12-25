@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PAGE_FLOWS, SECTION_ENTRANCES, WebsiteContentSchema, WebsiteSectionSchema, SECTION_KINDS, type WebsiteContent } from '@/lib/domain/public-site/schema';
 import {
   addNavigationPage, addPage, addSection, blankPage, duplicatePage, duplicateSection, moveNavigationItem,
-  moveSection, newId, removePage, removeSection, setHomepage, takesEntrance, updatePage, updateSection, withEntrance, withPresentation,
+  moveSection, newId, removePage, removeSection, setHomepage, takesEntrance, updateFrame, updatePage, updateSection, withEntrance, withPresentation,
 } from '@/lib/domain/public-site/composition';
 import { availableSlug, isServablePageSlug, pageForSlug, slugFromName } from '@/lib/domain/public-site/paths';
 import { ENTRANCE_OPTIONS, FLOW_OPTIONS, SECTION_REGISTRY } from '@/lib/domain/public-site/section-registry';
@@ -248,6 +248,36 @@ describe('how a page moves', () => {
     expect(duplicateSection(content, id, own.id).section).toMatchObject({ motion: { entrance: 'wipe' } });
     expect(duplicatePage(content, id).page).toMatchObject({ presentation: { flow: 'fade' }, sections: [{ motion: { entrance: 'wipe' } }] });
     expect(withEntrance(own, null)).toEqual(text);
+  });
+});
+
+describe('the frame around GildOps\' pages', () => {
+  const save = (frame: unknown) => WebsiteContentSchema.safeParse({ ...site(), frame }).success;
+
+  it('stores what was changed and refuses what says nothing or is not in the vocabulary', () => {
+    const link = { label: 'Pricing', href: '/pricing' };
+    for (const frame of [undefined, null, { header: { products: false } }, { header: { links: [] } }, { header: { links: [link], action: link } }, { footer: { columns: [] } }, { footer: { columns: [{ heading: 'Company', links: [link] }] } }, { theme: { gold: '#d6ac43' } }, { theme: { light: { page: '#ffffff' }, dark: { quiet: '#aaaaaa' }, footer: '#000000' } }]) {
+      expect(save(frame), JSON.stringify(frame)).toBe(true);
+    }
+    for (const frame of [{}, { header: {} }, { header: { products: true } }, { header: { action: { label: 'Out', href: 'https://example.test' } } }, { header: { links: Array.from({ length: 9 }, () => link) } }, { footer: { columns: [{ heading: 'Empty', links: [] }] } }, { theme: {} }, { theme: { light: {} } }, { theme: { gold: 'red' } }, { theme: { gold: '#D6AC43' } }, { theme: { light: { border: '#ffffff' } } }, { script: 'x' }]) {
+      expect(save(frame), JSON.stringify(frame)).toBe(false);
+    }
+  });
+
+  it('returns to the built-in one, one value or one part at a time, and never drops the rest', () => {
+    let content: WebsiteContent = { ...site(), frame: null };
+    content = updateFrame(content, 'theme', { gold: '#4477aa' });
+    content = updateFrame(content, 'theme', { light: { page: '#ffffff' } });
+    content = updateFrame(content, 'header', { products: false });
+    expect(content.frame).toEqual({ theme: { gold: '#4477aa', light: { page: '#ffffff' } }, header: { products: false } });
+    content = updateFrame(content, 'theme', { light: { page: undefined } });
+    expect(content.frame).toEqual({ theme: { gold: '#4477aa' }, header: { products: false } });
+    content = updateFrame(content, 'header', { products: undefined });
+    expect(content.frame).toEqual({ theme: { gold: '#4477aa' } });
+    // Changing pages leaves the frame alone.
+    const added = addPage(content, blankPage(content, 'About'));
+    expect(removePage(added, added.pages[1]!.id).content.frame).toEqual({ theme: { gold: '#4477aa' } });
+    expect(updateFrame(content, 'theme', undefined).frame).toBeNull();
   });
 });
 

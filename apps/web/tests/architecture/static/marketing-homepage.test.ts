@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { WebsiteSectionSchema } from '@/lib/domain/public-site/schema';
 import { OFFERINGS, OFFERING_GROUPS } from '@/lib/marketing/content';
+import { BUILT_IN_FRAME } from '@/lib/marketing/navigation';
 
 const MARKETING = fileURLToPath(new URL('../../../app/(gildops-site)', import.meta.url));
 const MIGRATIONS = fileURLToPath(new URL('../../../../../supabase/migrations', import.meta.url));
@@ -29,7 +30,9 @@ const sections = seededSections.map((section) => WebsiteSectionSchema.parse({ ..
 describe('the homepage has one conversion priority', () => {
   // Buying starts on Pricing (owner decision, 2026-11-23); talking to GildOps first stays one link away.
   it('starts from Pricing in the header, and every primary homepage action leads to starting or talking', () => {
-    expect(nav).toMatch(/ButtonLink href="\/pricing"/);
+    // The header's button is the frame's: Pricing until GildOps' website changes it in Studio.
+    expect(BUILT_IN_FRAME.header.action.href).toBe('/pricing');
+    expect(nav.match(/ButtonLink href=\{content\.action\.href\}/g)).toHaveLength(2);
     for (const section of sections) {
       if (section.kind === 'hero' || section.kind === 'cta') expect(['/pricing', '/demo']).toContain(section.primaryCta.href);
     }

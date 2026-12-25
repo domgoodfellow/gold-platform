@@ -12,7 +12,7 @@ import { cx } from '@/components/class-names';
 import {
   addNavigationExternal, addNavigationPage, addPage, addSection, blankPage, duplicatePage, duplicateSection,
   moveNavigationItem, moveSection, pageFromTemplate, removeNavigationItem, removePage, removeSection,
-  setHomepage, updateNavigationItem, updatePage, updateSection,
+  setHomepage, updateFrame, updateNavigationItem, updatePage, updateSection,
 } from '@/lib/domain/public-site/composition';
 import type { CompositionTemplate, EditorRevision, PublicWebsiteSnapshot, RevisionHistoryEntry, SiteExperience } from '@/lib/domain/public-site/public-site';
 import {
@@ -34,7 +34,7 @@ import { PageInspector } from './page-inspector';
 import { SectionEditor } from './section-editors';
 import { SectionLibrary } from './section-library';
 import { NavigationEditor } from './navigation-editor';
-import { FooterInspector, HeaderInspector } from './frame-inspector';
+import { ColoursInspector, FooterInspector, HeaderInspector } from './frame-inspector';
 import { CreateWebsite } from './create-website';
 import { WebsiteHistorySheet } from './website-history-sheet';
 import { isSection, type FormOption, type Selection } from './types';
@@ -147,7 +147,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   sectionPatterns: SectionPattern[];
   historyOpen: boolean;
 }) {
-  const start: WebsiteContent = { pages: working.pages, navigation: working.navigation };
+  const start: WebsiteContent = { pages: working.pages, navigation: working.navigation, ...(working.frame === undefined ? {} : { frame: working.frame }) };
   const [content, setContent] = useState<WebsiteContent>(start);
   const [submittedSnapshot, setSubmittedSnapshot] = useState(() => JSON.stringify(start));
   const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(start));
@@ -255,9 +255,11 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const inspector = (
     <fieldset ref={inspectorRef} disabled={!isDraft} className="contents">
       {selected === 'header' ? (
-        <HeaderInspector organizationId={organizationId} experience={frame.experience} profile={frame.profile} navigation={navigation} />
+        <HeaderInspector organizationId={organizationId} experience={frame.experience} profile={frame.profile} navigation={navigation} content={content.frame} onChange={(header) => change(updateFrame(content, 'header', header))} />
       ) : selected === 'footer' ? (
-        <FooterInspector organizationId={organizationId} experience={frame.experience} profile={frame.profile} />
+        <FooterInspector organizationId={organizationId} experience={frame.experience} profile={frame.profile} content={content.frame} onChange={(footer) => change(updateFrame(content, 'footer', footer))} />
+      ) : selected === 'colours' ? (
+        <ColoursInspector theme={content.frame?.theme} onChange={(theme) => change(updateFrame(content, 'theme', theme))} />
       ) : section ? (
         <SectionEditor
           // A new section is a new editor: its fields must not inherit the last one's focus or text.
@@ -379,7 +381,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
       >
         <WebsiteCanvas
           experience={frame.experience}
-          site={{ pages: content.pages, navigation: content.navigation, profile: frame.profile, brand: frame.brand }}
+          site={{ pages: content.pages, navigation: content.navigation, profile: frame.profile, brand: frame.brand, frame: content.frame ?? undefined }}
           page={page}
           logoSrc={frame.logoSrc}
           selected={selected}

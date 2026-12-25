@@ -40,6 +40,7 @@ export default async function MarketingLayout({ children }: LayoutProps<'/'>) {
     <MarketingFrame
       brand={site.brand}
       profile={site.profile}
+      frame={site.frame}
       logoUrl={site.brand.logoPath ? getPublicDb().storage.from('brand').getPublicUrl(site.brand.logoPath).data.publicUrl : null}
     >
       {children}

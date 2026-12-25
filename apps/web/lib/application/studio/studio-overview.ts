@@ -29,7 +29,7 @@ export type StudioWebsiteSummary = {
 /** What the dashboard thumbnail draws: one revision's home page, through its experience's renderer. */
 export type StudioWebsiteThumbnail = {
   experience: SiteExperience;
-  site: Pick<PublicWebsiteSnapshot, 'pages' | 'navigation' | 'profile' | 'brand' | 'forms'>;
+  site: Pick<PublicWebsiteSnapshot, 'pages' | 'navigation' | 'profile' | 'brand' | 'frame' | 'forms'>;
   logoSrc: string | null;
 };
 
@@ -121,7 +121,7 @@ export async function studioOverview(
   const shown = website?.preview ? await sitePreview(db, { organizationId: input.organizationId, revisionId: website.preview.id }) : null;
   const thumbnail: StudioWebsiteThumbnail | null = shown && siteState ? {
     experience: siteState.experience,
-    site: { pages: shown.pages, navigation: shown.navigation, profile: shown.profile, brand: shown.brand, forms: shown.forms },
+    site: { pages: shown.pages, navigation: shown.navigation, profile: shown.profile, brand: shown.brand, frame: shown.frame, forms: shown.forms },
     logoSrc: shown.brand.logoPath ? logoUrl(db, shown.brand.logoPath) : null,
   } : null;
 

@@ -12644,6 +12644,7 @@ export type Database = {
           created_source: string
           discarded_at: string | null
           discarded_by: string | null
+          frame: Json | null
           id: string
           navigation: Json
           organization_id: string
@@ -12666,6 +12667,7 @@ export type Database = {
           created_source: string
           discarded_at?: string | null
           discarded_by?: string | null
+          frame?: Json | null
           id?: string
           navigation?: Json
           organization_id: string
@@ -12688,6 +12690,7 @@ export type Database = {
           created_source?: string
           discarded_at?: string | null
           discarded_by?: string | null
+          frame?: Json | null
           id?: string
           navigation?: Json
           organization_id?: string
@@ -21688,6 +21691,7 @@ export type Database = {
       }
       update_public_site_draft: {
         Args: {
+          p_frame?: Json
           p_navigation: Json
           p_organization_id: string
           p_pages: Json

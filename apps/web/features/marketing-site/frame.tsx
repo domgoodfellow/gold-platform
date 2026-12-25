@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import type { PublicWebsiteSnapshot } from '@/lib/domain/public-site/schema';
+import type { PublicWebsiteSnapshot, SiteFrame, ThemeRole } from '@/lib/domain/public-site/schema';
 import { BrandStyle } from '@/features/branding/brand-style';
 import { MarketingShell } from '@/components/marketing/marketing-shell';
 import { LightingController } from '@/features/visual-composition/lighting-controller';
 import { CompositionMotion } from '@/features/visual-composition/motion-controller';
 import { PLATFORM_NAME } from '@/lib/brand';
+import { foregroundOn, organizationPalette } from '@/lib/domain/branding/palette';
 
 /**
  * GildOps' marketing frame — brand, header, footer and, on a page of its own, the one light and the
@@ -17,16 +18,19 @@ import { PLATFORM_NAME } from '@/lib/brand';
  * preview frame it does none of these: the frame is exactly as tall as its content, and the static light from the stylesheet
  * applies, as it does without JavaScript.
  */
-export function MarketingFrame({ brand, profile, logoUrl, standalone = true, children }: {
+export function MarketingFrame({ brand, profile, logoUrl, frame = null, standalone = true, children }: {
   brand: PublicWebsiteSnapshot['brand'];
   profile: Pick<PublicWebsiteSnapshot['profile'], 'tagline' | 'contactEmail' | 'contactPhone'>;
   logoUrl: string | null;
+  /** What the website changed in its header, footer and colours. */
+  frame?: SiteFrame | null;
   standalone?: boolean;
   children: ReactNode;
 }) {
   return (
     <div data-brand>
       <BrandStyle brand={brand} />
+      <MarketingTheme theme={frame?.theme} />
       <MarketingShell
         name={PLATFORM_NAME}
         logoUrl={logoUrl}
@@ -34,10 +38,60 @@ export function MarketingFrame({ brand, profile, logoUrl, standalone = true, chi
         contactEmail={profile.contactEmail}
         contactPhone={profile.contactPhone}
         fillViewport={standalone}
+        frame={frame}
       >
         {children}
         {standalone ? <><LightingController /><CompositionMotion /></> : null}
       </MarketingShell>
     </div>
   );
+}
+
+const HEX = /^#[0-9a-f]{6}$/;
+const share = (colour: string, percent: number) => `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
+
+/** The palette roles (`globals.css`) each chosen colour sets, with the ones that follow from it. */
+const ROLES: Record<ThemeRole, (colour: string) => Record<string, string>> = {
+  page: (colour) => ({ '--background': colour }),
+  text: (colour) => ({ '--foreground': colour, '--border': share(colour, 16), '--ring': share(colour, 45) }),
+  panel: (colour) => ({ '--surface': colour }),
+  band: (colour) => ({ '--secondary': colour }),
+  quiet: (colour) => ({ '--muted': colour }),
+  detail: (colour) => ({ '--subtle': colour }),
+};
+
+/** The stylesheet for the colours a revision changed; every other one stays the stylesheet's own. */
+export function marketingThemeCss(theme: SiteFrame['theme']): string {
+  if (!theme) return '';
+  const scope = '[data-marketing-site][data-marketing-site]';
+  const rule = (selector: string, roles: Record<string, string>) => {
+    const body = Object.entries(roles).map(([name, value]) => `${name}:${value};`).join('');
+    return body ? `${selector}{${body}}` : '';
+  };
+  // Stored colours are validated on the way in and out; a value that is not a colour draws nothing.
+  const safe = (colour: string | undefined) => (colour && HEX.test(colour) ? colour : null);
+  const scheme = (roles: Partial<Record<ThemeRole, string>> | undefined) => Object.assign({}, ...Object.entries(roles ?? {}).map(([role, colour]) => (safe(colour) ? ROLES[role as ThemeRole](colour) : {}))) as Record<string, string>;
+  const gold = safe(theme.gold);
+  const metal = gold ? organizationPalette({ primary: gold }).primary : null;
+  const light = {
+    ...scheme(theme.light),
+    ...(gold && metal ? {
+      '--accent': gold, '--on-accent': metal.on, '--accent-text': metal.textLight, '--accent-indicator': metal.indicatorLight,
+      '--marketing-gold': gold, '--marketing-gold-reflection': `color-mix(in srgb, ${gold}, #ffffff 55%)`, '--marketing-gold-shadow': `color-mix(in srgb, ${gold}, #000000 38%)`,
+    } : {}),
+  };
+  const dark = { ...scheme(theme.dark), ...(metal ? { '--on-accent': metal.on, '--accent-text': metal.textDark, '--accent-indicator': metal.indicatorDark } : {}) };
+  const footer = safe(theme.footer);
+  const darkRule = rule(scope, dark);
+  return [
+    rule(scope, light),
+    darkRule ? `@media (prefers-color-scheme:dark){${darkRule}}` : '',
+    footer ? `${rule(scope, { '--marketing-dark': footer })}${rule(`${scope} > footer`, { color: foregroundOn(footer), '--focus-color': foregroundOn(footer) })}` : '',
+  ].join('');
+}
+
+/** The colours a revision changed, for every page in the frame. Nothing when it changed none. */
+export function MarketingTheme({ theme }: { theme: SiteFrame['theme'] }) {
+  const css = marketingThemeCss(theme);
+  return css ? <style>{css}</style> : null;
 }

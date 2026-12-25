@@ -1,4 +1,5 @@
-import { OFFERINGS } from './content';
+import type { SiteFrame } from '@/lib/domain/public-site/schema';
+import { OFFERINGS, offeringHref } from './content';
 
 /**
  * Every link the marketing header and footer draw, in one list. `marketing-shell.test.ts` proves
@@ -51,3 +52,41 @@ export const MARKETING_PATHS = [
   '/privacy',
   '/terms',
 ] as const;
+
+export interface FrameLink { href: string; label: string }
+
+/**
+ * The built-in header and footer: what GildOps' website draws for every part its published
+ * revision has not changed, and what a page that cannot read one (sign-in during an outage) draws.
+ */
+export const BUILT_IN_FRAME: { header: { products: boolean; links: readonly FrameLink[]; action: FrameLink }; footer: { columns: readonly { heading: string; links: readonly FrameLink[] }[] } } = {
+  header: { products: true, links: HEADER_LINKS, action: { href: '/pricing', label: 'Get started' } },
+  footer: {
+    columns: [
+      { heading: 'Products', links: PRODUCT_LINKS },
+      { heading: 'Company', links: COMPANY_LINKS },
+      { heading: 'Account', links: ACCOUNT_LINKS },
+      { heading: 'Legal', links: LEGAL_LINKS },
+    ],
+  },
+};
+export type MarketingFrameContent = typeof BUILT_IN_FRAME;
+
+/** The header and footer to draw: what the revision changed, over the built-in ones. */
+export function marketingFrame(frame: SiteFrame | null | undefined): MarketingFrameContent {
+  return {
+    header: { ...BUILT_IN_FRAME.header, ...frame?.header },
+    footer: { ...BUILT_IN_FRAME.footer, ...frame?.footer },
+  };
+}
+
+/** Everywhere a link in the frame can lead: pages this site serves, so none can be dead. */
+export const LINK_DESTINATIONS: readonly FrameLink[] = [
+  { href: '/', label: 'Home' },
+  ...PRODUCT_LINKS,
+  ...OFFERINGS.filter((offering) => !offering.page).map((offering) => ({ href: offeringHref(offering), label: `${offering.name} (on All products)` })),
+  ...COMPANY_LINKS,
+  { href: '/demo', label: 'Request a consultation' },
+  { href: '/login', label: 'Log in' },
+  ...LEGAL_LINKS,
+];

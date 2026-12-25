@@ -1,4 +1,4 @@
-import { PageTemplatesSchema, PublicSiteProjectionSchema, PublicWebsiteSnapshotSchema, RevisionContextSchema, SectionPatternsSchema, SiteTemplatesSchema, WebsiteContentSchema, WebsiteEditorStateSchema, type NavigationItem, type PageTemplate, type PublicSiteProjection, type PublicWebsiteSnapshot, type RevisionContext, type SectionPattern, type SiteExperience, type SiteTemplate, type WebsiteContent, type WebsitePage } from '@/lib/domain/public-site/schema';
+import { PageTemplatesSchema, PublicSiteProjectionSchema, PublicWebsiteSnapshotSchema, RevisionContextSchema, SectionPatternsSchema, SiteTemplatesSchema, WebsiteContentSchema, WebsiteEditorStateSchema, type NavigationItem, type SiteFrame, type PageTemplate, type PublicSiteProjection, type PublicWebsiteSnapshot, type RevisionContext, type SectionPattern, type SiteExperience, type SiteTemplate, type WebsiteContent, type WebsitePage } from '@/lib/domain/public-site/schema';
 import { z } from 'zod';
 import type { Db } from '@/lib/db/types';
 import { TemplateSourceSchema, VisualDocumentSchema, type TemplateSource, type VisualDocument } from '@/lib/domain/public-site/visual-document';
@@ -26,6 +26,8 @@ export type EditorRevision = {
   status: RevisionStatus;
   pages: WebsitePage[];
   navigation: NavigationItem[];
+  /** Absent where the website has no frame of its own to change; null while it is the built-in one. */
+  frame?: SiteFrame | null;
   createdAt: string;
   /** `migration` when a GildOps release wrote the revision; `account` when someone did in Studio. */
   createdSource: 'migration' | 'account';
@@ -123,6 +125,8 @@ export async function updateSiteDraft(db: Db, input: { organizationId: string; r
   const { error } = await db.rpc('update_public_site_draft', {
     p_organization_id: input.organizationId, p_revision_id: input.revisionId,
     p_pages: content.pages, p_navigation: content.navigation,
+    // Sent only for a website that has a frame; leaving it out leaves a stored one as it is.
+    ...(content.frame === undefined ? {} : { p_frame: content.frame ?? {} }),
   });
   if (error) throw forbiddenOr(error, 'public_site.update_failed');
 }

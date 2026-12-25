@@ -68,7 +68,7 @@ export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSel
         <div onClickCapture={holdLinks}>
           <ExperienceView
             experience={experience}
-            site={{ pages: site.pages ?? [page], navigation: site.navigation ?? [], profile: site.profile, brand: site.brand }}
+            site={{ pages: site.pages ?? [page], navigation: site.navigation ?? [], profile: site.profile, brand: site.brand, frame: site.frame }}
             page={page}
             logoSrc={logoSrc}
             context={{ mode: 'canvas', forms: {}, formNames, composition: compositionProgress === null ? undefined : { progress: compositionProgress } }}

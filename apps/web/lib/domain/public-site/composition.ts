@@ -1,4 +1,4 @@
-import { WebsiteSectionSchema, type NavigationItem, type PagePresentation, type PageTemplate, type SectionEntrance, type SectionPattern, type WebsiteContent, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
+import { WebsiteSectionSchema, type NavigationItem, type PagePresentation, type PageTemplate, type SiteFrame, type SectionEntrance, type SectionPattern, type WebsiteContent, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { availableSlug, slugFromName } from './paths';
 
 /**
@@ -157,6 +157,7 @@ export function removePage(content: WebsiteContent, pageId: string): PageRemoval
   const removedNavigation = navigationReferences(content, pageId);
   return {
     content: {
+      ...content,
       pages: content.pages.filter((entry) => entry.id !== pageId),
       navigation: content.navigation.filter((item) => !removedNavigation.includes(item)),
     },
@@ -166,6 +167,28 @@ export function removePage(content: WebsiteContent, pageId: string): PageRemoval
 
 export function navigationReferences(content: WebsiteContent, pageId: string): NavigationItem[] {
   return content.navigation.filter((item) => item.target.type === 'page' && item.target.pageId === pageId);
+}
+
+// --- the frame ------------------------------------------------------------------------------
+
+type Part = 'header' | 'footer' | 'theme';
+
+/** Without entries that say nothing, and undefined once nothing is left, so a built-in value is never stored. */
+function pruned<T extends object>(value: T | undefined): T | undefined {
+  const entries = Object.entries(value ?? {}).filter(([, entry]) => entry !== undefined);
+  return entries.length ? Object.fromEntries(entries) as T : undefined;
+}
+
+/** One part of the frame after a change; `undefined` returns that value, or the whole part, to the built-in one. */
+export function updateFrame<K extends Part>(content: WebsiteContent, part: K, change: Partial<NonNullable<SiteFrame[K]>> | undefined): WebsiteContent {
+  const current = content.frame?.[part];
+  const next = change === undefined ? undefined : { ...current, ...change };
+  if (next && part === 'theme') {
+    const theme = next as NonNullable<SiteFrame['theme']>;
+    theme.light = pruned(theme.light);
+    theme.dark = pruned(theme.dark);
+  }
+  return { ...content, frame: pruned({ ...content.frame, [part]: pruned(next) }) ?? null };
 }
 
 // --- navigation -----------------------------------------------------------------------------

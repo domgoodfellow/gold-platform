@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { marketingFrame } from '@/lib/marketing/navigation';
+import type { SiteFrame } from '@/lib/domain/public-site/schema';
 import { MarketingFooter } from './marketing-footer';
 import { MarketingHeader } from './marketing-header';
 
@@ -24,6 +26,7 @@ export function MarketingShell({
   contactEmail,
   contactPhone,
   fillViewport = true,
+  frame = null,
   children,
 }: {
   name: string;
@@ -33,17 +36,21 @@ export function MarketingShell({
   contactPhone: string | null;
   /** Off inside a preview frame, whose document is exactly as tall as its content. */
   fillViewport?: boolean;
+  /** What the website changed in its header and footer; the built-in ones otherwise. */
+  frame?: SiteFrame | null;
   children: ReactNode;
 }) {
+  const { header, footer } = marketingFrame(frame);
   return (
     <div data-marketing-site className={`flex ${fillViewport ? 'min-h-dvh ' : ''}w-full flex-col overflow-x-clip bg-background text-foreground`}>
-      <MarketingHeader name={name} logoUrl={logoUrl} />
+      <MarketingHeader name={name} logoUrl={logoUrl} content={header} />
       <main className="marketing-measure mx-auto flex w-full flex-1 flex-col p-6 sm:p-8">{children}</main>
       <MarketingFooter
         name={name}
         tagline={tagline ?? FALLBACK_TAGLINE}
         contactEmail={contactEmail}
         contactPhone={contactPhone}
+        columns={footer.columns}
       />
     </div>
   );

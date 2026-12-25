@@ -8,7 +8,7 @@ import { pageMoves, type SectionDecorator } from './section-renderers';
 import { CompositionMotion } from '@/features/visual-composition/motion-controller';
 import { SiteView } from './site-view';
 
-export type ExperienceSite = Pick<PublicWebsiteSnapshot, 'pages' | 'navigation' | 'profile' | 'brand'>;
+export type ExperienceSite = Pick<PublicWebsiteSnapshot, 'pages' | 'navigation' | 'profile' | 'brand' | 'frame'>;
 
 /**
  * One page of a website revision as its experience draws it — the one choice of renderer for every
@@ -43,7 +43,7 @@ export function ExperienceView({ experience, site, page, context, logoSrc = null
     return (
       <>
         {banner}
-        <MarketingFrame brand={site.brand} profile={site.profile} logoUrl={logoSrc} standalone={standalone}>
+        <MarketingFrame brand={site.brand} profile={site.profile} logoUrl={logoSrc} frame={site.frame} standalone={standalone}>
           {page.isHome ? (
             <MarketingHomepage sections={page.sections} presentation={page.presentation} context={playing} decorate={decorate} />
           ) : (

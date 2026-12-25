@@ -23,7 +23,7 @@ import {
 import { Button, ButtonLink } from '@/components/controls/button';
 import { FOCUS_RING, cx } from '@/components/class-names';
 import { OFFERING_GROUPS, offeringHref, offeringsIn } from '@/lib/marketing/content';
-import { HEADER_LINKS, PRODUCTS_OVERVIEW } from '@/lib/marketing/navigation';
+import { PRODUCTS_OVERVIEW, type MarketingFrameContent } from '@/lib/marketing/navigation';
 
 /**
  * The persistent desktop nav: a Products menu, then the rest.
@@ -33,10 +33,10 @@ import { HEADER_LINKS, PRODUCTS_OVERVIEW } from '@/lib/marketing/navigation';
  * or several products working together. Every product is one step away; the overview, which says
  * what each one needs, closes the menu.
  */
-export function MarketingNav() {
+export function MarketingNav({ content }: { content: MarketingFrameContent['header'] }) {
   return (
     <div className="flex items-center justify-center gap-1 text-sm text-muted">
-      <DropdownMenu>
+      {content.products ? <DropdownMenu>
         <DropdownMenuTrigger
           className={cx('group flex items-center gap-1 rounded-full px-3 py-1.5 outline-none hover:bg-secondary hover:text-foreground data-[state=open]:bg-secondary data-[state=open]:text-foreground', FOCUS_RING)}
         >
@@ -74,11 +74,11 @@ export function MarketingNav() {
             </Link>
           </DropdownMenuItem>
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu> : null}
 
-      {HEADER_LINKS.map((link) => (
+      {content.links.map((link, index) => (
         <Link
-          key={link.href}
+          key={index}
           href={link.href}
           className={cx('rounded-full px-3 py-1.5 hover:bg-secondary hover:text-foreground', FOCUS_RING)}
         >
@@ -90,7 +90,7 @@ export function MarketingNav() {
 }
 
 /** Log in from `sm`, the primary CTA, and — beneath `lg` — the drawer that carries the whole nav. */
-export function MarketingActions() {
+export function MarketingActions({ content }: { content: MarketingFrameContent['header'] }) {
   return (
     <div className="flex shrink-0 items-center gap-2 sm:gap-3">
       <Link
@@ -99,8 +99,8 @@ export function MarketingActions() {
       >
         Log in
       </Link>
-      <ButtonLink href="/pricing" tone="primary" size="small" className="rounded-full px-4">
-        Get started
+      <ButtonLink href={content.action.href} tone="primary" size="small" className="rounded-full px-4">
+        {content.action.label}
       </ButtonLink>
 
       <Sheet>
@@ -114,7 +114,7 @@ export function MarketingActions() {
             <SheetTitle>Menu</SheetTitle>
           </SheetHeader>
           <nav aria-label="Mobile" className="flex flex-1 flex-col gap-5 overflow-y-auto text-base">
-            {OFFERING_GROUPS.map((group) => (
+            {content.products ? <>{OFFERING_GROUPS.map((group) => (
               <div key={group.key} className="flex flex-col">
                 <p className="mb-1 px-1 text-sm font-semibold">{group.name}</p>
                 <ul className="flex flex-col">
@@ -135,9 +135,10 @@ export function MarketingActions() {
                 {PRODUCTS_OVERVIEW.label} <ArrowRight aria-hidden size={16} />
               </Link>
             </SheetClose>
+            </> : null}
             <div className="flex flex-col gap-1 border-t border-border pt-3">
-              {HEADER_LINKS.map((link) => (
-                <SheetClose key={link.href} asChild>
+              {content.links.map((link, index) => (
+                <SheetClose key={index} asChild>
                   <Link href={link.href} className={cx('rounded px-1 py-2 hover:bg-secondary', FOCUS_RING)}>{link.label}</Link>
                 </SheetClose>
               ))}
@@ -148,7 +149,7 @@ export function MarketingActions() {
               <ButtonLink href="/login" tone="secondary" className="w-full">Log in</ButtonLink>
             </SheetClose>
             <SheetClose asChild>
-              <ButtonLink href="/pricing" tone="primary" className="w-full">Get started</ButtonLink>
+              <ButtonLink href={content.action.href} tone="primary" className="w-full">{content.action.label}</ButtonLink>
             </SheetClose>
           </SheetFooter>
         </SheetContent>

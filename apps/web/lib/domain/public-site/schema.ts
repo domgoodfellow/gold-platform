@@ -180,6 +180,49 @@ export const NavigationItemSchema = z.object({
 export type NavigationItem = z.infer<typeof NavigationItemSchema>;
 export type NavigationTarget = z.infer<typeof NavigationTargetSchema>;
 
+/**
+ * What surrounds every page of GildOps' own website: its header, its footer and its colours. The
+ * site's code holds a complete frame (`lib/marketing/navigation.ts`, `globals.css`), and a revision
+ * stores only what was changed from it, so an absent part is always the built-in one and nothing
+ * here is ever empty. A business's website takes its header from its navigation and its colours
+ * from Branding, so it has no frame; the database refuses one there.
+ */
+const hexColour = z.string().regex(/^#[0-9a-f]{6}$/, 'A colour is a hex value such as #d6ac43.');
+const chosen = <T extends Record<string, unknown>>(value: T) => Object.values(value).some((entry) => entry !== undefined);
+const EMPTY_FRAME = 'Leave out what was not changed.';
+
+/** The colours that differ between a light and a dark screen, by what they are for. */
+export const THEME_ROLES = ['page', 'text', 'panel', 'band', 'quiet', 'detail'] as const;
+export type ThemeRole = (typeof THEME_ROLES)[number];
+const ThemeSchemeSchema = z.object(Object.fromEntries(THEME_ROLES.map((role) => [role, hexColour.optional()])) as Record<ThemeRole, z.ZodOptional<typeof hexColour>>)
+  .strict().refine(chosen, EMPTY_FRAME);
+
+export const FRAME_LIMITS = { headerLinks: 8, columns: 4, columnLinks: 12 } as const;
+
+export const SiteFrameSchema = z.object({
+  header: z.object({
+    /** `false` takes the Products menu, which lists the catalogue, out of the header. */
+    products: z.literal(false).optional(),
+    links: z.array(PublicLinkSchema).max(FRAME_LIMITS.headerLinks).optional(),
+    /** The one primary action. */
+    action: PublicLinkSchema.optional(),
+  }).strict().refine(chosen, EMPTY_FRAME).optional(),
+  footer: z.object({
+    columns: z.array(z.object({
+      heading: z.string().trim().min(1).max(40),
+      links: z.array(PublicLinkSchema).min(1).max(FRAME_LIMITS.columnLinks),
+    }).strict()).max(FRAME_LIMITS.columns),
+  }).strict().optional(),
+  theme: z.object({
+    light: ThemeSchemeSchema.optional(),
+    dark: ThemeSchemeSchema.optional(),
+    /** The primary action and the site's own metal; its lighter and darker tones follow it. */
+    gold: hexColour.optional(),
+    footer: hexColour.optional(),
+  }).strict().refine(chosen, EMPTY_FRAME).optional(),
+}).strict().refine(chosen, EMPTY_FRAME);
+export type SiteFrame = z.infer<typeof SiteFrameSchema>;
+
 /** Why this content cannot be saved, in words a person can act on; null when it can. */
 export function websiteContentProblem(content: { pages: WebsitePage[]; navigation: NavigationItem[] }): string | null {
   const pageIds = new Set<string>();
@@ -222,6 +265,8 @@ export function websiteContentProblem(content: { pages: WebsitePage[]; navigatio
 export const WebsiteContentSchema = z.object({
   pages: z.array(WebsitePageSchema).min(1).max(50),
   navigation: z.array(NavigationItemSchema).max(20),
+  /** Absent: this website has no frame of its own to change. Null: it has one, unchanged. */
+  frame: SiteFrameSchema.nullable().optional(),
 }).strict().superRefine((content, context) => {
   const problem = websiteContentProblem(content);
   if (problem) context.addIssue({ code: z.ZodIssueCode.custom, message: problem });
@@ -257,6 +302,8 @@ export const PublicWebsiteSnapshotSchema = z.object({
   status: z.enum(['draft', 'in_review', 'published', 'archived', 'discarded']),
   pages: z.array(WebsitePageSchema),
   navigation: z.array(NavigationItemSchema),
+  /** Present only when GildOps' website has changed its frame. */
+  frame: SiteFrameSchema.optional(),
   /** The published forms the sections name, by form id — read from the forms, not stored in the website. */
   forms: z.record(z.string().uuid(), FormPublicationSchema).default({}),
   profile: ProfileSchema,
@@ -276,6 +323,8 @@ export const PublicSiteProjectionSchema = z.object({
   seoDescription: z.string(),
   /** Present only when the page has chosen how it moves. */
   presentation: PagePresentationSchema.optional(),
+  /** Present only when the website has changed its frame. */
+  frame: SiteFrameSchema.optional(),
   sections: z.array(WebsiteSectionSchema),
   forms: z.record(z.string().uuid(), FormPublicationSchema).default({}),
   profile: ProfileSchema,
@@ -334,6 +383,8 @@ export const RevisionStatusSchema = z.enum(['draft', 'in_review', 'published', '
 const RevisionSchema = z.object({
   id: z.string().uuid(), number: z.number().int(), status: RevisionStatusSchema,
   pages: z.array(WebsitePageSchema), navigation: z.array(NavigationItemSchema), createdAt: z.string(),
+  /** As in `WebsiteContentSchema`: absent where there is no frame to change, null while it is the built-in one. */
+  frame: SiteFrameSchema.nullable().optional(),
   /** `migration` when a GildOps release wrote it; `account` when someone did in Studio. */
   createdSource: z.enum(['migration', 'account']).default('account'),
   updatedAt: z.string().nullable().optional(),

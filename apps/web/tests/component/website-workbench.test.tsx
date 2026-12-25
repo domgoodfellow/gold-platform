@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SECTION_KINDS, WebsiteContentSchema, type SiteTemplate, type WebsiteContent, type WebsiteSection } from '@/lib/domain/public-site/schema';
@@ -220,7 +220,41 @@ describe('the header and footer every page shares', () => {
     renderWorkbench(revision(), { frame: { ...FRAME, experience: 'gildops_marketing' } });
     await user.click(within(structure()).getByRole('button', { name: 'Header' }));
     expect(screen.queryByRole('group', { name: 'Navigation' })).toBeNull();
-    expect(screen.getByText(/header are set in the site's code/)).toBeTruthy();
+    // A database without the frame yet: said plainly, and nothing is offered that could not be saved.
+    expect(screen.getByText(/cannot be changed yet/)).toBeTruthy();
+    expect(within(structure()).queryByRole('button', { name: 'Colours' })).toBeNull();
+  });
+
+  it('starts GildOps\' header, footer and colours from the built-in ones and saves only what changed', async () => {
+    const user = userEvent.setup();
+    renderWorkbench(revision([], { frame: null }), { frame: { ...FRAME, experience: 'gildops_marketing' } });
+    const saved = async () => {
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      const content = JSON.parse(String(actions.saveDraftAction.mock.calls.at(-1)![1].get('content'))) as WebsiteContent;
+      expect(WebsiteContentSchema.safeParse(content).success).toBe(true);
+      return content.frame;
+    };
+    await user.click(within(structure()).getByRole('button', { name: 'Header' }));
+    expect((screen.getByLabelText('Main button label') as HTMLInputElement).value).toBe('Get started');
+    await user.clear(screen.getByLabelText('Main button label'));
+    await user.type(screen.getByLabelText('Main button label'), 'Talk to us');
+    await user.click(screen.getByRole('checkbox', { name: 'Products menu' }));
+    expect(await saved()).toEqual({ header: { products: false, action: { href: '/pricing', label: 'Talk to us' } } });
+
+    await user.click(within(structure()).getByRole('button', { name: 'Colours' }));
+    fireEvent.change(screen.getByLabelText('Gold and main button'), { target: { value: '#4477aa' } });
+    fireEvent.change(screen.getAllByLabelText('Text')[0]!, { target: { value: '#dddddd' } });
+    expect(screen.getAllByText(/^Text on .* is hard to read/).length).toBeGreaterThan(0);
+    expect(await saved()).toMatchObject({ header: { products: false }, theme: { gold: '#4477aa', light: { text: '#dddddd' } } });
+    await user.click(screen.getByRole('button', { name: 'Use the built-in colours' }));
+
+    await user.click(within(structure()).getByRole('button', { name: 'Footer' }));
+    await user.click(screen.getAllByRole('button', { name: 'Remove column' })[0]!);
+    expect((await saved())!.footer!.columns.map((column) => column.heading)).toEqual(['Company', 'Account', 'Legal']);
+    await user.click(screen.getByRole('button', { name: 'Use the built-in columns' }));
+    await user.click(within(structure()).getByRole('button', { name: 'Header' }));
+    await user.click(screen.getByRole('button', { name: 'Use the built-in header' }));
+    expect(await saved()).toBeNull();
   });
 });
 

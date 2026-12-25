@@ -6,7 +6,7 @@ import {
   compositionTemplateDocument, createSiteDraft, createWebsite, discardSiteDraft, listCompositionTemplates, publishedGoldHomepage, publishedGoldPage, publishSiteRevision,
   saveCompositionTemplate, siteEditorState, submitSiteRevision, updateSiteDraft,
 } from '@/lib/domain/public-site/public-site';
-import type { WebsiteContent, WebsitePage, WebsiteSection } from '@/lib/domain/public-site/schema';
+import { SiteFrameSchema, type SiteFrame, type WebsiteContent, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { exportVisualDocument, importVisualDocument, VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { startingDocument } from '@/lib/domain/public-site/visual-documents';
 import continuity from '@/features/dev/composition-continuity.json';
@@ -275,6 +275,50 @@ describe('compositions are authored data in website revisions', () => {
     await createSiteDraft(gold.db, { organizationId: gold.organizationId, fromRevisionId: draftId });
     restored = (await siteEditorState(gold.db, gold.organizationId))!.working!;
     expect(homeOf(restored).sections.find((entry) => entry.kind === 'composition')).toEqual(added);
+  });
+
+  it('keeps GildOps\' header, footer and colours with the revision, and to GildOps\' site (20261225130000)', async () => {
+    const gold = await newTenant('frame-gold');
+    const business = await newTenant('frame-business');
+    await makeGildOps(gold);
+    const save = async (t: Tenant, frame: SiteFrame | null | undefined) => {
+      const draft = await working(t);
+      await updateSiteDraft(t.db, { organizationId: t.organizationId, revisionId: draft.id, content: { pages: draft.pages, navigation: draft.navigation, frame } });
+      return draft.id;
+    };
+    // An unchanged website says it has a frame to change, and the public projection does not mention one.
+    const firstId = (await working(gold)).id;
+    expect((await working(gold)).frame).toBeNull();
+    await publish(gold, firstId);
+    expect('frame' in await publishedGoldHomepage(gold.db)).toBe(false);
+
+    const frame: SiteFrame = { header: { action: { label: 'Talk to us', href: '/demo' } }, theme: { gold: '#4477aa', dark: { page: '#000011' } } };
+    const changedId = await save(gold, frame);
+    expect('frame' in await publishedGoldHomepage(gold.db)).toBe(false);
+    // A save that does not name the frame, as an older application's does not, leaves it as it is.
+    await save(gold, undefined);
+    expect((await working(gold)).frame).toEqual(frame);
+    await publish(gold, changedId);
+    expect((await publishedGoldHomepage(gold.db)).frame).toEqual(frame);
+    await expect(pgQuery('update public.public_site_revisions set frame = null where id = $1', [changedId])).rejects.toThrow(/immutable/);
+
+    // A new draft starts from it; saving the built-in frame clears it; restoring brings it back.
+    expect((await working(gold)).frame).toEqual(frame);
+    const clearedId = await save(gold, null);
+    expect((await working(gold)).frame).toBeNull();
+    await discardSiteDraft(gold.db, gold.organizationId, clearedId);
+    await createSiteDraft(gold.db, { organizationId: gold.organizationId, fromRevisionId: changedId });
+    expect((await working(gold)).frame).toEqual(frame);
+
+    // A business's website has none, and cannot be given one.
+    expect((await working(business)).frame).toBeUndefined();
+    await expect(save(business, frame)).rejects.toThrow();
+
+    const link = { label: 'Pricing', href: '/pricing' };
+    for (const entry of [frame, {}, { header: {} }, { header: { products: false } }, { header: { products: true } }, { header: { links: [] } }, { header: { links: [link] } }, { header: { links: [null] } }, { header: { links: Array.from({ length: 9 }, () => link) } }, { header: { action: { label: 'Out', href: 'https://example.test' } } }, { header: null }, { footer: { columns: [] } }, { footer: {} }, { footer: { columns: [{ heading: 'Empty', links: [] }] } }, { footer: { columns: [{ heading: 'Company', links: [link] }] } }, { footer: { columns: Array.from({ length: 5 }, () => ({ heading: 'Company', links: [link] })) } }, { theme: {} }, { theme: { light: {} } }, { theme: { gold: 'red' } }, { theme: { gold: '#D6AC43' } }, { theme: { gold: null } }, { theme: { light: { page: '#ffffff' }, footer: '#000000' } }, { theme: { light: { border: '#ffffff' } } }, { script: 'x' }, [], 'x']) {
+      const { problem } = (await pgQuery('select app.public_site_frame_problem($1::jsonb) as problem', [JSON.stringify(entry)])).rows[0];
+      expect(problem === null, `${JSON.stringify(entry)} -> ${problem}`).toBe(SiteFrameSchema.safeParse(entry).success);
+    }
   });
 
   it('exports a document that imports as a separate composition drawn from identical data', async () => {

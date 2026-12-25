@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { MarketingFrameContent } from '@/lib/marketing/navigation';
 import { FOCUS_RING, cx } from '@/components/class-names';
 import { MarketingActions, MarketingNav } from './marketing-nav';
 
@@ -9,7 +10,7 @@ import { MarketingActions, MarketingNav } from './marketing-nav';
  * One row at every width. The full navigation needs the room it has from `lg`; below that the
  * menu drawer carries it, and Log in stays beside the primary action from `sm`.
  */
-export function MarketingHeader({ name, logoUrl }: { name: string; logoUrl: string | null }) {
+export function MarketingHeader({ name, logoUrl, content }: { name: string; logoUrl: string | null; content: MarketingFrameContent['header'] }) {
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
       <div className="marketing-measure mx-auto flex w-full items-center justify-between gap-4 rounded-full border border-border bg-surface/85 py-2 pr-2 pl-5 shadow-sm backdrop-blur-md">
@@ -22,9 +23,9 @@ export function MarketingHeader({ name, logoUrl }: { name: string; logoUrl: stri
           <span>{name}</span>
         </Link>
         <nav aria-label="Primary" className="hidden min-w-0 flex-1 lg:block">
-          <MarketingNav />
+          <MarketingNav content={content} />
         </nav>
-        <MarketingActions />
+        <MarketingActions content={content} />
       </div>
     </header>
   );

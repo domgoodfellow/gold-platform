@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { BrandStyle } from '@/features/branding/brand-style';
+import { MarketingTheme } from '@/features/marketing-site/frame';
 import { MarketingShell } from '@/components/marketing/marketing-shell';
 import { getPublishedGoldHomepage } from '@/lib/domain/public-site/cached';
 import { getPublicDb } from '@/lib/db/public';
@@ -40,12 +41,14 @@ export default async function AuthLayout({ children }: LayoutProps<'/'>) {
     <div data-brand>
       <RecordViewportClass />
       {site ? <BrandStyle brand={site.brand} /> : null}
+      <MarketingTheme theme={site?.frame?.theme} />
       <MarketingShell
         name={PLATFORM_NAME}
         logoUrl={logoUrl}
         tagline={site?.profile.tagline ?? null}
         contactEmail={site?.profile.contactEmail ?? null}
         contactPhone={site?.profile.contactPhone ?? null}
+        frame={site?.frame}
       >
         <div className="flex flex-1 items-center justify-center px-4 py-10 sm:py-16">
           <div className="w-full max-w-sm rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
