@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKPOINTS } from '@/features/visual-composition/composition';
-import { moveEdge, moveLayer, rebuilt, rebuildMotion, redraw, removeFragment, splitFragment, type Edited } from '@/features/visual-composition/authoring';
+import { joinKey, moveEdge, moveLayer, rebuilt, rebuildMotion, redraw, removeFragment, setSeamStyle, splitFragment, type Edited } from '@/features/visual-composition/authoring';
+import continuity from '@/features/dev/kintsugi-continuity.json';
 import { VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { STARTING_DOCUMENTS, startingDocument } from '@/lib/domain/public-site/visual-documents';
 
@@ -87,5 +88,68 @@ describe('editing a composition', () => {
     const next = done(rebuilt(draft));
     expect(next.motion.tracks.map((track) => track.fragment)).toEqual(['p3']);
     expect(next.motion.socket).toBe('p3');
+  });
+});
+
+describe('a connection and its joins', () => {
+  const connection = () => VisualDocumentSchema.parse(structuredClone(continuity));
+  const window = (document: VisualDocument, breakpoint: (typeof BREAKPOINTS)[number], pair: [string, string]) =>
+    document.layouts[breakpoint].seams.find((seam) => joinKey(seam.between) === joinKey(pair))!.fill;
+
+  it('moves nothing and fills the gold from the starting piece outward, nearest seams first', () => {
+    const document = done(rebuilt(connection()));
+    expect(document.motion.tracks).toEqual([]);
+    expect(document.motion.socket).toBeNull();
+    const near = window(document, 'wide', ['customer', 'activity']);
+    const between = window(document, 'wide', ['p4', 'p5']);
+    const far = window(document, 'wide', ['workflow', 'schedule']);
+    expect(near.start).toBe(0);
+    expect(between.start).toBeGreaterThan(near.start);
+    expect(far.start).toBeGreaterThan(between.start);
+    expect(far.end).toBeLessThanOrEqual(1);
+    for (const breakpoint of BREAKPOINTS) {
+      for (const seam of document.layouts[breakpoint].seams.filter((entry) => entry.style === 'crack')) expect(seam.fill).toEqual({ start: -1, end: 0 });
+    }
+  });
+
+  it('starts the gold elsewhere when the starting piece changes', () => {
+    const draft = connection();
+    draft.motion.behavior.origin = 'schedule';
+    const document = done(rebuilt(draft));
+    expect(window(document, 'wide', ['workflow', 'schedule']).start).toBe(0);
+    expect(window(document, 'wide', ['customer', 'activity']).start).toBeGreaterThan(0);
+  });
+
+  it('makes a join a crack or gold at one width, and times the gold again', () => {
+    const cracked = done(setSeamStyle(connection(), 'wide', ['schedule', 'workflow'], 'crack'));
+    const seam = cracked.layouts.wide.seams.find((entry) => joinKey(entry.between) === 'schedule|workflow')!;
+    expect(seam).toMatchObject({ style: 'crack', fill: { start: -1, end: 0 } });
+    expect(cracked.layouts.medium).toEqual(connection().layouts.medium);
+    const gold = done(setSeamStyle(cracked, 'wide', ['workflow', 'schedule'], 'gold'));
+    expect(gold.layouts.wide).toEqual(connection().layouts.wide);
+    expect(setSeamStyle(connection(), 'wide', ['customer', 'schedule'], 'gold')).toEqual({ error: expect.stringMatching(/do not meet/) });
+  });
+
+  it('keeps every join\'s style when a width is redrawn, and never puts a glint on a crack', () => {
+    const draft = startingDocument('assembly');
+    const plain = draft.layouts.wide.seams.findIndex((_, index) => !draft.layouts.wide.shimmer.includes(index));
+    const pair = draft.layouts.wide.seams[plain]!.between;
+    const marked = done(setSeamStyle(draft, 'wide', pair, 'crack'));
+    marked.layouts.wide.roughness.seed = 'another-seed';
+    const redrawn = done(redraw(marked, ['wide']));
+    for (const seam of redrawn.layouts.wide.seams) expect(seam.style === 'crack', joinKey(seam.between)).toBe(joinKey(seam.between) === joinKey(pair));
+    for (const index of redrawn.layouts.wide.shimmer) expect(redrawn.layouts.wide.seams[index]!.style).toBeUndefined();
+  });
+
+  it('gives a split piece its parent\'s joins, and a new join between the halves is gold', () => {
+    // Splitting a piece of the page gives the new half a surface, so the halves are a new gold join.
+    const page = done(splitFragment(connection(), 'p10'));
+    for (const breakpoint of BREAKPOINTS) {
+      for (const seam of page.layouts[breakpoint].seams.filter((entry) => entry.between.includes('p10-2'))) {
+        expect(seam.style, joinKey(seam.between)).toBe(seam.between.includes('p10') ? undefined : 'crack');
+      }
+    }
+    const schedule = done(splitFragment(connection(), 'schedule'));
+    expect(schedule.layouts.wide.seams.filter((seam) => joinKey(seam.between) === 'schedule-2|workflow').every((seam) => !seam.style)).toBe(true);
   });
 });

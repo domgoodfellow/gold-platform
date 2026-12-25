@@ -7,8 +7,9 @@ import {
   saveCompositionTemplate, siteEditorState, submitSiteRevision, updateSiteDraft,
 } from '@/lib/domain/public-site/public-site';
 import type { WebsiteContent, WebsitePage, WebsiteSection } from '@/lib/domain/public-site/schema';
-import { exportVisualDocument, importVisualDocument, type VisualDocument } from '@/lib/domain/public-site/visual-document';
+import { exportVisualDocument, importVisualDocument, VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { startingDocument } from '@/lib/domain/public-site/visual-documents';
+import continuity from '@/features/dev/kintsugi-continuity.json';
 import { foundBusiness } from '@/tests/support/founding';
 import { withJson, type JsonPath } from '@/tests/support/json-edit';
 
@@ -122,6 +123,54 @@ describe('compositions are authored data in website revisions', () => {
       const document = withJson(startingDocument('assembly'), ...edits);
       const { problem } = (await pgQuery('select app.visual_document_problem($1::jsonb) as problem', [JSON.stringify(document)])).rows[0];
       expect(problem, name).toMatch(message);
+    }
+  });
+
+  it('agrees with the editor on demonstrations and cracks (20261224120000)', async () => {
+    const problem = async (document: unknown) => (await pgQuery('select app.visual_document_problem($1::jsonb) as problem', [JSON.stringify(document)])).rows[0].problem as string | null;
+    const demo = { component: 'demo', view: 'agenda', title: 'Tuesday', items: [{ text: 'Boiler service', meta: '08:30' }, { text: 'Kitchen refit', meta: '11:00', icon: 'job', marked: true }] };
+    const glint = startingDocument('assembly').layouts.wide.shimmer[0]!;
+    const plain = startingDocument('assembly').layouts.wide.seams.findIndex((_, index) => !startingDocument('assembly').layouts.wide.shimmer.includes(index));
+    const accepted = withJson(startingDocument('assembly'), [['fragments', 1, 'content'], demo], [['layouts', 'wide', 'seams', plain, 'style'], 'crack']);
+    expect(VisualDocumentSchema.safeParse(accepted).success).toBe(true);
+    expect(await problem(accepted)).toBeNull();
+    const cases: [string, readonly (readonly [JsonPath, unknown])[]][] = [
+      ['an unknown view', [[['fragments', 1, 'content'], { ...demo, view: 'screenshot' }]]],
+      ['no items', [[['fragments', 1, 'content'], { ...demo, items: [] }]]],
+      ['seven items', [[['fragments', 1, 'content'], { ...demo, items: Array.from({ length: 7 }, () => ({ text: 'An item', meta: '' })) }]]],
+      ['a symbol outside the set', [[['fragments', 1, 'content'], { ...demo, items: [{ text: 'An item', meta: '', icon: 'https://example.com/x.svg' }] }]]],
+      ['an unknown item field', [[['fragments', 1, 'content'], { ...demo, items: [{ text: 'An item', meta: '', html: '<b>x</b>' }] }]]],
+      ['a mark that is not yes or no', [[['fragments', 1, 'content'], { ...demo, items: [{ text: 'An item', meta: '', marked: 'yes' }] }]]],
+      ['an unknown seam style', [[['layouts', 'wide', 'seams', plain, 'style'], 'dashed']]],
+      ['a glint along a crack', [[['layouts', 'wide', 'seams', glint, 'style'], 'crack']]],
+    ];
+    for (const [name, edits] of cases) {
+      const document = withJson(startingDocument('assembly'), ...edits);
+      expect(VisualDocumentSchema.safeParse(document).success, name).toBe(false);
+      expect(await problem(document), name).not.toBeNull();
+    }
+  });
+
+  it('agrees with the editor on connections (20261225100000)', async () => {
+    const problem = async (document: unknown) => (await pgQuery('select app.visual_document_problem($1::jsonb) as problem', [JSON.stringify(document)])).rows[0].problem as string | null;
+    const accepted = structuredClone(continuity);
+    expect(VisualDocumentSchema.safeParse(accepted).success).toBe(true);
+    expect(await problem(accepted)).toBeNull();
+    // The other behaviours keep their meaning without an origin, and accept a null one.
+    expect(await problem(startingDocument('assembly'))).toBeNull();
+    expect(await problem(withJson(startingDocument('repair'), [['motion', 'behavior', 'origin'], null]))).toBeNull();
+    const track = startingDocument('assembly').motion.tracks[0]!;
+    const cases: [string, readonly (readonly [JsonPath, unknown])[]][] = [
+      ['no origin', [[['motion', 'behavior', 'origin'], null]]],
+      ['an origin that is not a piece', [[['motion', 'behavior', 'origin'], 'nowhere']]],
+      ['an origin that is not an id', [[['motion', 'behavior', 'origin'], 7]]],
+      ['a moving piece', [[['motion', 'tracks'], [{ ...track, fragment: 'customer' }]]]],
+      ['an unknown behaviour', [[['motion', 'behavior', 'mode'], 'scatter']]],
+    ];
+    for (const [name, edits] of cases) {
+      const document = withJson(structuredClone(continuity), ...edits);
+      expect(VisualDocumentSchema.safeParse(document).success, name).toBe(false);
+      expect(await problem(document), name).not.toBeNull();
     }
   });
 

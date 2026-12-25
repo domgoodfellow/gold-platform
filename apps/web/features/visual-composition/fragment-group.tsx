@@ -120,6 +120,11 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
       data-easing={motion?.easing}
       style={groupStyle}
     >
+      {motion?.socket ? (
+        // Where the missing piece belongs, recessed, until it is home: under every piece, so the
+        // piece covers it on the way in, and under the seams.
+        <span className="fg-socket" aria-hidden="true" style={{ ...pick(placement(motion.socket), 'clip'), ...fragmentMotionStyle(motion.fragments[motion.socket]!) } as CSSProperties} />
+      ) : null}
       <List className="fg-cells" aria-label={label}>
         {cells.map((cell) => {
           const index = ids.indexOf(cell.fragment);
@@ -144,10 +149,6 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
         })}
       </List>
       <div className="fg-art" aria-hidden="true">
-        {motion?.socket ? (
-          // Where the missing piece belongs, recessed, until it is home.
-          <span className="fg-socket" style={{ ...pick(placement(motion.socket), 'clip'), ...fragmentMotionStyle(motion.fragments[motion.socket]!) } as CSSProperties} />
-        ) : null}
         {ids.map((fragment, index) => (bound.has(fragment) ? null : <Fragment key={fragment}>{surface(fragment, index, true)}</Fragment>))}
         {BREAKPOINTS.map((breakpoint: Breakpoint) => (
           <SeamNetwork
@@ -157,6 +158,7 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
             resolved={layouts[breakpoint]}
             surfaced={surfaced}
             motion={motion ? { seams: motion.seams[breakpoint], fragments: motion.fragments } : undefined}
+            underlay={motion?.mode === 'connect'}
           />
         ))}
       </div>

@@ -7,6 +7,7 @@ import { STARTING_DOCUMENTS, startingDocument } from '@/lib/domain/public-site/v
 import { WebsiteSectionSchema } from '@/lib/domain/public-site/schema';
 import { withJson, type JsonPath } from '@/tests/support/json-edit';
 import { removeFragment } from '@/features/visual-composition/authoring';
+import continuity from '@/features/dev/kintsugi-continuity.json';
 
 /** A starting document with paths set, as a file might arrive. */
 const changed = (mode: 'assembly' | 'repair', ...edits: (readonly [JsonPath, unknown])[]) => withJson(STARTING_DOCUMENTS[mode], ...edits);
@@ -175,5 +176,60 @@ describe('an intro asking for the page’s own actions', () => {
     expect(VisualDocumentSchema.safeParse(changed('repair', [['fragments', 0, 'content', 'pageActions'], true])).success).toBe(true);
     expect(refused(changed('repair', [['fragments', 0, 'content', 'pageActions'], '<StartActions />']))).toBe(true);
     expect(STARTING_DOCUMENTS.repair.fragments[0]!.content).toMatchObject({ component: 'intro', pageActions: true });
+  });
+});
+
+describe('a demonstration and a crack', () => {
+  const demo = { component: 'demo', view: 'board', title: 'Pipeline', items: [{ text: 'Kitchen refit', meta: 'Quoted', icon: 'job', marked: true }, { text: 'Boiler service', meta: 'New' }] };
+
+  it('are part of the format: a demonstration as a piece’s words, a crack as a seam’s style', () => {
+    const document = changed('assembly', [['fragments', 1, 'content'], demo], [['layouts', 'wide', 'seams', 0, 'style'], 'crack']);
+    expect(readVisualDocument(document)?.fragments[1]?.content).toEqual(demo);
+    expect(readVisualDocument(document)?.layouts.wide.seams[0]?.style).toBe('crack');
+    expect(importVisualDocument(exportVisualDocument(readVisualDocument(document)!))).toEqual({ document: readVisualDocument(document) });
+  });
+
+  it('refuse anything outside their closed vocabulary', () => {
+    const cases: unknown[] = [
+      { ...demo, view: 'screenshot' },
+      { ...demo, items: [] },
+      { ...demo, items: Array.from({ length: 7 }, () => ({ text: 'An item', meta: '' })) },
+      { ...demo, items: [{ text: 'An item', meta: '', icon: 'https://example.com/icon.svg' }] },
+      { ...demo, items: [{ text: 'An item', meta: '', html: '<b>bold</b>' }] },
+      { ...demo, items: [{ text: 'An item', meta: '', marked: 'yes' }] },
+      { ...demo, title: '' },
+    ];
+    for (const content of cases) expect(refused(changed('assembly', [['fragments', 1, 'content'], content]))).toBe(true);
+    expect(refused(changed('assembly', [['layouts', 'wide', 'seams', 0, 'style'], 'dashed']))).toBe(true);
+  });
+
+  it('never lets a crack carry a glint: only gold catches the light', () => {
+    const glinting = STARTING_DOCUMENTS.assembly.layouts.wide.shimmer[0]!;
+    expect(refused(changed('assembly', [['layouts', 'wide', 'seams', glinting, 'style'], 'crack']))).toBe(true);
+  });
+});
+
+describe('a connection', () => {
+  const connection = () => structuredClone(continuity) as unknown as VisualDocument;
+
+  it('is part of the format: nothing moves, and the gold runs out from one piece', () => {
+    const document = readVisualDocument(connection());
+    expect(document?.motion.behavior).toMatchObject({ mode: 'connect', origin: 'customer' });
+    expect(document?.motion.tracks).toEqual([]);
+    expect(importVisualDocument(exportVisualDocument(document!))).toEqual({ document });
+    // The other behaviours need no origin, as before.
+    expect(STARTING_DOCUMENTS.assembly.motion.behavior).not.toHaveProperty('origin');
+  });
+
+  it('needs the piece its gold runs out from, and has no animated pieces', () => {
+    const track = STARTING_DOCUMENTS.assembly.motion.tracks[0]!;
+    const cases: [string, readonly (readonly [JsonPath, unknown])[]][] = [
+      ['no origin', [[['motion', 'behavior', 'origin'], null]]],
+      ['an origin that is not a piece', [[['motion', 'behavior', 'origin'], 'nowhere']]],
+      ['an origin that is not an id', [[['motion', 'behavior', 'origin'], 7]]],
+      ['a moving piece', [[['motion', 'tracks'], [{ ...track, fragment: 'customer' }]]]],
+      ['an unknown behaviour', [[['motion', 'behavior', 'mode'], 'scatter']]],
+    ];
+    for (const [name, edits] of cases) expect(refused(withJson(connection(), ...edits)), name).toBe(true);
   });
 });

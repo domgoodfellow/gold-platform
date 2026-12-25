@@ -32,8 +32,14 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-25
+
+- **Compositions can connect without moving.** A composition can be a connection: nothing moves, and as the reader scrolls the gold runs out along its seams from one piece, nearest first, filling lines that are already there as faint cracks. Studio chooses where the gold starts, and switches each join between two pieces between gold and a crack at each width; redrawing, splitting or removing a piece now keeps every join's gold or crack. Cracks fade out toward the composition's edge, so lines in the page dissolve into the page around it. The development lab opens the structural continuity experiment beside the two starting documents.
+
 ## 2026-12-24
 
+- **Compositions can show a product at work, and cracks that are not gold.** A piece of a composition can hold a product demonstration: a call, a board of cards, the steps of a rule or a day's agenda, written as words in Studio, with one item marked in gold. A seam can be a faint crack in the page instead of gold. Studio edits both, and the database checks them as it checks the rest of a composition. In a repair, the missing piece's empty place is now drawn under the pieces, so the piece covers it on the way in instead of showing through grey.
+- **The homepage's product, process and trust sections are plain.** They are drawn as ordinary sections, without porcelain pieces or gold seams, so gold appears only where a composition shows a repair. Their words, links and anchors are unchanged.
 - **The Dialer page's opening is authored in Studio.** GildOps' website can have a Dialer page of its own (slug `dialer`), with its own sections, draft, preview and publication beside the homepage's. Once it is published, `/dialer` opens with its composition, followed by the rest of the Dialer page as before. Until then, `/dialer` is unchanged. The Dialer's own actions stay its catalogue actions, a consultation while it cannot be bought, and a composition can put them first with The page’s own actions first. Publishing the Dialer page changes nothing on the homepage, and the preview says which pages are served at the GildOps root.
 - **One main heading per page.** A composition that opens a page takes the place of its hero. Studio refuses to save a page with both, or with two openings, and so does the database.
 - **Updating a composition to a newer template version keeps the words written here.** Only the pieces whose words were changed in the section keep them. If the newer version removes such a piece, the update is refused with the piece named, so nothing authored is lost; Detach keeps them. The section library calls the kind Composition. The composition editor no longer runs past the side of Inspector when a piece has a long name.

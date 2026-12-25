@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { deriveGeometry, outlineArea, clipPath, type FragmentLayout, type Point } from '@/features/visual-composition/geometry';
 import { BREAKPOINTS, resolveComposition, type Composition } from '@/features/visual-composition/composition';
-import { CLOSING, HERO, PROCESS, PRODUCT_GROUPS, TRUST } from '@/features/marketing-site/compositions';
+import { CLOSING, HERO } from '@/features/marketing-site/compositions';
 
-const COMPOSITIONS: Composition[] = [HERO, ...Object.values(PRODUCT_GROUPS), PROCESS, TRUST, CLOSING];
+const COMPOSITIONS: Composition[] = [HERO, CLOSING];
 const key = ([x, y]: Point) => `${x},${y}`;
 
 /** Every directed edge of every outline, so shared boundaries can be compared from both sides. */

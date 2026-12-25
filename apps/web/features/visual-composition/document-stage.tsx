@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
+import {
+  ArrowRight, Briefcase, CalendarDays, Check, Clock, ListChecks, Mail, MessageSquare, Phone, Receipt, User, Zap, type LucideIcon,
+} from 'lucide-react';
 import { cx } from '@/components/class-names';
 import { ButtonLink } from '@/components/controls/button';
-import type { ContentComponent, VisualContent, VisualDocument } from '@/lib/domain/public-site/visual-document';
+import type { ContentComponent, DemoIcon, VisualContent, VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { FragmentGroup, type FragmentCell } from './fragment-group';
 import { documentComposition, documentMaterials, documentMotion, documentStageStyle } from './document';
 
@@ -105,6 +107,7 @@ const CONTENT: { [K in ContentComponent]: (fragment: string, content: Extract<Vi
       </>
     ),
   }),
+  demo: (fragment, content) => ({ fragment, className: 'vd-demo-cell', content: <Demo content={content} /> }),
   text: (fragment, content) => ({
     fragment,
     className: 'vd-item',
@@ -116,6 +119,58 @@ const CONTENT: { [K in ContentComponent]: (fragment: string, content: Extract<Vi
     ),
   }),
 };
+
+const DEMO_ICONS: Record<DemoIcon, LucideIcon> = {
+  phone: Phone, message: MessageSquare, person: User, mail: Mail, bolt: Zap, job: Briefcase,
+  calendar: CalendarDays, invoice: Receipt, check: Check, clock: Clock, list: ListChecks,
+};
+
+type DemoContent = Extract<VisualContent, { component: 'demo' }>;
+type DemoItem = DemoContent['items'][number];
+
+function DemoLine({ item, lead = false }: { item: DemoItem; lead?: boolean }) {
+  const Icon = item.icon ? DEMO_ICONS[item.icon] : null;
+  return (
+    <li className="vd-demo-item" data-marked={item.marked ? '' : undefined} data-lead={lead ? '' : undefined}>
+      {Icon ? <span className="vd-demo-icon"><Icon aria-hidden size={lead ? 18 : 15} /></span> : null}
+      <span className="vd-demo-text">{item.text}</span>
+      {item.meta ? <span className="vd-demo-meta">{item.meta}</span> : null}
+    </li>
+  );
+}
+
+/**
+ * A demonstration: the title as the figure's caption and the items as a list, arranged by its view.
+ * A board groups its cards into columns by their detail, in the order the columns first appear.
+ */
+function Demo({ content }: { content: DemoContent }) {
+  if (content.view === 'board') {
+    const columns = [...new Set(content.items.map((item) => item.meta))];
+    return (
+      <figure className="vd-demo" data-view="board">
+        <figcaption className="vd-demo-title">{content.title}</figcaption>
+        <div className="vd-demo-board">
+          {columns.map((column) => (
+            <div key={column} className="vd-demo-column">
+              {column ? <span className="vd-demo-column-name">{column}</span> : null}
+              <ul className="vd-demo-items">
+                {content.items.filter((item) => item.meta === column).map((item, index) => <DemoLine key={index} item={{ ...item, meta: '' }} />)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </figure>
+    );
+  }
+  return (
+    <figure className="vd-demo" data-view={content.view}>
+      <figcaption className="vd-demo-title">{content.title}</figcaption>
+      <ul className="vd-demo-items">
+        {content.items.map((item, index) => <DemoLine key={index} item={item} lead={content.view === 'call' && index === 0} />)}
+      </ul>
+    </figure>
+  );
+}
 
 function contentCell(fragment: string, content: VisualContent, pageActions: ReactNode): FragmentCell {
   const render = CONTENT[content.component] as (fragment: string, content: VisualContent, pageActions: ReactNode) => FragmentCell;

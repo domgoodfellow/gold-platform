@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { WebsiteSection } from '@/lib/domain/public-site/schema';
 import { ButtonLink } from '@/components/controls/button';
 import { ClosingComposition } from './closing';
@@ -7,27 +7,18 @@ import { MarketingSection } from '@/components/marketing/marketing-page';
 import { SectionView, type SectionDecorator } from '@/features/public-site/section-renderers';
 import type { FormSectionContext } from '@/features/public-site/form-section';
 import { FragmentGroup, type FragmentCell } from '@/features/visual-composition/fragment-group';
-import { HERO, PROCESS, PRODUCT_GROUPS, TRUST } from './compositions';
+import { HERO } from './compositions';
 import { homepageBlocks, type HomepageBlock } from './homepage-model';
 import { CompositionBlock } from './pages';
 
 type Block<K extends HomepageBlock['kind']> = Extract<HomepageBlock, { kind: K }>;
 
-/** Which fragment of each product-group composition holds which product, and its material. */
-const PRODUCT_FRAGMENTS = ['a', 'b', 'c'] as const;
-const PRODUCT_MATERIALS = {
-  tools: { a: 'porcelain', b: 'mist', c: 'cobalt' },
-  ai: { a: 'porcelain', b: 'cobalt', c: 'mist' },
-  connected: { a: 'mist', b: 'porcelain', c: 'porcelain', key: 'cobalt' },
-} as const;
-/** The fragment given the most room in its arrangement, whose product reads first. */
-const LEADING_FRAGMENT: Partial<Record<keyof typeof PRODUCT_MATERIALS, string>> = { ai: 'a' };
-
 /**
- * GildOps' homepage: its published sections, in published order, each drawn by a composition
- * of its own. The words, links and order come from the published revision; each product is matched
- * to the inventory by its destination. A section without a composition, or one whose content does
- * not fit it, is drawn by the shared renderer exactly as before.
+ * GildOps' homepage: its published sections, in published order. The opening and the closing are
+ * compositions; the product groups, the process and the trust statements are plain sections drawn by
+ * the shared renderer, so gold is left to the compositions that show a repair. Each product group
+ * keeps its anchor, which the opening links to. The words, links and order come from the published
+ * revision.
  */
 export function MarketingHomepage({ sections, context, decorate }: {
   sections: WebsiteSection[];
@@ -48,9 +39,9 @@ export function MarketingHomepage({ sections, context, decorate }: {
 function renderBlock(block: HomepageBlock, context: FormSectionContext) {
   switch (block.kind) {
     case 'hero': return <Hero block={block} />;
-    case 'products': return <ProductGroup block={block} />;
-    case 'process': return <Process block={block} />;
-    case 'trust': return <Trust block={block} />;
+    case 'products': return <ProductGroup block={block} context={context} />;
+    case 'process': return <Plain section={block.section} context={context} />;
+    case 'trust': return <Plain section={block.section} context={context} />;
     case 'composition':
       return <CompositionBlock section={block.section} context={context} />;
     case 'closing': {
@@ -114,101 +105,21 @@ function Hero({ block: { section, groups } }: { block: Block<'hero'> }) {
   );
 }
 
-function SectionHeading({ id, heading, body }: { id: string; heading: string; body?: string }) {
-  return (
-    <header className="ms-section-heading">
-      <h2 id={id}>{heading}</h2>
-      {body ? <p>{body}</p> : null}
-    </header>
-  );
-}
-
-function ProductGroup({ block: { section, group, entries } }: { block: Block<'products'> }) {
-  const headingId = `${group.key}-heading`;
+/** A product group as an ordinary section, under the anchor the opening points to. */
+function ProductGroup({ block: { section, group }, context }: { block: Block<'products'>; context: FormSectionContext }) {
   return (
     <MarketingSection kind="capabilities">
-      <section id={group.key} aria-labelledby={headingId} className="ms-anchor">
-        <SectionHeading id={headingId} heading={section.heading} body={section.body} />
-        <FragmentGroup
-          id={`products-${section.id}`}
-          as="ul"
-          composition={PRODUCT_GROUPS[group.key]}
-          materials={PRODUCT_MATERIALS[group.key]}
-          cells={entries.map(({ item, href, offering }, index) => ({
-            key: offering.id,
-            fragment: PRODUCT_FRAGMENTS[index]!,
-            href,
-            className: LEADING_FRAGMENT[group.key] === PRODUCT_FRAGMENTS[index] ? 'ms-product ms-product-lead' : 'ms-product',
-            content: (
-              <>
-                <div className="ms-product-top">
-                  <h3>{item.title}</h3>
-                  <ArrowUpRight aria-hidden size={20} />
-                </div>
-                <p>{item.body}</p>
-              </>
-            ),
-          }))}
-        />
-      </section>
+      <div id={group.key} className="ms-anchor">
+        <SectionView section={section} context={context} anchored={false} />
+      </div>
     </MarketingSection>
   );
 }
 
-function Process({ block: { section } }: { block: Block<'process'> }) {
-  const headingId = `process-${section.id}`;
+function Plain({ section, context }: { section: WebsiteSection; context: FormSectionContext }) {
   return (
-    <MarketingSection kind="process">
-      <section id="how-it-works" aria-labelledby={headingId} className="ms-anchor">
-        <SectionHeading id={headingId} heading={section.heading} />
-        <FragmentGroup
-          id={`process-${section.id}`}
-          as="ol"
-          composition={PROCESS}
-          materials={{ s1: 'porcelain', s2: 'mist', s3: 'porcelain', s4: 'mist' }}
-          cells={section.items.map((item, index) => ({
-            key: `${index}`,
-            fragment: `s${index + 1}`,
-            className: 'ms-step',
-            content: (
-              <>
-                <span className="ms-step-number">{item.step}</span>
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
-              </>
-            ),
-          }))}
-        />
-      </section>
-    </MarketingSection>
-  );
-}
-
-function Trust({ block: { section } }: { block: Block<'trust'> }) {
-  const headingId = `trust-${section.id}`;
-  return (
-    <MarketingSection kind="trust">
-      <section aria-labelledby={headingId}>
-        <FragmentGroup
-          id={`trust-${section.id}`}
-          composition={TRUST}
-          materials={{ heading: 'ground', t1: 'quiet', t2: 'quiet', t3: 'quiet', t4: 'quiet' }}
-          cells={[
-            { fragment: 'heading', className: 'ms-trust-heading', content: <h2 id={headingId}>{section.heading}</h2> },
-            ...section.items.map((item, index): FragmentCell => ({
-              key: `${index}`,
-              fragment: `t${index + 1}`,
-              className: 'ms-trust',
-              content: (
-                <>
-                  <h3>{item.title}</h3>
-                  <p>{item.body}</p>
-                </>
-              ),
-            })),
-          ]}
-        />
-      </section>
+    <MarketingSection kind={section.kind}>
+      <SectionView section={section} context={context} anchored />
     </MarketingSection>
   );
 }

@@ -10,14 +10,15 @@ import { InternalHrefSchema, PublicLinkSchema } from '@/lib/domain/public-site/l
  * - the canvas: how wide it may grow, how short a row may be, how it behaves on narrow screens;
  * - materials: reusable surface definitions with light and dark colours;
  * - fragments: stable ids in layer order, each with a material and, optionally, content bound to a
- *   registered component (`intro`, `link`, `text`);
+ *   registered component (`intro`, `link`, `text`, `demo`);
  * - layouts, one per width: the grid, each fragment's area, and the geometry drawn from it — every
  *   fragment's outline, its outer edges, and every seam with the two fragments it lies between and
- *   when its gold fills. Geometry is stored, not recomputed, so a published composition is drawn the
- *   same way however the authoring tools change;
+ *   when its gold fills, or that it is a crack no gold fills. Geometry is stored, not recomputed, so
+ *   a published composition is drawn the same way however the authoring tools change;
  * - gold and lighting;
  * - motion: a named behaviour (the authoring tool's inputs), and the animation tracks it produced —
- *   each moving fragment's two keyframes (where it starts at every width, and home) and its timing.
+ *   each moving fragment's two keyframes (where it starts at every width, and home) and its timing;
+ *   in a connection nothing moves and only the seams' gold is timed.
  *
  * The vocabulary is closed. Colours are hex values, text is text, links stay inside the website,
  * numbers are bounded. There is no HTML, CSS, script, component name outside the registry, or URL
@@ -32,7 +33,11 @@ export const VISUAL_DOCUMENT_VERSION = 1;
 export const VISUAL_BREAKPOINTS = ['compact', 'medium', 'wide'] as const;
 export type VisualBreakpoint = (typeof VISUAL_BREAKPOINTS)[number];
 
-export const COMPOSITION_MODES = ['assembly', 'repair'] as const;
+/**
+ * Assembly: separated pieces come together. Repair: one piece returns to its place. Connect: nothing
+ * moves; the gold runs out along the seams from one piece, nearest seams first.
+ */
+export const COMPOSITION_MODES = ['assembly', 'repair', 'connect'] as const;
 export type CompositionMode = (typeof COMPOSITION_MODES)[number];
 export const ASSEMBLY_ORDERS = ['outside-in', 'inside-out', 'reading'] as const;
 export type AssemblyOrder = (typeof ASSEMBLY_ORDERS)[number];
@@ -43,8 +48,23 @@ export const SCROLL_ANCHORS = ['viewport', 'page-top'] as const;
 /** Narrow screens: the full movement, a shorter one, or none (shown whole). */
 export const COMPACT_MOTION = ['full', 'reduced', 'still'] as const;
 export type CompactMotion = (typeof COMPACT_MOTION)[number];
-export const CONTENT_COMPONENTS = ['intro', 'link', 'text'] as const;
+export const CONTENT_COMPONENTS = ['intro', 'link', 'text', 'demo'] as const;
 export type ContentComponent = (typeof CONTENT_COMPONENTS)[number];
+/**
+ * How a demonstration is arranged: a call in progress, a board of cards in columns, the steps of a
+ * rule, or a day's agenda. Each is drawn by the engine from the items' words alone.
+ */
+export const DEMO_VIEWS = ['call', 'board', 'steps', 'agenda'] as const;
+export type DemoView = (typeof DEMO_VIEWS)[number];
+/** The closed set of small symbols a demonstration item may carry. */
+export const DEMO_ICONS = ['phone', 'message', 'person', 'mail', 'bolt', 'job', 'calendar', 'invoice', 'check', 'clock', 'list'] as const;
+export type DemoIcon = (typeof DEMO_ICONS)[number];
+/**
+ * How a seam is drawn: `gold`, the repair, or `crack`, a faint hairline in the surface that no
+ * gold has filled, which never moves and is the same at every progress.
+ */
+export const SEAM_STYLES = ['gold', 'crack'] as const;
+export type SeamStyle = (typeof SEAM_STYLES)[number];
 
 /** Resource limits for one document. `app.visual_document_problem` repeats them. */
 export const VISUAL_LIMITS = {
@@ -58,6 +78,7 @@ export const VISUAL_LIMITS = {
   seams: 160,
   seamPoints: 240,
   shimmer: 6,
+  demoItems: 6,
   /** The widest a composition may grow, in CSS pixels. */
   maxWidth: { min: 960, max: 1920 },
   /** The shortest a grid row may be, in rem. */
@@ -113,6 +134,22 @@ const ContentSchema = z.discriminatedUnion('component', [
   }).strict(),
   z.object({ component: z.literal('link'), title: text(1, 120), body: z.string().trim().max(300), href: InternalHrefSchema }).strict(),
   z.object({ component: z.literal('text'), title: text(1, 120), body: z.string().trim().max(400) }).strict(),
+  /**
+   * A demonstration of a product: a short title and up to six items, each a line of words with an
+   * optional symbol and a quieter detail. `marked` picks out the item the composition follows from
+   * piece to piece (one customer, say). It is an illustration made of text, never a picture of a screen.
+   */
+  z.object({
+    component: z.literal('demo'),
+    view: z.enum(DEMO_VIEWS),
+    title: text(1, 60),
+    items: z.array(z.object({
+      icon: z.enum(DEMO_ICONS).optional(),
+      text: text(1, 60),
+      meta: z.string().trim().max(40),
+      marked: z.boolean().optional(),
+    }).strict()).min(1).max(VISUAL_LIMITS.demoItems),
+  }).strict(),
 ]);
 export type VisualContent = z.infer<typeof ContentSchema>;
 
@@ -132,6 +169,8 @@ const SeamSchema = z.object({
   points: z.array(point).min(2).max(VISUAL_LIMITS.seamPoints),
   /** When the gold fills it, on the progress scale. `{ start: -1, end: 0 }`: always gold. */
   fill: WindowSchema,
+  /** Absent: gold. `crack`: a faint hairline, always shown, that motion never fills. */
+  style: z.literal('crack').optional(),
 }).strict();
 export type VisualSeam = z.infer<typeof SeamSchema>;
 
@@ -185,6 +224,8 @@ const MotionSchema = z.object({
     /** Fixes the small variations in direction, reach and turn, so the same behaviour always moves the same way. */
     seed: text(1, 40),
     missing: id.nullable(),
+    /** Connect: the piece the gold runs out from. Absent or null in the other behaviours. */
+    origin: id.nullable().optional(),
     order: z.enum(ASSEMBLY_ORDERS),
     distance: share,
     rotation: share,
@@ -276,6 +317,7 @@ export function visualDocumentProblem(document: VisualDocument): string | null {
       if (seam.fill.end <= seam.fill.start) return 'A seam’s gold must finish after it starts.';
     }
     if (layout.shimmer.some((index) => index >= layout.seams.length)) return `A glint in the ${name} layout names a seam that does not exist.`;
+    if (layout.shimmer.some((index) => layout.seams[index]?.style === 'crack')) return `A glint in the ${name} layout runs along a crack; only gold seams catch the light.`;
   }
 
   const { motion } = document;
@@ -289,6 +331,9 @@ export function visualDocumentProblem(document: VisualDocument): string | null {
   if (motion.socket !== null && !tracked.has(motion.socket)) return 'Only a moving piece can leave a socket.';
   if (motion.behavior.missing !== null && !fragmentSet.has(motion.behavior.missing)) return 'The missing piece does not exist.';
   if (motion.behavior.mode === 'repair' && motion.behavior.missing === null) return 'Choose the missing piece to repair.';
+  if (motion.behavior.origin != null && !fragmentSet.has(motion.behavior.origin)) return 'The piece the gold runs out from does not exist.';
+  if (motion.behavior.mode === 'connect' && motion.behavior.origin == null) return 'Choose the piece the gold runs out from.';
+  if (motion.behavior.mode === 'connect' && motion.tracks.length) return 'In a connection nothing moves; it has no animated pieces.';
   const forwards = motion.scroll.anchor === 'page-top' ? motion.scroll.end > motion.scroll.start : motion.scroll.end < motion.scroll.start;
   if (!forwards) return motion.scroll.anchor === 'page-top' ? 'The composition must be whole after it starts.' : 'The line where it is whole must sit above the line where it starts.';
   if (Math.abs(motion.scroll.end - motion.scroll.start) < 0.1) return 'Leave at least a tenth of a window between start and whole.';

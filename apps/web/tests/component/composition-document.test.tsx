@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BREAKPOINTS, resolveComposition, type Composition } from '@/features/visual-composition/composition';
 import { FragmentGroup } from '@/features/visual-composition/fragment-group';
+import { pathData } from '@/features/visual-composition/geometry';
 import { planMotion } from '@/features/visual-composition/motion';
 import { movingFragments } from '@/features/visual-composition/authoring';
 import { documentMaterials } from '@/features/visual-composition/document';
@@ -14,6 +15,7 @@ import { CompositionEditor } from '@/features/studio/website/composition-editor'
 import { CompositionSection } from '@/features/public-site/composition-section';
 import { VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { STARTING_DOCUMENTS, startingDocument } from '@/lib/domain/public-site/visual-documents';
+import continuity from '@/features/dev/kintsugi-continuity.json';
 
 afterEach(cleanup);
 
@@ -106,6 +108,57 @@ describe('a composition section', () => {
     expect(alone).not.toContain('class="vd-secondary"');
   });
 
+  it('draws a demonstration as a captioned list of its words, its marked item picked out, and a board in columns', () => {
+    const document = startingDocument('assembly');
+    document.fragments[1]!.content = {
+      component: 'demo', view: 'board', title: 'Pipeline',
+      items: [{ text: 'Boiler service', meta: 'New' }, { text: '<b>Kitchen</b> refit', meta: 'Quoted', marked: true }, { text: 'Roof repair', meta: 'Quoted' }],
+    };
+    const html = renderToStaticMarkup(<DocumentStage id="demo" document={document} />);
+    expect(html).toContain('<figure class="vd-demo" data-view="board"><figcaption class="vd-demo-title">Pipeline</figcaption>');
+    expect(html.match(/class="vd-demo-column"/g)).toHaveLength(2);
+    expect(html).toContain('&lt;b&gt;Kitchen&lt;/b&gt; refit');
+    expect(html).not.toContain('<b>');
+    expect(html.match(/data-marked=""/g)).toHaveLength(1);
+  });
+
+  it('draws a crack as one faint hairline, never as gold', () => {
+    const document = startingDocument('assembly');
+    const seams = document.layouts.wide.seams;
+    const crack = seams.findIndex((_, index) => !document.layouts.wide.shimmer.includes(index));
+    seams[crack]!.style = 'crack';
+    const html = renderToStaticMarkup(<DocumentStage id="crack" document={document} />);
+    const wide = html.slice(html.indexOf('data-breakpoint="wide"'));
+    expect(wide.match(/class="fg-crack"/g)).toHaveLength(1);
+    expect(wide.slice(0, wide.indexOf('</svg>')).match(/class="fg-seam"/g)).toHaveLength(seams.length - 1);
+    // The crack fades toward the composition's edge, through a mask in the drawing's own units.
+    expect(wide).toContain('class="fg-crack" d=');
+    expect(wide).toMatch(/class="fg-crack"[^>]*mask="url\(#crack-wide-fade\)"/);
+    expect(wide).toContain('<mask id="crack-wide-fade"');
+  });
+
+  it('draws a connection whole and still, with every crack faded and only its gold timed', () => {
+    const document = VisualDocumentSchema.parse(continuity);
+    const html = renderToStaticMarkup(<DocumentStage id="continuity" document={document} />);
+    expect(html).toContain('data-motion="connect"');
+    expect(html).not.toContain('data-kg-fragment');
+    expect(html).not.toContain('fg-socket');
+    const wide = html.slice(html.indexOf('data-breakpoint="wide"'));
+    const gold = document.layouts.wide.seams.filter((seam) => !seam.style);
+    expect(wide.slice(0, wide.indexOf('</svg>')).match(/class="fg-seam"/g)).toHaveLength(gold.length);
+    // Nothing moves, so each gold seam is already a crack in the surface before its gold fills it.
+    const crack = /class="fg-crack" d="([^"]*)"/.exec(wide)![1]!;
+    for (const seam of gold) expect(crack).toContain(pathData(seam.points));
+  });
+
+  it('draws a missing piece\'s place under every piece, so the piece covers it on the way in', () => {
+    const html = renderToStaticMarkup(<DocumentStage id="socket" document={startingDocument('repair')} />);
+    const socket = html.indexOf('class="fg-socket"');
+    expect(socket).toBeGreaterThan(-1);
+    expect(socket).toBeLessThan(html.indexOf('class="fg-cells"'));
+    expect(html.slice(html.indexOf('class="fg-art"'))).not.toContain('fg-socket');
+  });
+
   it('is shown whole unless it follows the scroll or is held at a point', () => {
     const section = { id: '11111111-1111-4111-8111-111111111111', kind: 'composition' as const, document: startingDocument('repair'), source: null, overrides: [] };
     const still = renderToStaticMarkup(<CompositionSection section={section} context={{ mode: 'live', forms: {} }} />);
@@ -158,6 +211,39 @@ describe('the composition editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Move the left edge out' }));
     expect(seen).not.toHaveBeenCalled();
     expect(screen.getByText(/No single neighbour spans that whole side/)).toBeTruthy();
+  });
+
+  it('edits a demonstration\'s title and items, and marks one in gold', () => {
+    const start = startingDocument('assembly');
+    start.fragments[1]!.content = { component: 'demo', view: 'steps', title: 'A rule', items: [{ text: 'A step', meta: '' }] };
+    const seen = vi.fn<(document: VisualDocument) => void>();
+    render(<Harness start={start} seen={seen} />);
+    const last = () => seen.mock.calls.at(-1)![0];
+    fireEvent.click(screen.getByRole('button', { name: start.fragments[1]!.label }));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'When a quote is accepted' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add an item' }));
+    fireEvent.change(screen.getByLabelText('Item 2'), { target: { value: 'Create a job' } });
+    fireEvent.click(screen.getAllByRole('switch', { name: 'Marked in gold' })[1]!);
+    expect(last().fragments[1]!.content).toEqual({ component: 'demo', view: 'steps', title: 'When a quote is accepted', items: [{ text: 'A step', meta: '' }, { text: 'Create a job', meta: '', marked: true }] });
+    expect(VisualDocumentSchema.safeParse(last()).success).toBe(true);
+  });
+
+  it('in a connection, chooses where the gold starts and which joins are gold, at the chosen width', () => {
+    const seen = vi.fn<(document: VisualDocument) => void>();
+    render(<Harness start={VisualDocumentSchema.parse(continuity)} seen={seen} />);
+    const last = () => seen.mock.calls.at(-1)![0];
+    expect(screen.getByText('Gold starts from')).toBeTruthy();
+    expect(screen.queryByLabelText('Separation')).toBeNull();
+    expect(screen.queryByLabelText('Turn')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Workflow' }));
+    const join = screen.getByRole('switch', { name: 'Gold with Schedule' });
+    expect(join.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('switch', { name: 'Gold with Page 2' }).getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(join);
+    const seam = last().layouts.wide.seams.find((entry) => entry.between.includes('workflow') && entry.between.includes('schedule'))!;
+    expect(seam.style).toBe('crack');
+    expect(last().layouts.medium.seams.find((entry) => entry.between.includes('workflow') && entry.between.includes('schedule'))!.style).toBeUndefined();
+    expect(VisualDocumentSchema.safeParse(last()).success).toBe(true);
   });
 
   it('edits a piece\'s starting position, the motion, the boundaries and a material colour', () => {

@@ -42,11 +42,10 @@ describe('the homepage composes its published content, never replaces it', () =>
     expect(html).not.toMatch(/<img|<canvas|<image/);
   });
 
-  it('gives every seeded section a composition of its own', () => {
+  it('composes the opening and the closing, and draws the products, process and trust as plain sections (owner decision, 2026-12-24)', () => {
     expect(homepageBlocks(sections).map((block) => block.kind)).toEqual(['hero', 'products', 'products', 'products', 'process', 'trust', 'closing']);
-    for (const name of ['hero', 'tools', 'ai', 'connected', 'process', 'trust', 'closing']) {
-      expect(html).toContain(`data-fragment-group="${name}"`);
-    }
+    expect([...html.matchAll(/data-fragment-group="([a-z-]+)"/g)].map((match) => match[1])).toEqual(['hero', 'closing']);
+    for (const kind of ['capabilities', 'process', 'trust']) expect(html).toContain(`data-section="${kind}"`);
   });
 
   it('matches each product to the inventory by destination, and draws only its published words', () => {
@@ -62,7 +61,7 @@ describe('the homepage composes its published content, never replaces it', () =>
 
   it('keeps one h1, the process as an ordered list, and each hero link pointing at a group on the page', () => {
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toMatch(/<ol class="fg-cells"/);
+    expect(html.slice(html.indexOf('id="how-it-works"'))).toMatch(/^[^]*?<ol\b/);
     const targets = [...html.matchAll(/class="fg-content ms-hero-group" href="#([a-z]+)"/g)].map((match) => match[1]);
     expect(targets).toEqual(['tools', 'ai', 'connected']);
     for (const target of targets) expect(html).toContain(`id="${target}"`);

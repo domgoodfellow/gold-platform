@@ -6,11 +6,11 @@ import { Button } from '@/components/controls/button';
 import { ErrorText } from '@/components/controls/inputs';
 import { cx } from '@/components/class-names';
 import {
-  ASSEMBLY_ORDERS, COMPACT_MOTION, COMPOSITION_EASINGS, VISUAL_BREAKPOINTS, VISUAL_LIMITS,
-  type ContentComponent, type Paint, type VisualContent, type VisualDocument, type VisualMaterial,
+  ASSEMBLY_ORDERS, COMPACT_MOTION, COMPOSITION_EASINGS, CONTENT_COMPONENTS, DEMO_ICONS, DEMO_VIEWS, VISUAL_BREAKPOINTS, VISUAL_LIMITS,
+  type ContentComponent, type DemoIcon, type DemoView, type Paint, type VisualContent, type VisualDocument, type VisualMaterial,
 } from '@/lib/domain/public-site/visual-document';
 import {
-  GOLD_PRESETS, MATERIAL_PRESETS, moveEdge, moveLayer, rebuilt, redraw, removeFragment, retimeSeams, splitFragment,
+  GOLD_PRESETS, MATERIAL_PRESETS, joinKey, moveEdge, moveLayer, rebuilt, redraw, removeFragment, retimeSeams, setSeamStyle, splitFragment,
   type Edited, type Side,
 } from '@/features/visual-composition/authoring';
 import type { Breakpoint } from '@/features/visual-composition/composition';
@@ -18,8 +18,8 @@ import { Choice, Colour, Group, Range, Text, Toggle } from './composition-contro
 
 /**
  * Edits one visual document: its pieces (layers), each piece's material, content, area and motion,
- * the materials themselves, the shape of each width's arrangement, gold, light, motion behaviour,
- * scroll and boundaries. Every change goes through the authoring tools or a bounded field, so the
+ * which of its joins at each width are gold and which are cracks, the materials themselves, the
+ * shape of each width's arrangement, gold, light, motion behaviour, scroll and boundaries. Every change goes through the authoring tools or a bounded field, so the
  * editor can only produce what the document format accepts; a structural edit that cannot be made
  * (a piece too small to split, say) says why beside the control and changes nothing.
  *
@@ -30,7 +30,12 @@ const WIDTH_NAMES: Record<Breakpoint, string> = { wide: 'Wide', medium: 'Medium'
 const ORDER_NAMES: Record<string, string> = { 'outside-in': 'Outer pieces first', 'inside-out': 'Inner pieces first', reading: 'Reading order' };
 const EASING_NAMES: Record<string, string> = { settle: 'Settle', firm: 'Firm', smooth: 'Smooth', linear: 'Even' };
 const COMPACT_NAMES: Record<string, string> = { full: 'Full movement', reduced: 'Shorter movement', still: 'Shown whole' };
-const COMPONENT_NAMES: Record<ContentComponent | 'none', string> = { none: 'None', intro: 'Heading and actions', link: 'Link', text: 'Text' };
+const COMPONENT_NAMES: Record<ContentComponent | 'none', string> = { none: 'None', intro: 'Heading and actions', link: 'Link', text: 'Text', demo: 'Product demonstration' };
+const VIEW_NAMES: Record<DemoView, string> = { call: 'A call', board: 'A board of cards', steps: 'Steps of a rule', agenda: 'A day’s agenda' };
+const ICON_NAMES: Record<DemoIcon | 'none', string> = {
+  none: 'No symbol', phone: 'Phone', message: 'Message', person: 'Person', mail: 'Email', bolt: 'Trigger', job: 'Job',
+  calendar: 'Calendar', invoice: 'Invoice', check: 'Done', clock: 'Time', list: 'List',
+};
 const SIDE_NAMES: Record<Side, string> = { left: 'Left', right: 'Right', up: 'Top', down: 'Bottom' };
 
 const options = (values: readonly string[], names: Record<string, string>) => values.map((value) => ({ value, label: names[value] ?? value }));
@@ -41,6 +46,7 @@ function blankContent(component: ContentComponent): VisualContent {
     case 'intro': return { component, label: '', heading: 'A heading', level: 2, body: '', actions: [] };
     case 'link': return { component, title: 'A link', body: '', href: '/' };
     case 'text': return { component, title: 'A title', body: '' };
+    case 'demo': return { component, view: 'steps', title: 'A title', items: [{ text: 'A step', meta: '' }] };
   }
 }
 
@@ -79,6 +85,13 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
   const [column, row, columns, rows] = layout.areas[selected.id]!;
   const materialOptions = document.materials.map((entry) => ({ value: entry.id, label: entry.label }));
   const surfaced = document.fragments.filter((fragment) => !document.materials.find((entry) => entry.id === fragment.material)?.ground);
+  const connection = document.motion.behavior.mode === 'connect';
+  // The selected piece's joins at this width: each neighbour once, gold unless every seam there is a crack.
+  const joins = [...new Map(layout.seams.filter((seam) => seam.between.includes(selected.id)).map((seam) => {
+    const other = seam.between[0] === selected.id ? seam.between[1] : seam.between[0];
+    return [other, layout.seams.filter((entry) => joinKey(entry.between) === joinKey(seam.between)).every((entry) => entry.style === 'crack')] as const;
+  }))];
+  const labelOf = (id: string) => document.fragments.find((fragment) => fragment.id === id)?.label ?? id;
 
   return (
     <div className="grid gap-6">
@@ -130,6 +143,19 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
             ))}
           </div>
         </div>
+        {joins.length ? (
+          <div className="grid gap-2">
+            {joins.map(([other, cracked]) => (
+              <Toggle
+                key={other}
+                id={`kg-join-${other}`}
+                label={`Gold with ${labelOf(other)}`}
+                checked={!cracked}
+                onChange={(value) => apply(setSeamStyle(document, breakpoint, [selected.id, other], value ? 'gold' : 'crack'))}
+              />
+            ))}
+          </div>
+        ) : null}
         {track ? (
           <div className="grid gap-3">
             <Range id="kg-track-start" label="Sets off" value={track.start} max={0.95} onChange={(value) => apply(timed(document, selected.id, { start: Math.min(value, track.end - 0.05) }))} format={percent} />
@@ -205,25 +231,42 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
           id="kg-mode"
           label="Behaviour"
           value={document.motion.behavior.mode}
-          options={[{ value: 'assembly', label: 'Assembly: pieces come together' }, { value: 'repair', label: 'Repair: one piece returns' }]}
+          options={[
+            { value: 'assembly', label: 'Assembly: pieces come together' },
+            { value: 'repair', label: 'Repair: one piece returns' },
+            { value: 'connect', label: 'Connection: gold runs out from one piece' },
+          ]}
           onChange={(value) => behave((draft) => {
-            draft.motion.behavior.mode = value as VisualDocument['motion']['behavior']['mode'];
-            draft.motion.behavior.missing = value === 'repair' ? (surfaced.find((fragment) => fragment.id === selected.id) ?? surfaced[0])?.id ?? null : null;
+            const { behavior } = draft.motion;
+            behavior.mode = value as VisualDocument['motion']['behavior']['mode'];
+            behavior.missing = value === 'repair' ? (surfaced.find((fragment) => fragment.id === selected.id) ?? surfaced[0])?.id ?? null : null;
+            if (value === 'connect') behavior.origin = selected.id;
+            else delete behavior.origin;
           })}
         />
         {document.motion.behavior.mode === 'repair' ? (
           <Choice id="kg-missing" label="Missing piece" value={document.motion.behavior.missing ?? ''} options={surfaced.map((fragment) => ({ value: fragment.id, label: fragment.label }))} onChange={(value) => behave((draft) => { draft.motion.behavior.missing = value; })} />
+        ) : connection ? (
+          <Choice id="kg-origin" label="Gold starts from" value={document.motion.behavior.origin ?? ''} options={document.fragments.map((fragment) => ({ value: fragment.id, label: fragment.label }))} onChange={(value) => behave((draft) => { draft.motion.behavior.origin = value; })} />
         ) : (
           <>
             <Choice id="kg-order" label="Arrival" value={document.motion.behavior.order} options={options(ASSEMBLY_ORDERS, ORDER_NAMES)} onChange={(value) => behave((draft) => { draft.motion.behavior.order = value as VisualDocument['motion']['behavior']['order']; })} />
             <Range id="kg-stagger" label="Stagger" value={document.motion.behavior.stagger} onChange={(value) => behave((draft) => { draft.motion.behavior.stagger = value; })} />
           </>
         )}
-        <Range id="kg-distance" label="Separation" value={document.motion.behavior.distance} onChange={(value) => behave((draft) => { draft.motion.behavior.distance = value; })} />
-        <Range id="kg-rotation" label="Turn" value={document.motion.behavior.rotation} onChange={(value) => behave((draft) => { draft.motion.behavior.rotation = value; })} />
+        {connection ? null : (
+          <>
+            <Range id="kg-distance" label="Separation" value={document.motion.behavior.distance} onChange={(value) => behave((draft) => { draft.motion.behavior.distance = value; })} />
+            <Range id="kg-rotation" label="Turn" value={document.motion.behavior.rotation} onChange={(value) => behave((draft) => { draft.motion.behavior.rotation = value; })} />
+          </>
+        )}
         <Range id="kg-seam-fill" label="Gold fill time" value={document.motion.behavior.seamFill} min={0.05} max={0.5} onChange={(value) => behave((draft) => { draft.motion.behavior.seamFill = value; })} />
-        <Choice id="kg-easing" label="Easing" value={document.motion.easing} options={options(COMPOSITION_EASINGS, EASING_NAMES)} onChange={(value) => set((draft) => { draft.motion.easing = value as VisualDocument['motion']['easing']; })} />
-        <Range id="kg-lift" label="Lift while moving" value={document.motion.lift} onChange={(value) => set((draft) => { draft.motion.lift = value; })} />
+        {connection ? null : (
+          <>
+            <Choice id="kg-easing" label="Easing" value={document.motion.easing} options={options(COMPOSITION_EASINGS, EASING_NAMES)} onChange={(value) => set((draft) => { draft.motion.easing = value as VisualDocument['motion']['easing']; })} />
+            <Range id="kg-lift" label="Lift while moving" value={document.motion.lift} onChange={(value) => set((draft) => { draft.motion.lift = value; })} />
+          </>
+        )}
         <Choice id="kg-anchor" label="Measured from" value={document.motion.scroll.anchor} options={[{ value: 'viewport', label: 'The window' }, { value: 'page-top', label: 'The top of the page' }]} onChange={(value) => set((draft) => {
           draft.motion.scroll = value === 'page-top' ? { ...draft.motion.scroll, anchor: 'page-top', start: 0, end: 0.8 } : { ...draft.motion.scroll, anchor: 'viewport', start: 0.9, end: 0.3 };
         })} />
@@ -267,7 +310,7 @@ function ContentFields({ content, onChange }: { content: VisualContent | null; o
         id="kg-content"
         label="Content"
         value={content?.component ?? 'none'}
-        options={(['none', 'intro', 'link', 'text'] as const).map((value) => ({ value, label: COMPONENT_NAMES[value] }))}
+        options={(['none', ...CONTENT_COMPONENTS] as const).map((value) => ({ value, label: COMPONENT_NAMES[value] }))}
         onChange={(value) => onChange(value === 'none' ? null : blankContent(value as ContentComponent))}
       />
       {content?.component === 'intro' ? (
@@ -297,12 +340,46 @@ function ContentFields({ content, onChange }: { content: VisualContent | null; o
           <Text id="kg-text-title" label="Title" value={content.title} onChange={(value) => onChange({ ...content, title: value })} />
           <Text id="kg-text-body" label="Body" multiline value={content.body} onChange={(value) => onChange({ ...content, body: value })} />
         </>
+      ) : content?.component === 'demo' ? (
+        <DemoFields content={content} onChange={onChange} />
       ) : null}
     </div>
   );
 }
 
-const PAINT_FIELDS: { key: Exclude<keyof Paint, 'reflectivity'>; label: string }[] = [
+type DemoContent = Extract<VisualContent, { component: 'demo' }>;
+
+/** A demonstration's view, title and items. A board puts its cards in columns named by their detail. */
+function DemoFields({ content, onChange }: { content: DemoContent; onChange: (content: DemoContent) => void }) {
+  const setItem = (index: number, change: Partial<DemoContent['items'][number]>) => onChange({
+    ...content,
+    items: content.items.map((item, i) => {
+      if (i !== index) return item;
+      const next = { ...item, ...change };
+      if (!next.icon) delete next.icon;
+      if (!next.marked) delete next.marked;
+      return next;
+    }),
+  });
+  return (
+    <>
+      <Choice id="kg-demo-view" label="Shown as" value={content.view} options={options(DEMO_VIEWS, VIEW_NAMES)} onChange={(value) => onChange({ ...content, view: value as DemoView })} />
+      <Text id="kg-demo-title" label="Title" value={content.title} onChange={(value) => onChange({ ...content, title: value })} />
+      {content.items.map((item, index) => (
+        <div key={index} className="grid gap-2 border-l-2 border-border pl-3">
+          <Text id={`kg-demo-${index}-text`} label={`Item ${index + 1}`} value={item.text} onChange={(value) => setItem(index, { text: value })} />
+          <Text id={`kg-demo-${index}-meta`} label={content.view === 'board' ? 'Column' : content.view === 'agenda' ? 'Time' : 'Detail'} value={item.meta} onChange={(value) => setItem(index, { meta: value })} />
+          <Choice id={`kg-demo-${index}-icon`} label="Symbol" value={item.icon ?? 'none'} options={options(['none', ...DEMO_ICONS], ICON_NAMES)} onChange={(value) => setItem(index, { icon: value === 'none' ? undefined : value as DemoIcon })} />
+          <Toggle id={`kg-demo-${index}-marked`} label="Marked in gold" checked={item.marked === true} onChange={(value) => setItem(index, { marked: value })} />
+          {content.items.length > 1 ? <div><Button type="button" tone="text" size="small" onClick={() => onChange({ ...content, items: content.items.filter((_, i) => i !== index) })}>Remove item {index + 1}</Button></div> : null}
+        </div>
+      ))}
+      {content.items.length < VISUAL_LIMITS.demoItems ? <div><Button type="button" tone="secondary" size="small" onClick={() => onChange({ ...content, items: [...content.items, { text: 'An item', meta: '' }] })}>Add an item</Button></div> : null}
+    </>
+  );
+}
+
+const PAINT_FIELDS:{ key: Exclude<keyof Paint, 'reflectivity'>; label: string }[] = [
   { key: 'top', label: 'Top' }, { key: 'bottom', label: 'Bottom' }, { key: 'ink', label: 'Text' }, { key: 'muted', label: 'Quiet text' }, { key: 'sheen', label: 'Sheen' },
 ];
 

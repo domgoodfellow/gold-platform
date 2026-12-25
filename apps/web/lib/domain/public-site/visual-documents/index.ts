@@ -1,4 +1,7 @@
 import { VisualDocumentSchema, type CompositionMode, type VisualDocument } from '@/lib/domain/public-site/visual-document';
+
+/** The behaviours a new composition can start from. A connection is made from one of these in Studio. */
+export type StartingMode = Exclude<CompositionMode, 'connect'>;
 import homepageAssembly from './homepage-assembly.json';
 import dialerRepair from './dialer-repair.json';
 
@@ -8,12 +11,12 @@ import dialerRepair from './dialer-repair.json';
  * code compositions the development lab first drew, and are now plain data: a composition made from
  * one is an independent copy that Studio edits, and nothing reads these files at render time.
  */
-export const STARTING_DOCUMENTS: Record<CompositionMode, VisualDocument> = {
+export const STARTING_DOCUMENTS: Record<StartingMode, VisualDocument> = {
   assembly: VisualDocumentSchema.parse(homepageAssembly),
   repair: VisualDocumentSchema.parse(dialerRepair),
 };
 
 /** A fresh copy of a starting document, never the shared object. */
-export function startingDocument(mode: CompositionMode): VisualDocument {
+export function startingDocument(mode: StartingMode): VisualDocument {
   return structuredClone(STARTING_DOCUMENTS[mode]);
 }

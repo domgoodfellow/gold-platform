@@ -44,16 +44,61 @@ export const GOLD_PRESETS: Record<string, { label: string; light: VisualDocument
 // Geometry and motion, drawn into the document
 // ---------------------------------------------------------------------------------------------
 
-/** A layout's geometry drawn from its grid, areas and roughness. Seam timing is filled in by `retimeSeams`. */
-export function drawLayout(layout: Pick<VisualLayout, 'columns' | 'rows' | 'areas' | 'roughness'>, shimmerCount: number): VisualLayout {
+/** The key a join between two pieces is known by, whichever way round they are named. */
+export const joinKey = (pair: readonly [string, string]) => [...pair].sort().join('|');
+
+/**
+ * How a redraw keeps each join's style (gold or crack). A seam is drawn again wherever the same two
+ * pieces still meet, so its style is kept by the pair: `styles` are the layout's styles before the
+ * redraw, `alias` names, for a piece made by a split, the piece it was split from (its joins take
+ * that piece's styles), and a join that is new is gold, unless both pieces are the page (`ground`),
+ * where it is a crack.
+ */
+export interface SeamKeeping {
+  styles: ReadonlyMap<string, 'crack' | undefined>;
+  ground: ReadonlySet<string>;
+  alias?: ReadonlyMap<string, string>;
+}
+
+/** Each join's style in a layout, by `joinKey`. */
+export function seamStyles(layout: Pick<VisualLayout, 'seams'>): Map<string, 'crack' | undefined> {
+  return new Map(layout.seams.map((seam) => [joinKey(seam.between), seam.style]));
+}
+
+/** The pieces drawn as the page itself: no surface. */
+export function groundPieces(document: VisualDocument): Set<string> {
+  const ground = new Set(document.materials.filter((material) => material.ground).map((material) => material.id));
+  return new Set(document.fragments.filter((fragment) => ground.has(fragment.material)).map((fragment) => fragment.id));
+}
+
+function keptStyle(pair: readonly [string, string], keep: SeamKeeping | undefined): 'crack' | undefined {
+  if (!keep) return undefined;
+  const key = joinKey(pair);
+  if (keep.styles.has(key)) return keep.styles.get(key);
+  const named = pair.map((id) => keep.alias?.get(id) ?? id) as [string, string];
+  if (named[0] !== named[1] && keep.styles.has(joinKey(named))) return keep.styles.get(joinKey(named));
+  return pair.every((id) => keep.ground.has(id)) ? 'crack' : undefined;
+}
+
+/**
+ * A layout's geometry drawn from its grid, areas and roughness. Seam timing is filled in by
+ * `retimeSeams`; with `keep`, every join keeps its style. Glints go to the longest gold seams.
+ */
+export function drawLayout(layout: Pick<VisualLayout, 'columns' | 'rows' | 'areas' | 'roughness'>, shimmerCount: number, keep?: SeamKeeping): VisualLayout {
   const geometry = deriveGeometry({ columns: layout.columns, rows: layout.rows, areas: layout.areas, irregularity: layout.roughness });
-  const seams = geometry.seams.map((points, index) => ({
-    between: [...geometry.seamPairs[index]!] as [string, string],
-    points: points.map(([x, y]) => [x, y] as [number, number]),
-    fill: { start: -1, end: 0 },
-  }));
+  const seams = geometry.seams.map((points, index) => {
+    const between = [...geometry.seamPairs[index]!] as [string, string];
+    const style = keptStyle(between, keep);
+    return {
+      between,
+      points: points.map(([x, y]) => [x, y] as [number, number]),
+      fill: { start: -1, end: 0 },
+      ...(style ? { style } : {}),
+    };
+  });
   const shimmer = geometry.seams
     .map((seam, index) => ({ index, length: chainLength(seam) }))
+    .filter(({ index }) => !seams[index]!.style)
     .sort((a, b) => b.length - a.length)
     .slice(0, shimmerCount)
     .map(({ index }) => index);
@@ -74,14 +119,22 @@ function motionLayouts(document: VisualDocument): MotionLayouts {
     seed: document.motion.behavior.seed,
     layouts: Object.fromEntries(BREAKPOINTS.map((breakpoint) => {
       const layout = document.layouts[breakpoint];
-      return [breakpoint, { columns: layout.columns, rows: layout.rows, areas: layout.areas as Record<string, GridArea>, seamPairs: layout.seams.map((seam) => seam.between) }];
+      return [breakpoint, {
+        columns: layout.columns,
+        rows: layout.rows,
+        areas: layout.areas as Record<string, GridArea>,
+        seamPairs: layout.seams.map((seam) => seam.between),
+        seams: layout.seams.map((seam) => seam.points),
+        cracks: layout.seams.flatMap((seam, index) => (seam.style === 'crack' ? [index] : [])),
+      }];
     })) as unknown as MotionLayouts['layouts'],
   };
 }
 
-/** Which fragments a behaviour moves: every surfaced piece in assembly, the missing one in repair. */
+/** Which fragments a behaviour moves: every surfaced piece in assembly, the missing one in repair, none in a connection. */
 export function movingFragments(document: VisualDocument): string[] {
   const { behavior } = document.motion;
+  if (behavior.mode === 'connect') return [];
   if (behavior.mode === 'repair') return behavior.missing ? [behavior.missing] : [];
   const ground = new Set(document.materials.filter((material) => material.ground).map((material) => material.id));
   return document.fragments.filter((fragment) => !ground.has(fragment.material)).map((fragment) => fragment.id);
@@ -107,17 +160,21 @@ export function rebuildMotion(document: VisualDocument): VisualDocument {
     };
   });
   for (const breakpoint of BREAKPOINTS) {
-    next.layouts[breakpoint].seams.forEach((seam, index) => { seam.fill = plan.seams[breakpoint][index]!; });
+    next.layouts[breakpoint].seams.forEach((seam, index) => { seam.fill = seam.style === 'crack' ? { start: -1, end: 0 } : plan.seams[breakpoint][index]!; });
   }
   return next;
 }
 
-/** Seam timing from the tracks as they stand, after a track or the geometry was changed by hand. */
+/**
+ * Seam timing from the tracks as they stand, after a track or the geometry was changed by hand. A
+ * connection has no tracks: its timing comes from the geometry, so it is planned again.
+ */
 export function retimeSeams(document: VisualDocument): VisualDocument {
+  if (document.motion.behavior.mode === 'connect') return rebuildMotion(document);
   const next = structuredClone(document);
   const arrivals = new Map(next.motion.tracks.map((track) => [track.fragment, track.end]));
   for (const breakpoint of BREAKPOINTS) {
-    for (const seam of next.layouts[breakpoint].seams) seam.fill = seamWindow(seam.between, arrivals, next.motion.behavior.seamFill);
+    for (const seam of next.layouts[breakpoint].seams) seam.fill = seam.style === 'crack' ? { start: -1, end: 0 } : seamWindow(seam.between, arrivals, next.motion.behavior.seamFill);
   }
   return next;
 }
@@ -125,10 +182,30 @@ export function retimeSeams(document: VisualDocument): VisualDocument {
 /** Redraws one width (or all) from its arrangement, keeping the tracks, and checks the result. */
 export function redraw(document: VisualDocument, breakpoints: readonly Breakpoint[] = BREAKPOINTS): Edited {
   const next = structuredClone(document);
+  const ground = groundPieces(next);
   for (const breakpoint of breakpoints) {
     const layout = next.layouts[breakpoint];
-    next.layouts[breakpoint] = drawLayout(layout, layout.shimmer.length);
+    next.layouts[breakpoint] = drawLayout(layout, layout.shimmer.length, { styles: seamStyles(layout), ground });
   }
+  return checked(retimeSeams(next));
+}
+
+/**
+ * Makes the join between two pieces gold or a crack at one width (every seam they share there),
+ * then times the gold again. A crack carries no glint.
+ */
+export function setSeamStyle(document: VisualDocument, breakpoint: Breakpoint, pair: readonly [string, string], style: 'gold' | 'crack'): Edited {
+  const next = structuredClone(document);
+  const layout = next.layouts[breakpoint];
+  const key = joinKey(pair);
+  const indexes = layout.seams.flatMap((seam, index) => (joinKey(seam.between) === key ? [index] : []));
+  if (!indexes.length) return { error: 'Those two pieces do not meet at this width.' };
+  for (const index of indexes) {
+    const seam = layout.seams[index]!;
+    if (style === 'crack') seam.style = 'crack';
+    else delete seam.style;
+  }
+  if (style === 'crack') layout.shimmer = layout.shimmer.filter((index) => !indexes.includes(index));
   return checked(retimeSeams(next));
 }
 
@@ -214,7 +291,7 @@ export function splitFragment(document: VisualDocument, fragmentId: string): Edi
     ?? next.materials.find((material) => !material.ground);
   const index = next.fragments.findIndex((entry) => entry.id === fragmentId);
   next.fragments.splice(index + 1, 0, { id: created, label: `${fragment.label} (2)`.slice(0, 60), material: surfaced?.id ?? fragment.material, content: null });
-  return structural(next);
+  return structural(next, document, new Map([[created, fragmentId]]));
 }
 
 /** Two areas whose union is a rectangle, as that rectangle; otherwise null. */
@@ -245,7 +322,7 @@ export function removeFragment(document: VisualDocument, fragmentId: string): Ed
     delete layout.areas[fragmentId];
   }
   next.fragments = next.fragments.filter((entry) => entry.id !== fragmentId);
-  return structural(next);
+  return structural(next, document);
 }
 
 /**
@@ -288,10 +365,17 @@ export function moveLayer(document: VisualDocument, fragmentId: string, directio
   return next;
 }
 
-/** After pieces were added or removed: redraw every width and rebuild the motion, then check. */
-function structural(document: VisualDocument): Edited {
+/**
+ * After pieces were added or removed: redraw every width, keeping each join's style as it was in
+ * `before` (a split piece's joins take its parent's), rebuild the motion, then check.
+ */
+function structural(document: VisualDocument, before: VisualDocument, alias?: ReadonlyMap<string, string>): Edited {
   const drawn = structuredClone(document);
-  for (const breakpoint of BREAKPOINTS) drawn.layouts[breakpoint] = drawLayout(drawn.layouts[breakpoint], drawn.layouts[breakpoint].shimmer.length || 1);
+  const ground = groundPieces(drawn);
+  for (const breakpoint of BREAKPOINTS) {
+    const styles = seamStyles(before.layouts[breakpoint]);
+    drawn.layouts[breakpoint] = drawLayout(drawn.layouts[breakpoint], drawn.layouts[breakpoint].shimmer.length || 1, { styles, ground, alias });
+  }
   drawn.motion.tracks = drawn.motion.tracks.filter((track) => drawn.fragments.some((fragment) => fragment.id === track.fragment));
   if (drawn.motion.socket && !drawn.motion.tracks.some((track) => track.fragment === drawn.motion.socket)) drawn.motion.socket = null;
   return checked(rebuildMotion(drawn));

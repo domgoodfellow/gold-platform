@@ -25,7 +25,7 @@ export interface Composition {
    * Geometry already drawn, as a visual document stores it. When present it is used as it is and
    * nothing is derived: a stored composition draws exactly what was authored.
    */
-  drawn?: Record<Breakpoint, { geometry: FragmentGeometry; shimmer: number[] }>;
+  drawn?: Record<Breakpoint, { geometry: FragmentGeometry; shimmer: number[]; cracks?: number[] }>;
 }
 
 export interface ResolvedLayout {
@@ -33,6 +33,8 @@ export interface ResolvedLayout {
   geometry: FragmentGeometry;
   /** Indexes into `geometry.seams` of the seams that shimmer. */
   shimmer: number[];
+  /** Indexes into `geometry.seams` drawn as faint cracks rather than gold. */
+  cracks?: number[];
 }
 
 export function fragmentIds(composition: Composition): string[] {

@@ -34,7 +34,8 @@ export function documentComposition(document: VisualDocument): Composition {
       seamPairs: layout.seams.map((seam) => seam.between),
       edges: Object.fromEntries(ids.filter((id) => layout.edges[id]).map((id) => [id, layout.edges[id]!])),
     };
-    drawn[breakpoint] = { geometry, shimmer: layout.shimmer };
+    const cracks = layout.seams.flatMap((seam, index) => (seam.style === 'crack' ? [index] : []));
+    drawn[breakpoint] = { geometry, shimmer: layout.shimmer, cracks };
   }
   // The behaviour's seed names the arrangement, as a code composition's name does.
   const composition: Composition = { name: document.motion.behavior.seed, layouts, drawn };

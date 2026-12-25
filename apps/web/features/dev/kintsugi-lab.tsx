@@ -3,11 +3,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Button } from '@/components/controls/button';
 import { ErrorText, TextArea } from '@/components/controls/inputs';
-import { exportVisualDocument, importVisualDocument, VisualDocumentSchema, type CompositionMode, type VisualDocument } from '@/lib/domain/public-site/visual-document';
-import { startingDocument } from '@/lib/domain/public-site/visual-documents';
+import { exportVisualDocument, importVisualDocument, VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { CompositionEditor } from '@/features/studio/website/composition-editor';
 import { Choice, Group, Range, Toggle } from '@/features/studio/website/composition-controls';
-import { LAB_SOURCE, PREVIEW_SOURCE } from './kintsugi-state';
+import { LAB_SOURCE, labDocument, labSlot, PREVIEW_SOURCE, type LabDocument } from './kintsugi-state';
 
 /** Preview widths: the reference widths the composition is checked at. `0` fills the lab. */
 const WIDTHS = [0, 390, 768, 1280, 1440, 1920, 2200, 2560] as const;
@@ -20,8 +19,8 @@ const WIDTHS = [0, 390, 768, 1280, 1440, 1920, 2200, 2560] as const;
  * as files, exactly as Studio does.
  */
 export function KintsugiLab() {
-  const [mode, setMode] = useState<CompositionMode>('assembly');
-  const [documents, setDocuments] = useState<Record<CompositionMode, VisualDocument>>(() => ({ assembly: startingDocument('assembly'), repair: startingDocument('repair') }));
+  const [mode, setMode] = useState<LabDocument>('assembly');
+  const [documents, setDocuments] = useState<Record<LabDocument, VisualDocument>>(() => ({ assembly: labDocument('assembly'), repair: labDocument('repair'), continuity: labDocument('continuity') }));
   const [revision, setRevision] = useState(0);
   const [manual, setManual] = useState(false);
   const [progress, setProgress] = useState(0.5);
@@ -59,7 +58,7 @@ export function KintsugiLab() {
     setDocuments((current) => ({ ...current, [mode]: next }));
   };
   const reset = () => {
-    replace(startingDocument(mode));
+    replace(labDocument(mode));
     setRevision((value) => value + 1);
     setManual(false);
     setProgress(0.5);
@@ -78,7 +77,7 @@ export function KintsugiLab() {
     if ('error' in result) { setImportError(result.error); return; }
     setImportError(null);
     setIncoming('');
-    const next = result.document.motion.behavior.mode;
+    const next = labSlot(result.document);
     setDocuments((current) => ({ ...current, [next]: result.document }));
     setMode(next);
     setRevision((value) => value + 1);
@@ -93,7 +92,7 @@ export function KintsugiLab() {
         </header>
 
         <Group title="Preview">
-          <Choice id="mode" label="Document" value={mode} options={[{ value: 'assembly', label: 'Homepage opening' }, { value: 'repair', label: 'Dialer opening' }]} onChange={(value) => setMode(value as CompositionMode)} />
+          <Choice id="mode" label="Document" value={mode} options={[{ value: 'assembly', label: 'Homepage opening' }, { value: 'repair', label: 'Dialer opening' }, { value: 'continuity', label: 'Structural continuity' }]} onChange={(value) => setMode(value as LabDocument)} />
           <Toggle id="manual" label="Set progress by hand" checked={manual} onChange={setManual} />
           {manual ? (
             <Range id="progress" label="Progress" value={progress} min={0} max={1} step={0.005} onChange={setProgress} format={(value) => value.toFixed(2)} />
@@ -121,7 +120,7 @@ export function KintsugiLab() {
   );
 }
 
-function Preview({ width, fit, frame, mode }: { width: number; fit: boolean; frame: RefObject<HTMLIFrameElement | null>; mode: CompositionMode }) {
+function Preview({ width, fit, frame, mode }: { width: number; fit: boolean; frame: RefObject<HTMLIFrameElement | null>; mode: LabDocument }) {
   const host = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {

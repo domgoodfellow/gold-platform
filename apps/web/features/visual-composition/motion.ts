@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { GridArea } from './geometry';
+import type { GridArea, Point } from './geometry';
 import { wobble } from './geometry';
 import { BREAKPOINTS, type Breakpoint } from './composition';
 import type {
@@ -52,7 +52,16 @@ export interface MotionPlan {
 export interface MotionLayouts {
   /** Fixes the seeded variation, so two compositions do not move alike and one always moves the same way. */
   seed: string;
-  layouts: Record<Breakpoint, { columns: number; rows: number; areas: Readonly<Record<string, GridArea>>; seamPairs: readonly (readonly [string, string])[] }>;
+  layouts: Record<Breakpoint, {
+    columns: number;
+    rows: number;
+    areas: Readonly<Record<string, GridArea>>;
+    seamPairs: readonly (readonly [string, string])[];
+    /** Each seam's points, parallel to `seamPairs`. A connection times its gold by them. */
+    seams?: readonly (readonly Point[])[];
+    /** Indexes of the seams that are cracks, which no gold fills. */
+    cracks?: readonly number[];
+  }>;
 }
 
 /** The named behaviour a plan is generated from. */
@@ -60,6 +69,8 @@ export interface MotionBehavior {
   mode: CompositionMode;
   /** Repair: the piece that comes home. */
   missing: string | null;
+  /** Connect: the piece the gold runs out from. */
+  origin?: string | null;
   order: AssemblyOrder;
   /** 0 to 1: how far pieces start from home. */
   distance: number;
@@ -126,6 +137,7 @@ export function pivot(layout: { columns: number; rows: number; areas: Readonly<R
  * behaviour. Deterministic: the same layouts and behaviour always give the same plan.
  */
 export function planMotion(source: MotionLayouts, behavior: MotionBehavior, moving: readonly string[]): MotionPlan {
+  if (behavior.mode === 'connect') return planConnection(source, behavior);
   if (behavior.mode === 'repair' && (moving.length !== 1 || moving[0] !== behavior.missing)) {
     throw new Error(`There is no piece "${behavior.missing}" to repair.`);
   }
@@ -161,6 +173,43 @@ export function seamWindow(pair: readonly [string, string], arrivals: ReadonlyMa
   if (!ends.length) return SETTLED;
   const start = Math.min(round(Math.max(0, Math.max(...ends) - SEAM_LEAD), 4), round(1 - seamFill, 4));
   return { start, end: Math.min(1, round(start + seamFill, 4)) };
+}
+
+/**
+ * A connection: nothing moves, and the gold runs out from the origin piece. Each width's gold seams
+ * fill in order of how near they come to the origin's area (a seam along its edge first), so the
+ * gold travels outward along the network the seams make, one step after another, and the last one
+ * is whole by progress 1. Seams at the same distance fill together; cracks are never filled.
+ */
+function planConnection(source: MotionLayouts, behavior: MotionBehavior): MotionPlan {
+  const origin = behavior.origin;
+  const seams = Object.fromEntries(BREAKPOINTS.map((breakpoint) => {
+    const layout = source.layouts[breakpoint];
+    const cracked = new Set(layout.cracks ?? []);
+    const area = origin ? layout.areas[origin] : undefined;
+    const reach = layout.seamPairs.map((pair, index) => {
+      if (cracked.has(index)) return null;
+      const points = layout.seams?.[index];
+      if (!area || !points?.length) return pair.includes(origin ?? '') ? 0 : 1;
+      return round(Math.min(...points.map((point) => distanceToArea(point, area))), 2);
+    });
+    const steps = [...new Set(reach.filter((value): value is number => value !== null))].sort((a, b) => a - b);
+    const span = 1 - behavior.seamFill;
+    const windows = reach.map((value) => {
+      if (value === null) return SETTLED;
+      const start = steps.length > 1 ? round((steps.indexOf(value) / (steps.length - 1)) * span, 4) : 0;
+      return { start, end: Math.min(1, round(start + behavior.seamFill, 4)) };
+    });
+    return [breakpoint, windows];
+  })) as Record<Breakpoint, MotionWindow[]>;
+  return { mode: 'connect', easing: behavior.easing, fragments: {}, seams, socket: null };
+}
+
+/** How far a point lies outside a grid area, in grid units; 0 on its edge or inside it. */
+function distanceToArea([x, y]: Point, [column, row, columns, rows]: GridArea): number {
+  const dx = Math.max(column - x, 0, x - (column + columns));
+  const dy = Math.max(row - y, 0, y - (row + rows));
+  return Math.hypot(dx, dy);
 }
 
 /** Each area's centre as a share of the grid (0 to 1 on both axes). */
