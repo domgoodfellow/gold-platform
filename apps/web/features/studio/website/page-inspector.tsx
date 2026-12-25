@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { PAGE_SLUG_PATTERN, RESERVED_PAGE_SLUGS, type WebsiteContent, type WebsitePage } from '@/lib/domain/public-site/schema';
+import { PAGE_SLUG_PATTERN, RESERVED_PAGE_SLUGS, type PageFlow, type SectionEntrance, type WebsiteContent, type WebsitePage } from '@/lib/domain/public-site/schema';
 import { Button } from '@/components/controls/button';
 import { ErrorText, FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inputs';
-import { navigationReferences, type PagePatch } from '@/lib/domain/public-site/composition';
+import { SelectField } from '@/components/controls/select-field';
+import { navigationReferences, withPresentation, type PagePatch } from '@/lib/domain/public-site/composition';
+import { ENTRANCE_OPTIONS, FLOW_OPTIONS } from '@/lib/domain/public-site/section-registry';
 
 /** Why this path cannot be used, in the words the business would use; null when it can. */
 function slugProblem(content: WebsiteContent, page: WebsitePage, slug: string): string | null {
@@ -69,6 +71,18 @@ export function PageInspector({ content, page, onChange, onSetHome, onDuplicate,
         SEO description
         <TextArea rows={3} value={page.seoDescription} maxLength={180} onChange={(event) => onChange({ seoDescription: event.target.value })} />
       </FieldLabel>
+
+      <div className="grid gap-4 border-t border-border pt-4">
+        <FieldLabel className="grid gap-1 text-sm">
+          Between sections
+          <SelectField value={page.presentation?.flow ?? ''} onValueChange={(next) => onChange({ presentation: withPresentation(page.presentation, { flow: (next || undefined) as PageFlow | undefined }) })} options={FLOW_OPTIONS} />
+        </FieldLabel>
+        {page.presentation?.flow ? <Hint className="text-xs">Phones and narrow windows scroll as usual.</Hint> : null}
+        <FieldLabel className="grid gap-1 text-sm">
+          Sections arrive
+          <SelectField value={page.presentation?.entrance ?? ''} onValueChange={(next) => onChange({ presentation: withPresentation(page.presentation, { entrance: (next || undefined) as SectionEntrance | undefined }) })} options={ENTRANCE_OPTIONS} />
+        </FieldLabel>
+      </div>
 
       <div className="grid gap-2 border-t border-border pt-4">
         {references.length === 0 ? (

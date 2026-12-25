@@ -33,6 +33,28 @@ const eyebrow = z.string().trim().max(100);
 export const HERO_VARIANTS = ['centered', 'left', 'preview'] as const;
 
 /**
+ * How a page moves, chosen in Studio and entirely optional: a page or section that says nothing
+ * scrolls and stays still, as every page did before this existed. Only a choice is stored, never a
+ * default, so `flow: 'scroll'` is not a value and an empty choice is refused.
+ */
+export const PAGE_FLOWS = ['stack', 'sideways', 'fade'] as const;
+export type PageFlow = (typeof PAGE_FLOWS)[number];
+/** How a section arrives the first time it comes into view. */
+export const SECTION_ENTRANCES = ['rise', 'slide', 'grow', 'unfold', 'wipe'] as const;
+export type SectionEntrance = (typeof SECTION_ENTRANCES)[number];
+
+export const PagePresentationSchema = z.object({
+  /** How one section hands over to the next on a wide window. Absent: ordinary scrolling. */
+  flow: z.enum(PAGE_FLOWS).optional(),
+  /** How the page's sections arrive. Absent: they do not move. */
+  entrance: z.enum(SECTION_ENTRANCES).optional(),
+}).strict().refine((value) => value.flow !== undefined || value.entrance !== undefined, 'Choose how the page moves, or leave it out.');
+export type PagePresentation = z.infer<typeof PagePresentationSchema>;
+
+/** A section's own arrival, in place of its page's; `none` keeps it still. Compositions and connected sections own their motion. */
+const motion = z.object({ entrance: z.enum(['none', ...SECTION_ENTRANCES]) }).strict().optional();
+
+/**
  * Every kind of section a page can hold. One entry per kind: adding a kind is adding one here, one
  * branch in `app.public_section_problem`, one definition in the section registry, one renderer and
  * one editor — and each of those is a map keyed by this union, so the compiler lists what is missing.
@@ -41,13 +63,13 @@ export const WebsiteSectionSchema = z.discriminatedUnion('kind', [
   // A reference to a form, never a copy of one: the fields are read from the form's published
   // revision when the page is served.
   z.object({
-    id, kind: z.literal('form'),
+    id, motion, kind: z.literal('form'),
     heading: z.string().trim().min(1).max(240),
     body: z.string().max(600),
     formId: z.string().uuid(),
   }).strict(),
   z.object({
-    id, kind: z.literal('hero'),
+    id, motion, kind: z.literal('hero'),
     variant: z.enum(HERO_VARIANTS),
     eyebrow,
     heading: z.string().trim().min(1).max(160),
@@ -56,18 +78,18 @@ export const WebsiteSectionSchema = z.discriminatedUnion('kind', [
     secondaryCta: PublicLinkSchema.optional(),
   }).strict(),
   z.object({
-    id, kind: z.literal('problem'),
+    id, motion, kind: z.literal('problem'),
     heading: z.string().trim().min(1).max(240),
     paragraphs: z.array(z.string().trim().min(1).max(600)).min(1).max(4),
   }).strict(),
   z.object({
-    id, kind: z.literal('content'),
+    id, motion, kind: z.literal('content'),
     eyebrow,
     heading: z.string().trim().min(1).max(240),
     paragraphs: z.array(z.string().trim().min(1).max(800)).min(1).max(6),
   }).strict(),
   z.object({
-    id, kind: z.literal('capabilities'),
+    id, motion, kind: z.literal('capabilities'),
     variant: z.enum(CAPABILITIES_VARIANTS).optional(),
     eyebrow,
     heading: z.string().trim().min(1).max(240),
@@ -75,7 +97,7 @@ export const WebsiteSectionSchema = z.discriminatedUnion('kind', [
     items: z.array(PublicCardItemSchema).min(1).max(9),
   }).strict(),
   z.object({
-    id, kind: z.literal('process'),
+    id, motion, kind: z.literal('process'),
     eyebrow,
     heading: z.string().trim().min(1).max(240),
     items: z.array(z.object({
@@ -85,13 +107,13 @@ export const WebsiteSectionSchema = z.discriminatedUnion('kind', [
     }).strict()).min(1).max(6),
   }).strict(),
   z.object({
-    id, kind: z.literal('trust'),
+    id, motion, kind: z.literal('trust'),
     eyebrow,
     heading: z.string().trim().min(1).max(240),
     items: z.array(PublicTextItemSchema).min(1).max(6),
   }).strict(),
   z.object({
-    id, kind: z.literal('cta'),
+    id, motion, kind: z.literal('cta'),
     heading: z.string().trim().min(1).max(240),
     body: z.string().trim().min(1).max(600),
     primaryCta: PublicLinkSchema,
@@ -136,6 +158,8 @@ export const WebsitePageSchema = z.object({
   isHome: z.boolean(),
   seoTitle: z.string().trim().min(1).max(70),
   seoDescription: z.string().trim().min(1).max(180),
+  /** How the page moves. Absent: ordinary scrolling, nothing moves. */
+  presentation: PagePresentationSchema.optional(),
   sections: z.array(WebsiteSectionSchema).max(60),
 }).strict();
 
@@ -250,6 +274,8 @@ export const PublicSiteProjectionSchema = z.object({
   revisionNumber: z.number().int().positive(),
   seoTitle: z.string(),
   seoDescription: z.string(),
+  /** Present only when the page has chosen how it moves. */
+  presentation: PagePresentationSchema.optional(),
   sections: z.array(WebsiteSectionSchema),
   forms: z.record(z.string().uuid(), FormPublicationSchema).default({}),
   profile: ProfileSchema,

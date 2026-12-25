@@ -13,7 +13,7 @@ import type {
  * A plan is what a visual document's animation tracks hold (`motion.tracks`, and each seam's
  * `fill`). `planMotion` is the authoring tool that writes them from a named behaviour; the renderer
  * never runs it, it reads the tracks. The browser draws a plan from one custom property,
- * `--kg-progress`, with the formulas in `visual-composition.css`; `pieceAt` and `seamAt` below are
+ * `--vc-progress`, with the formulas in `visual-composition.css`; `pieceAt` and `seamAt` below are
  * the same formulas in TypeScript. Because the drawing is a pure function of progress, scrolling
  * back draws exactly the earlier state, and at progress 1 every piece is exactly at home.
  */
@@ -110,7 +110,7 @@ export function windowRate(window: MotionWindow): number {
   return up(1 / (window.end - window.start));
 }
 
-/** How much of the journey is left at `t`: 1 at the start, 0 at home. Mirrors `--kg-away`. */
+/** How much of the journey is left at `t`: 1 at the start, 0 at home. Mirrors `--vc-away`. */
 export function away(easing: CompositionEasing, t: number): number {
   const u = 1 - t;
   switch (easing) {
@@ -121,7 +121,7 @@ export function away(easing: CompositionEasing, t: number): number {
   }
 }
 
-/** How much of a seam is gold at `t`. Mirrors `--kg-fill`. */
+/** How much of a seam is gold at `t`. Mirrors `--vc-fill`. */
 export function fill(t: number): number {
   return 1 - (1 - t) * (1 - t);
 }
@@ -286,21 +286,21 @@ export function seamAt(plan: MotionPlan, breakpoint: Breakpoint, seam: number, p
 /** A moving piece's custom properties, for the element that carries it (a cell, a surface or a socket). */
 export function fragmentMotionStyle(motion: FragmentMotion): CSSProperties {
   return {
-    '--kg-start': String(motion.start),
-    '--kg-rate': String(windowRate(motion)),
+    '--vc-start': String(motion.start),
+    '--vc-rate': String(windowRate(motion)),
     ...Object.fromEntries(BREAKPOINTS.flatMap((breakpoint) => {
       const { dx, dy, rot, ox, oy } = motion.offsets[breakpoint];
       return [
-        [`--kg-dx-${breakpoint}`, `${dx}cqi`],
-        [`--kg-dy-${breakpoint}`, `${dy}cqi`],
-        [`--kg-rot-${breakpoint}`, `${rot}deg`],
-        [`--kg-ox-${breakpoint}`, `${ox}%`],
-        [`--kg-oy-${breakpoint}`, `${oy}%`],
+        [`--vc-dx-${breakpoint}`, `${dx}cqi`],
+        [`--vc-dy-${breakpoint}`, `${dy}cqi`],
+        [`--vc-rot-${breakpoint}`, `${rot}deg`],
+        [`--vc-ox-${breakpoint}`, `${ox}%`],
+        [`--vc-oy-${breakpoint}`, `${oy}%`],
       ];
     })),
   } as CSSProperties;
 }
 
 export function seamMotionStyle(window: MotionWindow): CSSProperties {
-  return { '--kg-seam-start': String(window.start), '--kg-seam-rate': String(windowRate(window)) } as CSSProperties;
+  return { '--vc-seam-start': String(window.start), '--vc-seam-rate': String(windowRate(window)) } as CSSProperties;
 }

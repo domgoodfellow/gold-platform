@@ -9,6 +9,7 @@ import { SectionEditor } from '@/features/studio/website/section-editors';
 import { WebsiteWorkbench, type WebsiteFrame } from '@/features/studio/website/website-workbench';
 import { newId } from '@/lib/domain/public-site/composition';
 import { SECTION_REGISTRY } from '@/lib/domain/public-site/section-registry';
+import { chooseOption } from '../support/select-field';
 import type { EditorRevision, RevisionHistoryEntry } from '@/lib/domain/public-site/public-site';
 
 const actions = vi.hoisted(() => {
@@ -145,6 +146,20 @@ describe('composing a page', () => {
     expect(content.pages).toHaveLength(2);
     expect(content.navigation).toHaveLength(1);
     expect(WebsiteContentSchema.safeParse(content).success).toBe(true);
+  });
+
+  it('chooses how the page moves and how one section arrives, and saves only what was chosen', async () => {
+    const text = SECTION_REGISTRY.content.create(newId()) as WebsiteSection;
+    renderWorkbench(revision([text]));
+    const pick = (field: string, option: string) => chooseOption(screen.getByRole('combobox', { name: field }), option);
+    await pick('Between sections', 'Slide over the last');
+    await pick('Sections arrive', 'Rise');
+    await userEvent.click(within(structure()).getByRole('button', { name: /^Text/ }));
+    await pick('Arrives', 'Without moving');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const saved = JSON.parse(String(actions.saveDraftAction.mock.calls.at(-1)![1].get('content'))) as WebsiteContent;
+    expect(WebsiteContentSchema.safeParse(saved).success).toBe(true);
+    expect(saved.pages[0]).toMatchObject({ presentation: { flow: 'stack', entrance: 'rise' }, sections: [{ id: text.id, motion: { entrance: 'none' } }] });
   });
 
   it('says why a reserved path cannot be used', async () => {

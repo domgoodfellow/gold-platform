@@ -48,7 +48,7 @@ function edgeFade(segment: Segment, width: number): { from: number; to: number }
  * The network over connected sections, drawn in CSS pixels from the components' measured places.
  * It measures again whenever the stage or any component changes size (a new width, wrapped text,
  * loaded fonts), so the lines follow the layout rather than fixed coordinates. Every gold piece is
- * one SVG line whose drawn length follows `--kg-progress` in CSS, so nothing re-renders as the
+ * one SVG line whose drawn length follows `--vc-progress` in CSS, so nothing re-renders as the
  * reader scrolls; a bright head runs at the front of the gold while it travels.
  *
  * Until it has measured (and without JavaScript) nothing is drawn: the content stands on its own.

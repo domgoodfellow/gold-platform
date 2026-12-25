@@ -7,7 +7,7 @@ import { STARTING_DOCUMENTS, startingDocument } from '@/lib/domain/public-site/v
 import { WebsiteSectionSchema } from '@/lib/domain/public-site/schema';
 import { withJson, type JsonPath } from '@/tests/support/json-edit';
 import { removeFragment } from '@/features/visual-composition/authoring';
-import continuity from '@/features/dev/kintsugi-continuity.json';
+import continuity from '@/features/dev/composition-continuity.json';
 
 /** A starting document with paths set, as a file might arrive. */
 const changed = (mode: 'assembly' | 'repair', ...edits: (readonly [JsonPath, unknown])[]) => withJson(STARTING_DOCUMENTS[mode], ...edits);

@@ -97,7 +97,7 @@ export function documentStageStyle(document: VisualDocument): CSSProperties {
     '--row-min': `${canvas.rowMin}rem`,
     '--seam-width': `${gold.width}px`,
     '--gold-glow': String(gold.glow),
-    '--kg-lift': String(Math.round(motion.lift * 0.06 * 1000) / 1000),
+    '--vc-lift': String(Math.round(motion.lift * 0.06 * 1000) / 1000),
     '--light-scale': String(lighting.intensity),
     '--light-angle': `${lighting.angle}deg`,
     '--gold-shadow': gold.light.shadow,

@@ -41,6 +41,7 @@ export default async function DialerPage() {
       <GildOpsPage
         slug="dialer"
         sections={page?.sections ?? null}
+        presentation={page?.presentation}
         context={{ mode: 'live', forms: page?.forms ?? {}, composition: 'scroll' }}
         opening={<DialerOpening />}
       />

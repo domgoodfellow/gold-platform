@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { WebsiteContentSchema, WebsiteSectionSchema, SECTION_KINDS, type WebsiteContent } from '@/lib/domain/public-site/schema';
+import { PAGE_FLOWS, SECTION_ENTRANCES, WebsiteContentSchema, WebsiteSectionSchema, SECTION_KINDS, type WebsiteContent } from '@/lib/domain/public-site/schema';
 import {
   addNavigationPage, addPage, addSection, blankPage, duplicatePage, duplicateSection, moveNavigationItem,
-  moveSection, newId, removePage, removeSection, setHomepage, updatePage, updateSection,
+  moveSection, newId, removePage, removeSection, setHomepage, takesEntrance, updatePage, updateSection, withEntrance, withPresentation,
 } from '@/lib/domain/public-site/composition';
 import { availableSlug, isServablePageSlug, pageForSlug, slugFromName } from '@/lib/domain/public-site/paths';
-import { SECTION_REGISTRY } from '@/lib/domain/public-site/section-registry';
+import { ENTRANCE_OPTIONS, FLOW_OPTIONS, SECTION_REGISTRY } from '@/lib/domain/public-site/section-registry';
 
 const FORM_ID = '11111111-1111-4111-8111-111111111111';
 
@@ -187,6 +187,67 @@ describe('composing pages', () => {
     const [first, second] = content.navigation;
     content = moveNavigationItem(content, second!.id, 'up');
     expect(content.navigation.map((i) => i.id)).toEqual([second!.id, first!.id]);
+  });
+});
+
+describe('how a page moves', () => {
+  const moving = (presentation: unknown) => {
+    const base = site();
+    return WebsiteContentSchema.safeParse({ ...base, pages: [{ ...base.pages[0]!, presentation }] }).success;
+  };
+
+  it('accepts every flow and arrival, alone or together, and nothing else', () => {
+    for (const flow of PAGE_FLOWS) expect(moving({ flow }), flow).toBe(true);
+    for (const entrance of SECTION_ENTRANCES) expect(moving({ entrance }), entrance).toBe(true);
+    expect(moving({ flow: 'stack', entrance: 'rise' })).toBe(true);
+    // A default is the absence of a choice, so it is never stored as one.
+    for (const refused of [{}, null, 'stack', { flow: 'scroll' }, { flow: 'spin' }, { entrance: 'none' }, { flow: 'stack', speed: 2 }, { flow: null }]) {
+      expect(moving(refused), JSON.stringify(refused)).toBe(false);
+    }
+  });
+
+  it('lets every ordinary section say how it arrives, and leaves compositions their own motion', () => {
+    for (const kind of SECTION_KINDS) {
+      const section = sectionOf(kind);
+      for (const entrance of ['none', ...SECTION_ENTRANCES]) {
+        expect(WebsiteSectionSchema.safeParse({ ...section, motion: { entrance } }).success, `${kind} ${entrance}`).toBe(takesEntrance(section));
+      }
+      expect(WebsiteSectionSchema.safeParse({ ...section, motion: { entrance: 'explode' } }).success, kind).toBe(false);
+      expect(WebsiteSectionSchema.safeParse({ ...section, motion: {} }).success, kind).toBe(false);
+    }
+    expect(SECTION_KINDS.filter((kind) => !takesEntrance(sectionOf(kind)))).toEqual(['composition', 'connected']);
+  });
+
+  it('offers exactly the choices the schema has, with the default first', () => {
+    expect(FLOW_OPTIONS.map((option) => option.value)).toEqual(['', ...PAGE_FLOWS]);
+    expect(ENTRANCE_OPTIONS.map((option) => option.value)).toEqual(['', ...SECTION_ENTRANCES]);
+  });
+
+  it('stores only what was chosen, and nothing once every choice is undone', () => {
+    let content = site();
+    const id = content.pages[0]!.id;
+    const before = content.pages[0]!;
+    content = updatePage(content, id, { presentation: withPresentation(undefined, { flow: 'sideways' }) });
+    content = updatePage(content, id, { presentation: withPresentation(content.pages[0]!.presentation, { entrance: 'grow' }) });
+    expect(content.pages[0]!.presentation).toEqual({ flow: 'sideways', entrance: 'grow' });
+    content = updatePage(content, id, { name: 'Welcome' });
+    expect(content.pages[0]!.presentation).toEqual({ flow: 'sideways', entrance: 'grow' });
+    content = updatePage(content, id, { presentation: withPresentation(content.pages[0]!.presentation, { flow: undefined }) });
+    expect(content.pages[0]!.presentation).toEqual({ entrance: 'grow' });
+    content = updatePage(content, id, { name: before.name, presentation: withPresentation(content.pages[0]!.presentation, { entrance: undefined }) });
+    expect(Object.keys(content.pages[0]!)).toEqual(Object.keys(before));
+  });
+
+  it('keeps a page\'s and a section\'s motion when they are copied', () => {
+    let content = site();
+    const id = content.pages[0]!.id;
+    const text = sectionOf('content');
+    if (!takesEntrance(text)) throw new Error('A text section arrives.');
+    const own = withEntrance(text, 'wipe');
+    content = updatePage(addSection(content, id, own), id, { presentation: { flow: 'fade' } });
+    expect(duplicateSection(content, id, own.id).section).toMatchObject({ motion: { entrance: 'wipe' } });
+    expect(duplicatePage(content, id).page).toMatchObject({ presentation: { flow: 'fade' }, sections: [{ motion: { entrance: 'wipe' } }] });
+    expect(withEntrance(own, null)).toEqual(text);
   });
 });
 

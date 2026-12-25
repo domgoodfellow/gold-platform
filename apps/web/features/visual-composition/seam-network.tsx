@@ -84,7 +84,7 @@ export function SeamNetwork({ id, breakpoint, resolved, surfaced, motion, underl
             const moving = motion.fragments[fragment];
             const d = runs.map(pathData).join(' ');
             return d ? (
-              <path key={fragment} className="fg-edge" d={d} data-kg-fragment={moving ? fragment : undefined} style={moving ? fragmentMotionStyle(moving) : undefined} />
+              <path key={fragment} className="fg-edge" d={d} data-vc-fragment={moving ? fragment : undefined} style={moving ? fragmentMotionStyle(moving) : undefined} />
             ) : null;
           })}
           {geometry.seams.map((seam, index) => {

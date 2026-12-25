@@ -1,10 +1,9 @@
-import { Fragment } from 'react';
 import { ArrowRight } from 'lucide-react';
-import type { WebsiteSection } from '@/lib/domain/public-site/schema';
+import type { PagePresentation, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { ButtonLink } from '@/components/controls/button';
 import { ClosingComposition } from './closing';
 import { MarketingSection } from '@/components/marketing/marketing-page';
-import { SectionView, type SectionDecorator } from '@/features/public-site/section-renderers';
+import { SectionFlow, SectionPlace, SectionView, type SectionDecorator } from '@/features/public-site/section-renderers';
 import type { FormSectionContext } from '@/features/public-site/form-section';
 import { FragmentGroup, type FragmentCell } from '@/features/visual-composition/fragment-group';
 import { HERO } from './compositions';
@@ -20,18 +19,25 @@ type Block<K extends HomepageBlock['kind']> = Extract<HomepageBlock, { kind: K }
  * keeps its anchor, which the opening links to. The words, links and order come from the published
  * revision.
  */
-export function MarketingHomepage({ sections, context, decorate }: {
+export function MarketingHomepage({ sections, presentation, context, decorate }: {
   sections: WebsiteSection[];
+  presentation?: PagePresentation;
   context: FormSectionContext;
   /** Authoring chrome around each section's composition (the Studio canvas); never on the live page. */
   decorate?: SectionDecorator;
 }) {
   return (
     <div data-marketing-home data-marketing-page>
-      {homepageBlocks(sections).map((block) => {
-        const rendered = renderBlock(block, context);
-        return <Fragment key={block.section.id}>{decorate ? decorate(block.section, rendered) : rendered}</Fragment>;
-      })}
+      <SectionFlow presentation={presentation} context={context}>
+        {homepageBlocks(sections).map((block) => {
+          const rendered = renderBlock(block, context);
+          return (
+            <SectionPlace key={block.section.id} section={block.section} presentation={presentation} context={context}>
+              {decorate ? decorate(block.section, rendered) : rendered}
+            </SectionPlace>
+          );
+        })}
+      </SectionFlow>
     </div>
   );
 }

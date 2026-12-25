@@ -1,13 +1,13 @@
 import { VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { startingDocument } from '@/lib/domain/public-site/visual-documents';
-import continuity from './kintsugi-continuity.json';
+import continuity from './composition-continuity.json';
 
 /** Message sources between the lab and its preview frame (same origin only). */
-export const LAB_SOURCE = 'kintsugi-lab';
-export const PREVIEW_SOURCE = 'kintsugi-preview';
+export const LAB_SOURCE = 'composition-lab';
+export const PREVIEW_SOURCE = 'composition-preview';
 /** The network lab and its preview frame. */
-export const NETWORK_LAB_SOURCE = 'kintsugi-network-lab';
-export const NETWORK_PREVIEW_SOURCE = 'kintsugi-network-preview';
+export const NETWORK_LAB_SOURCE = 'network-lab';
+export const NETWORK_PREVIEW_SOURCE = 'network-preview';
 
 /**
  * The documents the lab opens: the two starting documents, and the structural continuity

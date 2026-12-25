@@ -1,4 +1,4 @@
-import { WebsiteSectionSchema, type NavigationItem, type PageTemplate, type SectionPattern, type WebsiteContent, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
+import { WebsiteSectionSchema, type NavigationItem, type PagePresentation, type PageTemplate, type SectionEntrance, type SectionPattern, type WebsiteContent, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { availableSlug, slugFromName } from './paths';
 
 /**
@@ -62,6 +62,28 @@ export function sectionFromPattern(pattern: SectionPattern): WebsiteSection {
   return WebsiteSectionSchema.parse({ ...pattern.section, id: newId() });
 }
 
+// --- how things move --------------------------------------------------------------------------
+
+/** A page's motion after one choice changes; undefined when nothing is chosen, so no default is ever stored. */
+export function withPresentation(current: PagePresentation | undefined, change: PagePresentation): PagePresentation | undefined {
+  const { flow, entrance } = { ...current, ...change };
+  if (!flow && !entrance) return undefined;
+  return { ...(flow ? { flow } : {}), ...(entrance ? { entrance } : {}) };
+}
+
+/** The kinds that take an arrival; compositions and connected sections own their motion. */
+export type MovingSection = Exclude<WebsiteSection, { kind: 'composition' | 'connected' }>;
+export function takesEntrance(section: WebsiteSection): section is MovingSection {
+  return section.kind !== 'composition' && section.kind !== 'connected';
+}
+
+/** The section with its own arrival, or following its page again (`null`). */
+export function withEntrance(section: MovingSection, entrance: SectionEntrance | 'none' | null): MovingSection {
+  const next = { ...section };
+  delete next.motion;
+  return entrance === null ? next : { ...next, motion: { entrance } };
+}
+
 // --- pages ----------------------------------------------------------------------------------
 
 function takenSlugs(content: WebsiteContent, except?: string): string[] {
@@ -101,10 +123,14 @@ export function duplicatePage(content: WebsiteContent, pageId: string): { conten
   return { content: addPage(content, page), page };
 }
 
-export type PagePatch = Partial<Pick<WebsitePage, 'name' | 'seoTitle' | 'seoDescription' | 'slug'>>;
+export type PagePatch = Partial<Pick<WebsitePage, 'name' | 'seoTitle' | 'seoDescription' | 'slug' | 'presentation'>>;
 
 export function updatePage(content: WebsiteContent, pageId: string, patch: PagePatch): WebsiteContent {
-  return mapPage(content, pageId, (page) => ({ ...page, ...patch, slug: page.isHome ? '' : (patch.slug ?? page.slug) }));
+  return mapPage(content, pageId, (page) => {
+    const next = { ...page, ...patch, slug: page.isHome ? '' : (patch.slug ?? page.slug) };
+    if (next.presentation === undefined) delete next.presentation;
+    return next;
+  });
 }
 
 /** One page is the homepage; the page it replaces takes a path of its own from its name. */

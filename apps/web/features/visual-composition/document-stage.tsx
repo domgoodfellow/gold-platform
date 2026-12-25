@@ -14,7 +14,7 @@ import { documentComposition, documentMaterials, documentMotion, documentStageSt
  * tracks. Content is real HTML in the document's layer order, through the registered components
  * below; nothing in a document chooses markup, styles or behaviour of its own.
  *
- * Without `progress` the stage follows the scroll (`CompositionMotion` writes `--kg-progress`);
+ * Without `progress` the stage follows the scroll (`CompositionMotion` writes `--vc-progress`);
  * with it, it is held at that point, as Studio's scrubber and the development lab do. With
  * `still`, reduced motion, or without JavaScript, the composition is shown whole.
  *
@@ -35,7 +35,7 @@ export function DocumentStage({ id, document, progress, still = false, label, cl
   const manual = progress !== undefined;
   const { materials, paints } = documentMaterials(document);
   const cells = document.fragments.flatMap((fragment): FragmentCell[] => (fragment.content ? [contentCell(fragment.id, fragment.content, pageActions)] : []));
-  const style = { ...documentStageStyle(document), ...(manual ? { '--kg-progress': String(Math.min(1, Math.max(0, progress))) } : {}) };
+  const style = { ...documentStageStyle(document), ...(manual ? { '--vc-progress': String(Math.min(1, Math.max(0, progress))) } : {}) };
   const { scroll } = document.motion;
   return (
     <div

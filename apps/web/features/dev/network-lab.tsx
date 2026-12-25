@@ -7,12 +7,12 @@ import { ConnectedDocumentSchema, importConnectedDocument, type ConnectedDocumen
 import { startingConnectedDocument } from '@/lib/domain/public-site/visual-documents';
 import { ConnectedSectionsEditor } from '@/features/studio/website/connected-sections-editor';
 import { Choice, Group, Range, Toggle } from '@/features/studio/website/composition-controls';
-import { LabPreview, WIDTHS } from './kintsugi-lab';
-import { NETWORK_LAB_SOURCE, NETWORK_PREVIEW_SOURCE } from './kintsugi-state';
+import { LabPreview, WIDTHS } from './composition-lab';
+import { NETWORK_LAB_SOURCE, NETWORK_PREVIEW_SOURCE } from './composition-lab-state';
 
 /**
  * Development-only: the shared geometry network lab. It edits connected sections with the same
- * inspector Studio uses, and its preview frame (`/dev/kintsugi/network/preview`) validates and draws
+ * inspector Studio uses, and its preview frame (`/dev/compositions/network/preview`) validates and draws
  * them in GildOps' marketing frame at a true viewport width. Files export and import as in Studio.
  */
 export function NetworkLab() {
@@ -94,7 +94,7 @@ export function NetworkLab() {
         </Group>
       </aside>
 
-      <LabPreview width={width} fit={fit} frame={frame} address="/dev/kintsugi/network/preview" />
+      <LabPreview width={width} fit={fit} frame={frame} address="/dev/compositions/network/preview" />
     </div>
   );
 }

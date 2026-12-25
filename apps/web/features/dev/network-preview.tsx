@@ -6,13 +6,13 @@ import { ConnectedStage } from '@/features/visual-composition/connected-stage';
 import { CompositionMotion, MOTION_REFRESH_EVENT } from '@/features/visual-composition/motion-controller';
 import { readConnectedDocument, type ConnectedDocument } from '@/lib/domain/public-site/connected-sections';
 import { startingConnectedDocument } from '@/lib/domain/public-site/visual-documents';
-import { NETWORK_LAB_SOURCE, NETWORK_PREVIEW_SOURCE } from './kintsugi-state';
+import { NETWORK_LAB_SOURCE, NETWORK_PREVIEW_SOURCE } from './composition-lab-state';
 
 type NetworkState = { document: ConnectedDocument; progress: number | null; still: boolean };
 
 /**
  * Development-only: connected sections inside GildOps' real marketing frame, for the network lab
- * (`/dev/kintsugi/network`) to drive through an iframe. The document arrives by `postMessage` and
+ * (`/dev/compositions/network`) to drive through an iframe. The document arrives by `postMessage` and
  * is validated with the stored schema before it is drawn; anything invalid is ignored.
  *
  * When following the scroll, room above and below lets the gold set out and arrive.
@@ -43,7 +43,7 @@ export function NetworkPreview({ initial }: { initial: { progress: number | null
     const timer = window.setInterval(() => {
       const element = stage.current?.querySelector<HTMLElement>('[data-motion-stage]');
       if (!element) return;
-      const value = getComputedStyle(element).getPropertyValue('--kg-progress').trim();
+      const value = getComputedStyle(element).getPropertyValue('--vc-progress').trim();
       if (value !== reported && window.parent !== window) {
         reported = value;
         window.parent.postMessage({ source: NETWORK_PREVIEW_SOURCE, progress: Number(value) }, window.location.origin);
@@ -54,7 +54,7 @@ export function NetworkPreview({ initial }: { initial: { progress: number | null
 
   const following = state.progress === null && !state.still;
   return (
-    <div data-marketing-home data-marketing-page data-kintsugi-preview>
+    <div data-marketing-home data-marketing-page data-composition-preview>
       {following ? <div aria-hidden className="h-[70vh]" /> : null}
       <div ref={stage}>
         <MarketingSection kind="connected">

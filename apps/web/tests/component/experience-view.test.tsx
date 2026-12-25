@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import type { WebsitePage, WebsiteSection } from '@/lib/domain/public-site/schema';
@@ -107,5 +108,40 @@ describe('a business website', () => {
     const live = markup(<SiteView site={site} page={home} context={CONTEXT} />);
     expect(markup(<ExperienceView experience="organization_website" site={site} page={home} context={CONTEXT} />)).toBe(live);
     expect(live).not.toContain('data-marketing-site');
+  });
+});
+
+describe('a page that has chosen how it moves', () => {
+  const site = (pages: WebsitePage[]) => ({ pages, navigation: [], profile: PROFILE, brand: BRAND });
+  const sections = () => [SECTION_REGISTRY.hero.create(newId()), SECTION_REGISTRY.content.create(newId()), { ...SECTION_REGISTRY.cta.create(newId()), motion: { entrance: 'none' as const } }] as WebsiteSection[];
+  const view = (home: WebsitePage, standalone: boolean) => <ExperienceView experience="organization_website" site={site([home])} page={home} context={CONTEXT} standalone={standalone} />;
+
+  it('marks its sections where the page owns its window, a section\'s own choice first', () => {
+    const home = page(sections(), { presentation: { flow: 'stack', entrance: 'rise' } });
+    const { container } = render(view(home, true));
+    expect(container.querySelector('.site-flow')?.getAttribute('data-flow')).toBe('stack');
+    expect(container.querySelectorAll('.site-flow-item')).toHaveLength(3);
+    // The closing action says it does not move, so only the other two arrive.
+    expect([...container.querySelectorAll('[data-arrives]')].map((node) => node.getAttribute('data-arrives'))).toEqual(['rise', 'rise']);
+    // The server's markup hides nothing: only the controller, in a browser, makes a section wait.
+    expect(renderToStaticMarkup(view(home, true))).not.toMatch(/data-waiting|data-flow-live/);
+  });
+
+  it('stands still in the canvas, a thumbnail and a template preview', () => {
+    const still = page(sections());
+    const moving = { ...still, presentation: { flow: 'sideways' as const, entrance: 'grow' as const } };
+    expect(markup(view(moving, false))).toBe(markup(view(still, false)));
+  });
+
+  it('adds nothing to a page that has chosen nothing', () => {
+    const plain = page([SECTION_REGISTRY.hero.create(newId()), SECTION_REGISTRY.content.create(newId())] as WebsiteSection[]);
+    expect(markup(view(plain, true))).toBe(markup(view(plain, false)));
+  });
+
+  it('moves GildOps\' own page the same way', () => {
+    const home = page(marketingSections(), { presentation: { flow: 'fade', entrance: 'wipe' } });
+    const { container } = render(<ExperienceView experience="gildops_marketing" site={site([home])} page={home} context={CONTEXT} standalone />);
+    expect(container.querySelector('[data-marketing-home] > .site-flow')?.getAttribute('data-flow')).toBe('fade');
+    expect(container.querySelectorAll('.site-flow-item')).toHaveLength(home.sections.length);
   });
 });

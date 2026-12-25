@@ -95,10 +95,10 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
 
   return (
     <div className="grid gap-6">
-      <Text id="kg-name" label="Name" value={document.name} onChange={(value) => set((draft) => { draft.name = value; })} />
+      <Text id="vc-name" label="Name" value={document.name} onChange={(value) => set((draft) => { draft.name = value; })} />
 
       <Group title="Pieces">
-        <Choice id="kg-width" label="Arrangement" value={breakpoint} options={VISUAL_BREAKPOINTS.map((value) => ({ value, label: WIDTH_NAMES[value] }))} onChange={(value) => setBreakpoint(value as Breakpoint)} />
+        <Choice id="vc-width" label="Arrangement" value={breakpoint} options={VISUAL_BREAKPOINTS.map((value) => ({ value, label: WIDTH_NAMES[value] }))} onChange={(value) => setBreakpoint(value as Breakpoint)} />
         <ol className="grid grid-cols-[minmax(0,1fr)] gap-1" aria-label="Pieces, from the bottom layer">
           {document.fragments.map((fragment, index) => (
             <li key={fragment.id} className="flex items-center gap-1">
@@ -123,8 +123,8 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
       </Group>
 
       <Group title={selected.label}>
-        <Text id="kg-piece-label" label="Label" value={selected.label} onChange={(value) => set((draft) => { draft.fragments.find((entry) => entry.id === selected.id)!.label = value; })} />
-        <Choice id="kg-piece-material" label="Material" value={selected.material} options={materialOptions} onChange={(value) => behave((draft) => { draft.fragments.find((entry) => entry.id === selected.id)!.material = value; })} />
+        <Text id="vc-piece-label" label="Label" value={selected.label} onChange={(value) => set((draft) => { draft.fragments.find((entry) => entry.id === selected.id)!.label = value; })} />
+        <Choice id="vc-piece-material" label="Material" value={selected.material} options={materialOptions} onChange={(value) => behave((draft) => { draft.fragments.find((entry) => entry.id === selected.id)!.material = value; })} />
         <ContentFields
           content={selected.content}
           onChange={(content) => set((draft) => { draft.fragments.find((entry) => entry.id === selected.id)!.content = content; })}
@@ -148,7 +148,7 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
             {joins.map(([other, cracked]) => (
               <Toggle
                 key={other}
-                id={`kg-join-${other}`}
+                id={`vc-join-${other}`}
                 label={`Gold with ${labelOf(other)}`}
                 checked={!cracked}
                 onChange={(value) => apply(setSeamStyle(document, breakpoint, [selected.id, other], value ? 'gold' : 'crack'))}
@@ -158,25 +158,25 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
         ) : null}
         {track ? (
           <div className="grid gap-3">
-            <Range id="kg-track-start" label="Sets off" value={track.start} max={0.95} onChange={(value) => apply(timed(document, selected.id, { start: Math.min(value, track.end - 0.05) }))} format={percent} />
-            <Range id="kg-track-end" label="Arrives" value={track.end} min={0.05} onChange={(value) => apply(timed(document, selected.id, { end: Math.max(value, track.start + 0.05) }))} format={percent} />
-            <Range id="kg-track-dx" label={`Starts across (${WIDTH_NAMES[breakpoint].toLowerCase()})`} value={track.from[breakpoint].dx} min={-VISUAL_LIMITS.offset} max={VISUAL_LIMITS.offset} step={0.5} onChange={(value) => set((draft) => { draft.motion.tracks.find((entry) => entry.fragment === selected.id)!.from[breakpoint].dx = value; })} format={(value) => value.toFixed(1)} />
-            <Range id="kg-track-dy" label={`Starts down (${WIDTH_NAMES[breakpoint].toLowerCase()})`} value={track.from[breakpoint].dy} min={-VISUAL_LIMITS.offset} max={VISUAL_LIMITS.offset} step={0.5} onChange={(value) => set((draft) => { draft.motion.tracks.find((entry) => entry.fragment === selected.id)!.from[breakpoint].dy = value; })} format={(value) => value.toFixed(1)} />
-            <Range id="kg-track-rot" label={`Starts turned (${WIDTH_NAMES[breakpoint].toLowerCase()})`} value={track.from[breakpoint].rot} min={-VISUAL_LIMITS.turn} max={VISUAL_LIMITS.turn} step={0.5} onChange={(value) => set((draft) => { draft.motion.tracks.find((entry) => entry.fragment === selected.id)!.from[breakpoint].rot = value; })} format={(value) => `${value.toFixed(1)}°`} />
+            <Range id="vc-track-start" label="Sets off" value={track.start} max={0.95} onChange={(value) => apply(timed(document, selected.id, { start: Math.min(value, track.end - 0.05) }))} format={percent} />
+            <Range id="vc-track-end" label="Arrives" value={track.end} min={0.05} onChange={(value) => apply(timed(document, selected.id, { end: Math.max(value, track.start + 0.05) }))} format={percent} />
+            <Range id="vc-track-dx" label={`Starts across (${WIDTH_NAMES[breakpoint].toLowerCase()})`} value={track.from[breakpoint].dx} min={-VISUAL_LIMITS.offset} max={VISUAL_LIMITS.offset} step={0.5} onChange={(value) => set((draft) => { draft.motion.tracks.find((entry) => entry.fragment === selected.id)!.from[breakpoint].dx = value; })} format={(value) => value.toFixed(1)} />
+            <Range id="vc-track-dy" label={`Starts down (${WIDTH_NAMES[breakpoint].toLowerCase()})`} value={track.from[breakpoint].dy} min={-VISUAL_LIMITS.offset} max={VISUAL_LIMITS.offset} step={0.5} onChange={(value) => set((draft) => { draft.motion.tracks.find((entry) => entry.fragment === selected.id)!.from[breakpoint].dy = value; })} format={(value) => value.toFixed(1)} />
+            <Range id="vc-track-rot" label={`Starts turned (${WIDTH_NAMES[breakpoint].toLowerCase()})`} value={track.from[breakpoint].rot} min={-VISUAL_LIMITS.turn} max={VISUAL_LIMITS.turn} step={0.5} onChange={(value) => set((draft) => { draft.motion.tracks.find((entry) => entry.fragment === selected.id)!.from[breakpoint].rot = value; })} format={(value) => `${value.toFixed(1)}°`} />
           </div>
         ) : null}
       </Group>
 
       <Group title={`Shape at ${WIDTH_NAMES[breakpoint].toLowerCase()} width`}>
-        <Range id="kg-rough-x" label="Roughness across" value={layout.roughness.x} max={0.3} onChange={(value) => { const draft = structuredClone(document); draft.layouts[breakpoint].roughness.x = value; apply(redraw(draft, [breakpoint])); }} />
-        <Range id="kg-rough-y" label="Roughness down" value={layout.roughness.y} max={0.3} onChange={(value) => { const draft = structuredClone(document); draft.layouts[breakpoint].roughness.y = value; apply(redraw(draft, [breakpoint])); }} />
+        <Range id="vc-rough-x" label="Roughness across" value={layout.roughness.x} max={0.3} onChange={(value) => { const draft = structuredClone(document); draft.layouts[breakpoint].roughness.x = value; apply(redraw(draft, [breakpoint])); }} />
+        <Range id="vc-rough-y" label="Roughness down" value={layout.roughness.y} max={0.3} onChange={(value) => { const draft = structuredClone(document); draft.layouts[breakpoint].roughness.y = value; apply(redraw(draft, [breakpoint])); }} />
         <div>
           <Button type="button" tone="secondary" size="small" onClick={() => { const draft = structuredClone(document); draft.layouts[breakpoint].roughness.seed = nextSeed(layout.roughness.seed); apply(redraw(draft, [breakpoint])); }}>New breaks</Button>
         </div>
       </Group>
 
       <Group title="Materials">
-        <Choice id="kg-material" label="Material" value={material.id} options={materialOptions} onChange={setMaterialId} />
+        <Choice id="vc-material" label="Material" value={material.id} options={materialOptions} onChange={setMaterialId} />
         <MaterialFields
           key={material.id}
           material={material}
@@ -184,7 +184,7 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
         />
         <div className="flex flex-wrap gap-2">
           <Choice
-            id="kg-material-add"
+            id="vc-material-add"
             label="Add a material"
             value=""
             options={Object.values(MATERIAL_PRESETS).filter((preset) => !preset.ground).map((preset) => ({ value: preset.id, label: preset.label }))}
@@ -209,26 +209,26 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
 
       <Group title="Gold and light">
         <Choice
-          id="kg-gold-finish"
+          id="vc-gold-finish"
           label="Finish"
           value={Object.entries(GOLD_PRESETS).find(([, preset]) => JSON.stringify(preset.light) === JSON.stringify(document.gold.light) && JSON.stringify(preset.dark) === JSON.stringify(document.gold.dark))?.[0] ?? 'own'}
           options={[...Object.entries(GOLD_PRESETS).map(([value, preset]) => ({ value, label: preset.label })), { value: 'own', label: 'Own colours' }]}
           onChange={(value) => { const preset = GOLD_PRESETS[value]; if (preset) set((draft) => { draft.gold.light = { ...preset.light }; draft.gold.dark = { ...preset.dark }; }); }}
         />
-        <Colour id="kg-gold-metal" label="Metal" value={document.gold.light.metal} onChange={(value) => set((draft) => { draft.gold.light.metal = value; draft.gold.dark.metal = value; })} />
-        <Colour id="kg-gold-shadow" label="Shadow" value={document.gold.light.shadow} onChange={(value) => set((draft) => { draft.gold.light.shadow = value; draft.gold.dark.shadow = value; })} />
-        <Colour id="kg-gold-reflection" label="Reflection" value={document.gold.light.reflection} onChange={(value) => set((draft) => { draft.gold.light.reflection = value; draft.gold.dark.reflection = value; })} />
-        <Range id="kg-gold-width" label="Seam width" value={document.gold.width} min={1} max={6} step={0.5} format={(value) => `${value}px`} onChange={(value) => set((draft) => { draft.gold.width = value; })} />
-        <Range id="kg-gold-glow" label="Glow" value={document.gold.glow} onChange={(value) => set((draft) => { draft.gold.glow = value; })} />
-        <Toggle id="kg-gold-shimmer" label="Glint when settled" checked={document.gold.shimmer} onChange={(value) => set((draft) => { draft.gold.shimmer = value; })} />
-        <Range id="kg-light" label="Reflection strength" value={document.lighting.intensity} onChange={(value) => set((draft) => { draft.lighting.intensity = value; })} />
-        <Range id="kg-light-angle" label="Light angle" value={document.lighting.angle} min={-45} max={45} step={1} format={(value) => `${value}°`} onChange={(value) => set((draft) => { draft.lighting.angle = value; })} />
-        <Toggle id="kg-light-follow" label="Light follows the reader" checked={document.lighting.follow} onChange={(value) => set((draft) => { draft.lighting.follow = value; })} />
+        <Colour id="vc-gold-metal" label="Metal" value={document.gold.light.metal} onChange={(value) => set((draft) => { draft.gold.light.metal = value; draft.gold.dark.metal = value; })} />
+        <Colour id="vc-gold-shadow" label="Shadow" value={document.gold.light.shadow} onChange={(value) => set((draft) => { draft.gold.light.shadow = value; draft.gold.dark.shadow = value; })} />
+        <Colour id="vc-gold-reflection" label="Reflection" value={document.gold.light.reflection} onChange={(value) => set((draft) => { draft.gold.light.reflection = value; draft.gold.dark.reflection = value; })} />
+        <Range id="vc-gold-width" label="Seam width" value={document.gold.width} min={1} max={6} step={0.5} format={(value) => `${value}px`} onChange={(value) => set((draft) => { draft.gold.width = value; })} />
+        <Range id="vc-gold-glow" label="Glow" value={document.gold.glow} onChange={(value) => set((draft) => { draft.gold.glow = value; })} />
+        <Toggle id="vc-gold-shimmer" label="Glint when settled" checked={document.gold.shimmer} onChange={(value) => set((draft) => { draft.gold.shimmer = value; })} />
+        <Range id="vc-light" label="Reflection strength" value={document.lighting.intensity} onChange={(value) => set((draft) => { draft.lighting.intensity = value; })} />
+        <Range id="vc-light-angle" label="Light angle" value={document.lighting.angle} min={-45} max={45} step={1} format={(value) => `${value}°`} onChange={(value) => set((draft) => { draft.lighting.angle = value; })} />
+        <Toggle id="vc-light-follow" label="Light follows the reader" checked={document.lighting.follow} onChange={(value) => set((draft) => { draft.lighting.follow = value; })} />
       </Group>
 
       <Group title="Motion">
         <Choice
-          id="kg-mode"
+          id="vc-mode"
           label="Behaviour"
           value={document.motion.behavior.mode}
           options={[
@@ -245,40 +245,40 @@ export function CompositionEditor({ document, onChange }: { document: VisualDocu
           })}
         />
         {document.motion.behavior.mode === 'repair' ? (
-          <Choice id="kg-missing" label="Missing piece" value={document.motion.behavior.missing ?? ''} options={surfaced.map((fragment) => ({ value: fragment.id, label: fragment.label }))} onChange={(value) => behave((draft) => { draft.motion.behavior.missing = value; })} />
+          <Choice id="vc-missing" label="Missing piece" value={document.motion.behavior.missing ?? ''} options={surfaced.map((fragment) => ({ value: fragment.id, label: fragment.label }))} onChange={(value) => behave((draft) => { draft.motion.behavior.missing = value; })} />
         ) : connection ? (
-          <Choice id="kg-origin" label="Gold starts from" value={document.motion.behavior.origin ?? ''} options={document.fragments.map((fragment) => ({ value: fragment.id, label: fragment.label }))} onChange={(value) => behave((draft) => { draft.motion.behavior.origin = value; })} />
+          <Choice id="vc-origin" label="Gold starts from" value={document.motion.behavior.origin ?? ''} options={document.fragments.map((fragment) => ({ value: fragment.id, label: fragment.label }))} onChange={(value) => behave((draft) => { draft.motion.behavior.origin = value; })} />
         ) : (
           <>
-            <Choice id="kg-order" label="Arrival" value={document.motion.behavior.order} options={options(ASSEMBLY_ORDERS, ORDER_NAMES)} onChange={(value) => behave((draft) => { draft.motion.behavior.order = value as VisualDocument['motion']['behavior']['order']; })} />
-            <Range id="kg-stagger" label="Stagger" value={document.motion.behavior.stagger} onChange={(value) => behave((draft) => { draft.motion.behavior.stagger = value; })} />
+            <Choice id="vc-order" label="Arrival" value={document.motion.behavior.order} options={options(ASSEMBLY_ORDERS, ORDER_NAMES)} onChange={(value) => behave((draft) => { draft.motion.behavior.order = value as VisualDocument['motion']['behavior']['order']; })} />
+            <Range id="vc-stagger" label="Stagger" value={document.motion.behavior.stagger} onChange={(value) => behave((draft) => { draft.motion.behavior.stagger = value; })} />
           </>
         )}
         {connection ? null : (
           <>
-            <Range id="kg-distance" label="Separation" value={document.motion.behavior.distance} onChange={(value) => behave((draft) => { draft.motion.behavior.distance = value; })} />
-            <Range id="kg-rotation" label="Turn" value={document.motion.behavior.rotation} onChange={(value) => behave((draft) => { draft.motion.behavior.rotation = value; })} />
+            <Range id="vc-distance" label="Separation" value={document.motion.behavior.distance} onChange={(value) => behave((draft) => { draft.motion.behavior.distance = value; })} />
+            <Range id="vc-rotation" label="Turn" value={document.motion.behavior.rotation} onChange={(value) => behave((draft) => { draft.motion.behavior.rotation = value; })} />
           </>
         )}
-        <Range id="kg-seam-fill" label="Gold fill time" value={document.motion.behavior.seamFill} min={0.05} max={0.5} onChange={(value) => behave((draft) => { draft.motion.behavior.seamFill = value; })} />
+        <Range id="vc-seam-fill" label="Gold fill time" value={document.motion.behavior.seamFill} min={0.05} max={0.5} onChange={(value) => behave((draft) => { draft.motion.behavior.seamFill = value; })} />
         {connection ? null : (
           <>
-            <Choice id="kg-easing" label="Easing" value={document.motion.easing} options={options(COMPOSITION_EASINGS, EASING_NAMES)} onChange={(value) => set((draft) => { draft.motion.easing = value as VisualDocument['motion']['easing']; })} />
-            <Range id="kg-lift" label="Lift while moving" value={document.motion.lift} onChange={(value) => set((draft) => { draft.motion.lift = value; })} />
+            <Choice id="vc-easing" label="Easing" value={document.motion.easing} options={options(COMPOSITION_EASINGS, EASING_NAMES)} onChange={(value) => set((draft) => { draft.motion.easing = value as VisualDocument['motion']['easing']; })} />
+            <Range id="vc-lift" label="Lift while moving" value={document.motion.lift} onChange={(value) => set((draft) => { draft.motion.lift = value; })} />
           </>
         )}
-        <Choice id="kg-anchor" label="Measured from" value={document.motion.scroll.anchor} options={[{ value: 'viewport', label: 'The window' }, { value: 'page-top', label: 'The top of the page' }]} onChange={(value) => set((draft) => {
+        <Choice id="vc-anchor" label="Measured from" value={document.motion.scroll.anchor} options={[{ value: 'viewport', label: 'The window' }, { value: 'page-top', label: 'The top of the page' }]} onChange={(value) => set((draft) => {
           draft.motion.scroll = value === 'page-top' ? { ...draft.motion.scroll, anchor: 'page-top', start: 0, end: 0.8 } : { ...draft.motion.scroll, anchor: 'viewport', start: 0.9, end: 0.3 };
         })} />
-        <Range id="kg-scroll-start" label={document.motion.scroll.anchor === 'page-top' ? 'Starts after (windows)' : 'Starts at line'} value={document.motion.scroll.start} max={document.motion.scroll.anchor === 'page-top' ? 2 : 1} onChange={(value) => set((draft) => { draft.motion.scroll.start = value; })} />
-        <Range id="kg-scroll-end" label={document.motion.scroll.anchor === 'page-top' ? 'Whole after (windows)' : 'Whole at line'} value={document.motion.scroll.end} max={document.motion.scroll.anchor === 'page-top' ? 2 : 1} onChange={(value) => set((draft) => { draft.motion.scroll.end = value; })} />
-        <Range id="kg-smoothing" label="Follow lag" value={document.motion.scroll.smoothing} onChange={(value) => set((draft) => { draft.motion.scroll.smoothing = value; })} />
+        <Range id="vc-scroll-start" label={document.motion.scroll.anchor === 'page-top' ? 'Starts after (windows)' : 'Starts at line'} value={document.motion.scroll.start} max={document.motion.scroll.anchor === 'page-top' ? 2 : 1} onChange={(value) => set((draft) => { draft.motion.scroll.start = value; })} />
+        <Range id="vc-scroll-end" label={document.motion.scroll.anchor === 'page-top' ? 'Whole after (windows)' : 'Whole at line'} value={document.motion.scroll.end} max={document.motion.scroll.anchor === 'page-top' ? 2 : 1} onChange={(value) => set((draft) => { draft.motion.scroll.end = value; })} />
+        <Range id="vc-smoothing" label="Follow lag" value={document.motion.scroll.smoothing} onChange={(value) => set((draft) => { draft.motion.scroll.smoothing = value; })} />
       </Group>
 
       <Group title="Boundaries">
-        <Range id="kg-max-width" label="Widest" value={document.canvas.maxWidth} min={VISUAL_LIMITS.maxWidth.min} max={VISUAL_LIMITS.maxWidth.max} step={20} format={(value) => `${value}px`} onChange={(value) => set((draft) => { draft.canvas.maxWidth = value; })} />
-        <Range id="kg-row-min" label="Shortest row" value={document.canvas.rowMin} max={VISUAL_LIMITS.rowMin} step={0.5} format={(value) => `${value}rem`} onChange={(value) => set((draft) => { draft.canvas.rowMin = value; })} />
-        <Choice id="kg-compact" label="Narrow screens" value={document.canvas.compact} options={options(COMPACT_MOTION, COMPACT_NAMES)} onChange={(value) => behave((draft) => { draft.canvas.compact = value as VisualDocument['canvas']['compact']; })} />
+        <Range id="vc-max-width" label="Widest" value={document.canvas.maxWidth} min={VISUAL_LIMITS.maxWidth.min} max={VISUAL_LIMITS.maxWidth.max} step={20} format={(value) => `${value}px`} onChange={(value) => set((draft) => { draft.canvas.maxWidth = value; })} />
+        <Range id="vc-row-min" label="Shortest row" value={document.canvas.rowMin} max={VISUAL_LIMITS.rowMin} step={0.5} format={(value) => `${value}rem`} onChange={(value) => set((draft) => { draft.canvas.rowMin = value; })} />
+        <Choice id="vc-compact" label="Narrow screens" value={document.canvas.compact} options={options(COMPACT_MOTION, COMPACT_NAMES)} onChange={(value) => behave((draft) => { draft.canvas.compact = value as VisualDocument['canvas']['compact']; })} />
       </Group>
     </div>
   );
@@ -307,7 +307,7 @@ function ContentFields({ content, onChange }: { content: VisualContent | null; o
   return (
     <div className="grid gap-3">
       <Choice
-        id="kg-content"
+        id="vc-content"
         label="Content"
         value={content?.component ?? 'none'}
         options={(['none', ...CONTENT_COMPONENTS] as const).map((value) => ({ value, label: COMPONENT_NAMES[value] }))}
@@ -315,15 +315,15 @@ function ContentFields({ content, onChange }: { content: VisualContent | null; o
       />
       {content?.component === 'intro' ? (
         <>
-          <Text id="kg-intro-label" label="Name above the heading" value={content.label} onChange={(value) => onChange({ ...content, label: value })} />
-          <Text id="kg-intro-heading" label="Heading" value={content.heading} onChange={(value) => onChange({ ...content, heading: value })} />
-          <Toggle id="kg-intro-level" label="Main heading of the page" checked={content.level === 1} onChange={(value) => onChange({ ...content, level: value ? 1 : 2 })} />
-          <Text id="kg-intro-body" label="Body" multiline value={content.body} onChange={(value) => onChange({ ...content, body: value })} />
-          <Toggle id="kg-intro-page-actions" label="The page’s own actions first" checked={content.pageActions === true} onChange={(value) => onChange({ ...content, pageActions: value || undefined })} />
+          <Text id="vc-intro-label" label="Name above the heading" value={content.label} onChange={(value) => onChange({ ...content, label: value })} />
+          <Text id="vc-intro-heading" label="Heading" value={content.heading} onChange={(value) => onChange({ ...content, heading: value })} />
+          <Toggle id="vc-intro-level" label="Main heading of the page" checked={content.level === 1} onChange={(value) => onChange({ ...content, level: value ? 1 : 2 })} />
+          <Text id="vc-intro-body" label="Body" multiline value={content.body} onChange={(value) => onChange({ ...content, body: value })} />
+          <Toggle id="vc-intro-page-actions" label="The page’s own actions first" checked={content.pageActions === true} onChange={(value) => onChange({ ...content, pageActions: value || undefined })} />
           {content.actions.map((action, index) => (
             <div key={index} className="grid gap-2 border-l-2 border-border pl-3">
-              <Text id={`kg-action-${index}-label`} label={index === 0 ? 'Main action' : 'Second action'} value={action.label} onChange={(value) => onChange({ ...content, actions: content.actions.map((entry, i) => (i === index ? { ...entry, label: value } : entry)) })} />
-              <Text id={`kg-action-${index}-href`} label="Path or anchor" value={action.href} onChange={(value) => onChange({ ...content, actions: content.actions.map((entry, i) => (i === index ? { ...entry, href: value } : entry)) })} />
+              <Text id={`vc-action-${index}-label`} label={index === 0 ? 'Main action' : 'Second action'} value={action.label} onChange={(value) => onChange({ ...content, actions: content.actions.map((entry, i) => (i === index ? { ...entry, label: value } : entry)) })} />
+              <Text id={`vc-action-${index}-href`} label="Path or anchor" value={action.href} onChange={(value) => onChange({ ...content, actions: content.actions.map((entry, i) => (i === index ? { ...entry, href: value } : entry)) })} />
               <div><Button type="button" tone="text" size="small" onClick={() => onChange({ ...content, actions: content.actions.filter((_, i) => i !== index) })}>Remove this action</Button></div>
             </div>
           ))}
@@ -331,14 +331,14 @@ function ContentFields({ content, onChange }: { content: VisualContent | null; o
         </>
       ) : content?.component === 'link' ? (
         <>
-          <Text id="kg-link-title" label="Title" value={content.title} onChange={(value) => onChange({ ...content, title: value })} />
-          <Text id="kg-link-body" label="Body" value={content.body} onChange={(value) => onChange({ ...content, body: value })} />
-          <Text id="kg-link-href" label="Path or anchor" value={content.href} onChange={(value) => onChange({ ...content, href: value })} />
+          <Text id="vc-link-title" label="Title" value={content.title} onChange={(value) => onChange({ ...content, title: value })} />
+          <Text id="vc-link-body" label="Body" value={content.body} onChange={(value) => onChange({ ...content, body: value })} />
+          <Text id="vc-link-href" label="Path or anchor" value={content.href} onChange={(value) => onChange({ ...content, href: value })} />
         </>
       ) : content?.component === 'text' ? (
         <>
-          <Text id="kg-text-title" label="Title" value={content.title} onChange={(value) => onChange({ ...content, title: value })} />
-          <Text id="kg-text-body" label="Body" multiline value={content.body} onChange={(value) => onChange({ ...content, body: value })} />
+          <Text id="vc-text-title" label="Title" value={content.title} onChange={(value) => onChange({ ...content, title: value })} />
+          <Text id="vc-text-body" label="Body" multiline value={content.body} onChange={(value) => onChange({ ...content, body: value })} />
         </>
       ) : content?.component === 'demo' ? (
         <DemoFields content={content} onChange={onChange} />
@@ -363,14 +363,14 @@ function DemoFields({ content, onChange }: { content: DemoContent; onChange: (co
   });
   return (
     <>
-      <Choice id="kg-demo-view" label="Shown as" value={content.view} options={options(DEMO_VIEWS, VIEW_NAMES)} onChange={(value) => onChange({ ...content, view: value as DemoView })} />
-      <Text id="kg-demo-title" label="Title" value={content.title} onChange={(value) => onChange({ ...content, title: value })} />
+      <Choice id="vc-demo-view" label="Shown as" value={content.view} options={options(DEMO_VIEWS, VIEW_NAMES)} onChange={(value) => onChange({ ...content, view: value as DemoView })} />
+      <Text id="vc-demo-title" label="Title" value={content.title} onChange={(value) => onChange({ ...content, title: value })} />
       {content.items.map((item, index) => (
         <div key={index} className="grid gap-2 border-l-2 border-border pl-3">
-          <Text id={`kg-demo-${index}-text`} label={`Item ${index + 1}`} value={item.text} onChange={(value) => setItem(index, { text: value })} />
-          <Text id={`kg-demo-${index}-meta`} label={content.view === 'board' ? 'Column' : content.view === 'agenda' ? 'Time' : 'Detail'} value={item.meta} onChange={(value) => setItem(index, { meta: value })} />
-          <Choice id={`kg-demo-${index}-icon`} label="Symbol" value={item.icon ?? 'none'} options={options(['none', ...DEMO_ICONS], ICON_NAMES)} onChange={(value) => setItem(index, { icon: value === 'none' ? undefined : value as DemoIcon })} />
-          <Toggle id={`kg-demo-${index}-marked`} label="Marked in gold" checked={item.marked === true} onChange={(value) => setItem(index, { marked: value })} />
+          <Text id={`vc-demo-${index}-text`} label={`Item ${index + 1}`} value={item.text} onChange={(value) => setItem(index, { text: value })} />
+          <Text id={`vc-demo-${index}-meta`} label={content.view === 'board' ? 'Column' : content.view === 'agenda' ? 'Time' : 'Detail'} value={item.meta} onChange={(value) => setItem(index, { meta: value })} />
+          <Choice id={`vc-demo-${index}-icon`} label="Symbol" value={item.icon ?? 'none'} options={options(['none', ...DEMO_ICONS], ICON_NAMES)} onChange={(value) => setItem(index, { icon: value === 'none' ? undefined : value as DemoIcon })} />
+          <Toggle id={`vc-demo-${index}-marked`} label="Marked in gold" checked={item.marked === true} onChange={(value) => setItem(index, { marked: value })} />
           {content.items.length > 1 ? <div><Button type="button" tone="text" size="small" onClick={() => onChange({ ...content, items: content.items.filter((_, i) => i !== index) })}>Remove item {index + 1}</Button></div> : null}
         </div>
       ))}
@@ -386,18 +386,18 @@ const PAINT_FIELDS:{ key: Exclude<keyof Paint, 'reflectivity'>; label: string }[
 function MaterialFields({ material, onChange }: { material: VisualMaterial; onChange: (material: VisualMaterial) => void }) {
   const [scheme, setScheme] = useState<'light' | 'dark'>('light');
   if (material.ground) {
-    return <Text id="kg-material-label" label="Label" value={material.label} onChange={(value) => onChange({ ...material, label: value })} />;
+    return <Text id="vc-material-label" label="Label" value={material.label} onChange={(value) => onChange({ ...material, label: value })} />;
   }
   const paint = material[scheme];
   const setPaint = (next: Paint) => onChange({ ...material, [scheme]: next });
   return (
     <div className="grid gap-3">
-      <Text id="kg-material-label" label="Label" value={material.label} onChange={(value) => onChange({ ...material, label: value })} />
-      <Choice id="kg-material-scheme" label="Colours for" value={scheme} options={[{ value: 'light', label: 'Light pages' }, { value: 'dark', label: 'Dark pages' }]} onChange={(value) => setScheme(value as 'light' | 'dark')} />
+      <Text id="vc-material-label" label="Label" value={material.label} onChange={(value) => onChange({ ...material, label: value })} />
+      <Choice id="vc-material-scheme" label="Colours for" value={scheme} options={[{ value: 'light', label: 'Light pages' }, { value: 'dark', label: 'Dark pages' }]} onChange={(value) => setScheme(value as 'light' | 'dark')} />
       {PAINT_FIELDS.map(({ key, label }) => (
-        <Colour key={key} id={`kg-paint-${key}`} label={label} value={paint[key]} onChange={(value) => setPaint({ ...paint, [key]: value })} />
+        <Colour key={key} id={`vc-paint-${key}`} label={label} value={paint[key]} onChange={(value) => setPaint({ ...paint, [key]: value })} />
       ))}
-      <Range id="kg-paint-reflectivity" label="Takes the light" value={paint.reflectivity} onChange={(value) => setPaint({ ...paint, reflectivity: value })} />
+      <Range id="vc-paint-reflectivity" label="Takes the light" value={paint.reflectivity} onChange={(value) => setPaint({ ...paint, reflectivity: value })} />
     </div>
   );
 }

@@ -9,7 +9,7 @@ import {
 import type { WebsiteContent, WebsitePage, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { exportVisualDocument, importVisualDocument, VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { startingDocument } from '@/lib/domain/public-site/visual-documents';
-import continuity from '@/features/dev/kintsugi-continuity.json';
+import continuity from '@/features/dev/composition-continuity.json';
 import { ConnectedDocumentSchema } from '@/lib/domain/public-site/connected-sections';
 import { startingConnectedDocument } from '@/lib/domain/public-site/visual-documents';
 import { foundBusiness } from '@/tests/support/founding';

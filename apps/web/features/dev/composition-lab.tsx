@@ -6,19 +6,19 @@ import { ErrorText, TextArea } from '@/components/controls/inputs';
 import { exportVisualDocument, importVisualDocument, VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { CompositionEditor } from '@/features/studio/website/composition-editor';
 import { Choice, Group, Range, Toggle } from '@/features/studio/website/composition-controls';
-import { LAB_SOURCE, labDocument, labSlot, PREVIEW_SOURCE, type LabDocument } from './kintsugi-state';
+import { LAB_SOURCE, labDocument, labSlot, PREVIEW_SOURCE, type LabDocument } from './composition-lab-state';
 
 /** Preview widths: the reference widths the composition is checked at. `0` fills the lab. */
 export const WIDTHS = [0, 390, 768, 1280, 1440, 1920, 2200, 2560] as const;
 
 /**
- * Development-only: the Kintsugi lab. It edits a visual document with the same editor Studio uses,
- * and the preview frame (`/dev/kintsugi/preview`) validates and draws it inside GildOps' real
+ * Development-only: the composition lab. It edits a visual document with the same editor Studio uses,
+ * and the preview frame (`/dev/compositions/preview`) validates and draws it inside GildOps' real
  * marketing frame. The preview width is a real viewport width, so media queries, container queries
  * and fluid type behave as they will on a screen that size. Documents can be exported and imported
  * as files, exactly as Studio does.
  */
-export function KintsugiLab() {
+export function CompositionLab() {
   const [mode, setMode] = useState<LabDocument>('assembly');
   const [documents, setDocuments] = useState<Record<LabDocument, VisualDocument>>(() => ({ assembly: labDocument('assembly'), repair: labDocument('repair'), continuity: labDocument('continuity') }));
   const [revision, setRevision] = useState(0);
@@ -87,7 +87,7 @@ export function KintsugiLab() {
     <div className="flex h-dvh min-h-0 flex-col bg-background text-foreground md:flex-row">
       <aside className="flex max-h-[45dvh] shrink-0 flex-col gap-6 overflow-y-auto border-b border-border p-5 md:max-h-none md:w-80 md:border-r md:border-b-0" aria-label="Composition controls">
         <header className="flex items-center justify-between gap-3">
-          <h1 className="text-lg font-semibold">Kintsugi lab</h1>
+          <h1 className="text-lg font-semibold">Composition lab</h1>
           <Button tone="secondary" size="small" onClick={reset}>Reset</Button>
         </header>
 
@@ -115,7 +115,7 @@ export function KintsugiLab() {
         </Group>
       </aside>
 
-      <LabPreview width={width} fit={fit} frame={frame} address={`/dev/kintsugi/preview?mode=${mode}`} />
+      <LabPreview width={width} fit={fit} frame={frame} address={`/dev/compositions/preview?mode=${mode}`} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKPOINTS, type Composition } from '@/features/visual-composition/composition';
 import { away, pieceAt, planMotion, seamAt, SETTLED, type MotionPlan } from '@/features/visual-composition/motion';
-import { scrollProgress } from '@/features/visual-composition/motion-controller';
+import { flowOffset, flowPosition, scrollProgress } from '@/features/visual-composition/motion-controller';
 import { documentMotion } from '@/features/visual-composition/document';
 import { documentFromComposition, rebuildMotion } from '@/features/visual-composition/authoring';
 import { HERO } from '@/features/marketing-site/compositions';
@@ -198,5 +198,32 @@ describe('scroll position', () => {
     const down = scrollProgress('viewport', 0.9, 0.3, at);
     scrollProgress('viewport', 0.9, 0.3, { ...at, top: 120 });
     expect(scrollProgress('viewport', 0.9, 0.3, at)).toBe(down);
+  });
+});
+
+describe('a page whose sections share the window', () => {
+  const HANDOVER = 800;
+
+  it('reads a tall section to its end before the next takes over', () => {
+    const overflows = [0, 500, 0];
+    expect(flowPosition(overflows, HANDOVER, -50)).toEqual({ index: 0, read: 0, next: 0 });
+    expect(flowPosition(overflows, HANDOVER, 400)).toEqual({ index: 0, read: 0, next: 0.5 });
+    expect(flowPosition(overflows, HANDOVER, 800)).toEqual({ index: 1, read: 0, next: 0 });
+    expect(flowPosition(overflows, HANDOVER, 1050)).toEqual({ index: 1, read: 250, next: 0 });
+    expect(flowPosition(overflows, HANDOVER, 1300)).toEqual({ index: 1, read: 500, next: 0 });
+    expect(flowPosition(overflows, HANDOVER, 1700)).toEqual({ index: 1, read: 500, next: 0.5 });
+    expect(flowPosition(overflows, HANDOVER, 99_999)).toEqual({ index: 2, read: 0, next: 0 });
+  });
+
+  it('reads the last section to its end too', () => {
+    expect(flowPosition([0, 300], HANDOVER, 1000)).toEqual({ index: 1, read: 200, next: 0 });
+    expect(flowPosition([0, 300], HANDOVER, 5000)).toEqual({ index: 1, read: 300, next: 0 });
+  });
+
+  it('puts a section at the top of the window at its own offset', () => {
+    const overflows = [120, 0, 640, 0];
+    overflows.forEach((_, index) => {
+      expect(flowPosition(overflows, HANDOVER, flowOffset(overflows, HANDOVER, index))).toEqual({ index, read: 0, next: 0 });
+    });
   });
 });

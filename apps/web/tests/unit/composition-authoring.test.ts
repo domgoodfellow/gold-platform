@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKPOINTS } from '@/features/visual-composition/composition';
 import { joinKey, moveEdge, moveLayer, rebuilt, rebuildMotion, redraw, removeFragment, setSeamStyle, splitFragment, type Edited } from '@/features/visual-composition/authoring';
-import continuity from '@/features/dev/kintsugi-continuity.json';
+import continuity from '@/features/dev/composition-continuity.json';
 import { VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { STARTING_DOCUMENTS, startingDocument } from '@/lib/domain/public-site/visual-documents';
 

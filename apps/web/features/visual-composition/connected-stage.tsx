@@ -11,7 +11,7 @@ import { ConnectedLines } from './connected-lines';
  *   narrow screens stack them. Nothing here is positioned by the network;
  * - geometry: `ConnectedLines` measures where the components ended up and draws the network over
  *   them, so a line meets a component's side or its divider wherever the layout put it;
- * - animation: one progress (`--kg-progress`, from `CompositionMotion`, a scrubber or still) decides
+ * - animation: one progress (`--vc-progress`, from `CompositionMotion`, a scrubber or still) decides
  *   how far the gold has travelled; the lines' own timing comes from the network.
  *
  * The components are the registered content components (`document-stage.tsx`), whole: a panel's
@@ -39,7 +39,7 @@ export function ConnectedStage({ id, document, progress, still = false, classNam
     '--gold-dark-metal': document.gold.dark.metal,
     '--gold-dark-reflection': document.gold.dark.reflection,
     '--gold-dark-groove': document.gold.dark.groove,
-    ...(manual ? { '--kg-progress': String(Math.min(1, Math.max(0, progress))) } : {}),
+    ...(manual ? { '--vc-progress': String(Math.min(1, Math.max(0, progress))) } : {}),
   } as CSSProperties;
   return (
     <div

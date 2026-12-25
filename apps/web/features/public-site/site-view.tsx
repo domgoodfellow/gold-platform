@@ -73,7 +73,7 @@ export function SiteView({ site, page, context, logoSrc = null, linkBase = '', b
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl px-6 sm:px-8">
-        <PageSections sections={page.sections} context={{ ...context, linkBase: linkBase || undefined }} decorate={decorate} />
+        <PageSections sections={page.sections} presentation={page.presentation} context={{ ...context, linkBase: linkBase || undefined }} decorate={decorate} />
       </main>
       {contacts.length > 0 ? (
         <footer className="mt-8 border-t border-border">

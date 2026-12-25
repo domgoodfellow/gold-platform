@@ -38,7 +38,7 @@ export interface FragmentCell {
  * With a `motion` plan the group can come apart: each moving piece (its surface and its content
  * together) carries its starting offset and travel window, its seams fill with gold as it arrives,
  * and a repaired piece leaves a socket while it is away. All of it is drawn from one progress
- * (`--kg-progress`) set on an ancestor (`DocumentStage`). Without a plan the markup is exactly
+ * (`--vc-progress`) set on an ancestor (`DocumentStage`). Without a plan the markup is exactly
  * the static composition.
  */
 export function FragmentGroup({ id, composition, cells, materials, paints, as = 'div', className, label, motion, lit = true }: {
@@ -93,7 +93,7 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
   /** A moving piece's motion properties and marker, for the element that carries them. */
   const moves = (fragment: string) => {
     const plan = motion?.fragments[fragment];
-    return plan ? { 'data-kg-fragment': fragment, style: fragmentMotionStyle(plan) } : null;
+    return plan ? { 'data-vc-fragment': fragment, style: fragmentMotionStyle(plan) } : null;
   };
 
   const surface = (fragment: string, index: number, carry = false) => {
@@ -103,7 +103,7 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
         aria-hidden="true"
         className="fg-surface"
         data-material={materialOf(fragment)}
-        data-kg-fragment={own?.['data-kg-fragment']}
+        data-vc-fragment={own?.['data-vc-fragment']}
         style={{ ...pick(placement(fragment), 'clip'), '--facet': `${138 + ((index * 29) % 54)}deg`, ...paints?.[fragment], ...own?.style } as CSSProperties}
       />
     );
@@ -135,7 +135,7 @@ export function FragmentGroup({ id, composition, cells, materials, paints, as = 
               key={cell.key ?? cell.fragment}
               className="fg-cell"
               data-material={materialOf(cell.fragment)}
-              data-kg-fragment={own?.['data-kg-fragment']}
+              data-vc-fragment={own?.['data-vc-fragment']}
               style={{ ...pick(placement(cell.fragment), 'area'), ...paints?.[cell.fragment], ...own?.style }}
             >
               {surface(cell.fragment, index)}

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { MarketingShell } from '@/components/marketing/marketing-shell';
-import { NetworkPreview } from '@/features/dev/kintsugi-network-preview';
+import { NetworkPreview } from '@/features/dev/network-preview';
 import { PLATFORM_NAME } from '@/lib/brand';
 
 /**

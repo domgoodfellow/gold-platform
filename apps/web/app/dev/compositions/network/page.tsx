@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { NetworkLab } from '@/features/dev/kintsugi-network-lab';
+import { NetworkLab } from '@/features/dev/network-lab';
 
 /** Development-only: the shared geometry network lab. Never served outside development. */
 export default function NetworkLabPage() {

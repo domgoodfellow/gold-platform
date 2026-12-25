@@ -353,7 +353,7 @@ preset/scheme combinations with a density selector, field error/disabled/loading
 surface selection, schedule tabs/filter, truthful empty KPI and interactive modal/menu/popover.
 It reads no tenant data. The exact route is anonymous only in development; the page rejects
 production access. Production builds do not expose the gallery as an operational feature.
-`/dev/kintsugi` (with the page it frames, `/dev/kintsugi/preview`) is the same kind of
+`/dev/compositions` (with the page it frames, `/dev/compositions/preview`) is the same kind of
 development-only route for the public site's motion compositions (docs/public-web.md).
 Use desktop, tablet and phone widths; inspect hover/pressed/focus, overlay focus restoration,
 scheme inheritance, errors and reduced motion. This gallery is a test surface, not a new

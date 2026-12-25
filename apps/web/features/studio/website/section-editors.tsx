@@ -1,10 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { PublicLink, SectionKind, SectionOf, WebsiteSection } from '@/lib/domain/public-site/schema';
+import type { PublicLink, SectionEntrance, SectionKind, SectionOf, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inputs';
-import { SECTION_REGISTRY, sectionLabel } from '@/lib/domain/public-site/section-registry';
+import { takesEntrance, withEntrance } from '@/lib/domain/public-site/composition';
+import { ENTRANCE_OPTIONS, SECTION_REGISTRY, sectionLabel } from '@/lib/domain/public-site/section-registry';
 import type { FormOption } from './types';
 import { SelectField } from '@/components/controls/select-field';
 import { CompositionSectionEditor, type CompositionStudio } from './composition-section-editor';
@@ -240,5 +241,19 @@ export function SectionEditor({ section, onChange, organizationId, forms, compos
   section: WebsiteSection; onChange: (section: WebsiteSection) => void; organizationId: string; forms: FormOption[]; composition?: CompositionStudio;
 }) {
   const Edit = SECTION_EDITORS[section.kind] as (props: EditorProps<SectionKind>) => ReactNode;
-  return <>{Edit({ section: section as never, onChange: onChange as never, organizationId, forms, composition })}</>;
+  return (
+    <>
+      {Edit({ section: section as never, onChange: onChange as never, organizationId, forms, composition })}
+      {takesEntrance(section) ? (
+        <FieldLabel className="mt-4 grid gap-1 border-t border-border pt-4 text-sm">
+          Arrives
+          <SelectField
+            value={section.motion?.entrance ?? ''}
+            onValueChange={(next) => onChange(withEntrance(section, (next || null) as SectionEntrance | 'none' | null))}
+            options={[{ value: '', label: 'Same as the page' }, ...ENTRANCE_OPTIONS.map((option) => ({ value: option.value || 'none', label: option.label }))]}
+          />
+        </FieldLabel>
+      ) : null}
+    </>
+  );
 }

@@ -109,7 +109,7 @@ const ACCEPT_INVITE_PREFIX = '/organizations/accept-invite/';
 
 export function isPublic(pathname: string): boolean {
   return (
-    (process.env.NODE_ENV === 'development' && ['/dev/design-system', '/dev/sidebar', '/dev/kintsugi', '/dev/kintsugi/preview', '/dev/kintsugi/network', '/dev/kintsugi/network/preview'].includes(pathname)) ||
+    (process.env.NODE_ENV === 'development' && ['/dev/design-system', '/dev/sidebar', '/dev/compositions', '/dev/compositions/preview', '/dev/compositions/network', '/dev/compositions/network/preview'].includes(pathname)) ||
     // Browser-harness identity check; the route answers 404 unless the caller holds the instance token.
     (process.env.NODE_ENV !== 'production' && pathname === '/api/e2e/instance') ||
     PUBLIC_PATHS.includes(pathname) ||

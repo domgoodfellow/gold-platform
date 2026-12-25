@@ -102,9 +102,9 @@ export function CompositionSectionEditor({ section, onChange, organizationId, st
       <h3 className="font-semibold">Composition</h3>
 
       <Group title="Preview">
-        <Toggle id="kg-scrub" label="Hold at a point" checked={studio.scrub !== null} onChange={(on) => studio.onScrub(on ? 0.5 : null)} />
+        <Toggle id="vc-scrub" label="Hold at a point" checked={studio.scrub !== null} onChange={(on) => studio.onScrub(on ? 0.5 : null)} />
         {studio.scrub !== null ? (
-          <Range id="kg-scrub-progress" label="Progress" value={studio.scrub} step={0.005} format={(value) => value.toFixed(2)} onChange={studio.onScrub} />
+          <Range id="vc-scrub-progress" label="Progress" value={studio.scrub} step={0.005} format={(value) => value.toFixed(2)} onChange={studio.onScrub} />
         ) : null}
       </Group>
 
@@ -125,7 +125,7 @@ export function CompositionSectionEditor({ section, onChange, organizationId, st
           </>
         ) : null}
         <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-48 flex-1"><Text id="kg-template-name" label="New template name" value={templateName} onChange={setTemplateName} /></div>
+          <div className="min-w-48 flex-1"><Text id="vc-template-name" label="New template name" value={templateName} onChange={setTemplateName} /></div>
           <Button type="button" tone="secondary" size="small" disabled={pending || !templateName.trim()} onClick={() => saveTemplate(false)}>Save as template</Button>
         </div>
         <div><Button type="button" tone="secondary" size="small" onClick={() => downloadComposition(section.document)}>Export</Button></div>

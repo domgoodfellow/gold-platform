@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { WebsiteContent } from '@/lib/domain/public-site/schema';
+import { PAGE_FLOWS, SECTION_ENTRANCES, SECTION_KINDS, WebsiteContentSchema, type WebsiteContent } from '@/lib/domain/public-site/schema';
 import { addMember } from '@/lib/domain/tenancy/members';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import {
@@ -114,6 +114,26 @@ describe('a business\'s own website: pages, sections and one coherent publicatio
     expect(site.revisionId).toBe(revisionId);
     expect(site.pages.map((page) => page.slug)).toEqual(['', 'services']);
     expect(site.navigation.map((item) => item.label)).toEqual(['Services']);
+  });
+
+  it('agrees with the editor on how a page moves (20261225120000)', async () => {
+    const content = (page: object = {}, section: object = {}, kind: (typeof SECTION_KINDS)[number] = 'content') => ({
+      navigation: [],
+      pages: [{ id: newId(), name: 'Home', slug: '', isHome: true, seoTitle: 'Home', seoDescription: 'Home', ...page,
+        sections: [{ ...SECTION_REGISTRY[kind].create(newId(), { formId: newId(), name: 'Quote' }), ...section }] }],
+    });
+    const cases = [
+      content(),
+      ...PAGE_FLOWS.map((flow) => content({ presentation: { flow } })),
+      ...SECTION_ENTRANCES.map((entrance) => content({ presentation: { entrance } })),
+      content({ presentation: { flow: 'stack', entrance: 'rise' } }),
+      ...[{}, null, 'stack', [], { flow: 'scroll' }, { flow: null }, { flow: 'stack', speed: 2 }, { entrance: 'none' }, { entrance: 3 }].map((presentation) => content({ presentation })),
+      ...SECTION_KINDS.flatMap((kind) => [{ entrance: 'none' }, { entrance: 'wipe' }, { entrance: 'explode' }, { entrance: null }, {}, null, 'rise', { entrance: 'rise', delay: 1 }].map((motion) => content({}, { motion }, kind))),
+    ];
+    for (const entry of cases) {
+      const { problem } = (await pgQuery('select app.public_site_content_problem($1::jsonb, $2::jsonb) as problem', [JSON.stringify(entry.pages), '[]'])).rows[0];
+      expect(problem === null, `${JSON.stringify(entry.pages[0]).slice(0, 400)} -> ${problem}`).toBe(WebsiteContentSchema.safeParse(entry).success);
+    }
   });
 
   it('keeps the published website whole while another is drafted, then switches every page together', async () => {

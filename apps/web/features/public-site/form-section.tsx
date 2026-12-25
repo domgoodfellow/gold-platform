@@ -18,9 +18,9 @@ export type FormSectionContext = {
    */
   linkBase?: string;
   /**
-   * How a visual composition moves: following the window's scroll (only where `CompositionMotion`
-   * runs: a marketing page that owns its window), held at a point (Studio's scrubber), or, when
-   * unset, shown whole.
+   * How the page moves, its compositions and its own flow and arrivals alike: following the
+   * window's scroll (`scroll`, only where the page owns its window and `CompositionMotion` runs),
+   * compositions held at a point (Studio's scrubber), or, when unset, everything shown whole.
    */
   composition?: 'scroll' | { progress: number };
   /**

@@ -68,7 +68,7 @@ describe('connected sections, drawn', () => {
     expect(follow).toContain('data-motion-stage="travel"');
     expect(follow).toContain('data-scroll-start="0.75"');
     expect(follow).not.toContain('data-motion-manual');
-    expect(renderToStaticMarkup(<ConnectedStage id="t" document={startingConnectedDocument()} progress={0.4} />)).toContain('--kg-progress:0.4');
+    expect(renderToStaticMarkup(<ConnectedStage id="t" document={startingConnectedDocument()} progress={0.4} />)).toContain('--vc-progress:0.4');
     expect(renderToStaticMarkup(<ConnectedStage id="t" document={startingConnectedDocument()} still />)).toContain('data-motion-still=""');
   });
 

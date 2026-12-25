@@ -1,9 +1,10 @@
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CalendarDays, ClipboardList, MessageSquare, Users } from 'lucide-react';
-import type { PublicLink, SectionKind, SectionOf, WebsiteSection } from '@/lib/domain/public-site/schema';
+import type { PagePresentation, PublicLink, SectionKind, SectionOf, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { ButtonLink } from '@/components/controls/button';
 import { FOCUS_RING, cx } from '@/components/class-names';
+import { takesEntrance } from '@/lib/domain/public-site/composition';
 import { CompositionSection, ConnectedSection } from './composition-section';
 import { FormSection, type FormSectionContext } from './form-section';
 
@@ -250,16 +251,48 @@ export function SectionView({ section, context, anchored = true }: { section: We
  */
 export type SectionDecorator = (section: WebsiteSection, rendered: ReactNode) => ReactNode;
 
-export function PageSections({ sections, context = NO_FORMS, decorate }: { sections: WebsiteSection[]; context?: FormSectionContext; decorate?: SectionDecorator }) {
+/** Whether a page has anything that needs the motion controller; a page that does not never mounts it. */
+export function pageMoves(page: { sections: WebsiteSection[]; presentation?: PagePresentation }): boolean {
+  return page.presentation !== undefined || page.sections.some((section) => takesEntrance(section) && section.motion !== undefined && section.motion.entrance !== 'none');
+}
+
+/**
+ * How a page's sections hand over to each other. It marks the page; `CompositionMotion` and the
+ * stylesheet do the rest, and only on a wide window that owns its scroll. Until then, on a narrow
+ * window, with reduced motion, in print or without JavaScript the sections simply follow one
+ * another. Every list of a page's sections goes through this, so no site needs its own.
+ */
+export function SectionFlow({ presentation, context, children }: { presentation?: PagePresentation; context: FormSectionContext; children: ReactNode }) {
+  const flow = context.composition === 'scroll' ? presentation?.flow : undefined;
+  if (!flow) return <>{children}</>;
+  return <div className="site-flow" data-flow={flow}><div className="site-flow-view"><div className="site-flow-track">{children}</div></div></div>;
+}
+
+/** One section's place in its page: its step of the flow, and how it arrives. Nothing is added when the page does not move. */
+export function SectionPlace({ section, presentation, context, children }: { section: WebsiteSection; presentation?: PagePresentation; context: FormSectionContext; children: ReactNode }) {
+  const live = context.composition === 'scroll';
+  const chosen = takesEntrance(section) ? section.motion?.entrance ?? presentation?.entrance : undefined;
+  const entrance = live && chosen !== 'none' ? chosen : undefined;
+  const arriving = entrance ? <div data-arrives={entrance}>{children}</div> : children;
+  return live && presentation?.flow ? <div className="site-flow-item">{arriving}</div> : <>{arriving}</>;
+}
+
+export function PageSections({ sections, presentation, context = NO_FORMS, decorate }: { sections: WebsiteSection[]; presentation?: PagePresentation; context?: FormSectionContext; decorate?: SectionDecorator }) {
   const seen = new Set<SectionKind>();
   return (
     <div className="@container/site flex min-w-0 flex-col gap-14 py-6 @min-[40rem]/site:gap-20 @min-[40rem]/site:py-10">
-      {sections.map((section) => {
-        const anchored = !seen.has(section.kind);
-        seen.add(section.kind);
-        const rendered = <SectionView section={section} context={context} anchored={anchored} />;
-        return <Fragment key={section.id}>{decorate ? decorate(section, rendered) : rendered}</Fragment>;
-      })}
+      <SectionFlow presentation={presentation} context={context}>
+        {sections.map((section) => {
+          const anchored = !seen.has(section.kind);
+          seen.add(section.kind);
+          const rendered = <SectionView section={section} context={context} anchored={anchored} />;
+          return (
+            <SectionPlace key={section.id} section={section} presentation={presentation} context={context}>
+              {decorate ? decorate(section, rendered) : rendered}
+            </SectionPlace>
+          );
+        })}
+      </SectionFlow>
     </div>
   );
 }

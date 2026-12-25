@@ -4,7 +4,8 @@ import { MarketingFrame } from '@/features/marketing-site/frame';
 import { MarketingHomepage } from '@/features/marketing-site/homepage';
 import { GildOpsPage } from '@/features/marketing-site/pages';
 import type { FormSectionContext } from './form-section';
-import type { SectionDecorator } from './section-renderers';
+import { pageMoves, type SectionDecorator } from './section-renderers';
+import { CompositionMotion } from '@/features/visual-composition/motion-controller';
 import { SiteView } from './site-view';
 
 export type ExperienceSite = Pick<PublicWebsiteSnapshot, 'pages' | 'navigation' | 'profile' | 'brand'>;
@@ -35,22 +36,27 @@ export function ExperienceView({ experience, site, page, context, logoSrc = null
   decorate?: SectionDecorator;
   standalone?: boolean;
 }) {
+  // A page that owns its window follows the scroll there; inside a preview frame it keeps whatever
+  // the caller asked for, which is standing still.
+  const playing: FormSectionContext = standalone ? { ...context, composition: context.composition ?? 'scroll' } : context;
   if (experience === 'gildops_marketing') {
-    // A marketing frame that owns its window runs the motion controller, so compositions follow
-    // the scroll there; inside a preview frame they keep whatever the caller asked for.
-    const playing: FormSectionContext = standalone ? { ...context, composition: context.composition ?? 'scroll' } : context;
     return (
       <>
         {banner}
         <MarketingFrame brand={site.brand} profile={site.profile} logoUrl={logoSrc} standalone={standalone}>
           {page.isHome ? (
-            <MarketingHomepage sections={page.sections} context={playing} decorate={decorate} />
+            <MarketingHomepage sections={page.sections} presentation={page.presentation} context={playing} decorate={decorate} />
           ) : (
-            <GildOpsPage slug={page.slug} sections={page.sections} context={{ ...playing, linkBase: linkBase || undefined }} decorate={decorate} />
+            <GildOpsPage slug={page.slug} sections={page.sections} presentation={page.presentation} context={{ ...playing, linkBase: linkBase || undefined }} decorate={decorate} />
           )}
         </MarketingFrame>
       </>
     );
   }
-  return <SiteView site={site} page={page} context={context} logoSrc={logoSrc} linkBase={linkBase} banner={banner} decorate={decorate} />;
+  return (
+    <>
+      <SiteView site={site} page={page} context={playing} logoSrc={logoSrc} linkBase={linkBase} banner={banner} decorate={decorate} />
+      {standalone && pageMoves(page) ? <CompositionMotion /> : null}
+    </>
+  );
 }

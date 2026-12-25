@@ -15,7 +15,7 @@ import { CompositionEditor } from '@/features/studio/website/composition-editor'
 import { CompositionSection } from '@/features/public-site/composition-section';
 import { VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { STARTING_DOCUMENTS, startingDocument } from '@/lib/domain/public-site/visual-documents';
-import continuity from '@/features/dev/kintsugi-continuity.json';
+import continuity from '@/features/dev/composition-continuity.json';
 
 afterEach(cleanup);
 
@@ -141,7 +141,7 @@ describe('a composition section', () => {
     const document = VisualDocumentSchema.parse(continuity);
     const html = renderToStaticMarkup(<DocumentStage id="continuity" document={document} />);
     expect(html).toContain('data-motion="connect"');
-    expect(html).not.toContain('data-kg-fragment');
+    expect(html).not.toContain('data-vc-fragment');
     expect(html).not.toContain('fg-socket');
     const wide = html.slice(html.indexOf('data-breakpoint="wide"'));
     const gold = document.layouts.wide.seams.filter((seam) => !seam.style);
@@ -168,7 +168,7 @@ describe('a composition section', () => {
     expect(scrolling).not.toContain('data-motion-still');
     expect(scrolling).not.toContain('data-motion-manual');
     expect(held).toContain('data-motion-manual=""');
-    expect(held).toContain('--kg-progress:0.25');
+    expect(held).toContain('--vc-progress:0.25');
   });
 });
 

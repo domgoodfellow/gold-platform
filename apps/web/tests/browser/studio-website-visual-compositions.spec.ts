@@ -83,7 +83,7 @@ async function pixelDifference(page: Page, a: Buffer, b: Buffer) {
 async function stageMarkup(stage: Locator, id?: string) {
   const html = await stage.evaluate((element) => element.outerHTML);
   return (id ? html.replaceAll(id, 'ID') : html)
-    .replace(/--kg-progress:\s*[^;"]*;?\s*/g, '')
+    .replace(/--vc-progress:\s*[^;"]*;?\s*/g, '')
     .replace(/--light(-[a-z]+)?:\s*[^;"]*;?\s*/g, '')
     .replace(/ data-shimmer="[^"]*"/g, '')
     .replace(/ data-motion-live=""/g, '')
@@ -216,7 +216,7 @@ test.describe.serial('Studio visual compositions', () => {
     // Scrub the canvas by hand.
     await page.getByRole('switch', { name: 'Hold at a point' }).click();
     await setRange(page.getByLabel('Progress', { exact: true }), 0.4);
-    await expect(canvas(page).locator('[data-motion-stage][data-motion-manual]')).toHaveAttribute('style', /--kg-progress:\s*0\.4/);
+    await expect(canvas(page).locator('[data-motion-stage][data-motion-manual]')).toHaveAttribute('style', /--vc-progress:\s*0\.4/);
     await shot(page, '02-homepage-edited-and-scrubbed');
     await save(page);
 

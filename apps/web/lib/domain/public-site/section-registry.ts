@@ -1,4 +1,4 @@
-import type { SectionKind, SectionOf } from '@/lib/domain/public-site/schema';
+import type { PageFlow, SectionEntrance, SectionKind, SectionOf } from '@/lib/domain/public-site/schema';
 import { startingConnectedDocument, startingDocument } from '@/lib/domain/public-site/visual-documents';
 
 /**
@@ -122,6 +122,22 @@ export const SECTION_REGISTRY: { [K in SectionKind]: SectionDefinition<K> } = {
     create: (id) => ({ id, kind: 'connected', document: startingConnectedDocument() }),
   },
 };
+
+/** How a page can move, in the words Studio uses; the empty value is the default, which is never stored. */
+export const FLOW_OPTIONS: readonly { value: PageFlow | ''; label: string }[] = [
+  { value: '', label: 'Ordinary scrolling' },
+  { value: 'stack', label: 'Slide over the last' },
+  { value: 'sideways', label: 'Move sideways' },
+  { value: 'fade', label: 'Fade through' },
+];
+export const ENTRANCE_OPTIONS: readonly { value: SectionEntrance | ''; label: string }[] = [
+  { value: '', label: 'Without moving' },
+  { value: 'rise', label: 'Rise' },
+  { value: 'slide', label: 'Slide in' },
+  { value: 'grow', label: 'Grow' },
+  { value: 'unfold', label: 'Unfold' },
+  { value: 'wipe', label: 'Uncover' },
+];
 
 export function sectionLabel(kind: SectionKind): string {
   return SECTION_REGISTRY[kind].label;

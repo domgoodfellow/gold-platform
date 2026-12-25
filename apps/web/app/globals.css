@@ -284,6 +284,49 @@
   [data-marketing-site] header a[href="/demo"] { padding-inline: .75rem; }
 }
 
+/* A page that has chosen how it moves (`SectionFlow`, `SectionPlace`). The markup alone is an
+   ordinary page; `CompositionMotion` marks a flow live only on a wide window without reduced
+   motion, and marks a section waiting only while it is still out of sight. */
+.site-flow-item { min-width: 0; padding-block: 2.5rem; }
+.site-flow-item:first-child { padding-top: 0; }
+@media (min-width: 64rem) { .site-flow-item { padding-block: 5rem; } }
+/* The opening already has its own window before the flow takes over, so nothing on screen jumps. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .site-flow-item:first-child { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: 100svh; }
+}
+.site-flow[data-flow-live] { width: var(--flow-width); margin-inline: calc((100% - var(--flow-width)) / 2); }
+.site-flow[data-flow-live] .site-flow-item { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; min-height: 100svh; padding-inline: calc((var(--flow-width) - var(--flow-content)) / 2); }
+/* Stack: each section holds once its end has been read, and the next slides over it. */
+.site-flow[data-flow-live][data-flow=stack] .site-flow-item { position: sticky; top: min(0px, calc(100svh - var(--flow-item, 1000000px))); background: var(--background); }
+.site-flow[data-flow-live][data-flow=stack] .site-flow-item:not(:first-child) { border-top: 1px solid var(--border); box-shadow: 0 -2rem 3rem -2.5rem rgb(0 0 0 / .35); }
+.site-flow[data-flow-live][data-flow=stack] .site-flow-item:nth-child(even) { background: color-mix(in oklab, var(--foreground) 4%, var(--background)); }
+/* Sideways and fade: one window that stays while the page scrolls past it. */
+.site-flow[data-flow-live]:is([data-flow=sideways], [data-flow=fade]) .site-flow-view { position: sticky; top: 0; height: 100svh; overflow: clip; }
+.site-flow[data-flow-live][data-flow=sideways] .site-flow-track { display: flex; align-items: flex-start; will-change: transform; }
+.site-flow[data-flow-live][data-flow=sideways] .site-flow-item { flex: 0 0 100%; }
+.site-flow[data-flow-live][data-flow=fade] .site-flow-track { display: grid; align-items: start; }
+.site-flow[data-flow-live][data-flow=fade] .site-flow-item { grid-area: 1 / 1; background: var(--background); }
+.site-flow[data-flow-live] [data-flow-away] { pointer-events: none; }
+
+[data-arrives] { transition: opacity .7s ease-out, transform .9s cubic-bezier(.2, .7, .2, 1), clip-path .9s cubic-bezier(.2, .7, .2, 1); }
+[data-arrives][data-waiting] { opacity: 0; }
+[data-arrives=rise][data-waiting] { transform: translateY(3rem); }
+[data-arrives=slide][data-waiting] { transform: translateX(-5rem); }
+[data-arrives=grow][data-waiting] { transform: scale(.88); }
+[data-arrives=unfold] { transform-origin: top; }
+[data-arrives=unfold][data-waiting] { transform: perspective(75rem) rotateX(-55deg); }
+[data-arrives=wipe] { clip-path: inset(-2rem); }
+[data-arrives=wipe][data-waiting] { opacity: 1; clip-path: inset(-2rem 100% -2rem -2rem); }
+@media print, (prefers-reduced-motion: reduce) {
+  [data-arrives][data-waiting] { opacity: 1; transform: none; clip-path: none; }
+}
+@media print {
+  .site-flow[data-flow-live] { height: auto !important; }
+  .site-flow[data-flow-live] .site-flow-view { position: static !important; height: auto !important; overflow: visible !important; }
+  .site-flow[data-flow-live] .site-flow-track { display: block !important; transform: none !important; }
+  .site-flow[data-flow-live] .site-flow-item { position: static !important; min-height: 0; opacity: 1 !important; transform: none !important; }
+}
+
 /* A branded subtree states its own lettering and re-resolves the aliases that read a brand role.
    `body` computes its font-family at <body>, above the subtree where `BrandStyle` writes
    `--font-body`, so a variable changed lower down never reaches inherited text unless the

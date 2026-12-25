@@ -5,6 +5,8 @@ import { logoUrl } from '@/lib/domain/branding/brand';
 import { publishedHostnameSite } from '@/lib/domain/domains/resolve';
 import { pageForSlug } from '@/lib/domain/public-site/paths';
 import { SiteView } from './site-view';
+import { pageMoves } from './section-renderers';
+import { CompositionMotion } from '@/features/visual-composition/motion-controller';
 import { PublicSiteCommunication } from '@/features/communications/public-site-communication';
 
 /**
@@ -49,7 +51,8 @@ export async function HostedPage({ hostname, slug }: { hostname: string; slug: s
   if (!found.site || !page) notFound();
   const logoSrc = found.site.brand.logoPath ? logoUrl(getPublicDb(), found.site.brand.logoPath) : null;
   return <>
-    <SiteView site={found.site} page={page} logoSrc={logoSrc} context={{ mode: 'live', forms: found.site.forms }} />
+    <SiteView site={found.site} page={page} logoSrc={logoSrc} context={{ mode: 'live', forms: found.site.forms, composition: 'scroll' }} />
+    {pageMoves(page) ? <CompositionMotion /> : null}
     <PublicSiteCommunication siteId={found.site.siteId} />
   </>;
 }
