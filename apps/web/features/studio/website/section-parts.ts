@@ -1,4 +1,6 @@
 import type { WebsiteSection } from '@/lib/domain/public-site/schema';
+import { LIVE_PART_LABELS } from '@/lib/domain/public-site/section-registry';
+import { offeringById } from '@/lib/marketing/content';
 
 /** One part of a section as Structure lists it: the key the inspector marks with `data-part`, and its words. */
 export type SectionPart = { key: string; label: string };
@@ -19,6 +21,9 @@ export function sectionParts(section: WebsiteSection): SectionPart[] {
   if (section.kind === 'connected') {
     return [{ key: 'connected', label: clip(section.document.name) || 'Connected sections' }];
   }
+  if (section.kind === 'live') {
+    return [{ key: 'part', label: LIVE_PART_LABELS[section.part] }];
+  }
   const parts: SectionPart[] = [{ key: 'heading', label: clip(section.heading) || 'Heading' }];
   switch (section.kind) {
     case 'problem':
@@ -34,8 +39,17 @@ export function sectionParts(section: WebsiteSection): SectionPart[] {
       break;
     case 'hero':
     case 'cta':
-      parts.push({ key: 'primaryCta', label: clip(section.primaryCta.label) || 'Primary action' });
+      if (section.primaryCta) parts.push({ key: 'primaryCta', label: clip(section.primaryCta.label) || 'Primary action' });
       if (section.secondaryCta) parts.push({ key: 'secondaryCta', label: clip(section.secondaryCta.label) || 'Secondary action' });
+      break;
+    case 'faq':
+      section.items.forEach((item, index) => parts.push({ key: `item-${index}`, label: clip(item.question) || `Question ${index + 1}` }));
+      break;
+    case 'details':
+      section.items.forEach((item, index) => parts.push({ key: `item-${index}`, label: clip(item.title || item.body) || `Item ${index + 1}` }));
+      break;
+    case 'offerings':
+      section.items.forEach((item, index) => parts.push({ key: `item-${index}`, label: offeringById(item.product)?.name ?? item.product }));
       break;
     case 'form':
       parts.push({ key: 'form', label: 'Form' });

@@ -54,6 +54,8 @@ export function duplicateSection(content: WebsiteContent, pageId: string, sectio
   const index = page?.sections.findIndex((entry) => entry.id === sectionId) ?? -1;
   if (!page || index < 0) return { content, section: null };
   const copy = { ...page.sections[index]!, id: newId() } as WebsiteSection;
+  // A link name reaches one section of a page.
+  if ('anchor' in copy) delete copy.anchor;
   return { content: addSection(content, pageId, copy, index + 1), section: copy };
 }
 
@@ -120,6 +122,8 @@ export function duplicatePage(content: WebsiteContent, pageId: string): { conten
     slug: availableSlug(slugFromName(name), takenSlugs(content)),
     sections: source.sections.map((section) => ({ ...section, id: newId() }) as WebsiteSection),
   };
+  // The copy is an ordinary page, not the one that stands in for a built-in page.
+  delete page.complete;
   return { content: addPage(content, page), page };
 }
 
@@ -141,11 +145,29 @@ export function setHomepage(content: WebsiteContent, pageId: string): WebsiteCon
   return {
     ...content,
     pages: content.pages.map((page) => {
-      if (page.id === pageId) return { ...page, isHome: true, slug: '' };
+      if (page.id === pageId) {
+        const next = { ...page, isHome: true, slug: '' };
+        delete next.complete;
+        return next;
+      }
       if (page.id === previous.id) return { ...page, isHome: false, slug };
       return page;
     }),
   };
+}
+
+/** The page is whole from now on: `sections` follow what it already holds, and nothing built in is added. */
+export function completePage(content: WebsiteContent, pageId: string, sections: WebsiteSection[]): WebsiteContent {
+  return mapPage(content, pageId, (page) => {
+    const taken = new Set(page.sections.flatMap((section) => ('anchor' in section && section.anchor ? [section.anchor] : [])));
+    const added = sections.map((section) => {
+      if (!('anchor' in section) || !section.anchor || !taken.has(section.anchor)) return section;
+      const next = { ...section };
+      delete next.anchor;
+      return next;
+    });
+    return { ...page, sections: [...page.sections, ...added], complete: true };
+  });
 }
 
 export type PageRemoval = { content: WebsiteContent; removedNavigation: NavigationItem[] };

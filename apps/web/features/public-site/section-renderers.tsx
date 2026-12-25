@@ -5,6 +5,7 @@ import type { PagePresentation, PublicLink, SectionKind, SectionOf, WebsiteSecti
 import { ButtonLink } from '@/components/controls/button';
 import { FOCUS_RING, cx } from '@/components/class-names';
 import { takesEntrance } from '@/lib/domain/public-site/composition';
+import { FaqSection } from '@/components/marketing/faq-section';
 import { CompositionSection, ConnectedSection } from './composition-section';
 import { FormSection, type FormSectionContext } from './form-section';
 
@@ -71,12 +72,13 @@ function ProductPreview() {
 type RenderProps<K extends SectionKind> = { section: SectionOf<K>; context: FormSectionContext; anchored: boolean };
 
 function Hero({ section, context }: RenderProps<'hero'>) {
-  const actions = (
+  const own = section.pageActions ? context.pageActions : undefined;
+  const actions = own || section.primaryCta || section.secondaryCta ? (
     <div className={cx('mt-2 flex flex-wrap items-center gap-x-6 gap-y-3', section.variant === 'centered' && 'justify-center')}>
-      <ButtonLink href={internal(section.primaryCta.href, context)} tone="primary">{section.primaryCta.label}</ButtonLink>
+      {own ?? (section.primaryCta ? <ButtonLink href={internal(section.primaryCta.href, context)} tone="primary">{section.primaryCta.label}</ButtonLink> : null)}
       <Secondary link={section.secondaryCta} context={context} />
     </div>
-  );
+  ) : null;
   const preview = section.variant === 'preview';
   const centered = section.variant === 'centered';
   const text = (
@@ -87,6 +89,7 @@ function Hero({ section, context }: RenderProps<'hero'>) {
       {actions}
     </div>
   );
+  if (section.variant === 'panel') return <section className="-mx-2 rounded-2xl bg-secondary px-6 py-12 @min-[40rem]/site:px-12 @min-[40rem]/site:py-16"><div className="max-w-3xl">{text}</div></section>;
   if (!preview) return <section className={centered ? undefined : 'max-w-3xl'}>{text}</section>;
   return (
     <section className="grid gap-12 @min-[64rem]/site:grid-cols-[1fr_460px] @min-[64rem]/site:items-center @min-[64rem]/site:gap-16">
@@ -213,10 +216,123 @@ function Cta({ section, context }: RenderProps<'cta'>) {
   return (
     <section className="-mx-4 rounded-xl bg-foreground px-6 py-14 text-background @min-[40rem]/site:-mx-6 @min-[40rem]/site:px-12"><div className="mx-auto flex w-full max-w-3xl flex-col items-start gap-5">
       <h2 className="text-2xl font-semibold tracking-tight @min-[40rem]/site:text-4xl">{section.heading}</h2><p className="max-w-xl opacity-75">{section.body}</p>
-      <ButtonLink href={internal(section.primaryCta.href, context)} className="!inline-flex items-center gap-2 !bg-background !text-foreground">{section.primaryCta.label} <ArrowRight aria-hidden size={16} /></ButtonLink>
+      {section.primaryCta ? <ButtonLink href={internal(section.primaryCta.href, context)} className="!inline-flex items-center gap-2 !bg-background !text-foreground">{section.primaryCta.label} <ArrowRight aria-hidden size={16} /></ButtonLink> : null}
       {section.secondaryCta ? <p className="text-sm opacity-75"><Link href={internal(section.secondaryCta.href, context)} className="font-medium underline underline-offset-4">{section.secondaryCta.label}</Link></p> : null}
     </div></section>
   );
+}
+
+function Faq({ section }: RenderProps<'faq'>) {
+  return <FaqSection heading={section.heading} items={section.items} />;
+}
+
+type DetailItem = SectionOf<'details'>['items'][number];
+
+/** An item's smaller facts: a line of a list each, or a title over its words. */
+function DetailPoints({ points, Heading }: { points: NonNullable<DetailItem['points']>; Heading: 'h3' | 'h4' }) {
+  if (points.every((point) => !point.title)) {
+    return <ul className="mt-3 flex flex-col gap-2 text-sm leading-relaxed text-muted">{points.map((point, index) => <li key={index} className="flex gap-2"><span aria-hidden>—</span>{point.body}</li>)}</ul>;
+  }
+  return (
+    <ul className="mt-6 flex flex-col gap-5">
+      {points.map((point, index) => <li key={index}>{point.title ? <Heading className="text-sm font-semibold">{point.title}</Heading> : null}<p className={cx('text-pretty text-sm leading-relaxed text-muted', point.title && 'mt-1.5')}>{point.body}</p></li>)}
+    </ul>
+  );
+}
+
+/** Facts under one heading. The layout changes how the items are set out and nothing they say. */
+function Details({ section, context }: RenderProps<'details'>) {
+  const { layout, items } = section;
+  // Without a heading of its own the section's items are the next level under the page's.
+  const Item = section.heading ? 'h3' : 'h2';
+  const Point = section.heading ? 'h4' : 'h3';
+  const words = (item: DetailItem) => (
+    <>
+      {item.body ? <p className={cx('text-pretty text-sm leading-relaxed text-muted', item.title && 'mt-2')}>{item.body}</p> : null}
+      {item.points ? <DetailPoints points={item.points} Heading={Point} /> : null}
+    </>
+  );
+  const link = section.link ? <p className="mt-3 text-sm"><Link href={internal(section.link.href, context)} className={cx('rounded font-medium underline underline-offset-4', FOCUS_RING)}>{section.link.label}</Link></p> : null;
+  const heading = section.heading || section.body || section.link ? (
+    <div className="max-w-2xl">
+      {section.heading ? <h2 className="text-balance text-2xl font-semibold tracking-tight @min-[40rem]/site:text-3xl">{section.heading}</h2> : null}
+      {section.body ? <p className="mt-3 max-w-xl text-pretty text-muted">{section.body}</p> : null}
+      {link}
+    </div>
+  ) : null;
+  const under = heading ? 'mt-10' : '';
+  const note = section.note ? <p className="mt-8 max-w-2xl text-pretty leading-relaxed">{section.note}</p> : null;
+
+  if (layout === 'beside') {
+    return (
+      <section>
+        <div className="grid gap-8 border-t border-border pt-8 @min-[64rem]/site:grid-cols-3 @min-[64rem]/site:gap-16">
+          <div>{heading}</div>
+          <div className="grid gap-6 text-sm leading-relaxed text-muted @min-[40rem]/site:grid-cols-2 @min-[64rem]/site:col-span-2">
+            {items.map((item, index) => <div key={index}>{item.title ? <Item className="font-semibold text-foreground">{item.title}</Item> : null}{words(item)}</div>)}
+          </div>
+        </div>
+        {note}
+      </section>
+    );
+  }
+  if (layout === 'panel') {
+    return (
+      <section className="-mx-2 rounded-2xl bg-secondary px-6 py-12 @min-[40rem]/site:px-12 @min-[40rem]/site:py-16">
+        {heading}
+        <div className={cx('grid gap-x-12 gap-y-8 @min-[40rem]/site:grid-cols-2', under)}>
+          {items.map((item, index) => <div key={index}>{item.title ? <Item className="font-semibold">{item.title}</Item> : null}{words(item)}</div>)}
+        </div>
+        {note}
+      </section>
+    );
+  }
+  if (layout === 'steps') {
+    return (
+      <section>
+        {heading}
+        <ol className={cx('divide-y divide-border border-y border-border', under)}>
+          {items.map((item, index) => (
+            <li key={index} className="grid gap-2 py-6 @min-[40rem]/site:grid-cols-[3rem_16rem_1fr] @min-[40rem]/site:gap-6">
+              <span aria-hidden className="font-mono text-sm text-subtle">{String(index + 1).padStart(2, '0')}</span>
+              <Item className="text-base font-semibold">{item.title}</Item>
+              <div>{item.body ? <p className="text-sm leading-relaxed text-muted">{item.body}</p> : null}{item.points ? <DetailPoints points={item.points} Heading={Point} /> : null}</div>
+            </li>
+          ))}
+        </ol>
+        {note}
+      </section>
+    );
+  }
+  const numbered = layout === 'stages';
+  const ruled = layout !== 'plain';
+  const List = numbered ? 'ol' : 'ul';
+  return (
+    <section>
+      {heading}
+      {items.length ? (
+        <List className={cx('grid', under, ruled ? 'gap-x-8 gap-y-10' : 'gap-10 @min-[64rem]/site:gap-x-16', items.length === 2 || !ruled ? '@min-[48rem]/site:grid-cols-2' : '@min-[40rem]/site:grid-cols-2 @min-[64rem]/site:grid-cols-3')}>
+          {items.map((item, index) => (
+            <li key={index} className={cx(ruled && 'border-t-2 border-foreground pt-4')}>
+              {item.title ? (
+                <Item className={cx('font-semibold', numbered && 'flex items-baseline gap-3 text-lg tracking-tight', !ruled && 'text-sm')}>
+                  {numbered ? <span aria-hidden className="font-mono text-sm text-subtle">{String(index + 1).padStart(2, '0')}</span> : null}
+                  {item.title}
+                </Item>
+              ) : null}
+              {words(item)}
+            </li>
+          ))}
+        </List>
+      ) : null}
+      {note}
+    </section>
+  );
+}
+
+/** Drawn by GildOps' own pages, which know the product inventory; no other website holds these. */
+function OwnPagesOnly() {
+  return null;
 }
 
 function Form({ section, context, anchored }: RenderProps<'form'>) {
@@ -232,13 +348,14 @@ function Connected({ section, context }: RenderProps<'connected'>) {
 }
 
 export const SECTION_RENDERERS: { [K in SectionKind]: (props: RenderProps<K>) => ReactNode } = {
-  hero: Hero, problem: Problem, content: Content, capabilities: Capabilities, process: Process, trust: Trust, cta: Cta, form: Form, composition: Composition, connected: Connected,
+  hero: Hero, problem: Problem, content: Content, capabilities: Capabilities, process: Process, trust: Trust, cta: Cta, form: Form, faq: Faq, details: Details, offerings: OwnPagesOnly, live: OwnPagesOnly, composition: Composition, connected: Connected,
 };
 
 /** One section, rendered exactly as the public website would. */
 export function SectionView({ section, context, anchored = true }: { section: WebsiteSection; context: FormSectionContext; anchored?: boolean }) {
   const Render = SECTION_RENDERERS[section.kind] as (props: RenderProps<SectionKind>) => ReactNode;
-  return <div data-section={section.kind} className="@container/site min-w-0">{Render({ section: section as never, context, anchored })}</div>;
+  const anchor = 'anchor' in section ? section.anchor : undefined;
+  return <div id={anchor} data-section={section.kind} className={cx('@container/site min-w-0', anchor && 'scroll-mt-24')}>{Render({ section: section as never, context, anchored })}</div>;
 }
 
 /**

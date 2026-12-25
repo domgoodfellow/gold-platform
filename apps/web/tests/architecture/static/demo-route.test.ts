@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { builtInPage } from '@/lib/marketing/pages';
 
 /**
  * The `/demo` route's own words, by source scan — the same convention every other
@@ -9,8 +10,9 @@ import { describe, expect, it } from 'vitest';
  */
 
 const ROUTE = fileURLToPath(new URL('../../../app/(gildops-site)/demo', import.meta.url));
-const page = readFileSync(`${ROUTE}/page.tsx`, 'utf8');
 const SITE = fileURLToPath(new URL('../../../features/marketing-site', import.meta.url));
+/** The route, the component that draws it, and the words of its built-in page. */
+const page = readFileSync(`${ROUTE}/page.tsx`, 'utf8') + readFileSync(`${SITE}/served-page.tsx`, 'utf8') + JSON.stringify(builtInPage('demo'));
 const form = readFileSync(`${SITE}/demo-form.tsx`, 'utf8');
 const actions = readFileSync(`${SITE}/demo-actions.ts`, 'utf8');
 const access = readFileSync(

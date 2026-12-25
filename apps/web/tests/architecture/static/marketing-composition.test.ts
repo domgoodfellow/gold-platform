@@ -118,7 +118,7 @@ describe('the composition system stays out of tenant websites and Studio', () =>
   it('ships one light and one motion controller for the page as the only client code, and no fracture artwork', () => {
     expect(read('features/visual-composition/lighting-controller.tsx')).toMatch(/^'use client';/);
     expect(read('features/visual-composition/motion-controller.tsx')).toMatch(/^'use client';/);
-    for (const file of ['features/visual-composition/fragment-group.tsx', 'features/visual-composition/seam-network.tsx', 'features/marketing-site/homepage.tsx', 'features/marketing-site/closing.tsx', 'features/marketing-site/product-landing.tsx', 'features/marketing-site/frame.tsx']) {
+    for (const file of ['features/visual-composition/fragment-group.tsx', 'features/visual-composition/seam-network.tsx', 'features/marketing-site/homepage.tsx', 'features/marketing-site/closing.tsx', 'features/marketing-site/pages.tsx', 'features/marketing-site/served-page.tsx', 'features/marketing-site/frame.tsx']) {
       expect(read(file), file).not.toMatch(/^['"]use client['"]/);
     }
     // The marketing layout wears the one frame; the frame owns the light and the motion controller,

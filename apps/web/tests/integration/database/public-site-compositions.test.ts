@@ -6,7 +6,9 @@ import {
   compositionTemplateDocument, createSiteDraft, createWebsite, discardSiteDraft, listCompositionTemplates, publishedGoldHomepage, publishedGoldPage, publishSiteRevision,
   saveCompositionTemplate, siteEditorState, submitSiteRevision, updateSiteDraft,
 } from '@/lib/domain/public-site/public-site';
-import { SiteFrameSchema, type SiteFrame, type WebsiteContent, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
+import { removePage } from '@/lib/domain/public-site/composition';
+import { builtInPage, isServedPath, SERVED_PATHS } from '@/lib/marketing/pages';
+import { SiteFrameSchema, WebsiteContentSchema, type SiteFrame, type WebsiteContent, type WebsitePage, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { exportVisualDocument, importVisualDocument, VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { startingDocument } from '@/lib/domain/public-site/visual-documents';
 import continuity from '@/features/dev/composition-continuity.json';
@@ -318,6 +320,62 @@ describe('compositions are authored data in website revisions', () => {
     for (const entry of [frame, {}, { header: {} }, { header: { products: false } }, { header: { products: true } }, { header: { links: [] } }, { header: { links: [link] } }, { header: { links: [null] } }, { header: { links: Array.from({ length: 9 }, () => link) } }, { header: { action: { label: 'Out', href: 'https://example.test' } } }, { header: null }, { footer: { columns: [] } }, { footer: {} }, { footer: { columns: [{ heading: 'Empty', links: [] }] } }, { footer: { columns: [{ heading: 'Company', links: [link] }] } }, { footer: { columns: Array.from({ length: 5 }, () => ({ heading: 'Company', links: [link] })) } }, { theme: {} }, { theme: { light: {} } }, { theme: { gold: 'red' } }, { theme: { gold: '#D6AC43' } }, { theme: { gold: null } }, { theme: { light: { page: '#ffffff' }, footer: '#000000' } }, { theme: { light: { border: '#ffffff' } } }, { script: 'x' }, [], 'x']) {
       const { problem } = (await pgQuery('select app.public_site_frame_problem($1::jsonb) as problem', [JSON.stringify(entry)])).rows[0];
       expect(problem === null, `${JSON.stringify(entry)} -> ${problem}`).toBe(SiteFrameSchema.safeParse(entry).success);
+    }
+  });
+
+  it('serves an edited page of GildOps\' website in place of the built-in one, and only there (20261225140000)', async () => {
+    const gold = await newTenant('pages-gold');
+    const business = await newTenant('pages-business');
+    await makeGildOps(gold);
+    const save = async (t: Tenant, change: (content: WebsiteContent) => WebsiteContent) => {
+      const draft = await working(t);
+      await updateSiteDraft(t.db, { organizationId: t.organizationId, revisionId: draft.id, content: change({ pages: draft.pages, navigation: draft.navigation }) });
+      return draft.id;
+    };
+    const without = (content: WebsiteContent) => content.pages.filter((page) => isServedPath(page.slug)).reduce((next, page) => removePage(next, page.id).content, content);
+    const pages = SERVED_PATHS.map((slug) => builtInPage(slug, () => randomUUID()));
+
+    // Nothing at a path: the route draws the built-in page. A page kept there by hand changes nothing.
+    await publish(gold, await save(gold, (content) => ({ ...without(content), pages: [...without(content).pages, { ...pages.find((page) => page.slug === 'sales')!, complete: undefined }] })));
+    for (const slug of SERVED_PATHS) expect(await publishedGoldPage(gold.db, slug), slug).toBeNull();
+
+    // Every built-in page is one the database accepts, and it is served exactly as it was saved.
+    await publish(gold, await save(gold, (content) => ({ ...without(content), pages: [...without(content).pages, ...pages] })));
+    for (const page of pages) expect(await publishedGoldPage(gold.db, page.slug), page.slug).toMatchObject({ sections: page.sections, seoTitle: page.seoTitle, complete: true });
+    // Taking the page out returns to the built-in one.
+    await publish(gold, await save(gold, without));
+    expect(await publishedGoldPage(gold.db, 'sales')).toBeNull();
+
+    // A business may use the new ordinary kinds, and none of what is GildOps' own.
+    const demo = pages.find((page) => page.slug === 'demo')!;
+    const dialer = pages.find((page) => page.slug === 'dialer')!;
+    const about = (sections: WebsiteSection[], extra: Partial<WebsitePage> = {}) => (content: WebsiteContent): WebsiteContent => ({ ...content, pages: [...content.pages.filter((page) => page.slug !== 'about-us'), { ...demo, id: randomUUID(), slug: 'about-us', complete: undefined, ...extra, sections }] });
+    await save(business, about(dialer.sections.filter((section) => section.kind === 'details' || section.kind === 'faq')));
+    await expect(save(business, about(demo.sections))).rejects.toThrow();
+    await expect(save(business, about(dialer.sections.slice(0, 1)))).rejects.toThrow();
+    await expect(save(business, about([], { complete: true }))).rejects.toThrow();
+
+    // Studio and the database agree on every new shape.
+    const id = randomUUID();
+    const item = { title: 'A', body: 'B' };
+    const base = { id, kind: 'details', layout: 'columns', heading: 'H', body: '', items: [item], note: '' };
+    const offered = { product: 'sales', summary: 'S', needs: '', worksWith: '' };
+    const link = { label: 'Pricing', href: '/pricing' };
+    const cases: unknown[] = [
+      base, { ...base, layout: 'grid' }, { ...base, items: [] }, { ...base, items: [], heading: '' }, { ...base, items: {} }, { ...base, items: null }, { ...base, items: [{ title: '', body: '' }] }, { ...base, items: [null] },
+      { ...base, items: [{ ...item, points: [{ title: '', body: 'x' }] }] }, { ...base, items: [{ ...item, points: [] }] }, { ...base, items: [{ ...item, points: [{ body: 'x' }] }] }, { ...base, items: [{ ...item, href: '/x' }] }, { ...base, items: Array.from({ length: 13 }, () => item) },
+      { ...base, link }, { ...base, link: { label: 'Out', href: 'https://example.test' } }, { ...base, note: 'x'.repeat(601) },
+      { ...base, anchor: 'compare' }, { ...base, anchor: '1st' }, { ...base, anchor: '' }, { ...base, anchor: null }, { ...base, anchor: 'a'.repeat(41) }, { ...base, anchor: 'contact' },
+      { id, kind: 'faq', heading: 'H', items: [{ question: 'Q', answer: 'A' }] }, { id, kind: 'faq', heading: 'H', items: [] }, { id, kind: 'faq', heading: '', items: [{ question: 'Q', answer: 'A' }] }, { id, kind: 'faq', heading: 'H', items: [{ question: 'Q' }] },
+      { id, kind: 'offerings', heading: 'H', body: '', items: [offered] }, { id, kind: 'offerings', heading: 'H', body: '', items: [offered, offered] }, { id, kind: 'offerings', heading: 'H', body: '', items: [{ ...offered, product: 'A B' }] }, { id, kind: 'offerings', heading: 'H', body: '', items: [{ ...offered, price: '1' }] },
+      { id, kind: 'live', part: 'plans' }, { id, kind: 'live', part: 'script' }, { id, kind: 'live' }, { id, kind: 'live', part: 'plans', html: 'x' },
+      { id, kind: 'hero', variant: 'panel', eyebrow: '', heading: 'H', body: 'B' }, { id, kind: 'hero', variant: 'left', eyebrow: '', heading: 'H', body: 'B', pageActions: true }, { id, kind: 'hero', variant: 'left', eyebrow: '', heading: 'H', body: 'B', pageActions: false }, { id, kind: 'hero', variant: 'left', eyebrow: '', heading: 'H', body: 'B', primaryCta: null },
+      { id, kind: 'cta', heading: 'H', body: 'B' }, { id, kind: 'cta', heading: 'H', body: 'B', secondaryCta: link, pageActions: true }, { ...base, pageActions: true },
+    ];
+    for (const entry of cases) {
+      const content = [{ ...demo, id: randomUUID(), slug: '', isHome: true, complete: undefined, sections: [entry] }];
+      const { problem } = (await pgQuery('select app.public_site_content_problem($1::jsonb, $2::jsonb) as problem', [JSON.stringify(content), '[]'])).rows[0];
+      expect(problem === null, `${JSON.stringify(entry)} -> ${problem}`).toBe(WebsiteContentSchema.safeParse({ pages: JSON.parse(JSON.stringify(content)), navigation: [] }).success);
     }
   });
 

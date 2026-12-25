@@ -5,16 +5,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { WebsiteSectionSchema, type WebsiteSection } from '@/lib/domain/public-site/schema';
 import { MarketingHomepage } from '@/features/marketing-site/homepage';
-import { ProductLanding } from '@/features/marketing-site/product-landing';
 import { StartActions } from '@/features/marketing-site/start-actions';
-import { CtaBand } from '@/features/marketing-site/closing';
-import ProductsPage from '@/app/(gildops-site)/products/page';
-import { DialerOpening } from '@/features/marketing-site/dialer-page';
+import { ClosingSection } from '@/features/marketing-site/closing';
 import { GildOpsPage } from '@/features/marketing-site/pages';
+import { builtInPage, SERVED_PATHS, type ServedPath } from '@/lib/marketing/pages';
 import { startingDocument } from '@/lib/domain/public-site/visual-documents';
 import { connectableConnectors, type PublishedConnector } from '@/lib/domain/integrations/published';
 import { INQUIRY_TOPICS, inquiryTopic } from '@/lib/marketing/inquiry';
-import { OFFERINGS, PRODUCTS, consultationHref, offeringHref, pricingHref, purchasable } from '@/lib/marketing/content';
+import { OFFERINGS, consultationHref, offeringHref, pricingHref, purchasable } from '@/lib/marketing/content';
 
 /**
  * Public marketing describes capabilities and outcomes; internal implementation and testing status
@@ -62,18 +60,20 @@ function expectNoReadiness(markup: string, where: string) {
   for (const pattern of READINESS) expect(visible, `${where}: ${pattern}`).not.toMatch(pattern);
 }
 
+const LIVE = { mode: 'live', forms: {} } as const;
+const builtIn = (slug: ServedPath): [string, string] => [`/${slug}`, html(createElement(GildOpsPage, { page: builtInPage(slug), context: LIVE }))];
+
 const PAGES: [string, string][] = [
   ['/', html(createElement(MarketingHomepage, { sections: homeSections, context: { mode: 'live', forms: {} } }))],
-  ['/products', html(createElement(ProductsPage))],
+  builtIn('products'),
   // The Dialer as served before GildOps publishes its own `dialer` page, and with one whose opening
   // is the Studio composition the Dialer starts from.
-  ['/dialer', html(createElement(GildOpsPage, { slug: 'dialer', sections: null, context: { mode: 'live', forms: {} }, opening: createElement(DialerOpening) }))],
+  builtIn('dialer'),
   ['/dialer (authored opening)', html(createElement(GildOpsPage, {
-    slug: 'dialer',
-    sections: [{ id: '00000000-0000-4000-8000-000000000001', kind: 'composition', document: startingDocument('repair'), source: null, overrides: [] }],
-    context: { mode: 'live', forms: {} },
+    page: { slug: 'dialer', sections: [{ id: '00000000-0000-4000-8000-0000000000aa', kind: 'composition', document: startingDocument('repair'), source: null, overrides: [] }] },
+    context: LIVE,
   }))],
-  ...PRODUCTS.map((product): [string, string] => [product.href, html(createElement(ProductLanding, { product }))]),
+  ...SERVED_PATHS.filter((slug) => slug !== 'products' && slug !== 'dialer').map(builtIn),
 ];
 
 describe('public marketing shows no product readiness', () => {
@@ -86,11 +86,9 @@ describe('public marketing shows no product readiness', () => {
       '../../../lib/marketing/content.ts',
       '../../../lib/marketing/inquiry.ts',
       '../../../features/marketing-site/homepage.tsx',
-      '../../../features/marketing-site/product-landing.tsx',
-      '../../../app/(gildops-site)/products/page.tsx',
-      '../../../app/(gildops-site)/dialer/page.tsx',
-      '../../../features/marketing-site/dialer-page.tsx',
-      '../../../app/(gildops-site)/integrations/page.tsx',
+      '../../../lib/marketing/pages.ts',
+      '../../../features/marketing-site/pages.tsx',
+      '../../../features/marketing-site/served-page.tsx',
     ].map((relative) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8'));
     for (const source of sources) {
       expect(source).not.toMatch(/AvailabilityLabel|ms-availability|STATUS_WORD/);
@@ -123,7 +121,7 @@ describe('commercial availability still governs every action', () => {
     for (const offering of OFFERINGS) {
       for (const markup of [
         html(createElement(StartActions, { offering })),
-        html(createElement(CtaBand, { heading: 'Heading', body: 'Body', product: offering })),
+        html(createElement(ClosingSection, { section: { id: '00000000-0000-4000-8000-000000000001', kind: 'cta', heading: 'Heading', body: 'Body', pageActions: true }, offering })),
       ]) {
         expect(markup, offering.id).toContain(`href="${consultationHref(offering)}"`);
         expect(markup.includes(`href="${pricingHref(offering)}"`), offering.id).toBe(purchasable(offering));

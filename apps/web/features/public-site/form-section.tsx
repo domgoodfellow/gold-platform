@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { FormPublication } from '@/lib/domain/forms/schema';
+import type { LivePart } from '@/lib/domain/public-site/schema';
 import { FormPreview } from '@/features/forms/form-preview';
 import { KeyedPublicForm } from '@/features/forms/keyed-public-form';
 
@@ -28,6 +29,8 @@ export type FormSectionContext = {
    * catalogue). A composition draws them where its words ask; nothing in a revision writes them.
    */
   pageActions?: ReactNode;
+  /** GildOps' working parts, by name, where the page is really served or previewed; a placeholder stands in elsewhere. */
+  live?: Partial<Record<LivePart, ReactNode>>;
 };
 
 /**

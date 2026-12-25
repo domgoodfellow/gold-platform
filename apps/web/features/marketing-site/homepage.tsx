@@ -1,14 +1,14 @@
 import { ArrowRight } from 'lucide-react';
 import type { PagePresentation, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { ButtonLink } from '@/components/controls/button';
-import { ClosingComposition } from './closing';
+import { ClosingSection } from './closing';
 import { MarketingSection } from '@/components/marketing/marketing-page';
 import { SectionFlow, SectionPlace, SectionView, type SectionDecorator } from '@/features/public-site/section-renderers';
 import type { FormSectionContext } from '@/features/public-site/form-section';
 import { FragmentGroup, type FragmentCell } from '@/features/visual-composition/fragment-group';
 import { HERO } from './compositions';
 import { homepageBlocks, type HomepageBlock } from './homepage-model';
-import { CompositionBlock } from './pages';
+import { CompositionBlock, MarketingSectionView } from './pages';
 
 type Block<K extends HomepageBlock['kind']> = Extract<HomepageBlock, { kind: K }>;
 
@@ -50,24 +50,8 @@ function renderBlock(block: HomepageBlock, context: FormSectionContext) {
     case 'trust': return <Plain section={block.section} context={context} />;
     case 'composition':
       return <CompositionBlock section={block.section} context={context} />;
-    case 'closing': {
-      const { section } = block;
-      return (
-        <ClosingComposition
-          id={`closing-${section.id}`}
-          heading={section.heading}
-          body={section.body}
-          primary={section.primaryCta}
-          secondary={section.secondaryCta}
-        />
-      );
-    }
-    default:
-      return (
-        <MarketingSection kind={block.section.kind}>
-          <SectionView section={block.section} context={context} anchored={block.anchored} />
-        </MarketingSection>
-      );
+    case 'closing': return <ClosingSection section={block.section} />;
+    default: return <MarketingSectionView section={block.section} context={context} anchored={block.anchored} />;
   }
 }
 
@@ -81,7 +65,7 @@ function Hero({ block: { section, groups } }: { block: Block<'hero'> }) {
           <h1>{section.heading}</h1>
           <p>{section.body}</p>
           <div className="ms-hero-actions">
-            <ButtonLink href={section.primaryCta.href} tone="primary">{section.primaryCta.label}</ButtonLink>
+            {section.primaryCta ? <ButtonLink href={section.primaryCta.href} tone="primary">{section.primaryCta.label}</ButtonLink> : null}
             {section.secondaryCta ? <a href={section.secondaryCta.href} className="ms-hero-secondary">{section.secondaryCta.label}</a> : null}
           </div>
         </>

@@ -19,8 +19,7 @@ export type ExperienceSite = Pick<PublicWebsiteSnapshot, 'pages' | 'navigation' 
  *
  * - `organization_website`: the business's own frame (`SiteView`).
  * - `gildops_marketing`: GildOps' marketing frame; the homepage through its code-owned compositions,
- *   every other page through `GildOpsPage`, as its route draws it: the pages GildOps serves from its
- *   website (`/dialer`) with their code-owned rest, any other page with its sections alone.
+ *   every other page through `GildOpsPage`, as its route draws it, with whatever the route adds.
  *
  * `standalone` is the experience owning a browser window (the revision preview route); inside a
  * preview frame it is false.
@@ -47,7 +46,7 @@ export function ExperienceView({ experience, site, page, context, logoSrc = null
           {page.isHome ? (
             <MarketingHomepage sections={page.sections} presentation={page.presentation} context={playing} decorate={decorate} />
           ) : (
-            <GildOpsPage slug={page.slug} sections={page.sections} presentation={page.presentation} context={{ ...playing, linkBase: linkBase || undefined }} decorate={decorate} />
+            <GildOpsPage page={page} context={{ ...playing, linkBase: linkBase || undefined }} decorate={decorate} />
           )}
         </MarketingFrame>
       </>

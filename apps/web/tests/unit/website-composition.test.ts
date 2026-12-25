@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PAGE_FLOWS, SECTION_ENTRANCES, WebsiteContentSchema, WebsiteSectionSchema, SECTION_KINDS, type WebsiteContent } from '@/lib/domain/public-site/schema';
+import { PAGE_FLOWS, SECTION_ENTRANCES, WebsiteContentSchema, WebsiteSectionSchema, SECTION_KINDS, type WebsiteContent, type WebsiteSection } from '@/lib/domain/public-site/schema';
+import { addedSections, builtInPage, SERVED_PATHS, servedFromWebsite } from '@/lib/marketing/pages';
 import {
   addNavigationPage, addPage, addSection, blankPage, duplicatePage, duplicateSection, moveNavigationItem,
-  moveSection, newId, removePage, removeSection, setHomepage, takesEntrance, updateFrame, updatePage, updateSection, withEntrance, withPresentation,
+  moveSection, newId, removePage, removeSection, setHomepage, takesEntrance, updateFrame, updatePage, completePage, updateSection, withEntrance, withPresentation,
 } from '@/lib/domain/public-site/composition';
 import { availableSlug, isServablePageSlug, pageForSlug, slugFromName } from '@/lib/domain/public-site/paths';
 import { ENTRANCE_OPTIONS, FLOW_OPTIONS, SECTION_REGISTRY } from '@/lib/domain/public-site/section-registry';
@@ -248,6 +249,61 @@ describe('how a page moves', () => {
     expect(duplicateSection(content, id, own.id).section).toMatchObject({ motion: { entrance: 'wipe' } });
     expect(duplicatePage(content, id).page).toMatchObject({ presentation: { flow: 'fade' }, sections: [{ motion: { entrance: 'wipe' } }] });
     expect(withEntrance(own, null)).toEqual(text);
+  });
+});
+
+describe('GildOps\' built-in pages', () => {
+  const page = (slug: Parameters<typeof builtInPage>[0]) => builtInPage(slug, () => crypto.randomUUID());
+
+  it('are each a page Studio could save, at the path of the route they stand in for', () => {
+    for (const slug of SERVED_PATHS) {
+      const content = addPage(site(), page(slug));
+      const parsed = WebsiteContentSchema.safeParse(content);
+      expect(parsed.success, `${slug}: ${JSON.stringify(parsed.error?.issues)}`).toBe(true);
+      expect(page(slug)).toMatchObject({ slug, isHome: false, complete: true });
+      // Drawn the same way every time: the same ids, whoever asks.
+      expect(builtInPage(slug)).toEqual(builtInPage(slug));
+    }
+  });
+
+  it('are followed by nothing once complete, and never lose the working part their route exists for', () => {
+    const demo = page('demo');
+    expect(addedSections(demo)).toEqual([]);
+    const without = { ...demo, sections: demo.sections.filter((section) => section.kind !== 'live') };
+    expect(addedSections(without).map((section) => section.kind === 'live' && section.part)).toEqual(['consultation_form']);
+    // A page made by hand at one of the paths is not the route's page and gains nothing.
+    expect(addedSections({ slug: 'sales', sections: [] })).toEqual([]);
+    expect(servedFromWebsite({ slug: 'sales' })).toBe(false);
+    expect(servedFromWebsite({ slug: 'sales', complete: true })).toBe(true);
+    expect(servedFromWebsite({ slug: 'about', complete: true })).toBe(false);
+  });
+
+  it('keep the rest of the Dialer page under an opening authored before the rest could be', () => {
+    const opening = { ...page('dialer').sections[0]! };
+    const old = { ...page('dialer'), sections: [opening] };
+    delete old.complete;
+    expect(servedFromWebsite(old)).toBe(true);
+    expect(addedSections(old).map((section) => section.kind)).toEqual(['details', 'details', 'details', 'capabilities', 'faq', 'cta']);
+    const whole = completePage(addPage(site(), old), old.id, addedSections(old)).pages.at(-1)!;
+    expect(whole.sections).toHaveLength(7);
+    expect(whole.sections[0]).toEqual(opening);
+    expect(addedSections(whole)).toEqual([]);
+    // A link name already taken stays with the section that has it.
+    const named = { ...old, sections: [{ ...opening, anchor: 'compare' } as WebsiteSection] };
+    expect(completePage(addPage(site(), named), named.id, addedSections(named)).pages.at(-1)!.sections.filter((section) => 'anchor' in section && section.anchor === 'compare')).toHaveLength(1);
+  });
+
+  it('copy into an ordinary page: a copy is not the built-in page and repeats no link name', () => {
+    const content = addPage(site(), page('dialer'));
+    const source = content.pages.at(-1)!;
+    expect(duplicatePage(content, source.id).page!.complete).toBeUndefined();
+    const compared = source.sections.find((section) => 'anchor' in section && section.anchor === 'compare')!;
+    const twice = duplicateSection(content, source.id, compared.id);
+    expect(twice.section).not.toHaveProperty('anchor');
+    expect(WebsiteContentSchema.safeParse(twice.content).success).toBe(true);
+    const clash = { ...twice.section!, anchor: 'compare' } as WebsiteSection;
+    expect(WebsiteContentSchema.safeParse(updateSection(twice.content, source.id, clash)).success).toBe(false);
+    expect(setHomepage(content, source.id).pages.find((entry) => entry.isHome)).not.toHaveProperty('complete');
   });
 });
 

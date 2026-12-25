@@ -7,7 +7,7 @@ import { SECTION_REGISTRY } from '@/lib/domain/public-site/section-registry';
 import { SECTION_RENDERERS } from '@/features/public-site/section-renderers';
 import { SECTION_EDITORS } from '@/features/studio/website/section-editors';
 import { AREAS } from '@/lib/navigation/workspaces';
-import { SERVED_PAGES } from '@/features/marketing-site/pages';
+import { SERVED_PATHS } from '@/lib/marketing/pages';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const read = (relative: string) => readFileSync(path.join(root, relative), 'utf8');
@@ -42,9 +42,10 @@ describe('the website vocabulary has one definition per kind', () => {
     const migrations = readdirSync(path.join(root, '../../supabase/migrations')).filter((name) => name.endsWith('.sql')).sort();
     const latest = migrations.map((name) => read(`../../supabase/migrations/${name}`)).filter((sql) => /function public\.published_gold_page\(/.test(sql)).at(-1)!;
     const list = /p_slug = any \(array\[([^\]]*)\]\)/.exec(latest.slice(latest.search(/function public\.published_gold_page\(/)))![1]!;
-    expect(list.split(',').map((item) => item.trim().replace(/'/g, '')).sort()).toEqual(Object.keys(SERVED_PAGES).sort());
+    expect(list.split(',').map((item) => item.trim().replace(/'/g, '')).sort()).toEqual([...SERVED_PATHS].sort());
     // Each served page's route reads its page from the website.
-    for (const slug of Object.keys(SERVED_PAGES)) expect(read(`app/(gildops-site)/${slug}/page.tsx`)).toContain(`getPublishedGoldPage('${slug}')`);
+    for (const slug of SERVED_PATHS) expect(read(`app/(gildops-site)/${slug}/page.tsx`)).toMatch(new RegExp(`<ServedPage slug="${slug}"[\\s\\S]*/>`));
+    expect(read('features/marketing-site/served-page.tsx')).toContain('getPublishedGoldPage(slug)');
   });
 
   it('reserves the same paths in TypeScript and in the database', () => {

@@ -34,7 +34,7 @@ describe('the homepage has one conversion priority', () => {
     expect(BUILT_IN_FRAME.header.action.href).toBe('/pricing');
     expect(nav.match(/ButtonLink href=\{content\.action\.href\}/g)).toHaveLength(2);
     for (const section of sections) {
-      if (section.kind === 'hero' || section.kind === 'cta') expect(['/pricing', '/demo']).toContain(section.primaryCta.href);
+      if (section.kind === 'hero' || section.kind === 'cta') expect(['/pricing', '/demo']).toContain(section.primaryCta?.href);
     }
   });
 

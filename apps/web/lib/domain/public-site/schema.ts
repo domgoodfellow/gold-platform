@@ -30,7 +30,21 @@ const id = z.string().uuid();
 /** An eyebrow is a small label above a heading; a business may not want one. */
 const eyebrow = z.string().trim().max(100);
 
-export const HERO_VARIANTS = ['centered', 'left', 'preview'] as const;
+export const HERO_VARIANTS = ['centered', 'left', 'preview', 'panel'] as const;
+
+/** How a `details` section sets out its items: ruled columns, numbered columns, numbered rows, a tinted panel, plain columns, or beside the heading. */
+export const DETAIL_LAYOUTS = ['columns', 'stages', 'steps', 'panel', 'plain', 'beside'] as const;
+export type DetailLayout = (typeof DETAIL_LAYOUTS)[number];
+const DetailItemSchema = z.object({
+  title: z.string().trim().max(120),
+  body: z.string().trim().max(600),
+  /** Smaller facts under the item; one without a title is a line of a list. */
+  points: z.array(z.object({ title: z.string().trim().max(120), body: z.string().trim().min(1).max(500) }).strict()).min(1).max(12).optional(),
+}).strict().refine((item) => item.title !== '' || item.body !== '', 'Give this item a title or some words.');
+
+/** The working parts of GildOps' own website a page can place. */
+export const LIVE_PARTS = ['plans', 'integrations', 'contact_form', 'consultation_form'] as const;
+export type LivePart = (typeof LIVE_PARTS)[number];
 
 /**
  * How a page moves, chosen in Studio and entirely optional: a page or section that says nothing
@@ -54,6 +68,16 @@ export type PagePresentation = z.infer<typeof PagePresentationSchema>;
 /** A section's own arrival, in place of its page's; `none` keeps it still. Compositions and connected sections own their motion. */
 const motion = z.object({ entrance: z.enum(['none', ...SECTION_ENTRANCES]) }).strict().optional();
 
+/** What `#name` in a link reaches. The names some kinds already carry are not for the taking. */
+export const DEFAULT_ANCHORS = ['products', 'how-it-works', 'contact'] as const;
+const anchor = z.string().max(40).regex(/^[A-Za-z][A-Za-z0-9-]*$/).optional();
+
+/**
+ * Lead with the page's own actions, from the catalogue, where the page is a GildOps product's.
+ * Anywhere else the section's first link leads, if it has one, as in a composition's intro.
+ */
+const pageActions = z.literal(true).optional();
+
 /**
  * Every kind of section a page can hold. One entry per kind: adding a kind is adding one here, one
  * branch in `app.public_section_problem`, one definition in the section registry, one renderer and
@@ -63,33 +87,34 @@ export const WebsiteSectionSchema = z.discriminatedUnion('kind', [
   // A reference to a form, never a copy of one: the fields are read from the form's published
   // revision when the page is served.
   z.object({
-    id, motion, kind: z.literal('form'),
+    id, motion, anchor, kind: z.literal('form'),
     heading: z.string().trim().min(1).max(240),
     body: z.string().max(600),
     formId: z.string().uuid(),
   }).strict(),
   z.object({
-    id, motion, kind: z.literal('hero'),
+    id, motion, anchor, kind: z.literal('hero'),
     variant: z.enum(HERO_VARIANTS),
     eyebrow,
     heading: z.string().trim().min(1).max(160),
     body: z.string().trim().min(1).max(600),
-    primaryCta: PublicLinkSchema,
+    primaryCta: PublicLinkSchema.optional(),
+    pageActions,
     secondaryCta: PublicLinkSchema.optional(),
   }).strict(),
   z.object({
-    id, motion, kind: z.literal('problem'),
+    id, motion, anchor, kind: z.literal('problem'),
     heading: z.string().trim().min(1).max(240),
     paragraphs: z.array(z.string().trim().min(1).max(600)).min(1).max(4),
   }).strict(),
   z.object({
-    id, motion, kind: z.literal('content'),
+    id, motion, anchor, kind: z.literal('content'),
     eyebrow,
     heading: z.string().trim().min(1).max(240),
     paragraphs: z.array(z.string().trim().min(1).max(800)).min(1).max(6),
   }).strict(),
   z.object({
-    id, motion, kind: z.literal('capabilities'),
+    id, motion, anchor, kind: z.literal('capabilities'),
     variant: z.enum(CAPABILITIES_VARIANTS).optional(),
     eyebrow,
     heading: z.string().trim().min(1).max(240),
@@ -97,7 +122,7 @@ export const WebsiteSectionSchema = z.discriminatedUnion('kind', [
     items: z.array(PublicCardItemSchema).min(1).max(9),
   }).strict(),
   z.object({
-    id, motion, kind: z.literal('process'),
+    id, motion, anchor, kind: z.literal('process'),
     eyebrow,
     heading: z.string().trim().min(1).max(240),
     items: z.array(z.object({
@@ -107,18 +132,55 @@ export const WebsiteSectionSchema = z.discriminatedUnion('kind', [
     }).strict()).min(1).max(6),
   }).strict(),
   z.object({
-    id, motion, kind: z.literal('trust'),
+    id, motion, anchor, kind: z.literal('trust'),
     eyebrow,
     heading: z.string().trim().min(1).max(240),
     items: z.array(PublicTextItemSchema).min(1).max(6),
   }).strict(),
   z.object({
-    id, motion, kind: z.literal('cta'),
+    id, motion, anchor, kind: z.literal('cta'),
     heading: z.string().trim().min(1).max(240),
     body: z.string().trim().min(1).max(600),
-    primaryCta: PublicLinkSchema,
+    primaryCta: PublicLinkSchema.optional(),
+    pageActions,
     secondaryCta: PublicLinkSchema.optional(),
   }).strict(),
+  // Questions and answers, each opened by the reader.
+  z.object({
+    id, motion, anchor, kind: z.literal('faq'),
+    heading: z.string().trim().min(1).max(240),
+    items: z.array(z.object({
+      question: z.string().trim().min(1).max(240),
+      answer: z.string().trim().min(1).max(1200),
+    }).strict()).min(1).max(20),
+  }).strict(),
+  // Facts under one heading, in one of the layouts below. Every item says something.
+  z.object({
+    id, motion, anchor, kind: z.literal('details'),
+    layout: z.enum(DETAIL_LAYOUTS),
+    heading: z.string().trim().max(240),
+    body: z.string().trim().max(600),
+    items: z.array(DetailItemSchema).max(12),
+    /** A closing line under the items. */
+    note: z.string().trim().max(600),
+    link: PublicLinkSchema.optional(),
+  }).strict(),
+  // GildOps' own products (`lib/marketing/content.ts`): the words are authored, and each one's name
+  // and actions come from the inventory, so a page never offers what the catalogue does not.
+  z.object({
+    id, motion, anchor, kind: z.literal('offerings'),
+    heading: z.string().trim().min(1).max(240),
+    body: z.string().trim().max(600),
+    items: z.array(z.object({
+      product: z.string().max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+      summary: z.string().trim().min(1).max(600),
+      needs: z.string().trim().max(400),
+      worksWith: z.string().trim().max(400),
+    }).strict()).min(1).max(12).refine((items) => new Set(items.map((item) => item.product)).size === items.length, 'A product is listed once.'),
+  }).strict(),
+  // A working part of GildOps' website, drawn where it is placed: it reads its own data or takes a
+  // visitor's request, so the revision holds only which one it is.
+  z.object({ id, motion, anchor, kind: z.literal('live'), part: z.enum(LIVE_PARTS) }).strict(),
   // A visual composition: a validated visual document (`visual-document.ts`), the template version
   // it was made from, if any, and which parts of it differ from that version. It is the business's
   // own copy; editing the template never changes it.
@@ -134,7 +196,7 @@ export type SectionOf<K extends SectionKind> = Extract<WebsiteSection, { kind: K
 export type PublicLink = z.infer<typeof PublicLinkSchema>;
 
 /** Every kind, in the order the chooser lists them when it has no better one. */
-export const SECTION_KINDS = ['hero', 'content', 'capabilities', 'process', 'trust', 'problem', 'form', 'cta', 'composition', 'connected'] as const satisfies readonly SectionKind[];
+export const SECTION_KINDS = ['hero', 'content', 'capabilities', 'process', 'trust', 'problem', 'form', 'cta', 'faq', 'details', 'offerings', 'live', 'composition', 'connected'] as const satisfies readonly SectionKind[];
 
 /**
  * Single-segment paths that already mean something on a business's own hostname. A page may not
@@ -161,6 +223,11 @@ export const WebsitePageSchema = z.object({
   /** How the page moves. Absent: ordinary scrolling, nothing moves. */
   presentation: PagePresentationSchema.optional(),
   sections: z.array(WebsiteSectionSchema).max(60),
+  /**
+   * On GildOps' own website: this page takes the place of the built-in one at its path
+   * (`lib/marketing/pages.ts`), and nothing from it is added.
+   */
+  complete: z.literal(true).optional(),
 }).strict();
 
 export type WebsitePage = z.infer<typeof WebsitePageSchema>;
@@ -219,6 +286,8 @@ export const SiteFrameSchema = z.object({
     /** The primary action and the site's own metal; its lighter and darker tones follow it. */
     gold: hexColour.optional(),
     footer: hexColour.optional(),
+    /** The closing band; its two smaller pieces follow it. */
+    closing: hexColour.optional(),
   }).strict().refine(chosen, EMPTY_FRAME).optional(),
 }).strict().refine(chosen, EMPTY_FRAME);
 export type SiteFrame = z.infer<typeof SiteFrameSchema>;
@@ -241,10 +310,16 @@ export function websiteContentProblem(content: { pages: WebsitePage[]; navigatio
       if (slugs.has(page.slug)) return `Two pages use the path /${page.slug}.`;
       slugs.add(page.slug);
     }
+    const anchors = new Set<string>(DEFAULT_ANCHORS);
     for (const section of page.sections) {
       if (sectionIds.has(section.id)) return 'Two sections share an id.';
       sectionIds.add(section.id);
+      if (section.kind === 'details' && !section.heading && !section.items.length) return `A section of “${page.name}” says nothing yet.`;
+      if (!('anchor' in section) || section.anchor === undefined) continue;
+      if (anchors.has(section.anchor)) return `Another section of “${page.name}” already uses the link name #${section.anchor}.`;
+      anchors.add(section.anchor);
     }
+    if (page.complete && page.isHome) return 'The homepage has no built-in page to replace.';
     // A composition that opens the page holds its main heading; it replaces the page's hero rather
     // than repeating it, so the page's heading has one source.
     const openings = page.sections.filter((section) => section.kind === 'composition' && opensPage(section.document)).length;
@@ -323,6 +398,8 @@ export const PublicSiteProjectionSchema = z.object({
   seoDescription: z.string(),
   /** Present only when the page has chosen how it moves. */
   presentation: PagePresentationSchema.optional(),
+  /** Present only when the page takes the place of the built-in one. */
+  complete: z.literal(true).optional(),
   /** Present only when the website has changed its frame. */
   frame: SiteFrameSchema.optional(),
   sections: z.array(WebsiteSectionSchema),

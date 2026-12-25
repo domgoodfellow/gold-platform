@@ -1,16 +1,10 @@
-import type { Metadata } from 'next';
-import { ProductLanding } from '@/features/marketing-site/product-landing';
-import { productBySlug } from '@/lib/marketing/content';
+import { ServedPage, servedMetadata } from '@/features/marketing-site/served-page';
 
-const product = productBySlug('customer-service')!;
+/** Reads GildOps' published website, so never prerendered at build time (see the homepage route). */
+export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: `${product.name} · GildOps`,
-  description: product.tagline,
-  alternates: { canonical: '/customer-service' },
-  openGraph: { title: `${product.name} · GildOps`, description: product.tagline, url: '/customer-service' },
-};
+export const generateMetadata = () => servedMetadata('customer-service');
 
 export default function CustomerServicePage() {
-  return <ProductLanding product={product} />;
+  return <ServedPage slug="customer-service" />;
 }

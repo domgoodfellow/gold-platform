@@ -86,13 +86,16 @@ function FrameRow({ label, selected, onSelect }: { label: string; selected: bool
  */
 export function SiteStructure({
   content, pageId, selected, disabled, pageTemplates,
-  onSelectPage, onSelect, onAddPage, onAddSection, onMoveSection, onDuplicateSection, onRemoveSection,
+  builtIn = [], onEditBuiltIn, onSelectPage, onSelect, onAddPage, onAddSection, onMoveSection, onDuplicateSection, onRemoveSection,
 }: {
   content: WebsiteContent;
   pageId: string;
   selected: Selection;
   disabled?: boolean;
   pageTemplates: PageTemplate[];
+  /** Pages the website serves as built, until one is edited here. */
+  builtIn?: { slug: string; name: string }[];
+  onEditBuiltIn?: (slug: string) => void;
   onSelectPage: (pageId: string) => void;
   onSelect: (selection: Selection) => void;
   onAddPage: (name: string, templateKey: string | null) => void;
@@ -173,6 +176,16 @@ export function SiteStructure({
           );
         })}
       </ul>
+      {builtIn.length ? (
+        <ul aria-label="Built-in pages" className="flex flex-col gap-1 border-t border-border pt-1">
+          {builtIn.map((page) => (
+            <li key={page.slug} className="flex items-center justify-between gap-2 py-1 pl-2.5 pr-1 text-sm text-muted">
+              <span className="min-w-0 truncate">{page.name} <span className="font-mono text-xs opacity-70">/{page.slug}</span></span>
+              <Button type="button" tone="text" size="small" disabled={disabled} aria-label={`Edit the built-in ${page.name} page`} onClick={() => onEditBuiltIn?.(page.slug)}>Edit</Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <FrameRow label="Footer" selected={selected === 'footer'} onSelect={() => onSelect('footer')} />
       {content.frame !== undefined ? <FrameRow label="Colours" selected={selected === 'colours'} onSelect={() => onSelect('colours')} /> : null}
       <div className="mt-3 border-t border-border pt-3">

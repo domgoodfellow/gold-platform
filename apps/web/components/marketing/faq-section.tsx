@@ -9,13 +9,13 @@ export interface FaqEntry {
  * rule that keeps `FAQPage` JSON-LD honest is that nothing is claimed here that a visitor cannot
  * also read.
  */
-export function FaqSection({ id, items }: { id?: string; items: FaqEntry[] }) {
+export function FaqSection({ heading, items }: { heading: string; items: FaqEntry[] }) {
   return (
-    <section id={id} className="scroll-mt-24">
-      <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Frequently asked</h2>
+    <section>
+      <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{heading}</h2>
       <div className="mt-8 divide-y divide-border border-y border-border">
-        {items.map((item) => (
-          <details key={item.question} className="group py-4">
+        {items.map((item, index) => (
+          <details key={index} className="group py-4">
             <summary className="cursor-pointer list-none text-sm font-semibold marker:content-none">
               <span className="flex items-center justify-between gap-4">
                 {item.question}

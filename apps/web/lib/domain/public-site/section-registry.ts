@@ -1,4 +1,4 @@
-import type { PageFlow, SectionEntrance, SectionKind, SectionOf } from '@/lib/domain/public-site/schema';
+import type { DetailLayout, LivePart, PageFlow, SectionEntrance, SectionKind, SectionOf } from '@/lib/domain/public-site/schema';
 import { startingConnectedDocument, startingDocument } from '@/lib/domain/public-site/visual-documents';
 
 /**
@@ -44,6 +44,7 @@ export const SECTION_REGISTRY: { [K in SectionKind]: SectionDefinition<K> } = {
       { value: 'centered', label: 'Centered' },
       { value: 'left', label: 'Left-aligned' },
       { value: 'preview', label: 'With a product preview' },
+      { value: 'panel', label: 'On a tinted panel' },
     ],
     create: (id) => ({
       id, kind: 'hero', variant: 'centered', eyebrow: '', heading: 'Say what you do in one line',
@@ -105,6 +106,35 @@ export const SECTION_REGISTRY: { [K in SectionKind]: SectionDefinition<K> } = {
       primaryCta: { label: 'Contact us', href: '/contact' },
     }),
   },
+  faq: {
+    kind: 'faq', label: 'Questions', group: 'Content',
+    description: 'Questions a customer asks, each opening to its answer.',
+    create: (id) => ({ id, kind: 'faq', heading: 'Frequently asked', items: [{ question: 'A question people ask', answer: 'The answer, in plain words.' }] }),
+  },
+  details: {
+    kind: 'details', label: 'Details', group: 'Content',
+    description: 'Facts under one heading, in columns, numbered, on a panel or beside it.',
+    create: (id) => ({
+      id, kind: 'details', layout: 'columns', heading: 'A heading', body: '', note: '',
+      items: [{ title: 'First fact', body: 'A sentence about it.' }, { title: 'Second fact', body: 'A sentence about it.' }],
+    }),
+  },
+  offerings: {
+    kind: 'offerings', label: 'Products', group: 'Features', limitedRelease: true,
+    description: 'GildOps products, with what each needs and works with. Their names and actions follow the catalogue.',
+    create: (id) => ({ id, kind: 'offerings', heading: 'Products', body: '', items: [{ product: 'sales', summary: 'A sentence about it.', needs: '', worksWith: '' }] }),
+  },
+  live: {
+    kind: 'live', label: 'Working part', group: 'Features', limitedRelease: true,
+    description: 'Something the website runs.',
+    variants: [
+      { value: 'plans', label: 'Plans' },
+      { value: 'integrations', label: 'Integrations list' },
+      { value: 'contact_form', label: 'Contact form' },
+      { value: 'consultation_form', label: 'Call-back form' },
+    ],
+    create: (id, _reference, variant) => ({ id, kind: 'live', part: (variant ?? 'plans') as LivePart }),
+  },
   composition: {
     kind: 'composition', label: 'Composition', group: 'Compositions', limitedRelease: true,
     description: 'Pieces joined by seams that come together as the visitor scrolls.',
@@ -137,6 +167,19 @@ export const ENTRANCE_OPTIONS: readonly { value: SectionEntrance | ''; label: st
   { value: 'grow', label: 'Grow' },
   { value: 'unfold', label: 'Unfold' },
   { value: 'wipe', label: 'Uncover' },
+];
+
+export const LIVE_PART_LABELS: Record<LivePart, string> = {
+  plans: 'Plans', integrations: 'Integrations list', contact_form: 'Contact form', consultation_form: 'Call-back form',
+};
+
+export const DETAIL_LAYOUT_OPTIONS: readonly { value: DetailLayout; label: string }[] = [
+  { value: 'columns', label: 'Columns' },
+  { value: 'stages', label: 'Numbered columns' },
+  { value: 'steps', label: 'Numbered rows' },
+  { value: 'panel', label: 'Tinted panel' },
+  { value: 'plain', label: 'Columns without lines' },
+  { value: 'beside', label: 'Beside the heading' },
 ];
 
 export function sectionLabel(kind: SectionKind): string {

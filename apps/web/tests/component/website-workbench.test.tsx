@@ -225,6 +225,41 @@ describe('the header and footer every page shares', () => {
     expect(within(structure()).queryByRole('button', { name: 'Colours' })).toBeNull();
   });
 
+  it('edits a built-in page of GildOps\' website from what it already says, and returns to it', async () => {
+    const user = userEvent.setup();
+    renderWorkbench(revision([], { frame: null }), { frame: { ...FRAME, experience: 'gildops_marketing' } });
+    const saved = async () => {
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      const content = JSON.parse(String(actions.saveDraftAction.mock.calls.at(-1)![1].get('content'))) as WebsiteContent;
+      expect(WebsiteContentSchema.safeParse(content).success).toBe(true);
+      return content.pages.find((page) => page.slug === 'sales');
+    };
+    const builtIn = () => within(structure()).getByRole('list', { name: 'Built-in pages' });
+    expect(await saved()).toBeUndefined();
+    await user.click(within(builtIn()).getByRole('button', { name: 'Edit the built-in Sales page' }));
+    expect(within(builtIn()).queryByRole('button', { name: 'Edit the built-in Sales page' })).toBeNull();
+
+    await user.click(within(structure()).getByRole('button', { name: 'Questions' }));
+    await user.clear(screen.getByLabelText('Question 1'));
+    await user.type(screen.getByLabelText('Question 1'), 'Can we keep our phones?');
+    await user.click(within(structure()).getByRole('button', { name: 'Hero' }));
+    expect((screen.getByRole('checkbox', { name: 'Lead with the actions for Sales' }) as HTMLInputElement).checked).toBe(true);
+    const page = (await saved())!;
+    expect(page.complete).toBe(true);
+    expect(page.sections.find((section) => section.kind === 'faq')).toMatchObject({ items: [{ question: 'Can we keep our phones?' }, {}, {}] });
+
+    await user.click(within(structure()).getByRole('button', { name: /^Sales/ }));
+    await user.click(screen.getByRole('button', { name: 'Use the built-in page' }));
+    await user.click(screen.getByRole('button', { name: 'Use the built-in page' }));
+    expect(await saved()).toBeUndefined();
+    expect(within(builtIn()).getByRole('button', { name: 'Edit the built-in Sales page' })).toBeTruthy();
+  });
+
+  it('offers built-in pages, products and working parts to no other website', () => {
+    renderWorkbench(revision([]));
+    expect(within(structure()).queryByRole('list', { name: 'Built-in pages' })).toBeNull();
+  });
+
   it('starts GildOps\' header, footer and colours from the built-in ones and saves only what changed', async () => {
     const user = userEvent.setup();
     renderWorkbench(revision([], { frame: null }), { frame: { ...FRAME, experience: 'gildops_marketing' } });
@@ -278,7 +313,8 @@ describe('editing a section', () => {
     const section = SECTION_REGISTRY[kind].create(newId(), { formId: FORM.id, name: FORM.name });
     render(<SectionEditor section={section} onChange={onChange} organizationId="o1" forms={[FORM]} />);
     // Connected sections hold no heading of their own; their own words are their name.
-    const heading = kind === 'connected' ? screen.getByLabelText('Name') : screen.getByLabelText('Heading');
+    // A working part has no words at all: only the name a link reaches it by.
+    const heading = kind === 'connected' ? screen.getByLabelText('Name') : kind === 'live' ? screen.getByLabelText('Link name (optional)') : screen.getByLabelText('Heading');
     await user.type(heading, 'X');
     expect(onChange).toHaveBeenCalled();
     const changed = onChange.mock.calls.at(-1)![0] as WebsiteSection;

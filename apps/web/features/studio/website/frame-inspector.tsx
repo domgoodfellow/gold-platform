@@ -117,11 +117,12 @@ function FooterContent({ content, onChange }: { content: SiteFrame | null; onCha
 }
 
 /** The built-in colours, as `globals.css` declares them for `[data-marketing-site]`; a test holds the two together. */
-export const BUILT_IN_THEME: { light: Record<ThemeRole, string>; dark: Record<ThemeRole, string>; gold: string; footer: string } = {
+export const BUILT_IN_THEME: { light: Record<ThemeRole, string>; dark: Record<ThemeRole, string>; gold: string; footer: string; closing: string } = {
   light: { page: '#f5f7fa', text: '#15191f', panel: '#ffffff', band: '#e9edf3', quiet: '#59616d', detail: '#2447a6' },
   dark: { page: '#11151d', text: '#f5f7fa', panel: '#1a202b', band: '#222b3a', quiet: '#b3bdcb', detail: '#9db3f0' },
   gold: '#d6ac43',
   footer: '#11151d',
+  closing: '#0e1218',
 };
 const ROLE_LABELS: Record<ThemeRole, string> = { page: 'Page', text: 'Text', panel: 'Panels', band: 'Tinted sections', quiet: 'Secondary text', detail: 'Small details' };
 
@@ -154,6 +155,7 @@ export function ColoursInspector({ theme, onChange }: { theme: SiteFrame['theme'
       <div className="grid gap-2">
         <ColourField label="Gold and main button" value={theme?.gold} builtIn={BUILT_IN_THEME.gold} onChange={(gold) => onChange({ gold })} />
         <ColourField label="Footer" value={theme?.footer} builtIn={BUILT_IN_THEME.footer} onChange={(footer) => onChange({ footer })} />
+        <ColourField label="Closing band" value={theme?.closing} builtIn={BUILT_IN_THEME.closing} onChange={(closing) => onChange({ closing })} />
       </div>
       {(['light', 'dark'] as const).map((scheme) => (
         <div key={scheme} className="grid gap-2 border-t border-border pt-4">

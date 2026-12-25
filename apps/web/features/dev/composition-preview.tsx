@@ -7,7 +7,8 @@ import { CompositionMotion, MOTION_REFRESH_EVENT } from '@/features/visual-compo
 import { LightingController } from '@/features/visual-composition/lighting-controller';
 import { readVisualDocument } from '@/lib/domain/public-site/visual-document';
 import { LAB_SOURCE, PREVIEW_SOURCE, type LabState } from './composition-lab-state';
-import { DialerActions } from '@/features/marketing-site/dialer-page';
+import { StartActions } from '@/features/marketing-site/start-actions';
+import { offeringById } from '@/lib/marketing/content';
 
 /**
  * Development-only: one visual document inside GildOps' real marketing frame, for the lab
@@ -67,7 +68,7 @@ export function CompositionPreview({ initial }: { initial: LabState }) {
             progress={state.progress ?? undefined}
             still={state.still}
             // The lab stands in for a product page: the Dialer's own actions, where the words ask.
-            pageActions={<DialerActions />}
+            pageActions={<StartActions offering={offeringById('dialer')!} />}
           />
         </MarketingSection>
       </div>

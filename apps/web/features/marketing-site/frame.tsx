@@ -82,12 +82,22 @@ export function marketingThemeCss(theme: SiteFrame['theme']): string {
   };
   const dark = { ...scheme(theme.dark), ...(metal ? { '--on-accent': metal.on, '--accent-text': metal.textDark, '--accent-indicator': metal.indicatorDark } : {}) };
   const footer = safe(theme.footer);
+  const closing = safe(theme.closing);
   const darkRule = rule(scope, dark);
   return [
     rule(scope, light),
     darkRule ? `@media (prefers-color-scheme:dark){${darkRule}}` : '',
     footer ? `${rule(scope, { '--marketing-dark': footer })}${rule(`${scope} > footer`, { color: foregroundOn(footer), '--focus-color': foregroundOn(footer) })}` : '',
+    closing ? closingCss(`${scope} [data-marketing-section='cta']`, closing) : '',
   ].join('');
+}
+
+/** The closing band's three pieces from one colour: the main one, and two a little lighter. */
+function closingCss(band: string, colour: string): string {
+  const ink = foregroundOn(colour);
+  const piece = (material: string, lift: number) =>
+    `${band} [data-material='${material}']{--surface-top:color-mix(in srgb, ${colour}, #ffffff ${lift + 10}%);--surface-bottom:color-mix(in srgb, ${colour}, #ffffff ${lift}%);--surface-ink:${ink};--surface-muted:${share(ink, 80)};}`;
+  return `${piece('charcoal', 0)}${piece('graphite', 8)}${piece('cobalt', 18)}${band} .ms-closing .ms-closing-action{background:${ink};color:${foregroundOn(ink)};}`;
 }
 
 /** The colours a revision changed, for every page in the frame. Nothing when it changed none. */

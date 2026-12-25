@@ -10,8 +10,8 @@ import { ErrorText } from '@/components/controls/inputs';
 import { ViewportControl } from '@/components/display/preview-surface';
 import { cx } from '@/components/class-names';
 import {
-  addNavigationExternal, addNavigationPage, addPage, addSection, blankPage, duplicatePage, duplicateSection,
-  moveNavigationItem, moveSection, pageFromTemplate, removeNavigationItem, removePage, removeSection,
+  addNavigationExternal, addNavigationPage, addPage, addSection, blankPage, completePage, duplicatePage, duplicateSection,
+  moveNavigationItem, moveSection, newId, pageFromTemplate, removeNavigationItem, removePage, removeSection,
   setHomepage, updateFrame, updateNavigationItem, updatePage, updateSection,
 } from '@/lib/domain/public-site/composition';
 import type { CompositionTemplate, EditorRevision, PublicWebsiteSnapshot, RevisionHistoryEntry, SiteExperience } from '@/lib/domain/public-site/public-site';
@@ -37,6 +37,7 @@ import { NavigationEditor } from './navigation-editor';
 import { ColoursInspector, FooterInspector, HeaderInspector } from './frame-inspector';
 import { CreateWebsite } from './create-website';
 import { WebsiteHistorySheet } from './website-history-sheet';
+import { builtInPage, builtInRest, BUILT_IN_PAGES, isServedPath, pageOffering, SERVED_PATHS, servedFromWebsite } from '@/lib/marketing/pages';
 import { isSection, type FormOption, type Selection } from './types';
 import { Card } from '@/components/surfaces/card';
 
@@ -197,6 +198,10 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const page = content.pages.find((entry) => entry.id === pageId) ?? home;
   const section = isSection(selected) ? page.sections.find((entry) => entry.id === selected.sectionId) ?? null : null;
 
+  // GildOps' routes draw a built-in page until the website has one of its own at that path.
+  const own = frame.experience === 'gildops_marketing';
+  const builtIn = own ? SERVED_PATHS.filter((slug) => !content.pages.some((entry) => entry.slug === slug)).map((slug) => ({ slug, name: BUILT_IN_PAGES[slug].name })) : [];
+
   const change = (next: WebsiteContent) => { if (isDraft) setContent(next); };
   const identityFields = (
     <>
@@ -218,7 +223,14 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
 
   const structure = (
     <SiteStructure
-      content={content} pageId={page.id} selected={selected} disabled={!isDraft} pageTemplates={pageTemplates}
+      content={content} pageId={page.id} selected={selected} disabled={!isDraft} pageTemplates={pageTemplates} builtIn={builtIn}
+      onEditBuiltIn={(slug) => {
+        if (!isServedPath(slug)) return;
+        const created = builtInPage(slug, newId);
+        change(addPage(content, created));
+        setPageId(created.id);
+        setSelected('page');
+      }}
       onSelectPage={(id) => { setPageId(id); setSelected('page'); }} onSelect={setSelected}
       onAddPage={(name, templateKey) => {
         const template = pageTemplates.find((entry) => entry.key === templateKey);
@@ -268,6 +280,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
           onChange={(next) => change(updateSection(content, page.id, next))}
           organizationId={organizationId}
           forms={forms}
+          productPage={own ? pageOffering(page.slug)?.inSentence : undefined}
           composition={{ templates: templates ?? [], onTemplatesChange: setTemplates, scrub, onScrub: setScrub, saveTemplate: saveCompositionTemplateAction, templateDocument: compositionTemplateDocumentAction }}
         />
       ) : (
@@ -288,6 +301,8 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
             setSelected('page');
           }}
           onAddToNavigation={() => change(addNavigationPage(content, page.id))}
+          builtIn={!own || !servedFromWebsite(page) ? null : page.complete ? 'replaces' : 'opens'}
+          onComplete={() => { if (isServedPath(page.slug)) change(completePage(content, page.id, builtInRest(page.slug, newId))); }}
         />
       )}
     </fieldset>
