@@ -5,6 +5,9 @@ import continuity from './kintsugi-continuity.json';
 /** Message sources between the lab and its preview frame (same origin only). */
 export const LAB_SOURCE = 'kintsugi-lab';
 export const PREVIEW_SOURCE = 'kintsugi-preview';
+/** The network lab and its preview frame. */
+export const NETWORK_LAB_SOURCE = 'kintsugi-network-lab';
+export const NETWORK_PREVIEW_SOURCE = 'kintsugi-network-preview';
 
 /**
  * The documents the lab opens: the two starting documents, and the structural continuity

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FormPublicationSchema } from '@/lib/domain/forms/schema';
 import { InternalHrefSchema, PublicLinkSchema } from '@/lib/domain/public-site/links';
 import { CompositionSectionFields, opensPage } from '@/lib/domain/public-site/visual-document';
+import { ConnectedDocumentSchema } from '@/lib/domain/public-site/connected-sections';
 
 /**
  * The website vocabulary: a Site is pages, a Page is an ordered list of typed sections, and
@@ -100,6 +101,9 @@ export const WebsiteSectionSchema = z.discriminatedUnion('kind', [
   // it was made from, if any, and which parts of it differ from that version. It is the business's
   // own copy; editing the template never changes it.
   z.object({ id, kind: z.literal('composition'), ...CompositionSectionFields }).strict(),
+  // Connected sections: adjacent full-width sections of content components joined by one network
+  // of lines (`connected-sections.ts`). The business's own copy, made from a file or the starting one.
+  z.object({ id, kind: z.literal('connected'), document: ConnectedDocumentSchema }).strict(),
 ]);
 
 export type WebsiteSection = z.infer<typeof WebsiteSectionSchema>;
@@ -108,7 +112,7 @@ export type SectionOf<K extends SectionKind> = Extract<WebsiteSection, { kind: K
 export type PublicLink = z.infer<typeof PublicLinkSchema>;
 
 /** Every kind, in the order the chooser lists them when it has no better one. */
-export const SECTION_KINDS = ['hero', 'content', 'capabilities', 'process', 'trust', 'problem', 'form', 'cta', 'composition'] as const satisfies readonly SectionKind[];
+export const SECTION_KINDS = ['hero', 'content', 'capabilities', 'process', 'trust', 'problem', 'form', 'cta', 'composition', 'connected'] as const satisfies readonly SectionKind[];
 
 /**
  * Single-segment paths that already mean something on a business's own hostname. A page may not

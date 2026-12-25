@@ -6,6 +6,7 @@ import { Button } from '@/components/controls/button';
 import { ErrorText, FieldLabel, Hint, TextArea } from '@/components/controls/inputs';
 import type { CompositionTemplate } from '@/lib/domain/public-site/public-site';
 import { importVisualDocument, VISUAL_IMPORT_LIMIT } from '@/lib/domain/public-site/visual-document';
+import { CONNECTED_FORMAT, importConnectedDocument } from '@/lib/domain/public-site/connected-sections';
 import type { compositionTemplateDocumentAction } from './actions';
 import { GroupHeading } from '@/components/surfaces/section';
 import {
@@ -57,12 +58,31 @@ function FormChoice({ forms, onAdd }: { forms: FormOption[]; onAdd: (section: We
   );
 }
 
+/** The `format` a file names, if it is JSON that names one. */
+function fileFormat(source: string): unknown {
+  try {
+    const value: unknown = JSON.parse(source);
+    return typeof value === 'object' && value !== null ? (value as { format?: unknown }).format : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Compositions from the business's own templates, and from a file someone exported. */
 function CompositionChoices({ organizationId, templates, templateDocument, onAdd }: { organizationId: string; templates: CompositionTemplate[]; templateDocument: typeof compositionTemplateDocumentAction; onAdd: (section: WebsiteSection) => void }) {
   const [pasted, setPasted] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const place = (source: string) => {
+    // A connected sections file becomes connected sections; any other, a composition.
+    if (fileFormat(source) === CONNECTED_FORMAT) {
+      const connected = importConnectedDocument(source);
+      if ('error' in connected) { setProblem(connected.error); return; }
+      setProblem(null);
+      setPasted('');
+      onAdd({ id: newId(), kind: 'connected', document: connected.document });
+      return;
+    }
     const result = importVisualDocument(source);
     if ('error' in result) { setProblem(result.error); return; }
     setProblem(null);

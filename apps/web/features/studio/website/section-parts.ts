@@ -16,6 +16,9 @@ export function sectionParts(section: WebsiteSection): SectionPart[] {
   if (section.kind === 'composition') {
     return [{ key: 'composition', label: clip(section.document.name) || 'Composition' }];
   }
+  if (section.kind === 'connected') {
+    return [{ key: 'connected', label: clip(section.document.name) || 'Connected sections' }];
+  }
   const parts: SectionPart[] = [{ key: 'heading', label: clip(section.heading) || 'Heading' }];
   switch (section.kind) {
     case 'problem':

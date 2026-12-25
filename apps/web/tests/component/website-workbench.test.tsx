@@ -228,7 +228,8 @@ describe('editing a section', () => {
     const onChange = vi.fn();
     const section = SECTION_REGISTRY[kind].create(newId(), { formId: FORM.id, name: FORM.name });
     render(<SectionEditor section={section} onChange={onChange} organizationId="o1" forms={[FORM]} />);
-    const heading = screen.getByLabelText('Heading');
+    // Connected sections hold no heading of their own; their own words are their name.
+    const heading = kind === 'connected' ? screen.getByLabelText('Name') : screen.getByLabelText('Heading');
     await user.type(heading, 'X');
     expect(onChange).toHaveBeenCalled();
     const changed = onChange.mock.calls.at(-1)![0] as WebsiteSection;

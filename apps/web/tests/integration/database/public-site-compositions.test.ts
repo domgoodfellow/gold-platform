@@ -10,6 +10,8 @@ import type { WebsiteContent, WebsitePage, WebsiteSection } from '@/lib/domain/p
 import { exportVisualDocument, importVisualDocument, VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { startingDocument } from '@/lib/domain/public-site/visual-documents';
 import continuity from '@/features/dev/kintsugi-continuity.json';
+import { ConnectedDocumentSchema } from '@/lib/domain/public-site/connected-sections';
+import { startingConnectedDocument } from '@/lib/domain/public-site/visual-documents';
 import { foundBusiness } from '@/tests/support/founding';
 import { withJson, type JsonPath } from '@/tests/support/json-edit';
 
@@ -172,6 +174,57 @@ describe('compositions are authored data in website revisions', () => {
       expect(VisualDocumentSchema.safeParse(document).success, name).toBe(false);
       expect(await problem(document), name).not.toBeNull();
     }
+  });
+
+  it('agrees with the editor on connected sections, and keeps them to GildOps\' site (20261225110000)', async () => {
+    const problem = async (document: unknown) => (await pgQuery('select app.connected_document_problem($1::jsonb) as problem', [JSON.stringify(document)])).rows[0].problem as string | null;
+    expect(await problem(startingConnectedDocument())).toBeNull();
+    const branch = startingConnectedDocument().network.paths.findIndex((path) => path.id === 'branch');
+    const down = startingConnectedDocument().network.paths.findIndex((path) => path.id === 'down');
+    const cases: [string, readonly (readonly [JsonPath, unknown])[]][] = [
+      ['a selector', [[['network', 'paths', 0, 'points', 1], { selector: '.vd-demo-title' }]]],
+      ['a style', [[['bands', 0, 'components', 0, 'style'], 'position:fixed']]],
+      ['a script link', [[['bands', 0, 'components', 0, 'content'], { component: 'link', title: 'A link', body: '', href: 'javascript:alert(1)' }]]],
+      ['CSS in a colour', [[['gold', 'light', 'metal'], 'red;background:url(x)']]],
+      ['an unknown tone', [[['bands', 1, 'tone'], 'photo']]],
+      ['a point the component does not have', [[['network', 'paths', 0, 'points', 1, 'at', 'point'], 'item-5']]],
+      ['a divider on a plain component', [[['bands', 0, 'components', 0, 'surface'], 'plain']]],
+      ['a component that does not exist', [[['network', 'paths', 0, 'points', 1, 'at', 'component'], 'nobody']]],
+      ['a section that does not exist', [[['network', 'paths', 0, 'points', 0], { band: 'nowhere', side: 'top' }]]],
+      ['a branch from no line', [[['network', 'paths', branch, 'points', 0, 'join', 'path'], 'nothing']]],
+      ['a branch from a point the line lacks', [[['network', 'paths', branch, 'points', 0, 'join', 'point'], 9]]],
+      ['a branch from a branch', [[['network', 'paths', branch, 'points', 0, 'join'], { path: 'down', point: 1 }]]],
+      ['a branch at a width its line is not drawn', [[['network', 'paths', down, 'widths'], ['wide']]]],
+      ['two free points side by side', [[['network', 'paths', 0, 'points', 1], { edge: 'right' }]]],
+      ['a width twice', [[['network', 'paths', 0, 'widths'], ['wide', 'wide']]]],
+      ['shared component ids', [[['bands', 1, 'components', 0, 'id'], 'customer']]],
+      ['a component past the twelfth column', [[['bands', 0, 'components', 1, 'span', 'wide'], 7]]],
+      ['the page\'s main heading', [[['bands', 0, 'components', 0, 'content'], { component: 'intro', label: '', heading: 'A heading', level: 1, body: '', actions: [] }]]],
+      ['an origin no component has', [[['motion', 'origin', 'point'], 'item-6']]],
+      ['a scroll window backwards', [[['motion', 'scroll', 'end'], 0.9]]],
+      ['another version', [[['version'], 2]]],
+    ];
+    for (const [name, edits] of cases) {
+      const document = withJson(startingConnectedDocument(), ...edits);
+      expect(ConnectedDocumentSchema.safeParse(document).success, name).toBe(false);
+      expect(await problem(document), name).not.toBeNull();
+    }
+
+    const connected = { id: randomUUID(), kind: 'connected', document: startingConnectedDocument() } as WebsiteSection;
+    const tenant = await newTenant('connected-tenant');
+    await expect(saveHome(tenant, [connected])).rejects.toThrow();
+    const gold = await newTenant('connected-gold');
+    await makeGildOps(gold);
+    const revision = await saveHome(gold, [connected]);
+    const stored = homeOf((await pgQuery('select pages from public.public_site_revisions where id = $1', [revision])).rows[0]).sections[0];
+    expect(stored).toEqual(connected);
+    const home = homeOf(await working(gold));
+    const extra = { ...connected, script: 'alert(1)' };
+    const { error } = await rawSave(gold, (await working(gold)).pages.map((page) => (page.id === home.id ? { ...page, sections: [extra] } : page)));
+    expect(error?.message).toMatch(/connected sections do not match/);
+    const broken = withJson(connected, [['document', 'network', 'paths', 0, 'points', 1, 'at', 'point'], 'item-5']);
+    const refused = await rawSave(gold, (await working(gold)).pages.map((page) => (page.id === home.id ? { ...page, sections: [broken] } : page)));
+    expect(refused.error?.message).toMatch(/connected sections: a line names a point that no component has/);
   });
 
   it('keeps a composition out of a business\'s own website, and refuses an invalid one on GildOps\' site', async () => {

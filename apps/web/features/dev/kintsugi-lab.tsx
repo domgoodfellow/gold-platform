@@ -9,7 +9,7 @@ import { Choice, Group, Range, Toggle } from '@/features/studio/website/composit
 import { LAB_SOURCE, labDocument, labSlot, PREVIEW_SOURCE, type LabDocument } from './kintsugi-state';
 
 /** Preview widths: the reference widths the composition is checked at. `0` fills the lab. */
-const WIDTHS = [0, 390, 768, 1280, 1440, 1920, 2200, 2560] as const;
+export const WIDTHS = [0, 390, 768, 1280, 1440, 1920, 2200, 2560] as const;
 
 /**
  * Development-only: the Kintsugi lab. It edits a visual document with the same editor Studio uses,
@@ -115,12 +115,13 @@ export function KintsugiLab() {
         </Group>
       </aside>
 
-      <Preview width={width} fit={fit} frame={frame} mode={mode} />
+      <LabPreview width={width} fit={fit} frame={frame} address={`/dev/kintsugi/preview?mode=${mode}`} />
     </div>
   );
 }
 
-function Preview({ width, fit, frame, mode }: { width: number; fit: boolean; frame: RefObject<HTMLIFrameElement | null>; mode: LabDocument }) {
+/** The preview frame at a chosen viewport width, scaled to fit the lab if asked. `address` seeds its first state only. */
+export function LabPreview({ width, fit, frame, address }: { width: number; fit: boolean; frame: RefObject<HTMLIFrameElement | null>; address: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
@@ -132,7 +133,7 @@ function Preview({ width, fit, frame, mode }: { width: number; fit: boolean; fra
   }, []);
   const scale = width && fit && room.width ? Math.min(1, room.width / width) : 1;
   // The address only seeds the first state; the lab sends every change after that.
-  const [source] = useState(() => `/dev/kintsugi/preview?mode=${mode}`);
+  const [source] = useState(address);
   return (
     <div ref={host} className="relative min-h-0 min-w-0 flex-1 overflow-auto bg-secondary">
       <div style={width ? { width: width * scale, height: room.height } : { width: '100%', height: '100%' }}>

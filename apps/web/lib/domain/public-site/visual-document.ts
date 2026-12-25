@@ -152,6 +152,8 @@ const ContentSchema = z.discriminatedUnion('component', [
   }).strict(),
 ]);
 export type VisualContent = z.infer<typeof ContentSchema>;
+/** The registered content components, for other documents that place the same content (`connected-sections.ts`). */
+export const VisualContentSchema = ContentSchema;
 
 const FragmentSchema = z.object({
   id,

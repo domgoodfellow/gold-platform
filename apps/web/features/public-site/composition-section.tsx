@@ -1,5 +1,6 @@
 import type { SectionOf } from '@/lib/domain/public-site/schema';
 import { DocumentStage } from '@/features/visual-composition/document-stage';
+import { ConnectedStage } from '@/features/visual-composition/connected-stage';
 import type { FormSectionContext } from './form-section';
 
 /**
@@ -12,6 +13,20 @@ export function CompositionSection({ section, context }: { section: SectionOf<'c
   return (
     <DocumentStage
       id={`composition-${section.id}`}
+      document={section.document}
+      progress={typeof playback === 'object' ? playback.progress : undefined}
+      still={playback === undefined}
+      pageActions={context.pageActions}
+    />
+  );
+}
+
+/** Connected sections, drawn from their stored document, following the same playback as a composition. */
+export function ConnectedSection({ section, context }: { section: SectionOf<'connected'>; context: FormSectionContext }) {
+  const playback = context.composition;
+  return (
+    <ConnectedStage
+      id={`connected-${section.id}`}
       document={section.document}
       progress={typeof playback === 'object' ? playback.progress : undefined}
       still={playback === undefined}

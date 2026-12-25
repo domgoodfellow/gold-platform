@@ -1,0 +1,172 @@
+{
+  "format": "gildops.connected-sections",
+  "version": 1,
+  "name": "Shared geometry network",
+  "canvas": { "maxWidth": 1920, "contentWidth": 1440 },
+  "bands": [
+    {
+      "id": "customer-band",
+      "label": "Customer",
+      "tone": "page",
+      "components": [
+        {
+          "id": "customer",
+          "label": "Customer",
+          "surface": "panel",
+          "span": { "medium": 6, "wide": 4 },
+          "start": { "wide": 2 },
+          "content": { "component": "demo", "view": "call", "title": "Customer", "items": [
+            { "icon": "person", "text": "A. Morgan", "meta": "Kitchen refit" },
+            { "icon": "check", "text": "Quote accepted", "meta": "Stage", "marked": true }
+          ] }
+        },
+        {
+          "id": "activity",
+          "label": "Activity",
+          "surface": "panel",
+          "span": { "medium": 6, "wide": 5 },
+          "start": { "wide": 7 },
+          "content": { "component": "demo", "view": "steps", "title": "Activity", "items": [
+            { "icon": "phone", "text": "Incoming call", "meta": "Mon 09:12" },
+            { "icon": "calendar", "text": "Site survey", "meta": "Thu" },
+            { "icon": "mail", "text": "Quote sent", "meta": "Fri" }
+          ] }
+        }
+      ]
+    },
+    {
+      "id": "work-band",
+      "label": "Work",
+      "tone": "tint",
+      "components": [
+        {
+          "id": "workflow",
+          "label": "Workflow",
+          "surface": "panel",
+          "span": { "medium": 6, "wide": 5 },
+          "start": { "wide": 1 },
+          "content": { "component": "demo", "view": "steps", "title": "When a quote is accepted", "items": [
+            { "icon": "mail", "text": "Send a confirmation email", "meta": "" },
+            { "icon": "job", "text": "Create a job", "meta": "" },
+            { "icon": "calendar", "text": "Book the start date", "meta": "", "marked": true }
+          ] }
+        },
+        {
+          "id": "schedule",
+          "label": "Schedule",
+          "surface": "panel",
+          "span": { "medium": 6, "wide": 4 },
+          "start": { "wide": 8 },
+          "content": { "component": "demo", "view": "agenda", "title": "Tuesday", "items": [
+            { "text": "Boiler service", "meta": "08:30" },
+            { "icon": "job", "text": "A. Morgan, kitchen refit", "meta": "11:00", "marked": true },
+            { "text": "Site visit", "meta": "14:00" }
+          ] }
+        }
+      ]
+    }
+  ],
+  "network": {
+    "paths": [
+      {
+        "id": "through",
+        "label": "Through both dividers",
+        "style": "gold",
+        "widths": ["medium", "wide"],
+        "points": [
+          { "edge": "left" },
+          { "at": { "component": "customer", "point": "divider-start" }, "via": "across" },
+          { "at": { "component": "customer", "point": "divider-end" } },
+          { "at": { "component": "activity", "point": "divider-start" } },
+          { "at": { "component": "activity", "point": "divider-end" } },
+          { "edge": "right" }
+        ]
+      },
+      {
+        "id": "down",
+        "label": "Down into the work",
+        "style": "gold",
+        "widths": ["medium", "wide"],
+        "points": [
+          { "join": { "path": "through", "point": 4 } },
+          { "at": { "component": "activity", "point": "bottom-left" } },
+          { "at": { "component": "workflow", "point": "top-right" } },
+          { "at": { "component": "workflow", "point": "divider-end" } },
+          { "at": { "component": "workflow", "point": "divider-start" } },
+          { "edge": "left" }
+        ]
+      },
+      {
+        "id": "branch",
+        "label": "Branch to the booking",
+        "style": "gold",
+        "widths": ["medium", "wide"],
+        "points": [
+          { "join": { "path": "down", "point": 4 } },
+          { "at": { "component": "schedule", "point": "item-2" }, "via": "across" }
+        ]
+      },
+      {
+        "id": "ground",
+        "label": "Crack to the page edge",
+        "style": "crack",
+        "widths": ["medium", "wide"],
+        "points": [
+          { "at": { "component": "schedule", "point": "divider-end" } },
+          { "edge": "right" }
+        ]
+      },
+      {
+        "id": "through-narrow",
+        "label": "Through the customer, narrow",
+        "style": "gold",
+        "widths": ["compact"],
+        "points": [
+          { "edge": "left" },
+          { "at": { "component": "customer", "point": "divider-start" } },
+          { "at": { "component": "customer", "point": "divider-end" } },
+          { "edge": "right" }
+        ]
+      },
+      {
+        "id": "down-narrow",
+        "label": "Down the page, narrow",
+        "style": "gold",
+        "widths": ["compact"],
+        "points": [
+          { "join": { "path": "through-narrow", "point": 3 } },
+          { "at": { "component": "customer", "point": "bottom-right" } },
+          { "at": { "component": "activity", "point": "top-right" } },
+          { "at": { "component": "activity", "point": "divider-end" } },
+          { "at": { "component": "activity", "point": "divider-start" } },
+          { "at": { "component": "activity", "point": "bottom-left" } },
+          { "at": { "component": "workflow", "point": "top-left" } },
+          { "at": { "component": "workflow", "point": "divider-start" } },
+          { "at": { "component": "workflow", "point": "divider-end" } },
+          { "at": { "component": "schedule", "point": "top-right" } },
+          { "at": { "component": "schedule", "point": "divider-end" } },
+          { "at": { "component": "schedule", "point": "divider-start" } }
+        ]
+      },
+      {
+        "id": "branch-narrow",
+        "label": "Branch to the page edge, narrow",
+        "style": "gold",
+        "widths": ["compact"],
+        "points": [
+          { "join": { "path": "down-narrow", "point": 5 } },
+          { "edge": "left" }
+        ]
+      }
+    ]
+  },
+  "gold": {
+    "light": { "shadow": "#7a5a22", "metal": "#b8913f", "reflection": "#e9cf8c", "groove": "#15191f14" },
+    "dark": { "shadow": "#7a5a22", "metal": "#c9a24e", "reflection": "#f0d38a", "groove": "#00000066" },
+    "width": 2
+  },
+  "motion": {
+    "origin": { "component": "customer", "point": "divider-start" },
+    "scroll": { "anchor": "viewport", "start": 0.75, "end": -0.45, "smoothing": 0.3 }
+  }
+}

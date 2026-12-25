@@ -172,7 +172,8 @@ function Demo({ content }: { content: DemoContent }) {
   );
 }
 
-function contentCell(fragment: string, content: VisualContent, pageActions: ReactNode): FragmentCell {
+/** One content component, drawn: also how connected sections (`connected-stage.tsx`) place the same components. */
+export function contentCell(fragment: string, content: VisualContent, pageActions: ReactNode): FragmentCell {
   const render = CONTENT[content.component] as (fragment: string, content: VisualContent, pageActions: ReactNode) => FragmentCell;
   return render(fragment, content, pageActions);
 }

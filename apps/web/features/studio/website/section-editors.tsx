@@ -8,6 +8,7 @@ import { SECTION_REGISTRY, sectionLabel } from '@/lib/domain/public-site/section
 import type { FormOption } from './types';
 import { SelectField } from '@/components/controls/select-field';
 import { CompositionSectionEditor, type CompositionStudio } from './composition-section-editor';
+import { ConnectedSectionsEditor } from './connected-sections-editor';
 
 /**
  * How each kind of section is edited. `SECTION_EDITORS` is keyed by every registered kind, so a
@@ -227,8 +228,12 @@ function Composition({ section, onChange, organizationId, composition }: EditorP
   return <CompositionSectionEditor section={section} onChange={onChange} organizationId={organizationId} studio={composition ?? STILL} />;
 }
 
+function Connected({ section, onChange }: EditorProps<'connected'>) {
+  return <ConnectedSectionsEditor document={section.document} onChange={(document) => onChange({ ...section, document })} />;
+}
+
 export const SECTION_EDITORS: { [K in SectionKind]: (props: EditorProps<K>) => ReactNode } = {
-  hero: Hero, problem: Problem, content: Content, capabilities: Capabilities, process: Process, trust: Trust, cta: Cta, form: FormEditor, composition: Composition,
+  hero: Hero, problem: Problem, content: Content, capabilities: Capabilities, process: Process, trust: Trust, cta: Cta, form: FormEditor, composition: Composition, connected: Connected,
 };
 
 export function SectionEditor({ section, onChange, organizationId, forms, composition }: {

@@ -261,8 +261,9 @@
 [data-marketing-page] { position: relative; padding-top: 1rem; }
 [data-marketing-page] .marketing-section { position: relative; padding-block: 2.5rem; }
 /* A section of running content holds to the content width, centred; a composition may use the
-   whole composition width. */
-[data-marketing-page] .marketing-section:not(:has(.fg)) { width: 100%; max-width: var(--marketing-content-max); margin-inline: auto; }
+   whole composition width, and connected sections hold their own content width and spacing. */
+[data-marketing-page] .marketing-section:not(:has(.fg, .cs-stage)) { width: 100%; max-width: var(--marketing-content-max); margin-inline: auto; }
+[data-marketing-page] [data-marketing-section=connected] { padding-block: 0; }
 [data-marketing-page] [data-marketing-section=hero] { padding-block: 2rem 2.5rem; }
 [data-marketing-page] [data-marketing-section=hero] h1 { font-size: clamp(2.5rem, calc(4.1 * var(--marketing-vw)), 5rem); line-height: 1.06; letter-spacing: -.045em; }
 [data-marketing-page] [data-marketing-section=hero] p { font-size: 1.0625rem; }

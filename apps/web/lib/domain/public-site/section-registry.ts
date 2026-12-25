@@ -1,5 +1,5 @@
 import type { SectionKind, SectionOf } from '@/lib/domain/public-site/schema';
-import { startingDocument } from '@/lib/domain/public-site/visual-documents';
+import { startingConnectedDocument, startingDocument } from '@/lib/domain/public-site/visual-documents';
 
 /**
  * The one list of what a website page can hold. Each definition says what a kind is called, how it
@@ -115,6 +115,11 @@ export const SECTION_REGISTRY: { [K in SectionKind]: SectionDefinition<K> } = {
     create: (id, _reference, variant) => ({
       id, kind: 'composition', document: startingDocument(variant === 'repair' ? 'repair' : 'assembly'), source: null, overrides: [],
     }),
+  },
+  connected: {
+    kind: 'connected', label: 'Connected sections', group: 'Compositions', limitedRelease: true,
+    description: 'Sections of panels joined by lines that the gold runs along as the visitor scrolls.',
+    create: (id) => ({ id, kind: 'connected', document: startingConnectedDocument() }),
   },
 };
 

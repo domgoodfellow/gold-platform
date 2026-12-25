@@ -352,3 +352,57 @@ a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
   .fg-surface, .fg-seam-glint, .fg-socket { display: none; }
   .fg-seams path { stroke: CanvasText; }
 }
+
+/* Connected sections (`connected-stage.tsx`). Layout: full-width sections as tall as their content,
+   the content held to its own readable width, components in twelve columns, stacked when narrow.
+   The network is drawn over them by `connected-lines.tsx`; nothing here places a line. */
+.cs-stage { position: relative; width: 100%; max-width: var(--stage-max, none); margin-inline: auto; container: connected / inline-size; }
+/* Each section's background reaches the window's edges without widening the page: a border image
+   painted outside the box does not scroll. */
+.cs-band { --band-ground: transparent; position: relative; padding-block: clamp(3rem, 7cqi, 6.5rem); border-image: linear-gradient(var(--band-ground), var(--band-ground)) fill 0 / / 0 100vw; }
+.cs-band[data-tone='tint'] { --band-ground: color-mix(in srgb, var(--foreground) 3.5%, var(--background)); }
+.cs-band-content { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 2.5rem 1.5rem; width: 100%; max-width: var(--content-max, 1440px); margin-inline: auto; padding-inline: clamp(0rem, 2.5cqi, 2rem); }
+.cs-component { position: relative; min-width: 0; }
+.cs-content { display: grid; align-content: start; justify-content: stretch; align-items: stretch; color: inherit; text-decoration: none; }
+a.cs-content:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 4px; border-radius: 2px; }
+@container connected (min-width: 40rem) {
+  .cs-band-content { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .cs-component { grid-column: var(--start-medium, auto) / span var(--span-medium, 12); }
+}
+@container connected (min-width: 64rem) {
+  .cs-component { grid-column: var(--start-wide, auto) / span var(--span-wide, 12); }
+}
+/* A panel: a plain surface with square corners, so a line along its side or its divider is the side
+   or the divider. Its title's rule runs from side to side: that rule is the panel's divider. */
+.cs-component[data-surface='panel'] { --panel-pad: clamp(1.25rem, 2.2cqi, 1.75rem); background: var(--surface); box-shadow: 0 0 0 1px var(--composition-edge, var(--border)); padding: 0 var(--panel-pad) var(--panel-pad); }
+.cs-component[data-surface='panel'] .vd-demo { max-width: none; gap: 1rem; }
+.cs-component[data-surface='panel'] :is(.vd-demo-title, .vd-item-heading) { margin-inline: calc(-1 * var(--panel-pad)); padding: 1rem var(--panel-pad) 0.875rem; border-bottom: 1px solid var(--composition-edge, var(--border)); }
+.cs-component[data-surface='panel'] .vd-item { gap: 1rem; }
+
+/* The network, over the sections. Every line is a hairline crack; the gold runs along the gold
+   lines from the start of each piece to its end, `--t` of the way, with a brighter head while it
+   travels. Pieces are timed by the network (`--s`, `--r`), so the gold crosses one at a time. */
+.cs-lines {
+  position: absolute; inset: 0 auto auto 0; z-index: 1; overflow: visible; pointer-events: none;
+}
+.cs-lines path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.cs-crack { stroke: var(--composition-crack, color-mix(in srgb, currentColor 9%, transparent)); stroke-width: 1px; }
+.cs-gold > g { --t: clamp(0, (var(--kg-progress, 1) - var(--s)) * var(--r), 1); }
+.cs-gold-line {
+  stroke: var(--seam-metal); stroke-width: var(--seam-width, 2px);
+  stroke-dasharray: var(--len) calc(var(--len) + 8px);
+  stroke-dashoffset: calc(var(--len) * (1 - var(--t)));
+  opacity: min(1, calc(var(--t) * 400));
+}
+.cs-gold-head {
+  --head: min(2.5rem, var(--len));
+  stroke: var(--seam-reflection); stroke-width: calc(var(--seam-width, 2px) + 1px);
+  stroke-dasharray: var(--head) calc(var(--len) + var(--head) + 8px);
+  stroke-dashoffset: calc(var(--head) - var(--t) * var(--len));
+  opacity: min(1, calc(var(--t) * 30), calc((1 - var(--t)) * 30));
+  filter: drop-shadow(0 0 3px var(--seam-reflection));
+}
+@media (forced-colors: active) {
+  .cs-gold-head { display: none; }
+  .cs-lines path { stroke: CanvasText; }
+}
