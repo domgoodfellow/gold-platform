@@ -268,7 +268,7 @@ const ThemeSchemeSchema = z.object(Object.fromEntries(THEME_ROLES.map((role) => 
 
 /**
  * What GildOps' website is made of. Absent: porcelain pieces joined with gold, the built-in look.
- * `mended`: the whole page is one slab of dark stone, broken and joined with gold, that the pieces
+ * `mended`: the whole page is one slab of stone, broken and joined with gold, that the pieces
  * are cut from. `plain`: straight panels on a grid, with nothing broken. The content is the same in
  * each; its geometry is worked out for the look, so a page is never left with another look's gaps.
  */

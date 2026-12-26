@@ -33,7 +33,7 @@ export function MarketingFrame({ brand, profile, logoUrl, frame = null, standalo
   return (
     <div data-brand>
       <BrandStyle brand={brand} />
-      <MarketingTheme theme={frame?.look === 'mended' ? { gold: frame.theme?.gold } : frame?.theme} />
+      <MarketingTheme theme={frame?.theme} />
       <MarketingShell
         name={PLATFORM_NAME}
         logoUrl={logoUrl}

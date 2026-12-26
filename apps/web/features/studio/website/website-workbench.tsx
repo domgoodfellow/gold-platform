@@ -28,7 +28,7 @@ import {
 } from '@/features/studio/website/actions';
 import { useUnsavedChanges } from '@/components/controls/use-unsaved-changes';
 import { ExternalLink, Redo2, Undo2 } from 'lucide-react';
-import { Arrivals, movingCompositions, type Playhead } from './arrivals';
+import { Arrivals, type Playhead } from './arrivals';
 import { WebsiteMap } from './website-map';
 import { EditorLayout } from '../editor-layout';
 import { SiteStructure } from './site-structure';
@@ -447,7 +447,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
         toolbarEnd={toolbarEnd}
         joined
         solo={mode === 'preview'}
-        dock={mode === 'edit' && movingCompositions(page).length ? (
+        dock={mode === 'edit' && own ? (
           <Arrivals page={page} playhead={playhead} onPlayhead={setPlayhead} selected={isSection(selected) ? selected.sectionId : null} piece={piece} onPiece={openPiece} onSection={isDraft ? (next) => change(updateSection(content, page.id, next)) : undefined} />
         ) : null}
         canvasTools={(

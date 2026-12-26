@@ -11,10 +11,12 @@ export const GOLD_HOMEPAGE_CACHE_TAG = 'public-site:gold:home';
  * Public output changes when the publish action expires this tagged projection. The hour is the
  * backstop for a publish that never went through that action — a migration publishing a revision
  * cannot call `updateTag`, and would otherwise leave the previous one served indefinitely.
+ * `RELEASED` is the last such migration: the deployment that comes with it reads it at once.
  */
+const RELEASED = '20261226190000';
 export const getPublishedGoldHomepage = unstable_cache(
   async () => publishedGoldHomepage(getPublicDb()),
-  ['published-gold-homepage'],
+  ['published-gold-homepage', RELEASED],
   { tags: [GOLD_HOMEPAGE_CACHE_TAG], revalidate: 3600 },
 );
 
@@ -24,7 +26,7 @@ export const getPublishedGoldHomepage = unstable_cache(
  */
 export const getPublishedGoldPage = unstable_cache(
   async (slug: string) => publishedGoldPage(getPublicDb(), slug),
-  ['published-gold-page'],
+  ['published-gold-page', RELEASED],
   { tags: [GOLD_HOMEPAGE_CACHE_TAG], revalidate: 3600 },
 );
 

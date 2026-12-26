@@ -298,6 +298,7 @@ export async function createWorkItem(
 
   if (error) {
     if (error.code === '22023') throw new DomainError(error.message, 'work_items.type_unavailable');
+    if (error.code === 'GD055') throw new DomainError('That item is retired and is no longer sold.', 'work_items.item_retired');
     // 23503 is a composite reference refusing something that is not in this organization.
     // From the caller's position that row does not exist, so the message says so rather than
     // hinting that it exists somewhere else.

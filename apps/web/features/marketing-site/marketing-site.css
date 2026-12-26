@@ -164,35 +164,87 @@
   [data-marketing-site] .ms-closing { --cell-pad-block: 2.5rem; --cell-pad-inline: 1.25rem; }
 }
 
-/* The mended look: the page is one slab of dark stone, and everything stands on it. These are also
-   what is seen before the surface draws, without WebGL and without JavaScript: the pieces keep
-   their outlines and seams, cut from the same stone. Always dark, whatever the visitor's scheme. */
-[data-marketing-site][data-look='mended'] {
-  color-scheme: dark;
-  position: relative;
-  isolation: isolate;
-  --background: #131314;
-  --foreground: #ede9e1;
-  --surface: #1c1c1d;
-  --secondary: rgb(255 246 230 / 0.045);
-  --border: rgb(237 233 225 / 0.16);
-  --muted: #b5afa4;
-  --subtle: #d3a963;
-  --ring: rgb(237 233 225 / 0.45);
+/* The mended look: the page is one slab of stone, white on a light screen and black on a dark one,
+   and the page stands on it. The header and footer are the site's own, in their own colours and lettering.
+   These are also what is seen before the surface draws, without WebGL and without JavaScript: the
+   pieces keep their outlines and seams, cut from the same stone. Aliases resolve where they are
+   written, so the ones used on the stone are declared on it again. */
+[data-marketing-site][data-look='mended'] { --stone: #dcdfe5; position: relative; isolation: isolate; background: var(--stone); }
+[data-look='mended'] > main {
+  --background: var(--stone);
+  --foreground: #191b20;
+  --surface: #f8f9fb;
+  --secondary: rgb(25 27 32 / 0.05);
+  --border: rgb(25 27 32 / 0.17);
+  --muted: #4a5059;
+  --subtle: #6b4b0e;
+  --ring: rgb(25 27 32 / 0.45);
   --on-accent: #1a1207;
-  --accent-text: #e0b978;
-  --accent-indicator: #d3a963;
-  --marketing-gold: #d4a154;
-  --marketing-gold-reflection: #ffe6b3;
-  --marketing-gold-shadow: #8f5e25;
-  --marketing-groove: rgb(0 0 0 / 0.55);
+  --accent-text: #6f4e10;
+  --accent-indicator: #8a641c;
+  --marketing-gold: #c8963c;
+  --marketing-gold-reflection: #fff0bd;
+  --marketing-gold-shadow: #7a5118;
+  --marketing-groove: rgb(67 48 17 / 0.3);
   --marketing-dark: transparent;
-  --composition-edge: rgb(0 0 0 / 0.5);
-  --composition-crack: rgb(212 161 84 / 0.28);
-  --socket-top: rgb(0 0 0 / 0.7);
-  --socket-bottom: rgb(0 0 0 / 0.45);
+  --composition-edge: rgb(25 27 32 / 0.14);
+  --composition-crack: rgb(160 116 38 / 0.3);
+  --socket-top: rgb(25 27 32 / 0.3);
+  --socket-bottom: rgb(25 27 32 / 0.16);
+  /* A piece names its own ink and words from these; it cannot name them from what it then redefines. */
+  --stone-ink: #191b20;
+  --stone-words: #4a5059;
+  --stone-top: #f3f4f7;
+  --stone-bottom: #e6e9ee;
+  --stone-sheen: rgb(255 255 255 / 0.6);
+  --stone-quiet: #525862;
+  --stone-gap: #22262c;
+  --stone-marked: #6b4b0e;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary-foreground: var(--foreground);
+  --muted-foreground: var(--muted);
+  --input: var(--border);
+  --hover: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --selected: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --focus-color: var(--foreground);
+  color: var(--foreground);
 }
-[data-look='mended'] .mended-surface { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: #131314; }
+@media (prefers-color-scheme: dark) {
+  [data-marketing-site][data-look='mended'] { --stone: #131314; }
+  [data-look='mended'] > main {
+    --foreground: #ede9e1;
+    --surface: #1c1c1d;
+    --secondary: rgb(255 246 230 / 0.045);
+    --border: rgb(237 233 225 / 0.16);
+    --muted: #b5afa4;
+    --subtle: #d3a963;
+    --ring: rgb(237 233 225 / 0.45);
+    --accent-text: #e0b978;
+    --accent-indicator: #d3a963;
+    --marketing-gold: #d4a154;
+    --marketing-gold-reflection: #ffe6b3;
+    --marketing-gold-shadow: #8f5e25;
+    --marketing-groove: rgb(0 0 0 / 0.55);
+    --composition-edge: rgb(0 0 0 / 0.5);
+    --composition-crack: rgb(212 161 84 / 0.28);
+    --socket-top: rgb(0 0 0 / 0.7);
+    --socket-bottom: rgb(0 0 0 / 0.45);
+    --stone-ink: #ede9e1;
+    --stone-words: #b5afa4;
+    --stone-top: #232324;
+    --stone-bottom: #171718;
+    --stone-sheen: rgb(255 236 200 / 0.1);
+    --stone-quiet: #a19b90;
+    --stone-gap: #c8c2b7;
+    --stone-marked: #d4a154;
+  }
+}
+[data-look='mended'] .mended-surface { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: var(--stone); }
 [data-look='mended'] .mended-surface canvas { position: absolute; top: 0; left: 0; display: block; }
 [data-look='mended'] [data-gold-painted] {
   --seam-shadow: var(--marketing-gold-shadow);
@@ -201,13 +253,13 @@
   --seam-groove: var(--marketing-groove);
 }
 [data-look='mended'] [data-material]:not([data-material='ground']) {
-  --surface-top: #232324;
-  --surface-bottom: #171718;
-  --surface-sheen: rgb(255 236 200 / 0.1);
+  --surface-top: var(--stone-top);
+  --surface-bottom: var(--stone-bottom);
+  --surface-sheen: var(--stone-sheen);
   --surface-reflectivity: 0.8;
-  --surface-ink: #ede9e1;
-  --surface-muted: #b5afa4;
-  --surface-focus: #ffe6b3;
+  --surface-ink: var(--stone-ink);
+  --surface-muted: var(--stone-words);
+  --surface-focus: var(--stone-ink);
 }
 /* Once the surface draws, it draws the pieces and the gold; the page keeps the words and where they stand. */
 [data-surface-live] :is(.fg-surface, .fg-seams, .fg-socket) { visibility: hidden !important; animation: none !important; }
@@ -215,6 +267,7 @@
 [data-look='mended'] .ms-closing .ms-closing-action { background: linear-gradient(168deg, #e6c78d, #b38438); color: #1a1207; }
 [data-look='mended'] .ms-closing .ms-closing-action:hover { background: linear-gradient(168deg, #f0d49c, #c19246); }
 [data-look='mended'] .vd-demo-item[data-marked]::before { background: var(--marketing-gold); }
+[data-look='mended'] .vd-demo[data-view='facts'] .vd-demo-item[data-marked] .vd-demo-text { color: var(--stone-marked); }
 
 /* The plain look: straight panels with a gap between them, and no metal. */
 [data-look='plain'] .fg[data-plain] .fg-cells { gap: 0.75rem; }
@@ -245,31 +298,26 @@
 /* The mended look's own voice: one wide grotesque, open in the headings, and corners struck off
    whatever is pressed, as off the stone. Mona Sans, SIL Open Font License (mona-sans-license.txt). */
 @font-face { font-family: 'Mona Sans'; src: url('./mona-sans.woff2') format('woff2'); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
-[data-marketing-site][data-look='mended'] { --font-body: 'Mona Sans', var(--font-geist-sans), system-ui, sans-serif; --font-heading: var(--font-body); font-family: var(--font-body); }
-[data-look='mended'] :is(h1, h2, h3, h4) { font-family: var(--font-body); }
+[data-look='mended'] > main { --font-body: 'Mona Sans', var(--font-geist-sans), system-ui, sans-serif; --font-heading: var(--font-body); font-family: var(--font-body); }
+[data-look='mended'] > main :is(h1, h2, h3, h4) { font-family: var(--font-body); }
 [data-look='mended'] :is(main h1, main h2) { font-weight: 520; font-stretch: 108%; letter-spacing: -0.035em; line-height: 1.02; }
 [data-look='mended'] [data-marketing-page] [data-marketing-section='hero'] .vd-intro h1 { font-size: clamp(2.75rem, calc(5.4 * var(--marketing-vw)), 5.75rem); font-weight: 520; line-height: 0.97; letter-spacing: -0.035em; }
 [data-look='mended'] .vd-intro > p { max-width: 33rem; font-size: 1.125rem; line-height: 1.5; }
 [data-look='mended'] [data-marketing-section='hero'] .vd-intro > p { max-width: 27.5rem; }
-/* The header lies on the stone and darkens it, so what passes beneath stays readable. */
-[data-look='mended'] > header { padding-top: 0; background: linear-gradient(rgb(12 13 14 / 0.97), rgb(12 13 14 / 0.86) 66%, transparent); }
-[data-look='mended'] > header > .marketing-measure { padding-block: 1.125rem; padding-inline: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-[data-look='mended'] > header > div > a:first-child { font-size: 1.25rem; font-weight: 640; font-stretch: 112%; letter-spacing: -0.02em; }
-[data-look='mended'] > header nav > div { justify-content: flex-end; font-size: 0.9375rem; }
 /* Pressed things. */
-[data-look='mended'] :is(header > div > div > a[data-slot='button'], main [data-slot='button'][data-variant='default']:not(.vd-actions > *, .ms-closing *), .vd-actions > a[href='/demo']:first-child, .ms-hero-actions > a:first-child, .ms-closing .ms-closing-action) {
+[data-look='mended'] :is(main [data-slot='button'][data-variant='default']:not(.vd-actions > *, .ms-closing *), .vd-actions > a[href='/demo']:first-child, .ms-hero-actions > a:first-child, .ms-closing .ms-closing-action) {
   display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; border: 0; border-radius: 0; box-shadow: none;
   background: linear-gradient(168deg, #e6c78d, #c99a4e 48%, #b38438); color: #1a1207; font-size: 0.9375rem; font-weight: 600;
   clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
 }
-[data-look='mended'] :is(header > div > div > a[data-slot='button'], main [data-slot='button'][data-variant='default']:not(.vd-actions > *, .ms-closing *), .vd-actions > a[href='/demo']:first-child, .ms-hero-actions > a:first-child, .ms-closing .ms-closing-action):hover { filter: brightness(1.1); }
-[data-look='mended'] :is(header > div > div > a[data-slot='button'], main [data-slot='button'][data-variant='default']:not(.vd-actions > *, .ms-closing *), .vd-actions > a[href='/demo']:first-child, .ms-hero-actions > a:first-child, .ms-closing .ms-closing-action):focus-visible { outline: 0; box-shadow: inset 0 0 0 3px #1a1207; }
+[data-look='mended'] :is(main [data-slot='button'][data-variant='default']:not(.vd-actions > *, .ms-closing *), .vd-actions > a[href='/demo']:first-child, .ms-hero-actions > a:first-child, .ms-closing .ms-closing-action):hover { filter: brightness(1.1); }
+[data-look='mended'] :is(main [data-slot='button'][data-variant='default']:not(.vd-actions > *, .ms-closing *), .vd-actions > a[href='/demo']:first-child, .ms-hero-actions > a:first-child, .ms-closing .ms-closing-action):focus-visible { outline: 0; box-shadow: inset 0 0 0 3px #1a1207; }
 [data-look='mended'] .vd-actions > a[data-slot='button']:not([href='/demo']) { height: auto; padding: 0; border: 0; background: none; box-shadow: none; }
 [data-look='mended'] :is(.vd-secondary, .ms-hero-secondary, .ms-closing-secondary a, .vd-actions > a[data-slot='button']:not([href='/demo'])) { color: var(--foreground); font-size: 1rem; text-decoration: underline; text-decoration-color: rgb(211 169 99 / 0.6); text-decoration-thickness: 1px; text-underline-offset: 6px; }
 [data-look='mended'] :is(.vd-secondary, .ms-hero-secondary):hover { text-decoration-color: var(--marketing-gold); }
 /* What the pieces say: a quiet name, then the thing itself. */
-[data-look='mended'] .vd-demo { --demo-rule: rgb(237 233 225 / 0.1); }
-[data-look='mended'] .vd-demo-title, [data-look='mended'] .vd-demo-meta { color: #a19b90; font-size: 0.875rem; font-weight: 400; }
+[data-look='mended'] .vd-demo { --demo-rule: color-mix(in srgb, var(--foreground) 11%, transparent); }
+[data-look='mended'] .vd-demo-title, [data-look='mended'] .vd-demo-meta { color: var(--stone-quiet); font-size: 0.875rem; font-weight: 400; }
 [data-look='mended'] .vd-demo-text { font-size: 0.9375rem; font-weight: 450; line-height: 1.42; }
 [data-look='mended'] .vd-demo:is([data-view='call'], [data-view='wave']) .vd-demo-item[data-lead] .vd-demo-text { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.012em; line-height: 1.25; }
 [data-look='mended'] .vd-demo:is([data-view='call'], [data-view='wave'], [data-view='facts']) { gap: 0.25rem; }
@@ -278,9 +326,9 @@
 [data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-title { color: var(--foreground); font-size: 1.5rem; font-weight: 520; letter-spacing: -0.03em; line-height: 1.15; }
 [data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-item[data-marked] { border-top-color: rgb(211 169 99 / 0.6); }
 [data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-item[data-marked]::before { display: none; }
-[data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-item[data-marked] .vd-demo-meta { color: var(--marketing-gold); }
-[data-look='mended'] .fg-gap b { color: #c8c2b7; font-size: clamp(1.375rem, calc(2.1 * var(--marketing-vw)), 1.875rem); font-weight: 520; font-stretch: 108%; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
-[data-look='mended'] .fg-gap span { color: #a19b90; }
+[data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-item[data-marked] .vd-demo-meta { color: var(--stone-marked); }
+[data-look='mended'] .fg-gap b { color: var(--stone-gap); font-size: clamp(1.375rem, calc(2.1 * var(--marketing-vw)), 1.875rem); font-weight: 520; font-stretch: 108%; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
+[data-look='mended'] .fg-gap span { color: var(--stone-gap); opacity: 0.86; }
 
 /* The page from further away. Words on their own until the surface can draw it. */
 .ms-overview-words { max-width: 34rem; padding-block: 4rem; }
@@ -291,7 +339,7 @@
   [data-surface-live][data-scrolls] [data-overview] { position: relative; z-index: 3; height: 200vh; margin-bottom: -110vh; pointer-events: none; }
   [data-surface-live][data-scrolls] .ms-overview-words { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; height: 100vh; padding-block: 0 24vh; }
   [data-surface-live][data-scrolls] .ms-overview-words > * { opacity: calc((var(--far, 0) - 0.55) * 2.6); }
-  [data-surface-live][data-scrolls] .ms-overview-words::before { content: ''; position: fixed; z-index: -1; inset-block: 0; left: 0; width: calc(var(--edge, 0px) + 16vw); background: linear-gradient(90deg, #131314 var(--edge, 0px), transparent); opacity: calc(var(--far, 0) * 8); }
+  [data-surface-live][data-scrolls] .ms-overview-words::before { content: ''; position: fixed; z-index: -1; inset-block: 0; left: 0; width: calc(var(--edge, 0px) + 16vw); background: linear-gradient(90deg, var(--stone) var(--edge, 0px), transparent); opacity: calc(var(--far, 0) * 8); }
 }
 
 /* A closing and the form it asks for, side by side. */
@@ -307,15 +355,15 @@
 }
 @media (min-width: 640px) {
   .ms-form form { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2.25rem; }
-  .ms-form form > :is(:first-child, fieldset, [data-wide], p, button, [role='alert']) { grid-column: 1 / -1; }
+  .ms-form form > :is(:nth-child(1 of :not(input)), fieldset, [data-wide], p, button, [role='alert']) { grid-column: 1 / -1; }
 }
 [data-look='mended'] .ms-form :is(input:not([type='checkbox']), textarea, [role='combobox']) { border-width: 0 0 1px; border-radius: 0; background: none; box-shadow: none; padding-inline: 0; }
 [data-look='mended'] .ms-form button[type='submit'] { justify-self: start; min-height: 2.75rem; padding-inline: 1.25rem; }
 [data-look='mended']:not([data-surface-live]) .ms-form, [data-look='plain'] .ms-form, [data-marketing-site]:not([data-look]) .ms-form { border-radius: 0.75rem; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
 
 /* The mended page stands further in from the window than the others: the stone needs room around the pieces. */
-@media (min-width: 1000px) { [data-marketing-site][data-look='mended'] { --marketing-gutter: calc(6.65 * var(--marketing-vw)); } }
-@media (min-width: 1000px) { [data-look='mended'] > main { padding-inline: var(--marketing-gutter); } [data-look='mended'] > header { padding-inline: var(--marketing-gutter); } }
+@media (min-width: 1000px) { [data-look='mended'] > main { --marketing-gutter: calc(6.65 * var(--marketing-vw)); } }
+@media (min-width: 1000px) { [data-look='mended'] > main { padding-inline: var(--marketing-gutter); } }
 
 .ms-form { --subtle: var(--muted); }
 .ms-form [data-slab-break] { padding-top: 1.5rem; }

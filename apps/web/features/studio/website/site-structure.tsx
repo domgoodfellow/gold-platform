@@ -224,7 +224,7 @@ export function SiteStructure({
         <Heading title="Every page" />
         <FrameRow label="Header" selected={selected === 'header'} onSelect={() => onSelect('header')} />
         <FrameRow label="Footer" selected={selected === 'footer'} onSelect={() => onSelect('footer')} />
-        {content.frame !== undefined ? <FrameRow label="Look and colours" selected={selected === 'colours'} onSelect={() => onSelect('colours')} /> : null}
+        {content.frame !== undefined ? <FrameRow label="Look and material" selected={selected === 'colours'} onSelect={() => onSelect('colours')} /> : null}
         {disabled ? <Hint className="mt-2 text-xs">Read-only while in review.</Hint> : null}
       </div>
     </nav>

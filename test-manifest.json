@@ -2800,7 +2800,8 @@
       "category": "database-integration",
       "concerns": [
         "public-site"
-      ]
+      ],
+      "note": "Drafts, review and publishing of a website, tenant separation, and GildOps' own homepage. A release that publishes GildOps' homepage replaces only one migrations own, brings an unchanged draft with it, and leaves a homepage published from Studio alone."
     },
     "apps/web/tests/integration/database/reception.test.ts": {
       "category": "database-integration",

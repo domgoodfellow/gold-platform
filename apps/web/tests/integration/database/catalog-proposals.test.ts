@@ -529,6 +529,10 @@ describe('Catalog to customer quote to delivery', () => {
     await expect(buildCatalogProposal(tenant.db, { organizationId: tenant.organizationId, customerId: tenant.customerId, lines })).rejects.toMatchObject({ code: 'commercial_proposals.item_retired' });
     await expect(issueDirectInvoice(tenant.db, { organizationId: tenant.organizationId, customerId: tenant.customerId, lines, issuanceKey: randomUUID() })).rejects.toMatchObject({ code: 'invoices.item_retired' });
     await expect(addPricedLine(tenant.db, { workItemId: work, priceBookItemId: tenant.itemId, quantity: 1 })).rejects.toMatchObject({ code: 'prices.item_retired' });
+    // Work started from the item is refused whole: no job is left behind without its price.
+    await pg.query('update public.price_book_items set delivery_type_id = $2 where id = $1', [tenant.itemId, typeId]);
+    await expect(createWorkItem(tenant.db, { organizationId: tenant.organizationId, title: 'Second garden job', statusId: stage.id, customerId: tenant.customerId, priceBookItemId: tenant.itemId })).rejects.toMatchObject({ code: 'work_items.item_retired' });
+    expect((await pg.query('select 1 from public.work_items where organization_id = $1', [tenant.organizationId])).rowCount).toBe(1);
     expect(await proposalCount(tenant.organizationId, tenant.customerId)).toBe(1);
 
     const visitor = await recipientOf(tenant, quote.id);

@@ -157,19 +157,18 @@ export function ColoursInspector({ look, onLook, theme, onChange }: { look: Site
   const roles = Object.keys(ROLE_LABELS) as ThemeRole[];
   return (
     <div className="grid gap-5">
-      <h3 className="font-semibold">Look and colours</h3>
+      <h3 className="font-semibold">Look and material</h3>
       <FieldLabel className="grid gap-1 text-sm">
         Look
         <SelectField value={look ?? 'porcelain'} onValueChange={(next) => onLook(next === 'porcelain' ? null : next as SiteLook)} options={[...LOOK_OPTIONS]} />
       </FieldLabel>
       <div className="grid gap-2">
         <ColourField label="Gold and main button" value={theme?.gold} builtIn={BUILT_IN_THEME.gold} onChange={(gold) => onChange({ gold })} />
-        {look === 'mended' ? null : <>
         <ColourField label="Footer" value={theme?.footer} builtIn={BUILT_IN_THEME.footer} onChange={(footer) => onChange({ footer })} />
-        <ColourField label="Closing band" value={theme?.closing} builtIn={BUILT_IN_THEME.closing} onChange={(closing) => onChange({ closing })} />
-        </>}
+        {look === 'mended' ? null : <ColourField label="Closing band" value={theme?.closing} builtIn={BUILT_IN_THEME.closing} onChange={(closing) => onChange({ closing })} />}
       </div>
-      {(look === 'mended' ? [] : ['light', 'dark'] as const).map((scheme) => (
+      {look === 'mended' ? <Hint className="text-xs">The page stands on stone, so these colour the header and footer.</Hint> : null}
+      {(['light', 'dark'] as const).map((scheme) => (
         <div key={scheme} className="grid gap-2 border-t border-border pt-4">
           <h4 className="text-sm font-semibold">{scheme === 'light' ? 'On light screens' : 'On dark screens'}</h4>
           {roles.map((role) => (

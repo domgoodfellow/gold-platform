@@ -16,6 +16,9 @@ export interface MendedLook {
   stone: Float32Array;
   /** The metal from its darkest to its brightest: 12 numbers. */
   metal: Float32Array;
+  /** Relief, sheen, falloff and shadow of the stone; relief, crack darkness, lit edge and contact shadow of the gold. */
+  stoneFinish: [number, number, number, number];
+  metalFinish: [number, number, number, number];
 }
 
 export interface MendedFrame {
@@ -93,10 +96,6 @@ void main(){
 type Uniforms = Record<string, WebGLUniformLocation | null>;
 type Program = { program: WebGLProgram; uniforms: Uniforms };
 type ShaderName = keyof typeof SHADERS;
-
-/** Relief, sheen, falloff and shadow of the stone; relief, crack darkness, lit edge and contact shadow of the gold. */
-const STONE_FINISH = [1, 1, 1, 1];
-const GOLD_FINISH = [1, 0.86, 1, 1];
 
 export interface MendedRenderer {
   load(geometry: MendedGeometry): void;
@@ -218,9 +217,9 @@ export function createMendedRenderer(canvas: HTMLCanvasElement): MendedRenderer 
         gl.uniform1f(u.uTime ?? null, frame.seconds);
         gl.uniform1f(u.uGl ?? null, frame.shimmer);
         gl.uniform3fv(u.uPal ?? null, look.stone);
-        gl.uniform4fv(u.uMt ?? null, STONE_FINISH);
+        gl.uniform4fv(u.uMt ?? null, look.stoneFinish);
         gl.uniform3fv(u.uG ?? null, look.metal);
-        gl.uniform4fv(u.uGm ?? null, GOLD_FINISH);
+        gl.uniform4fv(u.uGm ?? null, look.metalFinish);
         gl.uniform4fv(u.uP ?? null, poseData);
         gl.uniform2fv(u.uO ?? null, pivots);
         gl.uniform1fv(u.uT ?? null, frame.clocks);

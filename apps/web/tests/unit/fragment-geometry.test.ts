@@ -1,3 +1,4 @@
+import { mendedLook } from '@/features/visual-composition/mended-surface';
 import { cutPieces, FACE_FLOATS, mend, restingPieces, SEAM_FLOATS, type MendedInput, type Pt } from '@/features/visual-composition/mended-geometry';
 import { straight } from '@/features/visual-composition/composition';
 import { documentComposition } from '@/features/visual-composition/document';
@@ -155,6 +156,16 @@ describe('pieces cut from the cells a page lays out', () => {
     expect(Math.max(...cut[1]!.map(([x]) => x))).toBeLessThan(700 + (820 - 700) / 2);
     expect(Math.min(...cut[3]!.map(([x]) => x))).toBeGreaterThan(820 - (820 - 700) / 2);
     expect(cutPieces(cells.map((cell) => [...cell] as [number, number, number, number]), 'cells')).toEqual(cut);
+  });
+});
+
+describe('what the mended surface is made of', () => {
+  it('is white stone on a light screen and black on a dark one, in the gold the website chose', () => {
+    const [light, dark] = [mendedLook('light'), mendedLook('dark')];
+    expect(Math.min(...light.stone.slice(0, 15))).toBeGreaterThan(0.8);
+    expect(Math.max(...dark.stone)).toBeLessThan(0.2);
+    for (const look of [light, dark]) expect([look.stone.length, look.metal.length]).toEqual([18, 12]);
+    expect(mendedLook('light', '#336699').metal).toEqual(mendedLook('dark', '#336699').metal);
   });
 });
 

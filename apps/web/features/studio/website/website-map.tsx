@@ -62,12 +62,8 @@ function crack(from: Spot, to: Spot, seed: number): { line: string; splinters: s
   return { line: draw(line), splinters };
 }
 
-/** The mended look's stone, lit from above, with its grain. */
-const STONE = {
-  backgroundColor: '#131314',
-  backgroundImage: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".45" numOctaves="4" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .2 0 0 0 -.06"/></filter><rect width="320" height="320" filter="url(#g)"/></svg>')}"), radial-gradient(90% 80% at 40% 20%, #2b2b2c, #131314)`,
-  '--border': '#4a463e',
-} as CSSProperties;
+/** The grain of the mended look's stone, over whichever stone the screen has. */
+const GRAIN = { backgroundImage: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".45" numOctaves="4" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .2 0 0 0 -.06"/></filter><rect width="320" height="320" filter="url(#g)"/></svg>')}"` } as CSSProperties;
 
 /** The whole website at once: every page as it is drawn, joined to the homepage. Choosing one opens it. */
 export function WebsiteMap({ experience, site, logoSrc, formNames, pageId, onOpen }: {
@@ -80,19 +76,19 @@ export function WebsiteMap({ experience, site, logoSrc, formNames, pageId, onOpe
 }) {
   const { wide, tall, entries } = places(site.pages);
   const home = entries[0]!;
-  const dark = site.frame?.look === 'mended';
+  const stone = site.frame?.look === 'mended';
   // They start under the homepage and end under the page they reach.
   const cracks = entries.slice(1).map(({ page, x, y, side }, index) => ({
     id: page.id, ...crack([side > 0 ? home.x + PAGE - 8 : home.x + 8, home.y + 70 + (index >> 1) * 230], [side > 0 ? x + 8 : x + PAGE - 8, y + 50], index + 1),
   }));
   return (
-    <div className={cx('grid min-h-full place-items-center p-6', dark && 'text-[#ede9e1]')} style={dark ? STONE : undefined}>
+    <div className={cx('grid min-h-full place-items-center p-6', stone && 'bg-[#dcdfe5] text-[#191b20] dark:bg-[#19191a] dark:text-[#ede9e1]')} style={stone ? GRAIN : undefined}>
       <div className="relative" style={{ width: wide, height: tall }}>
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-visible" width={wide} height={tall} fill="none" strokeLinejoin="round" strokeLinecap="round">
           <linearGradient id="map-gold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="60" y2="90" spreadMethod="reflect"><stop stopColor="#8a5f22" /><stop offset="0.55" stopColor="#d3a963" /><stop offset="0.75" stopColor="#f6dea6" /><stop offset="1" stopColor="#a87630" /></linearGradient>
-          {cracks.map(({ id, line, splinters }) => dark ? (
+          {cracks.map(({ id, line, splinters }) => stone ? (
             <g key={id}>
-              <path d={line + splinters} stroke="#060606" strokeOpacity="0.6" strokeWidth="3.5" />
+              <path d={line + splinters} className="stroke-[#7a5118]/30 dark:stroke-[#060606]/60" strokeWidth="3.5" />
               <path d={splinters} stroke="url(#map-gold)" strokeOpacity="0.7" strokeWidth="0.9" />
               <path d={line} stroke="url(#map-gold)" strokeWidth="1.9" />
             </g>
@@ -103,7 +99,7 @@ export function WebsiteMap({ experience, site, logoSrc, formNames, pageId, onOpe
             key={page.id} type="button" onClick={() => onOpen(page.id)} aria-label={`Open ${page.name}`} aria-current={page.id === pageId ? 'page' : undefined}
             className={cx('group absolute text-left', FOCUS_RING)} style={{ left: x, top: y - 34, width: PAGE }}
           >
-            <span className={cx('mb-1.5 inline-block max-w-full truncate rounded px-2.5 py-1 text-xs font-medium', page.id === pageId ? 'bg-[#c99a4e] text-[#1a1207]' : dark ? 'bg-[#232324]' : 'bg-surface')}>{page.name}</span>
+            <span className={cx('mb-1.5 inline-block max-w-full truncate rounded px-2.5 py-1 text-xs font-medium', page.id === pageId ? 'bg-[#c99a4e] text-[#1a1207]' : stone ? 'bg-[#f3f4f7] dark:bg-[#232324]' : 'bg-surface')}>{page.name}</span>
             <span className={cx('block overflow-hidden rounded-lg ring-2', page === home.page ? 'max-h-[43rem]' : 'max-h-40', page.id === pageId ? 'ring-[#c99a4e]' : 'ring-transparent group-hover:ring-[#c99a4e]/50')}>
               <PreviewFrame title={`Map · ${page.name}`} width={1440} publicDesign>
                 <ExperienceView experience={experience} site={site} page={page} logoSrc={logoSrc} surface={page === home.page} context={{ mode: 'canvas', forms: {}, formNames }} />

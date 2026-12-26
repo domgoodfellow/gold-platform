@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -303,5 +304,32 @@ describe('a business\'s own website: pages, sections and one coherent publicatio
     // Bootstrapping again changes nothing.
     await pgQuery('select app.bootstrap_gold_public_site($1)', [gold.organizationId]);
     expect((await pgQuery('select count(*)::int as n from public.public_site_revisions where organization_id = $1', [gold.organizationId])).rows[0].n).toBe(1);
+  });
+
+  it('publishes the mended homepage over one migrations own, brings an unchanged draft with it, and leaves one published from Studio alone (20261226190000)', async () => {
+    const release = readFileSync(new URL('../../../../../supabase/migrations/20261226190000_gildops_homepage_is_one_mended_surface.sql', import.meta.url), 'utf8');
+    const revisions = async () => (await pgQuery('select id, revision_number as number, status, frame, pages, base_revision_id as base from public.public_site_revisions where organization_id = $1 order by revision_number', [gold.organizationId])).rows;
+    const draft = await createSiteDraft(gold.db, { organizationId: gold.organizationId });
+
+    await pgQuery(release);
+    const [before, working, now] = await revisions();
+    expect([before.status, working.status, now.status]).toEqual(['archived', 'draft', 'published']);
+    expect(before.pages[0].sections[0].kind).toBe('hero');
+    const page = await publishedGoldHomepage(anon());
+    expect(page.frame).toEqual({ look: 'mended' });
+    expect(page.sections.map((section) => section.kind)).toEqual(['composition', 'composition', 'composition', 'composition', 'cta', 'live']);
+    expect(page.presentation?.overview?.heading).toBeTruthy();
+    expect(now.pages[0]).toMatchObject({ seoTitle: before.pages[0].seoTitle, id: before.pages[0].id });
+    // Studio opens on what visitors see, and the draft can still be published.
+    expect(working.id).toBe(draft);
+    expect([working.pages, working.frame, working.base]).toEqual([now.pages, now.frame, now.id]);
+
+    // Once it is there, or once Studio has published, nothing more changes.
+    await pgQuery(release);
+    expect(await revisions()).toHaveLength(3);
+    await submitSiteRevision(gold.db, gold.organizationId, draft);
+    await publishSiteRevision(gold.db, gold.organizationId, draft);
+    await pgQuery(release);
+    expect((await revisions()).map((revision) => revision.status)).toEqual(['archived', 'published', 'archived']);
   });
 });

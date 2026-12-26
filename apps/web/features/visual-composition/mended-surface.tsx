@@ -20,18 +20,25 @@ const WHOLE_PAGE = 2400;
 /** The view from further away (`[data-overview]`): how small the page is drawn, and where its middle stands in the window. */
 const FAR = { scale: 0.52, across: 0.74, wide: 1000 };
 
-/** Obsidian and graphite joined with gold: the surface, four stones and the hollow, then the metal from dark to bright. */
-const STONES = ['#131314', '#1e1e1f', '#121314', '#272523', '#1a1b1d', '#09090a'];
-const METAL = ['#2b1808', '#8f5e25', '#d4a154', '#ffe6b3'];
+/**
+ * The stone on a light screen and on a dark one: the surface, four stones and the hollow, the metal
+ * from dark to bright, and how both take the light (`MendedLook`). White stone throws less shadow,
+ * and its hollows are shaded rather than black.
+ */
+const LOOKS = {
+  light: { stone: ['#dcdfe5', '#eceef2', '#d9dfe8', '#ebe5da', '#e2e5ea', '#9aa1ad'], metal: ['#6b4210', '#b07a22', '#d9a73f', '#fff0bd'], stoneFinish: [0.5, 0.35, 0.2, 0.42], metalFinish: [1, 0.35, 0.3, 0.12] },
+  dark: { stone: ['#131314', '#1e1e1f', '#121314', '#272523', '#1a1b1d', '#09090a'], metal: ['#2b1808', '#8f5e25', '#d4a154', '#ffe6b3'], stoneFinish: [1, 1, 1, 1], metalFinish: [1, 0.86, 1, 1] },
+} satisfies Record<string, { stone: string[]; metal: string[]; stoneFinish: MendedLook['stoneFinish']; metalFinish: MendedLook['metalFinish'] }>;
 
 type Colour = [number, number, number];
 const colour = (hex: string): Colour => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255) as Colour;
 
 /** The stone, and gold in the website's own shade where it chose one. */
-export function mendedLook(gold?: string): MendedLook {
+export function mendedLook(scheme: keyof typeof LOOKS, gold?: string): MendedLook {
+  const { stone, metal: own, stoneFinish, metalFinish } = LOOKS[scheme];
   const shade = (by: number, lift: number) => colour(gold!).map((value) => Math.min(1, value * by + lift));
-  const metal = gold && /^#[0-9a-f]{6}$/.test(gold) ? [...shade(0.22, 0), ...shade(0.68, 0), ...shade(1, 0), ...shade(0.55, 0.45)] : METAL.flatMap(colour);
-  return { stone: new Float32Array(STONES.flatMap(colour)), metal: new Float32Array(metal) };
+  const metal = gold && /^#[0-9a-f]{6}$/.test(gold) ? [...shade(0.22, 0), ...shade(0.68, 0), ...shade(1, 0), ...shade(0.55, 0.45)] : own.flatMap(colour);
+  return { stone: new Float32Array(stone.flatMap(colour)), metal: new Float32Array(metal), stoneFinish, metalFinish };
 }
 
 interface Arrival { piece: number; surface: HTMLElement; stage: Stage; drawn: string }
@@ -61,7 +68,7 @@ export function MendedSurface({ gold }: { gold?: string }) {
     const renderer = createMendedRenderer(canvas);
     if (!renderer) return undefined;
     element.append(canvas);
-    const stop = lay(view, page, canvas, renderer, mendedLook(gold));
+    const stop = lay(view, page, canvas, renderer, gold);
     return () => { stop(); canvas.remove(); };
   }, [gold, pathname]);
   return <div ref={host} className="mended-surface" aria-hidden="true" />;
@@ -145,7 +152,10 @@ function merged(boxes: Box[]): Box[] {
   return kept;
 }
 
-function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCanvasElement, renderer: MendedRenderer, look: MendedLook): () => void {
+function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCanvasElement, renderer: MendedRenderer, gold: string | undefined): () => void {
+  const darkScreen = view.matchMedia('(prefers-color-scheme: dark)');
+  const schemed = () => mendedLook(darkScreen.matches ? 'dark' : 'light', gold);
+  let look = schemed();
   const reducedMotion = view.matchMedia('(prefers-reduced-motion: reduce)');
   const poses = new Map<number, MendedPose>();
   const clocks = new Float32Array(CLOCK_LIMIT).fill(99);
@@ -257,11 +267,13 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
     else request();
   });
   changes.observe(page, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'data-motion-still'] });
+  const onScheme = () => { look = schemed(); restless = true; request(); };
   view.addEventListener('scroll', onScroll, { passive: true });
   view.addEventListener('resize', later, { passive: true });
   view.addEventListener('pointermove', onPointer, { passive: true });
   view.addEventListener('visibilitychange', request);
   reducedMotion.addEventListener('change', measure);
+  darkScreen.addEventListener('change', onScheme);
   canvas.addEventListener('webglcontextlost', onLost);
   return () => {
     gone = true;
@@ -274,6 +286,7 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
     view.removeEventListener('pointermove', onPointer);
     view.removeEventListener('visibilitychange', request);
     reducedMotion.removeEventListener('change', measure);
+    darkScreen.removeEventListener('change', onScheme);
     canvas.removeEventListener('webglcontextlost', onLost);
     overview.rest();
     page.removeAttribute('data-surface-live');

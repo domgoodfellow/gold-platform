@@ -61,8 +61,6 @@ export function Arrivals({ page, playhead, onPlayhead, selected, piece, onPiece,
     return () => window.cancelAnimationFrame(frame);
   }, [playing]);
 
-  if (!sections.length) return null;
-
   const hold = (event: PointerEvent<HTMLElement>) => {
     const box = lane.current!.getBoundingClientRect();
     const place = between(((event.clientX - box.left) / box.width) * sections.length, 0, sections.length - 0.0001);
@@ -87,16 +85,16 @@ export function Arrivals({ page, playhead, onPlayhead, selected, piece, onPiece,
     <section aria-label="Arrivals" className="shrink-0 border-t border-border bg-surface px-4 pb-3 pt-2">
       <div className="flex items-center gap-2 text-xs">
         <button
-          type="button" aria-label={playing ? 'Pause' : 'Play the arrivals'} onClick={() => { if (!playing && position === null) onPlayhead({ section: sections[0]!.id, progress: 0 }); setPlaying(!playing); }}
-          className={cx('grid size-7 place-items-center rounded-md hover:bg-hover', FOCUS_RING)}
+          type="button" disabled={!sections.length} aria-label={playing ? 'Pause' : 'Play the arrivals'} onClick={() => { if (!playing && position === null) onPlayhead({ section: sections[0]!.id, progress: 0 }); setPlaying(!playing); }}
+          className={cx('grid size-7 place-items-center rounded-md hover:bg-hover disabled:pointer-events-none disabled:opacity-40', FOCUS_RING)}
         >
           {playing ? <Pause aria-hidden className="size-3.5" /> : <Play aria-hidden className="size-3.5" />}
         </button>
         <h2 className="font-semibold">Arrivals</h2>
-        {position !== null && !playing ? <button type="button" onClick={() => onPlayhead(null)} className={cx('ml-auto shrink-0 rounded px-2 py-1 font-medium hover:bg-hover', FOCUS_RING)}>Show finished</button> : null}
+        <button type="button" disabled={position === null} onClick={() => { setPlaying(false); onPlayhead(null); }} className={cx('ml-auto shrink-0 rounded px-2 py-1 font-medium hover:bg-hover disabled:pointer-events-none disabled:opacity-40', FOCUS_RING)}>Show finished</button>
       </div>
-      <div className="relative mt-1" ref={lane}>
-        <div title="Drag to hold the page at a moment" className="flex cursor-col-resize touch-none border-t border-border" onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); hold(event); }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) hold(event); }}>
+      {sections.length ? <div className="relative mt-1" ref={lane}>
+        <div title="Drag across to scrub. Drag a bar to change when its piece lands." className="flex cursor-col-resize touch-none border-t border-border" onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); hold(event); }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) hold(event); }}>
           {sections.map((section) => <span key={section.id} className="min-w-0 flex-1 select-none truncate border-l border-border py-1 pl-1.5 text-xs text-muted">{section.document.name}</span>)}
         </div>
         <div className="flex max-h-24 overflow-y-auto">
@@ -138,7 +136,7 @@ export function Arrivals({ page, playhead, onPlayhead, selected, piece, onPiece,
           })}
         </div>
         {position !== null ? <span aria-hidden className="pointer-events-none absolute inset-y-0 w-0.5 bg-foreground" style={{ left: `${(position / sections.length) * 100}%` }} /> : null}
-      </div>
+      </div> : <p className="pb-1 text-sm">Nothing on this page arrives in pieces yet. Add a composition to it from Structure.</p>}
     </section>
   );
 }

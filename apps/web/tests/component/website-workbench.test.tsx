@@ -222,7 +222,7 @@ describe('the header and footer every page shares', () => {
     expect(screen.queryByRole('group', { name: 'Navigation' })).toBeNull();
     // A database without the frame yet: said plainly, and nothing is offered that could not be saved.
     expect(screen.getByText(/cannot be changed yet/)).toBeTruthy();
-    expect(within(structure()).queryByRole('button', { name: 'Look and colours' })).toBeNull();
+    expect(within(structure()).queryByRole('button', { name: 'Look and material' })).toBeNull();
   });
 
   it('edits a built-in page of GildOps\' website from what it already says, and returns to it', async () => {
@@ -264,13 +264,14 @@ describe('the header and footer every page shares', () => {
     };
     const before = await saved();
     const choose = async (name: string) => {
-      await user.click(within(structure()).getByRole('button', { name: 'Look and colours' }));
+      await user.click(within(structure()).getByRole('button', { name: 'Look and material' }));
       await user.click(screen.getByRole('combobox', { name: 'Look' }));
       await user.click(await screen.findByRole('option', { name }));
     };
     await choose('Mended stone');
-    // Stone brings its own colours: only the gold is still the website's to choose.
-    expect(screen.queryByText('On light screens')).toBeNull();
+    // The page stands on stone, which has no closing band; the header and footer keep the website's colours.
+    expect(screen.queryByText('Closing band')).toBeNull();
+    expect(screen.getByText('On light screens')).toBeInTheDocument();
     expect(await saved()).toEqual({ ...before, frame: { look: 'mended' } });
     await choose('Porcelain and gold');
     expect(await saved()).toEqual(before);
@@ -286,7 +287,8 @@ describe('the header and footer every page shares', () => {
     const before = await saved();
     const undo = screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement;
     expect(undo.disabled).toBe(true);
-    expect(screen.queryByRole('region', { name: 'Arrivals' })).toBeNull();
+    // The timeline is always under the canvas; before anything arrives in pieces it says so.
+    expect(within(screen.getByRole('region', { name: 'Arrivals' })).getByRole('button', { name: 'Play the arrivals' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Use the starting homepage' }));
     await user.click(screen.getByRole('button', { name: 'Replace sections' }));
     const started = await saved();
@@ -345,7 +347,7 @@ describe('the header and footer every page shares', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Products menu' }));
     expect(await saved()).toEqual({ header: { products: false, action: { href: '/pricing', label: 'Talk to us' } } });
 
-    await user.click(within(structure()).getByRole('button', { name: 'Look and colours' }));
+    await user.click(within(structure()).getByRole('button', { name: 'Look and material' }));
     fireEvent.change(screen.getByLabelText('Gold and main button'), { target: { value: '#4477aa' } });
     fireEvent.change(screen.getAllByLabelText('Text')[0]!, { target: { value: '#dddddd' } });
     expect(screen.getAllByText(/^Text on .* is hard to read/).length).toBeGreaterThan(0);
