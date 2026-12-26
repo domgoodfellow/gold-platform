@@ -14,10 +14,11 @@ export function CompositionSection({ section, context }: { section: SectionOf<'c
     <DocumentStage
       id={`composition-${section.id}`}
       document={section.document}
-      progress={typeof playback === 'object' ? playback.progress : undefined}
+      progress={typeof playback === 'object' ? playback.sections?.[section.id] ?? playback.progress : undefined}
       still={playback === undefined}
       pageActions={context.pageActions}
       plain={context.look === 'plain'}
+      writable={context.writable}
     />
   );
 }
@@ -29,7 +30,7 @@ export function ConnectedSection({ section, context }: { section: SectionOf<'con
     <ConnectedStage
       id={`connected-${section.id}`}
       document={section.document}
-      progress={typeof playback === 'object' ? playback.progress : undefined}
+      progress={typeof playback === 'object' ? playback.sections?.[section.id] ?? playback.progress : undefined}
       still={playback === undefined}
       pageActions={context.pageActions}
     />

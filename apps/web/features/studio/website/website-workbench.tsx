@@ -8,7 +8,7 @@ import { Button, ButtonLink } from '@/components/controls/button';
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
 import { ErrorText } from '@/components/controls/inputs';
 import { ViewportControl } from '@/components/display/preview-surface';
-import { cx } from '@/components/class-names';
+import { cx, FOCUS_RING } from '@/components/class-names';
 import {
   addNavigationExternal, addNavigationPage, addPage, addSection, blankPage, completePage, duplicatePage, duplicateSection,
   moveNavigationItem, moveSection, newId, pageFromTemplate, removeNavigationItem, removePage, removeSection,
@@ -27,6 +27,9 @@ import {
   type WebsiteActionState,
 } from '@/features/studio/website/actions';
 import { useUnsavedChanges } from '@/components/controls/use-unsaved-changes';
+import { ExternalLink, Redo2, Undo2 } from 'lucide-react';
+import { Arrivals, movingCompositions, type Playhead } from './arrivals';
+import { WebsiteMap } from './website-map';
 import { EditorLayout } from '../editor-layout';
 import { SiteStructure } from './site-structure';
 import { WebsiteCanvas, type Viewport } from './website-canvas';
@@ -37,10 +40,16 @@ import { NavigationEditor } from './navigation-editor';
 import { ColoursInspector, FooterInspector, HeaderInspector } from './frame-inspector';
 import { CreateWebsite } from './create-website';
 import { WebsiteHistorySheet } from './website-history-sheet';
-import { homeStarter } from '@/features/marketing-site/home-starter';
+import { HOME_STARTER_OVERVIEW, homeStarter } from '@/features/marketing-site/home-starter';
 import { builtInPage, builtInRest, BUILT_IN_PAGES, isServedPath, pageOffering, SERVED_PATHS, servedFromWebsite } from '@/lib/marketing/pages';
 import { isSection, type FormOption, type Selection } from './types';
 import { Card } from '@/components/surfaces/card';
+
+type Mode = 'map' | 'edit' | 'preview';
+const MODES: { value: Mode; label: string }[] = [{ value: 'map', label: 'Map' }, { value: 'edit', label: 'Edit' }, { value: 'preview', label: 'Preview' }];
+/** Changes closer together than this are one step to undo: a word typed, a border dragged. */
+const ONE_STEP = 700;
+const STEPS = 100;
 
 const INITIAL: WebsiteActionState = { error: null };
 
@@ -161,6 +170,11 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const [templates, setTemplates] = useState(compositionTemplates);
   // The canvas shows compositions whole unless the inspector holds them at a point.
   const [scrub, setScrub] = useState<number | null>(null);
+  const [playhead, setPlayhead] = useState<Playhead | null>(null);
+  const [mode, setMode] = useState<Mode>('edit');
+  const [past, setPast] = useState<WebsiteContent[]>([]);
+  const [future, setFuture] = useState<WebsiteContent[]>([]);
+  const changed = useRef(0);
   // The piece of the selected composition being worked on, shared by the canvas and the inspector.
   const [piece, setPiece] = useState<string | null>(null);
   const panel = useHistoryPanel(historyOpen);
@@ -205,7 +219,37 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const own = frame.experience === 'gildops_marketing';
   const builtIn = own ? SERVED_PATHS.filter((slug) => !content.pages.some((entry) => entry.slug === slug)).map((slug) => ({ slug, name: BUILT_IN_PAGES[slug].name })) : [];
 
-  const change = (next: WebsiteContent) => { if (isDraft) setContent(next); };
+  const change = (next: WebsiteContent) => {
+    if (!isDraft || next === content) return;
+    const now = Date.now();
+    if (now - changed.current > ONE_STEP) setPast([...past, content].slice(-STEPS));
+    changed.current = now;
+    setFuture([]);
+    setContent(next);
+  };
+  const step = (from: WebsiteContent[], setFrom: typeof setPast, to: WebsiteContent[], setTo: typeof setPast) => {
+    const next = from.at(-1);
+    if (!next) return;
+    changed.current = 0;
+    setFrom(from.slice(0, -1));
+    setTo([...to, content]);
+    setContent(next);
+  };
+  const undo = () => step(past, setPast, future, setFuture);
+  const redo = () => step(future, setFuture, past, setPast);
+  const keys = useRef({ undo, redo });
+  useEffect(() => { keys.current = { undo, redo }; });
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => {
+      // A field undoes its own typing.
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z' || (event.target as Element | null)?.closest?.('input, textarea, [contenteditable]')) return;
+      event.preventDefault();
+      if (event.shiftKey) keys.current.redo(); else keys.current.undo();
+    };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
+  }, []);
+  const openPiece = (sectionId: string, next: string) => { setSelected({ sectionId }); setPiece(next); };
   const identityFields = (
     <>
       <input type="hidden" name="organizationId" value={organizationId} />
@@ -234,7 +278,8 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
         setPageId(created.id);
         setSelected('page');
       }}
-      onSelectPage={(id) => { setPageId(id); setSelected('page'); }} onSelect={setSelected}
+      onSelectPage={(id) => { setPageId(id); setSelected('page'); setPlayhead(null); if (mode === 'map') setMode('edit'); }} onSelect={(next) => { setSelected(next); setPiece(null); }}
+      piece={piece} onPiece={openPiece}
       onAddPage={(name, templateKey) => {
         const template = pageTemplates.find((entry) => entry.key === templateKey);
         const created = template ? { ...pageFromTemplate(content, template), name } : blankPage(content, name);
@@ -305,7 +350,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
           }}
           onAddToNavigation={() => change(addNavigationPage(content, page.id))}
           builtIn={!own || !servedFromWebsite(page) ? null : page.complete ? 'replaces' : 'opens'}
-          onStartHome={own && page.isHome ? () => { change({ ...content, pages: content.pages.map((entry) => (entry.id === page.id ? { ...entry, sections: homeStarter(newId) } : entry)) }); } : undefined}
+          onStartHome={own && page.isHome ? () => { change(withLook({ ...content, pages: content.pages.map((entry) => (entry.id === page.id ? { ...entry, sections: homeStarter(newId), presentation: { overview: HOME_STARTER_OVERVIEW } } : entry)) }, 'mended')); } : undefined}
           onComplete={() => { if (isServedPath(page.slug)) change(completePage(content, page.id, builtInRest(page.slug, newId))); }}
         />
       )}
@@ -332,9 +377,13 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
 
   const toolbarEnd = (
     <>
+      <span className="flex">
+        <button type="button" aria-label="Undo" title="Undo" disabled={!past.length} onClick={undo} className={cx('grid size-8 place-items-center rounded-md hover:bg-hover disabled:opacity-30', FOCUS_RING)}><Undo2 aria-hidden className="size-4" /></button>
+        <button type="button" aria-label="Redo" title="Redo" disabled={!future.length} onClick={redo} className={cx('grid size-8 place-items-center rounded-md hover:bg-hover disabled:opacity-30', FOCUS_RING)}><Redo2 aria-hidden className="size-4" /></button>
+      </span>
       <WebsiteHistorySheet organizationId={organizationId} timezone={timezone} history={history} workingId={working.id} publishedId={published?.id ?? null} {...panel} />
-      <ButtonLink tone="secondary" size="small" href={previewHref} target="_blank">
-        Preview{dirty ? ' (last saved)' : ''}
+      <ButtonLink tone="secondary" size="small" href={previewHref} target="_blank" aria-label="Open the last saved draft in a tab" title="Open the last saved draft in a tab">
+        <ExternalLink aria-hidden className="size-4" />
       </ButtonLink>
       <form id={discardFormId} action={discardAction}>{identityFields}</form>
       <ConfirmSubmit
@@ -396,22 +445,47 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
         inspector={inspector}
         toolbarStart={toolbarStart}
         toolbarEnd={toolbarEnd}
-        canvasTools={<ViewportControl value={viewport} onChange={setViewport} label="Canvas width" />}
+        joined
+        solo={mode === 'preview'}
+        dock={mode === 'edit' && movingCompositions(page).length ? (
+          <Arrivals page={page} playhead={playhead} onPlayhead={setPlayhead} selected={isSection(selected) ? selected.sectionId : null} piece={piece} onPiece={openPiece} onSection={isDraft ? (next) => change(updateSection(content, page.id, next)) : undefined} />
+        ) : null}
+        canvasTools={(
+          <>
+            <div role="group" aria-label="Show" className="flex gap-0.5 rounded-lg bg-secondary p-0.5">
+              {MODES.map(({ value, label }) => (
+                <button key={value} type="button" aria-pressed={mode === value} onClick={() => { setMode(value); setPlayhead(null); }} className={cx('rounded-md px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-sm', FOCUS_RING)}>{label}</button>
+              ))}
+            </div>
+            {mode === 'map' ? null : <ViewportControl value={viewport} onChange={setViewport} label="Canvas width" />}
+          </>
+        )}
       >
-        <WebsiteCanvas
+        {mode === 'map' ? (
+          <WebsiteMap
+            experience={frame.experience}
+            site={{ pages: content.pages, navigation: content.navigation, profile: frame.profile, brand: frame.brand, frame: content.frame ?? undefined }}
+            logoSrc={frame.logoSrc} formNames={formNames} pageId={page.id}
+            onOpen={(id) => { setPageId(id); setSelected('page'); setMode('edit'); }}
+          />
+        ) : <WebsiteCanvas
+          key={mode}
+          playing={mode === 'preview'}
+          onPage={(id) => { setPageId(id); setSelected('page'); }}
+          playhead={playhead}
           experience={frame.experience}
           site={{ pages: content.pages, navigation: content.navigation, profile: frame.profile, brand: frame.brand, frame: content.frame ?? undefined }}
           page={page}
           logoSrc={frame.logoSrc}
           selected={selected}
-          onSelect={setSelected}
+          onSelect={(next) => { setSelected(next); setPiece(null); }}
           viewport={viewport}
           formNames={formNames}
           compositionProgress={scrub}
           onSection={isDraft ? (next) => change(updateSection(content, page.id, next)) : undefined}
           piece={piece}
           onPiece={setPiece}
-        />
+        />}
       </EditorLayout>
 
       <SectionLibrary

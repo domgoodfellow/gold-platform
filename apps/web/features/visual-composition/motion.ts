@@ -82,6 +82,8 @@ export interface MotionBehavior {
   seamFill: number;
   easing: CompositionEasing;
   compact: CompactMotion;
+  /** Assembly: `side`, pieces come in as sheets from the nearer side; absent, from around their places. */
+  from?: 'side';
 }
 
 /** A seam that is already gold at every progress. */
@@ -144,9 +146,11 @@ export function planMotion(source: MotionLayouts, behavior: MotionBehavior, movi
   // Pieces travel within [0, last]; the last seam then fills by progress 1.
   const last = 1 - behavior.seamFill + SEAM_LEAD;
   const order = arrivalOrder(source, moving, behavior.order);
-  const length = last / (1 + behavior.stagger * (order.length - 1));
-  const windows = new Map(order.map((id, index) => {
-    const start = round(index * behavior.stagger * length, 4);
+  // Pieces from the sides come as sheets: every piece of one keeps its time.
+  const sheets = behavior.mode === 'assembly' && behavior.from === 'side' ? sheetsOf(source, order) : order.map((id) => [id]);
+  const length = last / (1 + behavior.stagger * (sheets.length - 1));
+  const windows = new Map(order.map((id) => {
+    const start = round(sheets.findIndex((sheet) => sheet.includes(id)) * behavior.stagger * length, 4);
     return [id, { start, end: Math.min(round(start + length, 4), round(last, 4)) }];
   }));
 
@@ -246,6 +250,11 @@ function offsetFor(source: MotionLayouts, breakpoint: Breakpoint, id: string, mo
   const reachScale = narrow && behavior.compact === 'reduced' ? REDUCED.reach : 1;
   const turnScale = narrow && behavior.compact === 'reduced' ? REDUCED.turn : 1;
 
+  if (behavior.mode === 'assembly' && behavior.from === 'side') {
+    const { dx, dy, rot } = sideOffset(source, breakpoint, id, moving, behavior);
+    return { dx: round(still ? 0 : dx) + 0, dy: round(still ? 0 : dy) + 0, rot: round(still ? 0 : rot * turnScale, 2) + 0, ...pivot(layout, id) };
+  }
+
   let direction: [number, number];
   if (behavior.mode === 'repair') {
     direction = [cx >= 0.5 ? 0.85 : -0.85, -0.55];
@@ -267,6 +276,62 @@ function offsetFor(source: MotionLayouts, breakpoint: Breakpoint, id: string, mo
     rot: round(turn, 2) + 0,
     ...pivot(layout, id),
   };
+}
+
+/** The furthest a piece may start from home, in `cqi`: the format's own limit, and what a sheet keeps of it so that it can also turn. */
+const FURTHEST = 60;
+const SHEET_REACH = 52;
+/** How tall a composition is taken to be, as a share of its width, when a sheet is turned about its middle. */
+const SHEET_HEIGHT = 0.6;
+/** A sheet wider than this share of the composition rises from below; from a side it would never leave its hollow. */
+const TOO_WIDE = 0.75;
+
+/** The groups of pieces that touch, at the width the composition is drawn for, in the order the first of each arrives. */
+function sheetsOf(source: MotionLayouts, moving: readonly string[]): string[][] {
+  const { areas } = source.layouts.wide;
+  const touch = (a: string, b: string) => {
+    const [ax, ay, aw, ah] = areas[a]!;
+    const [bx, by, bw, bh] = areas[b]!;
+    const [across, down] = [Math.min(ax + aw, bx + bw) - Math.max(ax, bx), Math.min(ay + ah, by + bh) - Math.max(ay, by)];
+    return across >= 0 && down >= 0 && across + down > 0;
+  };
+  const left = [...moving];
+  const sheets: string[][] = [];
+  while (left.length) {
+    const sheet = [left.shift()!];
+    for (let index = 0; index < sheet.length; index += 1) {
+      for (const other of left.filter((id) => touch(sheet[index]!, id))) { sheet.push(other); left.splice(left.indexOf(other), 1); }
+    }
+    sheets.push(sheet);
+  }
+  return sheets;
+}
+
+/**
+ * Pieces that touch, as one sheet: the same distance from the nearer side of the page, far enough
+ * at `distance` 1 to leave the hollow open, and one turn about the sheet's own middle.
+ */
+function sideOffset(source: MotionLayouts, breakpoint: Breakpoint, id: string, moving: readonly string[], behavior: MotionBehavior): { dx: number; dy: number; rot: number } {
+  const layout = source.layouts[breakpoint];
+  const sheet = sheetsOf(source, moving).find((pieces) => pieces.includes(id))!;
+  const extent = (breakpointAreas: Readonly<Record<string, GridArea>>, columns: number): [number, number] => [
+    Math.min(...sheet.map((piece) => breakpointAreas[piece]![0])) / columns,
+    Math.max(...sheet.map((piece) => breakpointAreas[piece]![0] + breakpointAreas[piece]![2])) / columns,
+  ];
+  const { wide } = source.layouts;
+  const [from, to] = extent(wide.areas, wide.columns);
+  const onLeft = from + to < 1;
+  const rises = to - from > TOO_WIDE;
+  const [near, far] = extent(layout.areas, layout.columns);
+  const clear = Math.min(SHEET_REACH, ((onLeft ? far : 1 - near) * 100 + 8) * behavior.distance);
+  const [reach, drop] = rises ? [-0.22 * SHEET_REACH * behavior.distance, SHEET_REACH * behavior.distance] : [onLeft ? -clear : clear, clear * 0.08];
+  const turn = (onLeft || rises ? -1 : 1) * behavior.rotation * MAX_TURN;
+  const [mx, my] = mean(sheet.map((piece) => centre(layout, piece)));
+  const [cx, cy] = centre(layout, id);
+  const [rx, ry] = [(cx - mx) * 100, (cy - my) * 100 * SHEET_HEIGHT];
+  const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+  const within = (value: number) => clamp(value, -FURTHEST, FURTHEST);
+  return { dx: within(reach + rx * (cos - 1) - ry * sin), dy: within(drop + rx * sin + ry * (cos - 1)), rot: turn };
 }
 
 /** A piece's displacement at `progress`, as the browser draws it. Identity at home. */

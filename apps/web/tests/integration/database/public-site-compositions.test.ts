@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { homeStarter, HOME_STARTER_OVERVIEW } from '@/features/marketing-site/home-starter';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -330,6 +331,29 @@ describe('compositions are authored data in website revisions', () => {
       const { problem } = (await pgQuery('select app.visual_document_problem($1::jsonb) as problem', [JSON.stringify(document)])).rows[0];
       expect(problem === null, `${JSON.stringify(place)} -> ${problem}`).toBe(VisualDocumentSchema.safeParse(document).success);
     }
+  });
+
+  it('checks what a hollow says, where pieces come from, how a demonstration is shown and the page seen whole as Studio does (20261225160000)', async () => {
+    type Loose = { fragments: Record<string, unknown>[]; motion: { behavior: Record<string, unknown> } };
+    const verdict = async (change: (document: Loose) => void, name: string) => {
+      const document = structuredClone(startingDocument('assembly')) as unknown as Loose;
+      change(document);
+      const { problem } = (await pgQuery('select app.visual_document_problem($1::jsonb) as problem', [JSON.stringify(document)])).rows[0];
+      expect(problem === null, `${name} -> ${problem}`).toBe(VisualDocumentSchema.safeParse(document).success);
+    };
+    for (const gap of [{ title: 'Nobody answers.', body: '' }, { title: 'A', body: 'b'.repeat(120) }, { title: '', body: '' }, { title: 'x'.repeat(61), body: '' }, { title: 'x', body: 'b'.repeat(121) }, { title: 'x' }, { title: 'x', body: '', z: 1 }, {}, null, 'x']) await verdict((document) => { document.fragments[1]!.gap = gap; }, JSON.stringify(gap));
+    for (const from of ['side', 'around', null, 1]) await verdict((document) => { document.motion.behavior.from = from; }, String(from));
+    for (const view of ['call', 'talk', 'facts', 'wave', 'chart', 'video', null]) await verdict((document) => { document.fragments[1]!.content = { component: 'demo', view, title: 'T', items: [{ text: 'A', meta: '1' }] }; }, String(view));
+
+    const page = { id: '00000000-0000-4000-8000-000000000001', name: 'Home', slug: '', isHome: true, seoTitle: 'Home', seoDescription: 'Home', sections: [] };
+    for (const presentation of [{ overview: { heading: 'All of it.', body: '' } }, { flow: 'stack', overview: { heading: 'All of it.', body: 'Here.' } }, { overview: { heading: '', body: '' } }, { overview: { heading: 'x'.repeat(121), body: '' } }, { overview: { heading: 'x' } }, { overview: { heading: 'x', body: '', z: 1 } }, { overview: null }, { overview: 'x' }, {}]) {
+      const pages = [{ ...page, presentation }];
+      const { problem } = (await pgQuery('select app.public_site_content_problem($1::jsonb, $2::jsonb) as problem', [JSON.stringify(pages), '[]'])).rows[0];
+      expect(problem === null, `${JSON.stringify(presentation)} -> ${problem}`).toBe(WebsiteContentSchema.safeParse({ pages, navigation: [] }).success);
+    }
+    // The starting homepage is one the database accepts, its form included.
+    const starter = [{ ...page, sections: homeStarter(() => randomUUID()), presentation: { overview: HOME_STARTER_OVERVIEW } }];
+    expect((await pgQuery('select app.public_site_content_problem($1::jsonb, $2::jsonb) as problem', [JSON.stringify(starter), '[]'])).rows[0].problem).toBeNull();
   });
 
   it('serves an edited page of GildOps\' website in place of the built-in one, and only there (20261225140000)', async () => {

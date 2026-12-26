@@ -45,7 +45,7 @@ export function MarketingShell({
 }) {
   const { header, footer } = marketingFrame(frame);
   return (
-    <div data-marketing-site data-look={frame?.look} className={`flex ${fillViewport ? 'min-h-dvh ' : ''}w-full flex-col overflow-x-clip bg-background text-foreground`}>
+    <div data-marketing-site data-look={frame?.look} data-scrolls={fillViewport ? '' : undefined} className={`flex ${fillViewport ? 'min-h-dvh ' : ''}w-full flex-col overflow-x-clip bg-background text-foreground`}>
       {backdrop}
       <MarketingHeader name={name} logoUrl={logoUrl} content={header} />
       <main className="marketing-measure mx-auto flex w-full flex-1 flex-col p-6 sm:p-8">{children}</main>

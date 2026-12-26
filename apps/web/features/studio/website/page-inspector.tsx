@@ -6,6 +6,8 @@ import { Button } from '@/components/controls/button';
 import { ErrorText, FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';
 import { navigationReferences, withPresentation, type PagePatch } from '@/lib/domain/public-site/composition';
+import { HOME_STARTER_OVERVIEW } from '@/features/marketing-site/home-starter';
+import { Text, Toggle } from './composition-controls';
 import { ENTRANCE_OPTIONS, FLOW_OPTIONS } from '@/lib/domain/public-site/section-registry';
 
 /** Why this path cannot be used, in the words the business would use; null when it can. */
@@ -41,6 +43,7 @@ export function PageInspector({ content, page, onChange, onSetHome, onDuplicate,
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const references = navigationReferences(content, page.id);
   const problem = page.isHome ? null : slugProblem(content, page, page.slug);
+  const overview = page.presentation?.overview;
   const problemId = `path-problem-${page.id}`;
 
   return (
@@ -72,7 +75,7 @@ export function PageInspector({ content, page, onChange, onSetHome, onDuplicate,
       {onStartHome ? (
         confirmingStart ? (
           <div className="grid gap-2 rounded-md border border-border p-3" role="alert">
-            <p className="text-sm">Replace this page’s {page.sections.length} sections with the starting homepage? The published website is unchanged until you publish.</p>
+            <p className="text-sm">Replace this page’s {page.sections.length} sections with the starting homepage, in the mended look? The published website is unchanged until you publish.</p>
             <div className="flex gap-2">
               <Button type="button" tone="danger" size="small" onClick={() => { setConfirmingStart(false); onStartHome(); }}>Replace sections</Button>
               <Button type="button" tone="secondary" size="small" onClick={() => setConfirmingStart(false)}>Keep them</Button>
@@ -108,6 +111,22 @@ export function PageInspector({ content, page, onChange, onSetHome, onDuplicate,
           <SelectField value={page.presentation?.entrance ?? ''} onValueChange={(next) => onChange({ presentation: withPresentation(page.presentation, { entrance: (next || undefined) as SectionEntrance | undefined }) })} options={ENTRANCE_OPTIONS} />
         </FieldLabel>
       </div>
+
+      {onStartHome ? (
+        <div className="grid gap-3 border-t border-border pt-4">
+          <Toggle
+            id="page-overview" label="Show the whole page from further away before the end" checked={overview !== undefined}
+            onChange={(on) => onChange({ presentation: withPresentation(page.presentation, { overview: on ? HOME_STARTER_OVERVIEW : undefined }) })}
+          />
+          {overview ? (
+            <>
+              <Text id="page-overview-heading" label="Heading beside it" value={overview.heading} onChange={(heading) => onChange({ presentation: withPresentation(page.presentation, { overview: { ...overview, heading } }) })} />
+              <Text id="page-overview-body" label="Text beside it" multiline value={overview.body} onChange={(body) => onChange({ presentation: withPresentation(page.presentation, { overview: { ...overview, body } }) })} />
+              <Hint className="text-xs">Drawn back in the mended look on wide screens. Elsewhere these words stand between two sections.</Hint>
+            </>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="grid gap-2 border-t border-border pt-4">
         {references.length === 0 ? (

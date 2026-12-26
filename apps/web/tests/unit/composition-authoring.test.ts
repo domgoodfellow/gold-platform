@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKPOINTS } from '@/features/visual-composition/composition';
-import { swapPieces, neighbourOf, joinKey, moveBorder, moveLayer, rebuilt, rebuildMotion, redraw, removeFragment, setSeamStyle, splitFragment, type Edited } from '@/features/visual-composition/authoring';
-import { homeStarter } from '@/features/marketing-site/home-starter';
+import { retimePiece, swapPieces, writeWords, neighbourOf, joinKey, moveBorder, moveLayer, rebuilt, rebuildMotion, redraw, removeFragment, setSeamStyle, splitFragment, type Edited } from '@/features/visual-composition/authoring';
+import { HOME_STARTER_OVERVIEW, homeStarter } from '@/features/marketing-site/home-starter';
 import { WebsiteContentSchema } from '@/lib/domain/public-site/schema';
 import continuity from '@/features/dev/composition-continuity.json';
 import { VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
@@ -63,13 +63,14 @@ describe('editing a composition', () => {
     const opening = homeStarter(id)[0]!;
     if (opening.kind !== 'composition') throw new Error('The starting homepage opens with a composition.');
     const { document } = opening;
-    const lower = done(moveBorder(document, 'wide', 'call', 'down', true));
-    // The invoice and the day under it give up a line together, and the record beside the call takes one.
-    expect(lower.layouts.wide.areas).toMatchObject({ call: [5, 0, 4, 4], record: [9, 0, 3, 4], day: [5, 4, 3, 2], invoice: [8, 4, 4, 2], words: [0, 0, 5, 6] });
+    const lower = done(moveBorder(document, 'wide', 'rule', 'down', true));
+    // The invoice and the bare surface beside it give up a line together, and nothing else moves.
+    expect(lower.layouts.wide.areas).toMatchObject({ rule: [11, 6, 7, 8], beside: [11, 14, 1, 4], invoice: [12, 14, 6, 4], day: [18, 7, 6, 5], words: [0, 0, 11, 18] });
     expect(lower.layouts.medium.areas).toEqual(document.layouts.medium.areas);
-    const again = done(moveBorder(lower, 'wide', 'call', 'down', true));
-    expect(moveBorder(again, 'wide', 'call', 'down', true)).toEqual({ error: expect.stringMatching(/too thin/) });
-    expect(done(moveBorder(lower, 'wide', 'call', 'down', false)).layouts.wide.areas).toEqual(document.layouts.wide.areas);
+    let thinnest = lower;
+    for (let left = 3; left > 0; left -= 1) thinnest = done(moveBorder(thinnest, 'wide', 'rule', 'down', true));
+    expect(moveBorder(thinnest, 'wide', 'rule', 'down', true)).toEqual({ error: expect.stringMatching(/too thin/) });
+    expect(done(moveBorder(lower, 'wide', 'rule', 'down', false)).layouts.wide.areas).toEqual(document.layouts.wide.areas);
     expect(moveBorder(document, 'wide', 'call', 'up', true)).toEqual({ error: expect.stringMatching(/edge of the composition/) });
   });
 
@@ -89,10 +90,50 @@ describe('editing a composition', () => {
 
   it('starts a homepage from documents Studio could have made, each at every width', () => {
     const sections = homeStarter(() => crypto.randomUUID());
-    expect(sections.map((section) => section.kind)).toEqual(['composition', 'composition', 'composition', 'composition', 'cta']);
-    const content = { pages: [{ id: crypto.randomUUID(), name: 'Home', slug: '', isHome: true, seoTitle: 'Home', seoDescription: 'Home', sections }], navigation: [], frame: { look: 'mended' } };
+    expect(sections.map((section) => section.kind)).toEqual(['composition', 'composition', 'composition', 'composition', 'cta', 'live']);
+    const content = { pages: [{ id: crypto.randomUUID(), name: 'Home', slug: '', isHome: true, seoTitle: 'Home', seoDescription: 'Home', sections, presentation: { overview: HOME_STARTER_OVERVIEW } }], navigation: [], frame: { look: 'mended' } };
     expect(WebsiteContentSchema.safeParse(content).success).toBe(true);
     for (const frame of [{ look: 'porcelain' }, { look: null }]) expect(WebsiteContentSchema.safeParse({ ...content, frame }).success).toBe(false);
+  });
+
+  it('brings the pieces that touch in as one sheet, from its nearer side, leaving the hollow open at the start', () => {
+    const scenes = homeStarter(() => crypto.randomUUID()).flatMap((section) => (section.kind === 'composition' ? [section.document] : []));
+    const start = (document: (typeof scenes)[number], ids: string[]) => {
+      const next = done(rebuilt({ ...document, motion: { ...document.motion, behavior: { ...document.motion.behavior, distance: 1, rotation: 0 } } }));
+      const tracks = ids.map((id) => next.motion.tracks.find((track) => track.fragment === id)!);
+      // One sheet: one time, one distance, no piece turned from its neighbours.
+      expect(new Set(tracks.map((track) => `${track.start} ${track.end} ${track.from.wide.dx} ${track.from.wide.dy} ${track.from.wide.rot}`)).size).toBe(1);
+      return { ...tracks[0]!.from.wide, at: tracks[0]!.start, layout: next.layouts.wide };
+    };
+    const [, answering, scheduling] = scenes;
+    const left = start(answering!, ['talk', 'line', 'heard']);
+    const right = start(answering!, ['record', 'activity', 'home']);
+    // Each starts further out than its hollow reaches in, and the second waits for the first.
+    expect(-left.dx).toBeGreaterThan((12 / left.layout.columns) * 100);
+    expect(right.dx).toBeGreaterThan((11 / right.layout.columns) * 100);
+    expect(right.at).toBeGreaterThan(left.at);
+    // The week is as wide as the page: no side is far enough away, so it rises.
+    const week = start(scheduling!, ['mon', 'tue', 'wed', 'thu', 'fri']);
+    expect(week.dy).toBeGreaterThan(Math.abs(week.dx));
+  });
+
+  it('changes when one piece lands and times the gold beside it again', () => {
+    const document = startingDocument('assembly');
+    const { fragment, end } = document.motion.tracks[0]!;
+    const next = done(retimePiece(document, fragment, { start: 0, end: end / 2 }));
+    expect(next.motion.tracks[0]).toMatchObject({ start: 0, end: end / 2 });
+    expect(next.motion.tracks.slice(1)).toEqual(document.motion.tracks.slice(1));
+    expect(retimePiece(document, fragment, { start: 0.9, end: 0.2 })).toHaveProperty('error');
+    expect(retimePiece(document, 'nobody', {})).toHaveProperty('error');
+  });
+
+  it('writes over one line of a piece, and refuses what cannot stand there', () => {
+    const [section] = homeStarter(() => '00000000-0000-4000-8000-000000000001');
+    const { document } = section as Extract<typeof section, { kind: 'composition' }>;
+    const at = (next: VisualDocument, id: string) => next.fragments.find((entry) => entry.id === id)!.content;
+    expect(at(done(writeWords(document, 'words:heading', '  Your shop,\n made whole. ')), 'words')).toMatchObject({ heading: 'Your shop, made whole.' });
+    expect(at(done(writeWords(document, 'record:items.1.text', '9 Birch St')), 'record')).toMatchObject({ items: [{}, { text: '9 Birch St', meta: 'Home' }, {}] });
+    for (const [field, words] of [['words:heading', '  '], ['words:heading', 'x'.repeat(161)], ['words:level', '1'], ['words:nothing', 'x'], ['gone:heading', 'x'], ['record:items.9.text', 'x']] as const) expect(writeWords(document, field, words)).toHaveProperty('error');
   });
 
   it('redraws new breaks from a new seed without moving any area', () => {

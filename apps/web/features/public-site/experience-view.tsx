@@ -5,7 +5,7 @@ import { MarketingHomepage } from '@/features/marketing-site/homepage';
 import { GildOpsPage } from '@/features/marketing-site/pages';
 import type { FormSectionContext } from './form-section';
 import { pageMoves, type SectionDecorator } from './section-renderers';
-import { CompositionMotion } from '@/features/visual-composition/motion-controller';
+import { CompositionMotion, MotionWindow } from '@/features/visual-composition/motion-controller';
 import { SiteView } from './site-view';
 
 export type ExperienceSite = Pick<PublicWebsiteSnapshot, 'pages' | 'navigation' | 'profile' | 'brand' | 'frame'>;
@@ -24,7 +24,7 @@ export type ExperienceSite = Pick<PublicWebsiteSnapshot, 'pages' | 'navigation' 
  * `standalone` is the experience owning a browser window (the revision preview route); inside a
  * preview frame it is false.
  */
-export function ExperienceView({ experience, site, page, context, logoSrc = null, linkBase = '', banner, decorate, standalone = false }: {
+export function ExperienceView({ experience, site, page, context, logoSrc = null, linkBase = '', banner, decorate, standalone = false, surface, scrolls }: {
   experience: SiteExperience;
   site: ExperienceSite;
   page: WebsitePage;
@@ -34,29 +34,37 @@ export function ExperienceView({ experience, site, page, context, logoSrc = null
   banner?: ReactNode;
   decorate?: SectionDecorator;
   standalone?: boolean;
+  surface?: boolean;
+  /** The window whose scroll the page follows, where it is not the one it is rendered from (Studio playing a draft in a frame). */
+  scrolls?: (Window & typeof globalThis) | null;
 }) {
   // A page that owns its window follows the scroll there; inside a preview frame it keeps whatever
   // the caller asked for, which is standing still.
   const playing: FormSectionContext = { ...context, ...(standalone ? { composition: context.composition ?? 'scroll' } : {}) };
-  if (experience === 'gildops_marketing') {
-    playing.look = site.frame?.look;
+  const drawn = draw();
+  return scrolls ? <MotionWindow.Provider value={scrolls}>{drawn}</MotionWindow.Provider> : drawn;
+
+  function draw() {
+    if (experience === 'gildops_marketing') {
+      playing.look = site.frame?.look;
+      return (
+        <>
+          {banner}
+          <MarketingFrame brand={site.brand} profile={site.profile} logoUrl={logoSrc} frame={site.frame} standalone={standalone} surface={surface}>
+            {page.isHome ? (
+              <MarketingHomepage sections={page.sections} presentation={page.presentation} context={playing} decorate={decorate} />
+            ) : (
+              <GildOpsPage page={page} context={{ ...playing, linkBase: linkBase || undefined }} decorate={decorate} />
+            )}
+          </MarketingFrame>
+        </>
+      );
+    }
     return (
       <>
-        {banner}
-        <MarketingFrame brand={site.brand} profile={site.profile} logoUrl={logoSrc} frame={site.frame} standalone={standalone}>
-          {page.isHome ? (
-            <MarketingHomepage sections={page.sections} presentation={page.presentation} context={playing} decorate={decorate} />
-          ) : (
-            <GildOpsPage page={page} context={{ ...playing, linkBase: linkBase || undefined }} decorate={decorate} />
-          )}
-        </MarketingFrame>
+        <SiteView site={site} page={page} context={playing} logoSrc={logoSrc} linkBase={linkBase} banner={banner} decorate={decorate} />
+        {standalone && pageMoves(page) ? <CompositionMotion /> : null}
       </>
     );
   }
-  return (
-    <>
-      <SiteView site={site} page={page} context={playing} logoSrc={logoSrc} linkBase={linkBase} banner={banner} decorate={decorate} />
-      {standalone && pageMoves(page) ? <CompositionMotion /> : null}
-    </>
-  );
 }

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { SectionKind, SectionOf, WebsitePage, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { opensPage } from '@/lib/domain/public-site/visual-document';
+import { DemoForm } from './demo-form';
 import { LIVE_PART_LABELS } from '@/lib/domain/public-site/section-registry';
 import { FOCUS_RING, cx } from '@/components/class-names';
 import { MarketingSection } from '@/components/marketing/marketing-page';
@@ -88,6 +89,8 @@ function Live({ section, context }: { section: SectionOf<'live'>; context: FormS
   const part = context.live?.[section.part];
   if (part) return <>{part}</>;
   if (context.mode === 'live') return null;
+  // The form as visitors see it, but not one that can be sent from here.
+  if (section.part === 'consultation_form') return <div inert><DemoForm initialProduct={null} /></div>;
   return <p className="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted">{LIVE_PART_LABELS[section.part]}</p>;
 }
 

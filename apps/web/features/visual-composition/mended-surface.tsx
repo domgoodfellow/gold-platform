@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { boxOf, mend, restingPieces, type Box, type MendedPiece, type Pt } from './mended-geometry';
+import { cutPieces, mend, restingPieces, type Box, type MendedPiece } from './mended-geometry';
 import { CLOCK_LIMIT, createMendedRenderer, MOVING_LIMIT, type MendedLook, type MendedPose, type MendedRenderer } from './mended-renderer';
 
 /** How much taller than the window the drawing is, on each side, as a share of the window. */
@@ -13,6 +13,12 @@ const LAYING = 1.2;
 const LIGHT: [number, number] = [-0.32, -0.36];
 /** Frames a second while nothing moves but the light along the gold. */
 const RESTING_FPS = 30;
+
+/** A window taller than this is a preview frame as tall as its page. */
+const WHOLE_PAGE = 2400;
+
+/** The view from further away (`[data-overview]`): how small the page is drawn, and where its middle stands in the window. */
+const FAR = { scale: 0.52, across: 0.74, wide: 1000 };
 
 /** Obsidian and graphite joined with gold: the surface, four stones and the hollow, then the metal from dark to bright. */
 const STONES = ['#131314', '#1e1e1f', '#121314', '#272523', '#1a1b1d', '#09090a'];
@@ -80,14 +86,19 @@ function survey(page: HTMLElement, reduced: boolean) {
     const stageElement = group.closest<HTMLElement>('[data-motion-stage]');
     const moves = stageElement !== null && !reduced && !stageElement.hasAttribute('data-motion-still');
     let stage: Stage | null = null;
-    for (const surface of group.querySelectorAll<HTMLElement>('.fg-surface')) {
-      if (surface.dataset.material === 'ground') continue;
+    const grid = view.getComputedStyle(group.querySelector('.fg-cells')!);
+    const [columns, rows] = [grid.gridTemplateColumns, grid.gridTemplateRows].map((tracks) => tracks.split(' ').map(parseFloat)) as [number[], number[]];
+    const cut = [...group.querySelectorAll<HTMLElement>('.fg-surface')].flatMap((surface) => {
+      if (surface.dataset.material === 'ground') return [];
       const style = view.getComputedStyle(surface);
-      const outline = readOutline(style.clipPath, left, top, width, height);
-      if (!outline) continue;
+      const cell = areaOf(style.getPropertyValue('--area'), columns, rows, left, top);
+      return cell ? [{ surface, style, cell }] : [];
+    });
+    const outlines = cutPieces(cut.map((entry) => entry.cell), `${group.dataset.fragmentGroup}`, origin.width < 600);
+    for (const [index, { surface, style }] of cut.entries()) {
       const mover = surface.closest<HTMLElement>('[data-vc-fragment]');
       const [px, py] = style.transformOrigin.split(' ').map(parseFloat) as [number, number];
-      const piece: MendedPiece = { outline, material: 1 + ((pieces.length * 3 + stages.length) % 4), arrives: null, pivot: [left + (px || width / 2), top + (py || height / 2)] };
+      const piece: MendedPiece = { outline: outlines[index]!, material: 1 + ((pieces.length * 3 + stages.length) % 4), arrives: null, pivot: [left + (px || width / 2), top + (py || height / 2)] };
       if (moves && mover && arrivals.length < MOVING_LIMIT && (stage || stages.length < CLOCK_LIMIT)) {
         if (!stage) { stage = { element: stageElement, clock: stages.length, progress: -1, laid: 0 }; stages.push(stage); }
         const values = view.getComputedStyle(mover);
@@ -98,9 +109,17 @@ function survey(page: HTMLElement, reduced: boolean) {
       pieces.push(piece);
     }
   }
+  // Anything else the page sets into the stone: a form, a panel. It was always there.
+  for (const slab of page.querySelectorAll<HTMLElement>('[data-slab]')) {
+    const [x0, y0, x1, y1] = within(slab.getBoundingClientRect());
+    if (x1 - x0 < 40 || y1 - y0 < 40) continue;
+    // Broken across wherever one of its parts begins (`data-slab-break`).
+    const cuts = [y0, ...[...slab.querySelectorAll('[data-slab-break]')].map((part) => within(part.getBoundingClientRect())[1]).filter((y) => y > y0 + 40 && y < y1 - 40), y1];
+    for (const outline of cutPieces(cuts.slice(1).map((y, index) => [x0, cuts[index]!, x1, y]), `slab-${pieces.length}`, origin.width < 600)) pieces.push({ outline, material: 1 + ((pieces.length * 3) % 4), arrives: null, pivot: [x0, y0] });
+  }
   for (const words of page.querySelectorAll<HTMLElement>(`:is(main, footer) :is(${WORDS})`)) {
     const cell = words.closest('.fg-cell');
-    if (cell && !cell.querySelector(":scope > .fg-surface[data-material='ground']")) continue;
+    if (words.closest('[data-slab]') || (cell && !cell.querySelector(":scope > .fg-surface[data-material='ground']"))) continue;
     const range = page.ownerDocument.createRange();
     range.selectNodeContents(words);
     const box = within(words.matches('img, form, table') ? words.getBoundingClientRect() : range.getBoundingClientRect());
@@ -109,19 +128,12 @@ function survey(page: HTMLElement, reduced: boolean) {
   return { width: Math.round(origin.width), height: Math.round(origin.height), pieces, quiet: merged(quiet), stages, arrivals };
 }
 
-/** A computed `polygon()` as points on the page, its outer corners struck off so no piece is a plain rectangle. */
-function readOutline(clip: string, left: number, top: number, width: number, height: number): Pt[] | null {
-  const shares = [...clip.matchAll(/(-?[\d.]+)% (-?[\d.]+)%/g)].map((match): Pt => [Number(match[1]), Number(match[2])]);
-  if (shares.length < 3) return null;
-  const points = shares.map(([x, y]): Pt => [left + (x * width) / 100, top + (y * height) / 100]);
-  const [x0, y0, x1, y1] = boxOf(points);
-  const cut = Math.min(54, (x1 - x0) * 0.2, (y1 - y0) * 0.2);
-  return points.flatMap((point, index) => {
-    const [x, y] = shares[index]!;
-    if ((x > 0.01 && x < 99.99) || (y > 0.01 && y < 99.99)) return [point];
-    const toward = (other: Pt): Pt => { const length = Math.hypot(other[0] - point[0], other[1] - point[1]) || 1; const by = Math.min(cut, length * 0.6); return [point[0] + ((other[0] - point[0]) / length) * by, point[1] + ((other[1] - point[1]) / length) * by]; };
-    return [toward(points.at(index - 1)!), toward(points[(index + 1) % points.length]!)];
-  });
+/** Where a grid lays an area (`row / column / span rows / span columns`), from its computed tracks. */
+function areaOf(value: string, columns: number[], rows: number[], left: number, top: number): Box | null {
+  const [row, column, tall, wide] = [...value.matchAll(/\d+/g)].map(Number) as [number, number, number, number];
+  if (!wide || columns.length < column - 1 + wide || rows.length < row - 1 + tall) return null;
+  const upTo = (tracks: number[], count: number) => tracks.slice(0, count).reduce((sum, track) => sum + track, 0);
+  return [left + upTo(columns, column - 1), top + upTo(rows, row - 1), left + upTo(columns, column - 1 + wide), top + upTo(rows, row - 1 + tall)];
 }
 
 /** Boxes that sit inside another add nothing. */
@@ -147,14 +159,19 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
   let restless = true;
   let gone = false;
 
+  const overview = overviewOf(view, page);
+
   const measure = () => {
     if (gone) return;
+    // Everything is measured where the page lays it out, so never through the view from further away.
+    overview.rest();
     // A piece on its way is measured where it belongs: outlines come from the group, never the piece.
     laid = survey(page, reducedMotion.matches);
     poses.clear();
     clocks.fill(99);
     if (laid.width < 2 || laid.height < 2) return;
-    const resting = restingPieces({ seed: page.ownerDocument.title, width: laid.width, height: laid.height, quiet: laid.quiet, pieces: laid.pieces });
+    // Beside compositions the stone is broken enough; a page of words gets small repairs of its own.
+    const resting = laid.pieces.length > 3 ? [] : restingPieces({ seed: page.ownerDocument.title, width: laid.width, height: laid.height, quiet: laid.quiet, pieces: laid.pieces });
     renderer.load(mend({ seed: page.ownerDocument.title, width: laid.width, height: laid.height, pieces: [...laid.pieces, ...resting], quiet: laid.quiet }));
     restless = true;
     request();
@@ -189,28 +206,32 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
     last = now;
     const moving = follow(elapsed);
     const steering = Math.abs(aim[0] - light[0]) + Math.abs(aim[1] - light[1]) > 0.002;
-    const calm = reducedMotion.matches;
+    // In an editor's canvas the window is the whole page: it is drawn when it changes, not for the light alone.
+    const calm = reducedMotion.matches || view.innerHeight > WHOLE_PAGE;
     if (restless || moving || steering || (!calm && now - drawnAt > 1000 / RESTING_FPS)) {
       restless = false;
       drawnAt = now;
       for (const axis of [0, 1] as const) light[axis] += (aim[axis] - light[axis]) * (1 - Math.exp(-elapsed / 310));
       const top = page.getBoundingClientRect().top;
-      const height = Math.min(laid.height, Math.ceil(view.innerHeight * (1 + 2 * OVERSCAN)));
-      const from = Math.round(Math.min(Math.max(0, laid.height - height), Math.max(0, -top - view.innerHeight * OVERSCAN)));
+      const away = calm ? null : overview.at(top, laid.width);
+      const height = away ? view.innerHeight : Math.min(laid.height, Math.ceil(view.innerHeight * (1 + 2 * OVERSCAN)));
+      const from = away ? -top : Math.round(Math.min(Math.max(0, laid.height - height), Math.max(0, -top - view.innerHeight * OVERSCAN)));
       // In a preview as tall as its content the window is the whole page: keep the drawing within reason.
-      const scale = Math.min(view.devicePixelRatio || 1, 1.5, 8000 / height, Math.sqrt(12e6 / (laid.width * height)));
+      // A page shown as a picture of itself is drawn near the size it is seen at, or its fine gold breaks into dots.
+      const shown = view.frameElement ? view.frameElement.getBoundingClientRect().width / view.innerWidth : 1;
+      const scale = Math.min(view.devicePixelRatio || 1, 1.5, shown < 0.3 ? shown * 2 * (view.devicePixelRatio || 1) : 8, 8000 / height, Math.sqrt(9e6 / (laid.width * height)));
       canvas.style.width = `${laid.width}px`;
       canvas.style.height = `${height}px`;
       canvas.style.transform = `translate3d(0, ${from}px, 0)`;
       renderer.resize(Math.round(laid.width * scale), Math.round(height * scale));
       renderer.draw({
-        centre: [laid.width / 2, from + height / 2], scale, light, clocks,
-        window: [laid.width / 2, -top + view.innerHeight / 2, view.innerHeight],
+        centre: away ? away.centre : [laid.width / 2, from + height / 2], scale: scale * (away?.scale ?? 1), light, clocks,
+        window: away ? [...away.centre, view.innerHeight / away.scale] : [laid.width / 2, -top + view.innerHeight / 2, view.innerHeight],
         seconds: now / 1000, shimmer: calm ? 0 : 1,
       }, look, poses);
       page.setAttribute('data-surface-live', '');
     }
-    if (!calm || moving) request();
+    if (!calm || moving || steering) request();
   };
   const request = () => { if (!frame && !gone && !page.ownerDocument.hidden) frame = view.requestAnimationFrame(draw); };
   // The motion controller writes each piece's place in its own frame, asked for on the same scroll:
@@ -225,16 +246,17 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
   const later = () => { view.clearTimeout(timer); timer = view.setTimeout(measure, 120); };
   const onLost = (event: Event) => { event.preventDefault(); page.removeAttribute('data-surface-live'); gone = true; };
 
+  // A page opened part of the way down is measured before anything is drawn from further away.
   measure();
   const sizes = new view.ResizeObserver(later);
   sizes.observe(page);
   for (const child of page.children) sizes.observe(child);
   // Moving, reshaping or rewriting a piece changes no size; the motion controller's own writes are not a change.
   const changes = new view.MutationObserver((records) => {
-    if (records.some(({ type, target }) => type === 'childList' ? !canvas.parentElement?.contains(target) : (target as Element).matches('.fg-surface, .fg-cell'))) later();
+    if (records.some(({ type, target, attributeName }) => type === 'childList' ? !canvas.parentElement?.contains(target) : (target as Element).matches('.fg-surface, .fg-cell') || attributeName === 'data-motion-still')) later();
     else request();
   });
-  changes.observe(page, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+  changes.observe(page, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'data-motion-still'] });
   view.addEventListener('scroll', onScroll, { passive: true });
   view.addEventListener('resize', later, { passive: true });
   view.addEventListener('pointermove', onPointer, { passive: true });
@@ -253,7 +275,61 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
     view.removeEventListener('visibilitychange', request);
     reducedMotion.removeEventListener('change', measure);
     canvas.removeEventListener('webglcontextlost', onLost);
+    overview.rest();
     page.removeAttribute('data-surface-live');
     renderer.dispose();
+  };
+}
+
+/**
+ * Draws the page back while the visitor scrolls through its overview, then in again on whatever
+ * follows. The page's own HTML and the surface are given the same camera, so words, pieces and gold
+ * keep their places; the overview's own words and the header stay in the window. Compositions are
+ * whole throughout (`data-held`, read by `CompositionMotion`).
+ */
+function overviewOf(view: Window, page: HTMLElement) {
+  const element = page.hasAttribute('data-scrolls') ? page.querySelector<HTMLElement>('[data-overview]') : null;
+  /** Everything but the overview, the header and the surface: what the camera moves over. */
+  const world: HTMLElement[] = [];
+  for (let node = element; node && node !== page; node = node.parentElement) {
+    for (const other of node.parentElement!.children) if (other !== node && !other.matches('header, .mended-surface, style, script')) world.push(other as HTMLElement);
+  }
+  let origins: [number, number][] | null = null;
+  const rest = () => {
+    if (!origins) return;
+    origins = null;
+    page.removeAttribute('data-held');
+    for (const name of ['--far', '--edge']) element?.style.removeProperty(name);
+    for (const other of world) { other.style.removeProperty('transform'); other.style.removeProperty('transform-origin'); }
+  };
+  const ease = (from: number, to: number, value: number) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
+  return {
+    rest,
+    /** The camera for a page whose top is at `top` in the window; null while it is seen from where it is read. */
+    at(top: number, width: number): { centre: [number, number]; scale: number } | null {
+      if (!element || width < FAR.wide) { rest(); return null; }
+      const tall = view.innerHeight;
+      const box = element.getBoundingClientRect();
+      const start = box.top - top;
+      const read = -top + tall / 2;
+      // Read through once whatever follows it has nearly reached the top; that starts inside the overview's own foot.
+      const through = (tall - box.top) / (box.height - tall * 0.37);
+      const far = ease(0.02, 0.36, through) * (1 - ease(0.66, 0.98, through));
+      if (far <= 0.0005) { rest(); return null; }
+      if (!origins) {
+        origins = world.map((other) => { const at = other.getBoundingClientRect(); return [at.left, at.top - top]; });
+        page.setAttribute('data-held', '');
+        world.forEach((other, index) => { other.style.transformOrigin = `${-origins![index]![0]}px ${-origins![index]![1]}px`; });
+      }
+      const scale = Math.pow(FAR.scale, far);
+      // The foot of what came before stands at the foot of the window, drifting on a little as it is seen.
+      const aim: [number, number] = [width / 2 - ((FAR.across - 0.5) * width) / FAR.scale, start - (tall * (0.5 + 0.12 * (1 - through))) / FAR.scale];
+      const centre: [number, number] = [width / 2 + (aim[0] - width / 2) * far, read + (aim[1] - read) * far];
+      const move = `translate3d(${width / 2 - centre[0] * scale}px, ${-top + tall / 2 - centre[1] * scale}px, 0) scale(${scale})`;
+      for (const other of world) other.style.transform = move;
+      element.style.setProperty('--far', far.toFixed(3));
+      element.style.setProperty('--edge', `${Math.max(0, width / 2 - centre[0] * scale).toFixed(1)}px`);
+      return { centre, scale };
+    },
   };
 }

@@ -52,9 +52,10 @@ export const CONTENT_COMPONENTS = ['intro', 'link', 'text', 'demo'] as const;
 export type ContentComponent = (typeof CONTENT_COMPONENTS)[number];
 /**
  * How a demonstration is arranged: a call in progress, a board of cards in columns, the steps of a
- * rule, or a day's agenda. Each is drawn by the engine from the items' words alone.
+ * rule, a day's agenda, a conversation, a list of facts, a voice on the line, or a chart whose bars
+ * are the numbers in the items' details. Each is drawn by the engine from the items' words alone.
  */
-export const DEMO_VIEWS = ['call', 'board', 'steps', 'agenda'] as const;
+export const DEMO_VIEWS = ['call', 'board', 'steps', 'agenda', 'talk', 'facts', 'wave', 'chart'] as const;
 export type DemoView = (typeof DEMO_VIEWS)[number];
 /** The closed set of small symbols a demonstration item may carry. */
 export const DEMO_ICONS = ['phone', 'message', 'person', 'mail', 'bolt', 'job', 'calendar', 'invoice', 'check', 'clock', 'list'] as const;
@@ -161,12 +162,16 @@ export const PLACES_DOWN = ['start', 'center', 'end'] as const;
 const PlaceSchema = z.object({ x: z.enum(PLACES_ACROSS), y: z.enum(PLACES_DOWN) }).strict();
 export type VisualPlace = z.infer<typeof PlaceSchema>;
 
+/** What is missing while a piece is away: words in the hollow it leaves, gone once it sets off. */
+const GapSchema = z.object({ title: text(1, 60), body: z.string().trim().max(120) }).strict();
+
 const FragmentSchema = z.object({
   id,
   label: text(1, 60),
   material: id,
   content: ContentSchema.nullable(),
   place: PlaceSchema.optional(),
+  gap: GapSchema.optional(),
 }).strict();
 export type VisualFragment = z.infer<typeof FragmentSchema>;
 
@@ -240,6 +245,8 @@ const MotionSchema = z.object({
     rotation: share,
     stagger: share,
     seamFill: z.number().finite().min(0.05).max(0.5),
+    /** Assembly: `side`, pieces slide in together from the nearer side of the page. Absent: from around where they belong. */
+    from: z.literal('side').optional(),
   }).strict(),
   easing: z.enum(COMPOSITION_EASINGS),
   /** How much a piece grows while it moves, as if lifted. */

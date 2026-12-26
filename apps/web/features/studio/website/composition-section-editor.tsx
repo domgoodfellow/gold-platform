@@ -7,6 +7,7 @@ import type { CompositionTemplate } from '@/lib/domain/public-site/public-site';
 import {
   applyOverrides, changedUnits, exportVisualDocument, OVERRIDE_UNITS, type OverrideUnit, type VisualDocument,
 } from '@/lib/domain/public-site/visual-document';
+import { writeWords } from '@/features/visual-composition/authoring';
 import { Button } from '@/components/controls/button';
 import { ErrorText } from '@/components/controls/inputs';
 import type { compositionTemplateDocumentAction, saveCompositionTemplateAction } from './actions';
@@ -17,7 +18,7 @@ import { Group, Range, Text, Toggle } from './composition-controls';
 export type CompositionStudio = {
   /** The piece selected on the canvas or here. */
   piece?: string | null;
-  onPiece?: (piece: string) => void;
+  onPiece?: (piece: string | null) => void;
   templates: CompositionTemplate[];
   onTemplatesChange: (templates: CompositionTemplate[]) => void;
   /** The canvas holds every composition at this point; null shows them whole. */
@@ -39,6 +40,12 @@ export function editedComposition(section: SectionOf<'composition'>, document: V
     ? OVERRIDE_UNITS.filter((unit) => section.overrides.includes(unit) || changedUnits(section.document, document).includes(unit))
     : [];
   return { ...section, document, overrides };
+}
+
+/** The section with one of its lines written over on the page, or why it cannot be. */
+export function writeLine(section: SectionOf<'composition'>, field: string, words: string): { section: SectionOf<'composition'> } | { error: string } {
+  const result = writeWords(section.document, field, words);
+  return 'error' in result ? result : { section: editedComposition(section, result.document) };
 }
 
 /** A file name from the composition's own name. */
@@ -102,6 +109,16 @@ export function CompositionSectionEditor({ section, onChange, organizationId, st
     onChange({ ...section, document: applied.document, source: { templateId: template.id, version: template.version } });
     toast.success(`Updated to version ${template.version}.`);
   });
+
+  // A chosen piece is worked on by itself; everything else about the composition is a step back.
+  if (studio.piece && studio.onPiece && section.document.fragments.some((fragment) => fragment.id === studio.piece)) {
+    return (
+      <div className="grid gap-4" data-part="composition">
+        <div><Button type="button" tone="text" size="small" onClick={() => studio.onPiece?.(null)}>← {section.document.name}</Button></div>
+        <CompositionEditor document={section.document} onChange={edit} piece={studio.piece} onPiece={studio.onPiece} only />
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-6">

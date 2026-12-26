@@ -22,7 +22,7 @@ import { documentComposition, documentMaterials, documentMotion, documentStageSt
  * `pageActions` are the hosting page's own actions (a product page's, from its catalogue), drawn
  * where an `intro` asks for them; a document can never write them itself.
  */
-export function DocumentStage({ id, document, progress, still = false, label, className, pageActions, plain = false }: {
+export function DocumentStage({ id, document, progress, still = false, label, className, pageActions, plain = false, writable = false }: {
   /** Unique on the page; namespaces the seam gradients. */
   id: string;
   document: VisualDocument;
@@ -33,12 +33,14 @@ export function DocumentStage({ id, document, progress, still = false, label, cl
   pageActions?: ReactNode;
   /** Drawn as straight panels on a grid, with nothing broken (`straight`). */
   plain?: boolean;
+  /** Marks each authored line with the field it is (`data-words`), for typing over it in Studio. */
+  writable?: boolean;
 }) {
   const manual = progress !== undefined;
   // Panels fade in as they rise, so an opening a visitor lands on is never left waiting for a scroll.
   const rests = still || (plain && document.motion.scroll.anchor === 'page-top');
   const { materials, paints } = documentMaterials(document);
-  const cells = document.fragments.flatMap((fragment): FragmentCell[] => (fragment.content ? [{ ...contentCell(fragment.id, fragment.content, pageActions), place: fragment.place }] : []));
+  const cells = document.fragments.flatMap((fragment): FragmentCell[] => (fragment.content ? [{ ...contentCell(fragment.id, fragment.content, pageActions, writable), place: fragment.place, gap: fragment.gap }] : []));
   const style = { ...documentStageStyle(document), ...(manual ? { '--vc-progress': String(Math.min(1, Math.max(0, progress))) } : {}) };
   const { scroll } = document.motion;
   return (
@@ -73,9 +75,12 @@ export function DocumentStage({ id, document, progress, still = false, label, cl
 
 export { opensPage } from '@/lib/domain/public-site/visual-document';
 
+/** Which field of which piece a line of words is, as an attribute; nothing on a page nobody is writing. */
+type Words = (field: string) => { 'data-words'?: string };
+
 /** The registered content components: each renders its own validated fields and nothing else. */
-const CONTENT: { [K in ContentComponent]: (fragment: string, content: Extract<VisualContent, { component: K }>, pageActions: ReactNode) => FragmentCell } = {
-  intro: (fragment, content, pageActions) => {
+const CONTENT: { [K in ContentComponent]: (fragment: string, content: Extract<VisualContent, { component: K }>, pageActions: ReactNode, words: Words) => FragmentCell } = {
+  intro: (fragment, content, pageActions, words) => {
     const Heading = content.level === 1 ? 'h1' : 'h2';
     // Where the page supplies its own actions, they lead and every authored action is a plain link
     // after them, so the page's primary action is never the document's.
@@ -87,9 +92,9 @@ const CONTENT: { [K in ContentComponent]: (fragment: string, content: Extract<Vi
       className: 'vd-intro',
       content: (
         <>
-          {content.label ? <p className="vd-label text-sm font-medium text-muted">{content.label}</p> : null}
-          <Heading>{content.heading}</Heading>
-          {content.body ? <p>{content.body}</p> : null}
+          {content.label ? <p className="vd-label text-sm font-medium text-muted" {...words('label')}>{content.label}</p> : null}
+          <Heading {...words('heading')}>{content.heading}</Heading>
+          {content.body ? <p {...words('body')}>{content.body}</p> : null}
           {hosted || primary ? (
             <div className="vd-actions">
               {hosted}
@@ -101,25 +106,25 @@ const CONTENT: { [K in ContentComponent]: (fragment: string, content: Extract<Vi
       ),
     };
   },
-  link: (fragment, content) => ({
+  link: (fragment, content, _actions, words) => ({
     fragment,
     href: content.href,
     className: 'vd-item',
     content: (
       <>
-        <span className="vd-item-heading">{content.title} <ArrowRight aria-hidden size={16} /></span>
-        {content.body ? <span className="vd-item-body">{content.body}</span> : null}
+        <span className="vd-item-heading"><span {...words('title')}>{content.title}</span> <ArrowRight aria-hidden size={16} /></span>
+        {content.body ? <span className="vd-item-body" {...words('body')}>{content.body}</span> : null}
       </>
     ),
   }),
-  demo: (fragment, content) => ({ fragment, className: 'vd-demo-cell', content: <Demo content={content} /> }),
-  text: (fragment, content) => ({
+  demo: (fragment, content, _actions, words) => ({ fragment, className: 'vd-demo-cell', content: <Demo content={content} words={words} /> }),
+  text: (fragment, content, _actions, words) => ({
     fragment,
     className: 'vd-item',
     content: (
       <>
-        <span className="vd-item-heading">{content.title}</span>
-        {content.body ? <span className="vd-item-body">{content.body}</span> : null}
+        <span className="vd-item-heading" {...words('title')}>{content.title}</span>
+        {content.body ? <span className="vd-item-body" {...words('body')}>{content.body}</span> : null}
       </>
     ),
   }),
@@ -133,13 +138,13 @@ const DEMO_ICONS: Record<DemoIcon, LucideIcon> = {
 type DemoContent = Extract<VisualContent, { component: 'demo' }>;
 type DemoItem = DemoContent['items'][number];
 
-function DemoLine({ item, lead = false }: { item: DemoItem; lead?: boolean }) {
+function DemoLine({ item, lead = false, words, at }: { item: DemoItem; lead?: boolean; words: Words; at: number }) {
   const Icon = item.icon ? DEMO_ICONS[item.icon] : null;
   return (
     <li className="vd-demo-item" data-marked={item.marked ? '' : undefined} data-lead={lead ? '' : undefined}>
       {Icon ? <span className="vd-demo-icon"><Icon aria-hidden size={lead ? 18 : 15} /></span> : null}
-      <span className="vd-demo-text">{item.text}</span>
-      {item.meta ? <span className="vd-demo-meta">{item.meta}</span> : null}
+      <span className="vd-demo-text" {...words(`items.${at}.text`)}>{item.text}</span>
+      {item.meta ? <span className="vd-demo-meta" {...words(`items.${at}.meta`)}>{item.meta}</span> : null}
     </li>
   );
 }
@@ -148,18 +153,18 @@ function DemoLine({ item, lead = false }: { item: DemoItem; lead?: boolean }) {
  * A demonstration: the title as the figure's caption and the items as a list, arranged by its view.
  * A board groups its cards into columns by their detail, in the order the columns first appear.
  */
-function Demo({ content }: { content: DemoContent }) {
+function Demo({ content, words }: { content: DemoContent; words: Words }) {
   if (content.view === 'board') {
     const columns = [...new Set(content.items.map((item) => item.meta))];
     return (
       <figure className="vd-demo" data-view="board">
-        <figcaption className="vd-demo-title">{content.title}</figcaption>
+        <figcaption className="vd-demo-title" {...words('title')}>{content.title}</figcaption>
         <div className="vd-demo-board">
           {columns.map((column) => (
             <div key={column} className="vd-demo-column">
               {column ? <span className="vd-demo-column-name">{column}</span> : null}
               <ul className="vd-demo-items">
-                {content.items.filter((item) => item.meta === column).map((item, index) => <DemoLine key={index} item={{ ...item, meta: '' }} />)}
+                {content.items.map((item, index) => (item.meta === column ? <DemoLine key={index} item={{ ...item, meta: '' }} words={words} at={index} /> : null))}
               </ul>
             </div>
           ))}
@@ -167,18 +172,49 @@ function Demo({ content }: { content: DemoContent }) {
       </figure>
     );
   }
+  if (content.view === 'chart') return <Chart content={content} words={words} />;
   return (
     <figure className="vd-demo" data-view={content.view}>
-      <figcaption className="vd-demo-title">{content.title}</figcaption>
+      <figcaption className="vd-demo-title" {...words('title')}>{content.title}</figcaption>
+      {content.view === 'wave' ? <Voice seed={content.title} /> : null}
       <ul className="vd-demo-items">
-        {content.items.map((item, index) => <DemoLine key={index} item={item} lead={content.view === 'call' && index === 0} />)}
+        {content.items.map((item, index) => <DemoLine key={index} item={item} words={words} at={index} lead={(content.view === 'call' || content.view === 'wave') && index === 0} />)}
+      </ul>
+    </figure>
+  );
+}
+
+/** A voice on the line: a picture of sound, the same one for the same words. */
+function Voice({ seed }: { seed: string }) {
+  const start = [...seed].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
+  const bars = Array.from({ length: 34 }, (_, index) => {
+    const loud = Math.abs(Math.sin((start + index * index * 7.3 + index) * 12.9898)) % 1;
+    return Math.round(14 + (0.35 + 0.65 * Math.abs(Math.sin(index * 0.42 + seed.length))) * loud * 86);
+  });
+  return <span className="vd-demo-voice" aria-hidden="true">{bars.map((height, index) => <i key={index} style={{ height: `${height}%`, animationDelay: `${-index * 137}ms` }} />)}</span>;
+}
+
+/** Bars as tall as the numbers in the items' details; the words and numbers are read out as a list. */
+function Chart({ content, words }: { content: DemoContent; words: Words }) {
+  const amounts = content.items.map((item) => Math.max(0, Number(item.meta.replace(/[^0-9.]/g, '')) || 0));
+  const most = Math.max(...amounts) || 1;
+  return (
+    <figure className="vd-demo" data-view="chart">
+      <figcaption className="vd-demo-title" {...words('title')}>{content.title}</figcaption>
+      <ul className="vd-demo-items">
+        {content.items.map((item, index) => (
+          <li key={index} className="vd-demo-item" data-marked={item.marked ? '' : undefined}>
+            <span className="sr-only">{item.text} {item.meta}</span>
+            <span className="vd-demo-bar" aria-hidden="true" style={{ height: `${Math.max(4, (amounts[index]! / most) * 100)}%` }} />
+          </li>
+        ))}
       </ul>
     </figure>
   );
 }
 
 /** One content component, drawn: also how connected sections (`connected-stage.tsx`) place the same components. */
-export function contentCell(fragment: string, content: VisualContent, pageActions: ReactNode): FragmentCell {
-  const render = CONTENT[content.component] as (fragment: string, content: VisualContent, pageActions: ReactNode) => FragmentCell;
-  return render(fragment, content, pageActions);
+export function contentCell(fragment: string, content: VisualContent, pageActions: ReactNode, writable = false): FragmentCell {
+  const render = CONTENT[content.component] as (fragment: string, content: VisualContent, pageActions: ReactNode, words: Words) => FragmentCell;
+  return render(fragment, content, pageActions, writable ? (field) => ({ 'data-words': `${fragment}:${field}` }) : () => ({}));
 }

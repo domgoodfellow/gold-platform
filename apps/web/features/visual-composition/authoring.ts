@@ -431,3 +431,28 @@ export function rebuilt(document: VisualDocument): Edited {
   try { return checked(rebuildMotion(document)); }
   catch (error) { return { error: error instanceof Error ? error.message : 'The motion could not be rebuilt.' }; }
 }
+
+/** When a piece sets off and lands, changed by hand; the gold beside it is timed again to match. */
+export function retimePiece(document: VisualDocument, piece: string, change: { start?: number; end?: number }): Edited {
+  const next = structuredClone(document);
+  const track = next.motion.tracks.find((entry) => entry.fragment === piece);
+  if (!track) return { error: 'That piece does not move.' };
+  Object.assign(track, change);
+  return checked(retimeSeams(next));
+}
+
+/**
+ * One line of a piece's words, by the field the page marks it with (`data-words`: `piece:heading`,
+ * `piece:items.0.text`). Refused, with the reason, when the words cannot stand there.
+ */
+export function writeWords(document: VisualDocument, field: string, words: string): Edited {
+  const [piece, path = ''] = field.split(':');
+  const next = structuredClone(document);
+  let holder: unknown = next.fragments.find((fragment) => fragment.id === piece)?.content;
+  const keys = path.split('.');
+  const last = keys.pop()!;
+  for (const key of keys) holder = (holder as Record<string, unknown> | undefined)?.[key];
+  if (!holder || typeof (holder as Record<string, unknown>)[last] !== 'string') return { error: 'Those words are no longer on the page.' };
+  (holder as Record<string, unknown>)[last] = words.replace(/\s+/g, ' ').trim();
+  return checked(next);
+}

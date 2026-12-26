@@ -131,6 +131,75 @@ export function triangulate(points: readonly Pt[]): number[] {
   return out;
 }
 
+/** How far a composition's outer joints may lean out from where the page lays them, and how much a corner loses. */
+const LEAN = 26;
+const STRUCK: [number, number] = [34, 92];
+
+/**
+ * A composition's pieces as they are broken: each cell the page lays out (`cells`, in page pixels)
+ * becomes an outline of straight joints. Neighbours keep one line between them, outer corners are
+ * struck off, and outer joints lean out into the bare surface as far as the nearest other piece
+ * leaves room, so a cluster is a shard and not a table. Words inside never lose room.
+ */
+export function cutPieces(cells: readonly Box[], seed: string, narrow = false): Pt[][] {
+  const random = seeded(`${seed}:cut`);
+  const at = (x: number, y: number) => cells.findIndex((cell) => x > cell[0] && x < cell[2] && y > cell[1] && y < cell[3]);
+  const joints: { x: number; y: number }[] = [];
+  const jointAt = (x: number, y: number) => {
+    const found = joints.find((joint) => Math.abs(joint.x - x) < 1.6 && Math.abs(joint.y - y) < 1.6);
+    if (found) return found;
+    const joint = { x, y };
+    joints.push(joint);
+    return joint;
+  };
+  for (const [x0, y0, x1, y1] of cells) for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as const) jointAt(x, y);
+  // The bare surface between two pieces is shared: each may lean and chip into less than half of it.
+  let room = Infinity;
+  cells.forEach((a, index) => cells.slice(index + 1).forEach((b) => {
+    const [gx, gy] = [Math.max(a[0], b[0]) - Math.min(a[2], b[2]), Math.max(a[1], b[1]) - Math.min(a[3], b[3])];
+    const gap = Math.max(gx, gy);
+    if (gap > 2 && Math.min(gx, gy) < 0) room = Math.min(room, gap);
+  }));
+  const lean = Math.max(0, Math.min(narrow ? 5 : LEAN, (room - 56) / 2));
+
+  /** Where each joint ends up: one point, or two where a corner is struck off (the one met first going clockwise). */
+  const broken = new Map(joints.map((joint): [typeof joint, Pt[]] => {
+    const { x, y } = joint;
+    const [nw, ne, se, sw] = [[-3, -3], [3, -3], [3, 3], [-3, 3]].map(([dx, dy]) => at(x + dx!, y + dy!));
+    const filled = [nw, ne, se, sw].filter((cell) => cell! >= 0);
+    // Outward: away from the pieces that meet here.
+    const ox = (nw! < 0 ? -1 : 0) + (sw! < 0 ? -1 : 0) + (ne! < 0 ? 1 : 0) + (se! < 0 ? 1 : 0);
+    const oy = (nw! < 0 ? -1 : 0) + (ne! < 0 ? -1 : 0) + (sw! < 0 ? 1 : 0) + (se! < 0 ? 1 : 0);
+    const out = (axis: number) => Math.sign(axis) * random() * lean;
+    if (filled.length === 1) {
+      const [x0, y0, x1, y1] = cells[filled[0]!]!;
+      const [wide, tall] = [x1 - x0, y1 - y0];
+      const much = random() < 0.24 ? 0.4 : 1;
+      // Never past the next joint on that side, where another piece's line begins.
+      const next = (along: 0 | 1) => Math.min(along ? tall : wide, ...joints.filter((other) => other !== joint && Math.abs(along ? other.x - x : other.y - y) < 1.6).map((other) => Math.abs(along ? other.y - y : other.x - x)));
+      const cut = (along: 0 | 1) => Math.min((STRUCK[0] + random() * (STRUCK[1] - STRUCK[0])) * much * (narrow ? 0.35 : 1), next(along) * 0.38);
+      const [cx, cy] = [cut(0), cut(1)];
+      const across: Pt = [x - Math.sign(ox) * cx, y + out(oy)];
+      const down: Pt = [x + out(ox), y - Math.sign(oy) * cy];
+      // Clockwise on screen: the top left and bottom right corners are entered along their upright side.
+      return [joint, ox * oy > 0 ? [down, across] : [across, down]];
+    }
+    const slip = () => (random() - 0.5) * (narrow ? 4 : 14);
+    const inner = filled.length === 4 || (!ox && !oy);
+    return [joint, [[x + (inner || !ox ? slip() : out(ox)), y + (inner || !oy ? slip() : out(oy))]]];
+  }));
+
+  return cells.map(([x0, y0, x1, y1]) => {
+    const along = (from: Pt, to: Pt) => joints
+      .filter((joint) => Math.abs((joint.x - from[0]) * (to[1] - from[1]) - (joint.y - from[1]) * (to[0] - from[0])) < 1.6 * (distance(from, to) || 1))
+      .map((joint) => ({ joint, share: ((joint.x - from[0]) * (to[0] - from[0]) + (joint.y - from[1]) * (to[1] - from[1])) / distance(from, to) ** 2 }))
+      .filter(({ share }) => share > -0.001 && share < 0.999)
+      .sort((a, b) => a.share - b.share);
+    const corners: Pt[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    return corners.flatMap((corner, index) => along(corner, corners[(index + 1) % 4]!).flatMap(({ joint }) => broken.get(joint)!));
+  });
+}
+
 /** `border`: a piece's side. `crack`: a line that runs on through the surface. `frame`: the page's own edge. */
 type LineKind = 'border' | 'crack' | 'frame';
 interface Line { a: number; b: number; kind: LineKind; gold: number }
@@ -354,11 +423,38 @@ export function mend(input: MendedInput): MendedGeometry {
     ribbon(fine as [number, number, number][], (x, y, nx, ny, along, side) => {
       // Gold pools where lines meet and thins between, as poured metal does.
       const pool = 1 + 0.7 * Math.exp(-Math.min(along, edge.length - along) / 11);
-      const swell = 1 + (edge.kind === 'crack' ? -0.16 : 0) + 0.14 * Math.sin(along * 0.031 + phase) + 0.09 * Math.sin(along * 0.087 + phase * 3);
+      const swell = edge.kind === 'crack' ? 0.84 + 0.2 * Math.sin(along * 0.031 + phase) + 0.12 * Math.sin(along * 0.087 + phase * 3) : 1 + 0.08 * Math.sin(along * 0.05 + phase);
       G.push(x, y, nx, ny, side, (gold * swell * pool) / 2, dark, gold ? laidAt(edge, along) : 1e9, 0, phase + along * 0.01, piece, edge.laid ? -1 : edge.clock);
     });
   };
-  for (const edge of edges) if (edge.gold) draw(edge, -1, 1, edge.gold);
+  // Two pieces missing at once leave one hollow: nothing is drawn between them until gold is.
+  for (const edge of edges) if (edge.gold) draw(edge, -1, arriving(edge.left) >= 0 && arriving(edge.right) >= 0 ? 0 : 1, edge.gold);
+  // Offshoots of the main lines follow one rule at every size: leave at the golden section, turn the
+  // same angle, shrink by the same ratio, and stop short of words and pieces.
+  const free = (x: number, y: number) => x > 6 && x < width - 6 && y > 6 && y < height - 6 && !inPiece(x, y) && !input.quiet.some((box) => x > box[0] && x < box[2] && y > box[1] && y < box[3]);
+  const shoot = (from: Pt, angle: number, length: number, gold: number, side: number, depth: number) => {
+    const points: [number, number, number][] = [[...from, 0]];
+    for (const [index, bend] of [0, 0.3, -0.18, 0.24, -0.1, 0.12].entries()) {
+      const [x, y] = points.at(-1)!;
+      const turned = angle + side * bend;
+      const [nx, ny] = [x + (Math.cos(turned) * length) / 6, y + (Math.sin(turned) * length) / 6];
+      if (!free(nx, ny)) break;
+      points.push([nx, ny, index + 1]);
+    }
+    if (points.length < 4) return;
+    const last = points.length - 1;
+    const phase = random() * 9;
+    ribbon(points, (x, y, nx, ny, step, hand) => { const share = (1 - step / last) ** 0.7; G.push(x, y, nx, ny, hand, (gold * share) / 2, share, -1, 0, phase + step * 0.1, -1, -1); });
+    if (depth) shoot([points[2]![0], points[2]![1]], angle - side * 0.9, length * 0.52, gold * 0.7, -side, depth - 1);
+  };
+  let hand = 1;
+  for (const edge of edges) {
+    if (edge.kind !== 'crack' || edge.gold < 2 || edge.length < (edge.gold > 4 ? 170 : 320)) continue;
+    const at = edge.along.findIndex((value) => value >= edge.length * 0.382);
+    const [a, b] = [nodes[edge.a]!, nodes[edge.b]!];
+    hand = -hand;
+    shoot(edge.points[at]!, Math.atan2(b[1] - a[1], b[0] - a[0]) + hand * 0.82, Math.min(edge.length * 0.28, narrow ? 60 : 130), edge.gold * 0.6, hand, 1);
+  }
   const network: [number, number] = [0, G.length / SEAM_FLOATS];
 
   const parts = input.pieces.map((piece, index): MendedPart => {

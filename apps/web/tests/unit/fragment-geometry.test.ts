@@ -1,4 +1,4 @@
-import { FACE_FLOATS, mend, restingPieces, SEAM_FLOATS, type MendedInput, type Pt } from '@/features/visual-composition/mended-geometry';
+import { cutPieces, FACE_FLOATS, mend, restingPieces, SEAM_FLOATS, type MendedInput, type Pt } from '@/features/visual-composition/mended-geometry';
 import { straight } from '@/features/visual-composition/composition';
 import { documentComposition } from '@/features/visual-composition/document';
 import { startingDocument } from '@/lib/domain/public-site/visual-documents';
@@ -113,6 +113,48 @@ describe('an arrangement with nothing broken', () => {
         for (const outline of Object.values(geometry.outlines)) for (const [x, y] of outline) expect(Number.isInteger(x) || Number.isInteger(y)).toBe(true);
       }
     }
+  });
+});
+
+describe('an arrangement with a bare line across it', () => {
+  it('closes the line up, so the pieces under it keep one top edge', () => {
+    const layout: FragmentLayout = { columns: 2, rows: 4, areas: { a: [0, 0, 2, 1], bare: [0, 1, 2, 1], b: [0, 2, 1, 2], c: [1, 2, 1, 2] } };
+    const { layout: closed } = resolveComposition(straight({ name: 'line', layouts: { compact: layout, medium: layout, wide: layout } }, ['a', 'b', 'c'])).wide;
+    expect(closed).toMatchObject({ columns: 2, rows: 3, areas: { a: [0, 0, 2, 1], b: [0, 1, 1, 2], c: [1, 1, 1, 2] } });
+  });
+});
+
+describe('an arrangement plain panels cannot fill', () => {
+  it('leaves the room open rather than failing to draw the page', () => {
+    // Four panels turning about a middle cell none of them can grow into.
+    const layout: FragmentLayout = { columns: 3, rows: 3, areas: { a: [0, 0, 2, 1], b: [2, 0, 1, 2], c: [1, 2, 2, 1], d: [0, 1, 1, 2], hole: [1, 1, 1, 1] } };
+    const wheel: Composition = { name: 'wheel', layouts: { compact: layout, medium: layout, wide: layout } };
+    const { geometry } = resolveComposition(straight(wheel, ['a', 'b', 'c', 'd'])).wide;
+    expect(geometry.outlines).toEqual({ a: [[0, 0], [2, 0], [2, 1], [0, 1]], b: [[2, 0], [3, 0], [3, 2], [2, 2]], c: [[1, 2], [3, 2], [3, 3], [1, 3]], d: [[0, 1], [1, 1], [1, 3], [0, 3]] });
+    expect(geometry.seams).toEqual([]);
+  });
+});
+
+describe('pieces cut from the cells a page lays out', () => {
+  // Two over one on the left, a cluster of its own on the right, a narrow gutter between.
+  const cells = [[100, 0, 400, 200], [400, 0, 700, 260], [100, 200, 400, 500], [820, 0, 1100, 500]] as const;
+  const cut = cutPieces(cells.map((cell) => [...cell] as [number, number, number, number]), 'cells');
+
+  it('gives neighbours the same line, and never lets a struck corner pass the next joint', () => {
+    const at = (piece: number) => new Set(cut[piece]!.map(([x, y]) => `${x},${y}`));
+    const shared = (a: number, b: number) => [...at(a)].filter((point) => at(b).has(point)).length;
+    expect(shared(0, 1)).toBeGreaterThanOrEqual(2);
+    expect(shared(0, 2)).toBeGreaterThanOrEqual(2);
+    expect(shared(1, 3)).toBe(0);
+    for (const outline of cut) expect(outlineArea(outline as Point[])).toBeGreaterThan(0);
+    // The first piece's upper left corner is struck off well before the joint below it.
+    for (const [x, y] of cut[0]!.filter(([x]) => x < 130)) expect(y < 200 * 0.38 + 1 || y > 180, `${x},${y}`).toBe(true);
+  });
+
+  it('leans into the bare surface without reaching the next cluster, the same way each time', () => {
+    expect(Math.max(...cut[1]!.map(([x]) => x))).toBeLessThan(700 + (820 - 700) / 2);
+    expect(Math.min(...cut[3]!.map(([x]) => x))).toBeGreaterThan(820 - (820 - 700) / 2);
+    expect(cutPieces(cells.map((cell) => [...cell] as [number, number, number, number]), 'cells')).toEqual(cut);
   });
 });
 

@@ -51,13 +51,30 @@ export function straight(composition: Composition, holding: readonly string[]): 
   const cached = known.get(key);
   if (cached) return cached;
   const layouts = Object.fromEntries(BREAKPOINTS.map((breakpoint) => {
-    const { columns, rows, areas } = composition.layouts[breakpoint];
-    const grown = grow(Object.fromEntries(holding.map((id) => [id, [...areas[id]!] as [number, number, number, number]])), columns, rows);
+    const { areas } = composition.layouts[breakpoint];
+    // A line no piece stands on was only stone between two of them: it closes up.
+    const kept = Object.fromEntries(holding.map((id) => [id, [...areas[id]!] as [number, number, number, number]]));
+    const [columns, rows] = [closeUp(Object.values(kept), 0), closeUp(Object.values(kept), 1)];
+    const grown = grow(kept, columns, rows);
     return [breakpoint, { columns, rows, areas: grown, irregularity: { x: 0, y: 0, seed: 'straight' } }];
   })) as unknown as Composition['layouts'];
-  const result: Composition = { name: composition.name, layouts, shimmer: 0 };
+  // Panels are their own outlines. Whatever room no panel could grow into is simply left open.
+  const drawn = Object.fromEntries(BREAKPOINTS.map((breakpoint) => {
+    const { columns, rows, areas } = layouts[breakpoint];
+    const outlines = Object.fromEntries(Object.entries(areas).map(([id, [c, r, w, h]]) => [id, [[c, r], [c + w, r], [c + w, r + h], [c, r + h]]]));
+    return [breakpoint, { geometry: { columns, rows, outlines, seams: [], seamPairs: [], edges: {} }, shimmer: [], cracks: [] }];
+  })) as unknown as NonNullable<Composition['drawn']>;
+  const result: Composition = { name: composition.name, layouts, drawn, shimmer: 0 };
   known.set(key, result);
   return result;
+}
+
+/** Takes out the columns (0) or rows (1) that no piece stands on, moving the pieces up; how many are left. */
+function closeUp(areas: [number, number, number, number][], axis: 0 | 1): number {
+  const end = Math.max(...areas.map((area) => area[axis] + area[axis === 0 ? 2 : 3]));
+  const empty = Array.from({ length: end }, (_, line) => line).filter((line) => !areas.some((area) => line >= area[axis] && line < area[axis] + area[axis === 0 ? 2 : 3]));
+  for (const area of areas) area[axis] -= empty.filter((line) => line < area[axis]).length;
+  return end - empty.length;
 }
 
 /** Grows pieces a line at a time into the free cells beside them, the smallest first, until none can. */

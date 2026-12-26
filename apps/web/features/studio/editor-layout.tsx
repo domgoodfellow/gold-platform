@@ -138,10 +138,10 @@ function Separator({ side, label, width, max, onResize, onCollapse }: {
   );
 }
 
-function Pane({ label, title, hidden, scroll = true, className, children }: { label: string; title: string; hidden: boolean; scroll?: boolean; className?: string; children: ReactNode }) {
+function Pane({ label, title, hidden, scroll = true, joined = false, className, children }: { label: string; title: string; hidden: boolean; scroll?: boolean; joined?: boolean; className?: string; children: ReactNode }) {
   return (
-    <Card as="section" aria-label={label} hidden={hidden} className={cx('flex min-h-0 min-w-0 flex-col overflow-hidden p-0 py-0', className)}>
-      <h2 className="shrink-0 border-b border-border px-4 py-3 text-sm font-semibold">{title}</h2>
+    <Card as="section" aria-label={label} hidden={hidden} className={cx('flex min-h-0 min-w-0 flex-col overflow-hidden p-0 py-0', joined && 'gap-0 rounded-none border-0 shadow-none ring-0', className)}>
+      <h2 className={joined ? 'sr-only' : 'shrink-0 border-b border-border px-4 py-3 text-sm font-semibold'}>{title}</h2>
       <div className={cx('min-h-0 flex-1', scroll && 'overflow-y-auto overscroll-contain p-3')}>{children}</div>
     </Card>
   );
@@ -160,11 +160,14 @@ function Pane({ label, title, hidden, scroll = true, className, children }: { la
  * - **Compact**: the canvas fills the width and the page scrolls; the same toggles open the panels
  *   as page drawers.
  *
+ * `joined` (the website) draws the same workbench as one continuous surface, its panes meeting at a
+ * line; `solo` leaves only the canvas while something is being previewed.
+ *
  * Widths and collapsed panels are remembered per editor (`id`) in this browser. Editing state
  * belongs to the editor that renders this, so resizing, collapsing, maximizing or moving between
  * layouts never discards it; collapsed columns stay mounted.
  */
-export function EditorLayout({ id, structure, inspector, children, structureLabel = 'Structure', inspectorLabel = 'Inspector', canvasLabel = 'Canvas', canvasTools, toolbarStart, toolbarEnd }: {
+export function EditorLayout({ id, structure, inspector, children, structureLabel = 'Structure', inspectorLabel = 'Inspector', canvasLabel = 'Canvas', canvasTools, toolbarStart, toolbarEnd, joined = false, solo = false, dock }: {
   /** Which editor this is, for its remembered layout. */
   id: string;
   structure: ReactNode;
@@ -179,6 +182,12 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
   toolbarStart?: ReactNode;
   /** The editor's own actions (save, publish…), before the Inspector toggle. */
   toolbarEnd?: ReactNode;
+  /** One continuous workbench: panes meet at a line and the canvas fills its own to the edge. */
+  joined?: boolean;
+  /** Only the canvas, for as long as this is set; the panels come back as they were. */
+  solo?: boolean;
+  /** Under the canvas, across its width (a timeline). */
+  dock?: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState<number | null>(null);
@@ -204,8 +213,8 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
 
 
   const compact = available !== null && available < COMPACT_BELOW;
-  const showStructure = !compact && !maximized && !layout.collapsed.structure;
-  const showInspector = !compact && !maximized && !layout.collapsed.inspector;
+  const showStructure = !compact && !maximized && !solo && !layout.collapsed.structure;
+  const showInspector = !compact && !maximized && !solo && !layout.collapsed.inspector;
 
   // A panel can grow only as far as leaves the canvas its minimum.
   const room = (side: Side) => {
@@ -245,7 +254,7 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
     <Card
       data-editor-toolbar
       className={cx(
-        'shrink-0 gap-2 p-1.5 py-1.5',
+        'shrink-0 gap-2 p-1.5 py-1.5', joined && 'rounded-none border-0 border-b px-3 shadow-none ring-0',
         // Wide: the canvas controls sit in the centre, whatever the two sides hold. Compact: one wrapping row.
         compact ? 'flex flex-row flex-wrap items-center' : 'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center',
       )}
@@ -278,13 +287,13 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
       ref={root}
       data-editor-layout={compact ? 'compact' : 'wide'}
       data-maximized={maximized || undefined}
-      className={cx('flex min-w-0 flex-col gap-3', !compact && 'h-[max(32rem,calc(100dvh-10rem))]')}
+      className={cx('flex min-w-0 flex-col', joined ? 'overflow-hidden rounded-lg border border-border bg-surface' : 'gap-3', !compact && 'h-[max(32rem,calc(100dvh-10rem))]')}
     >
       {toolbar}
       <div className={cx('grid min-w-0', !compact && 'min-h-0 flex-1')} style={compact ? undefined : { gridTemplateColumns: columns }}>
       {!compact ? (
         <>
-          <Pane label={structureLabel} title={structureLabel} hidden={!showStructure} className="bg-surface">{structure}</Pane>
+          <Pane label={structureLabel} title={structureLabel} hidden={!showStructure} joined={joined} className="bg-surface">{structure}</Pane>
           {showStructure ? (
             <Separator side="structure" label={`Resize ${structureLabel}`} width={width('structure')} max={room('structure')}
               onResize={(value) => resize('structure', value)} onCollapse={() => toggle('structure')} />
@@ -292,8 +301,9 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
         </>
       ) : null}
 
-      <Card as="section" aria-label={canvasLabel} className={cx('flex min-w-0 flex-col overflow-hidden bg-secondary p-0 py-0', !compact && 'min-h-0')}>
-        <div data-editor-canvas className={cx('min-w-0 overflow-x-hidden p-3 sm:p-5', !compact && 'min-h-0 flex-1 overflow-y-auto overscroll-contain')}>{children}</div>
+      <Card as="section" aria-label={canvasLabel} className={cx('relative flex min-w-0 flex-col gap-0 overflow-hidden bg-secondary p-0 py-0', joined && 'rounded-none border-0 shadow-none ring-0', !compact && 'min-h-0')}>
+        <div data-editor-canvas className={cx('min-w-0', joined ? 'overflow-x-auto' : 'overflow-x-hidden p-3 sm:p-5', !compact && 'min-h-0 flex-1 overflow-y-auto overscroll-contain')}>{children}</div>
+        {dock}
       </Card>
 
       {!compact ? (
@@ -302,7 +312,7 @@ export function EditorLayout({ id, structure, inspector, children, structureLabe
             <Separator side="inspector" label={`Resize ${inspectorLabel}`} width={width('inspector')} max={room('inspector')}
               onResize={(value) => resize('inspector', value)} onCollapse={() => toggle('inspector')} />
           ) : null}
-          <Pane label={inspectorLabel} title={inspectorLabel} hidden={!showInspector} className="bg-surface">{inspector}</Pane>
+          <Pane label={inspectorLabel} title={inspectorLabel} hidden={!showInspector} joined={joined} className="bg-surface">{inspector}</Pane>
         </>
       ) : (
         <>

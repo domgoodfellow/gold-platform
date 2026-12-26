@@ -19,13 +19,15 @@ import { foregroundOn, organizationPalette } from '@/lib/domain/branding/palette
  * preview frame it does none of these: the frame is exactly as tall as its content, and the static light from the stylesheet
  * applies, as it does without JavaScript.
  */
-export function MarketingFrame({ brand, profile, logoUrl, frame = null, standalone = true, children }: {
+export function MarketingFrame({ brand, profile, logoUrl, frame = null, standalone = true, surface = true, children }: {
   brand: PublicWebsiteSnapshot['brand'];
   profile: Pick<PublicWebsiteSnapshot['profile'], 'tagline' | 'contactEmail' | 'contactPhone'>;
   logoUrl: string | null;
   /** What the website changed in its header, footer and colours. */
   frame?: SiteFrame | null;
   standalone?: boolean;
+  /** Off where many pages are drawn small at once: the mended look then keeps its stylesheet's stone. */
+  surface?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -40,7 +42,7 @@ export function MarketingFrame({ brand, profile, logoUrl, frame = null, standalo
         contactPhone={profile.contactPhone}
         fillViewport={standalone}
         frame={frame}
-        backdrop={frame?.look === 'mended' ? <MendedSurface gold={frame.theme?.gold} /> : undefined}
+        backdrop={surface && frame?.look === 'mended' ? <MendedSurface gold={frame.theme?.gold} /> : undefined}
       >
         {children}
         {standalone ? <><LightingController /><CompositionMotion /></> : null}

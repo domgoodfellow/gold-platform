@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { MarketingHomepage } from '@/features/marketing-site/homepage';
+import { liveParts } from '@/features/marketing-site/served-page';
 import { getPublishedGoldHomepage } from '@/lib/domain/public-site/cached';
 import { canonicalUrl } from '@/lib/seo/site';
 import { PLATFORM_NAME } from '@/lib/brand';
@@ -34,7 +35,7 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
-      <MarketingHomepage sections={site.sections} presentation={site.presentation} context={{ mode: 'live', forms: site.forms, composition: 'scroll', look: site.frame?.look }} />
+      <MarketingHomepage sections={site.sections} presentation={site.presentation} context={{ mode: 'live', forms: site.forms, composition: 'scroll', look: site.frame?.look, live: await liveParts({ slug: '', sections: site.sections, complete: true }) }} />
       <PublicSiteCommunication siteId={site.siteId} />
     </>
   );

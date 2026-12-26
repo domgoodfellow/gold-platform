@@ -227,7 +227,7 @@
 /* In both, a composition's own headings lead their section, and words on bare ground keep clear of
    the piece to their left. `--inset` follows the widths the composition is arranged for. */
 [data-look] .vd-intro { --inset: var(--area-inset-compact, 0); padding-inline: calc(var(--inset) * clamp(1.5rem, 4cqi, 4rem)) 1.5rem; }
-[data-look] .vd-intro h2 { font-size: clamp(1.75rem, calc(3.3 * var(--marketing-vw)), 3.25rem); line-height: 1.05; letter-spacing: -0.04em; }
+[data-look] .vd-intro h2 { font-size: clamp(1.75rem, calc(3.4 * var(--marketing-vw)), 3.375rem); line-height: 1.05; letter-spacing: -0.04em; }
 [data-look] .vd-intro > p { font-size: 1.0625rem; }
 @container fragment-group (min-width: 40rem) { [data-look] .vd-intro { --inset: var(--area-inset-medium, 0); } }
 @container fragment-group (min-width: 64rem) { [data-look] .vd-intro { --inset: var(--area-inset-wide, 0); } }
@@ -241,3 +241,96 @@
 [data-look] .vd-demo-meta, [data-look] .vd-demo-column-name { font-size: 0.8125rem; }
 [data-look] .vd-demo[data-view='call'] .vd-demo-item[data-lead] .vd-demo-text { font-size: 1.375rem; letter-spacing: -0.02em; }
 [data-look] .vd-demo[data-view='board'] .vd-demo-text { font-size: 0.875rem; }
+
+/* The mended look's own voice: one wide grotesque, open in the headings, and corners struck off
+   whatever is pressed, as off the stone. Mona Sans, SIL Open Font License (mona-sans-license.txt). */
+@font-face { font-family: 'Mona Sans'; src: url('./mona-sans.woff2') format('woff2'); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
+[data-marketing-site][data-look='mended'] { --font-body: 'Mona Sans', var(--font-geist-sans), system-ui, sans-serif; --font-heading: var(--font-body); font-family: var(--font-body); }
+[data-look='mended'] :is(h1, h2, h3, h4) { font-family: var(--font-body); }
+[data-look='mended'] :is(main h1, main h2) { font-weight: 520; font-stretch: 108%; letter-spacing: -0.035em; line-height: 1.02; }
+[data-look='mended'] [data-marketing-page] [data-marketing-section='hero'] .vd-intro h1 { font-size: clamp(2.75rem, calc(5.4 * var(--marketing-vw)), 5.75rem); font-weight: 520; line-height: 0.97; letter-spacing: -0.035em; }
+[data-look='mended'] .vd-intro > p { max-width: 33rem; font-size: 1.125rem; line-height: 1.5; }
+[data-look='mended'] [data-marketing-section='hero'] .vd-intro > p { max-width: 27.5rem; }
+/* The header lies on the stone and darkens it, so what passes beneath stays readable. */
+[data-look='mended'] > header { padding-top: 0; background: linear-gradient(rgb(12 13 14 / 0.97), rgb(12 13 14 / 0.86) 66%, transparent); }
+[data-look='mended'] > header > .marketing-measure { padding-block: 1.125rem; padding-inline: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-look='mended'] > header > div > a:first-child { font-size: 1.25rem; font-weight: 640; font-stretch: 112%; letter-spacing: -0.02em; }
+[data-look='mended'] > header nav > div { justify-content: flex-end; font-size: 0.9375rem; }
+/* Pressed things. */
+[data-look='mended'] :is(header > div > div > a[data-slot='button'], main [data-slot='button'][data-variant='default']:not(.vd-actions > *, .ms-closing *), .vd-actions > a[href='/demo']:first-child, .ms-hero-actions > a:first-child, .ms-closing .ms-closing-action) {
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; border: 0; border-radius: 0; box-shadow: none;
+  background: linear-gradient(168deg, #e6c78d, #c99a4e 48%, #b38438); color: #1a1207; font-size: 0.9375rem; font-weight: 600;
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+[data-look='mended'] :is(header > div > div > a[data-slot='button'], main [data-slot='button'][data-variant='default']:not(.vd-actions > *, .ms-closing *), .vd-actions > a[href='/demo']:first-child, .ms-hero-actions > a:first-child, .ms-closing .ms-closing-action):hover { filter: brightness(1.1); }
+[data-look='mended'] :is(header > div > div > a[data-slot='button'], main [data-slot='button'][data-variant='default']:not(.vd-actions > *, .ms-closing *), .vd-actions > a[href='/demo']:first-child, .ms-hero-actions > a:first-child, .ms-closing .ms-closing-action):focus-visible { outline: 0; box-shadow: inset 0 0 0 3px #1a1207; }
+[data-look='mended'] .vd-actions > a[data-slot='button']:not([href='/demo']) { height: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+[data-look='mended'] :is(.vd-secondary, .ms-hero-secondary, .ms-closing-secondary a, .vd-actions > a[data-slot='button']:not([href='/demo'])) { color: var(--foreground); font-size: 1rem; text-decoration: underline; text-decoration-color: rgb(211 169 99 / 0.6); text-decoration-thickness: 1px; text-underline-offset: 6px; }
+[data-look='mended'] :is(.vd-secondary, .ms-hero-secondary):hover { text-decoration-color: var(--marketing-gold); }
+/* What the pieces say: a quiet name, then the thing itself. */
+[data-look='mended'] .vd-demo { --demo-rule: rgb(237 233 225 / 0.1); }
+[data-look='mended'] .vd-demo-title, [data-look='mended'] .vd-demo-meta { color: #a19b90; font-size: 0.875rem; font-weight: 400; }
+[data-look='mended'] .vd-demo-text { font-size: 0.9375rem; font-weight: 450; line-height: 1.42; }
+[data-look='mended'] .vd-demo:is([data-view='call'], [data-view='wave']) .vd-demo-item[data-lead] .vd-demo-text { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.012em; line-height: 1.25; }
+[data-look='mended'] .vd-demo:is([data-view='call'], [data-view='wave'], [data-view='facts']) { gap: 0.25rem; }
+[data-look='mended'] .vd-demo[data-view='wave'] { gap: 1rem; }
+[data-look='mended'] .vd-demo[data-view='talk'] .vd-demo-text { font-size: 1rem; font-weight: 400; }
+[data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-title { color: var(--foreground); font-size: 1.5rem; font-weight: 520; letter-spacing: -0.03em; line-height: 1.15; }
+[data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-item[data-marked] { border-top-color: rgb(211 169 99 / 0.6); }
+[data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-item[data-marked]::before { display: none; }
+[data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-item[data-marked] .vd-demo-meta { color: var(--marketing-gold); }
+[data-look='mended'] .fg-gap b { color: #c8c2b7; font-size: clamp(1.375rem, calc(2.1 * var(--marketing-vw)), 1.875rem); font-weight: 520; font-stretch: 108%; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
+[data-look='mended'] .fg-gap span { color: #a19b90; }
+
+/* The page from further away. Words on their own until the surface can draw it. */
+.ms-overview-words { max-width: 34rem; padding-block: 4rem; }
+.ms-overview-words h2 { font-size: clamp(2rem, calc(4.4 * var(--marketing-vw)), 4.25rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.02; text-wrap: balance; }
+.ms-overview-words p { margin-top: 1.25rem; max-width: 24rem; color: var(--muted); font-size: 1.125rem; }
+/* Sized by the window, so only where the page has one of its own: a preview frame is as tall as its page. */
+@media (min-width: 1000px) and (prefers-reduced-motion: no-preference) {
+  [data-surface-live][data-scrolls] [data-overview] { position: relative; z-index: 3; height: 200vh; margin-bottom: -110vh; pointer-events: none; }
+  [data-surface-live][data-scrolls] .ms-overview-words { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; height: 100vh; padding-block: 0 24vh; }
+  [data-surface-live][data-scrolls] .ms-overview-words > * { opacity: calc((var(--far, 0) - 0.55) * 2.6); }
+  [data-surface-live][data-scrolls] .ms-overview-words::before { content: ''; position: fixed; z-index: -1; inset-block: 0; left: 0; width: calc(var(--edge, 0px) + 16vw); background: linear-gradient(90deg, #131314 var(--edge, 0px), transparent); opacity: calc(var(--far, 0) * 8); }
+}
+
+/* A closing and the form it asks for, side by side. */
+.ms-ask { display: grid; gap: 3rem; padding-block: 6rem; }
+.ms-ask-words h2 { max-width: 30rem; font-size: clamp(1.75rem, calc(3.4 * var(--marketing-vw)), 3.375rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.035em; text-wrap: balance; }
+.ms-ask-words p { margin-block: 1.25rem 1.5rem; max-width: 30rem; color: var(--muted); font-size: 1.0625rem; line-height: 1.6; }
+.ms-form [data-marketing-section] { padding: 0; }
+.ms-form > * > div, .ms-form div:has(> form) { max-width: none; }
+.ms-form { padding: 2rem 1.5rem; }
+@media (min-width: 1000px) {
+  .ms-ask { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 5rem; align-items: start; }
+  .ms-form { padding: 2.25rem 3.25rem 2.75rem; }
+}
+@media (min-width: 640px) {
+  .ms-form form { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2.25rem; }
+  .ms-form form > :is(:first-child, fieldset, [data-wide], p, button, [role='alert']) { grid-column: 1 / -1; }
+}
+[data-look='mended'] .ms-form :is(input:not([type='checkbox']), textarea, [role='combobox']) { border-width: 0 0 1px; border-radius: 0; background: none; box-shadow: none; padding-inline: 0; }
+[data-look='mended'] .ms-form button[type='submit'] { justify-self: start; min-height: 2.75rem; padding-inline: 1.25rem; }
+[data-look='mended']:not([data-surface-live]) .ms-form, [data-look='plain'] .ms-form, [data-marketing-site]:not([data-look]) .ms-form { border-radius: 0.75rem; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+
+/* The mended page stands further in from the window than the others: the stone needs room around the pieces. */
+@media (min-width: 1000px) { [data-marketing-site][data-look='mended'] { --marketing-gutter: calc(6.65 * var(--marketing-vw)); } }
+@media (min-width: 1000px) { [data-look='mended'] > main { padding-inline: var(--marketing-gutter); } [data-look='mended'] > header { padding-inline: var(--marketing-gutter); } }
+
+.ms-form { --subtle: var(--muted); }
+.ms-form [data-slab-break] { padding-top: 1.5rem; }
+@media (min-width: 640px) { .ms-form form > [data-slab-break]:not([data-wide]) + * { padding-top: 1.5rem; } }
+/* A day in the calendar: the hour over what happens, so a narrow piece still reads. */
+[data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-item { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
+[data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-meta { grid-column: 1; grid-row: 1; text-align: start; }
+[data-look='mended'] .vd-demo[data-view='agenda'] .vd-demo-text { grid-column: 1; grid-row: 2; }
+/* Pieces cut from the rows as they are laid out need no equal rows: each is as tall as what it says.
+   The outlines drawn ahead do need them, so a phone waiting for the surface shows its pieces square. */
+[data-look='plain'] .fg[data-plain] .fg-cells { grid-template-rows: repeat(var(--rows-compact), minmax(1.25rem, auto)); }
+@container fragment-group (min-width: 40rem) { [data-look='plain'] .fg[data-plain] .fg-cells { grid-template-rows: repeat(var(--rows-medium), minmax(1.25rem, auto)); } }
+@container fragment-group (min-width: 64rem) { [data-look='plain'] .fg[data-plain] .fg-cells { grid-template-rows: repeat(var(--rows-wide), minmax(1.25rem, auto)); } }
+@container fragment-group (max-width: 39.99rem) {
+  [data-look='mended'] .fg-cells { grid-template-rows: repeat(var(--rows-compact), minmax(1.75rem, auto)); }
+  [data-look='mended'] .fg-surface { clip-path: none; }
+  [data-look='mended'] .fg-seams { display: none; }
+}

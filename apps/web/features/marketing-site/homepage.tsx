@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { PagePresentation, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { ButtonLink } from '@/components/controls/button';
@@ -26,19 +28,58 @@ export function MarketingHomepage({ sections, presentation, context, decorate }:
   /** Authoring chrome around each section's composition (the Studio canvas); never on the live page. */
   decorate?: SectionDecorator;
 }) {
+  const blocks = homepageBlocks(sections);
+  const overview = presentation?.overview;
+  // The page is seen whole once its last composition has been read, before whatever closes it.
+  const last = blocks.findLastIndex((block) => block.kind === 'composition');
+  // A closing followed by a form is one thing: its words beside the form, which is what they ask for.
+  const asks = blocks.findIndex((block, index) => block.kind === 'closing' && isForm(blocks[index + 1]));
   return (
     <div data-marketing-home data-marketing-page>
       <SectionFlow presentation={presentation} context={context}>
-        {homepageBlocks(sections).map((block) => {
-          const rendered = renderBlock(block, context);
-          return (
+        {blocks.map((block, index) => {
+          if (asks >= 0 && index === asks + 1) return null;
+          const rendered = index === asks ? <ClosingWords section={(block as Block<'closing'>).section} /> : renderBlock(block, context);
+          const place = (
             <SectionPlace key={block.section.id} section={block.section} presentation={presentation} context={context}>
               {decorate ? decorate(block.section, rendered) : rendered}
             </SectionPlace>
           );
+          if (index === asks) {
+            const form = blocks[index + 1]!.section;
+            const drawn = <div data-slab className="ms-form">{renderBlock(blocks[index + 1]!, context)}</div>;
+            return <div key={block.section.id} className="ms-ask">{place}<SectionPlace section={form} presentation={presentation} context={context}>{decorate ? decorate(form, drawn) : drawn}</SectionPlace></div>;
+          }
+          return overview && index === last ? <Fragment key={block.section.id}>{place}<Overview {...overview} /></Fragment> : place;
         })}
       </SectionFlow>
     </div>
+  );
+}
+
+const isForm = (block: HomepageBlock | undefined) => block?.section.kind === 'live' && block.section.part.endsWith('_form');
+
+/** A closing whose form is right beside it: no button to go and find one. */
+function ClosingWords({ section }: { section: Block<'closing'>['section'] }) {
+  return (
+    <section className="ms-ask-words" aria-labelledby={`${section.id}-heading`}>
+      <h2 id={`${section.id}-heading`}>{section.heading}</h2>
+      <p>{section.body}</p>
+      {section.secondaryCta ? <Link href={section.secondaryCta.href} className="vd-secondary">{section.secondaryCta.label}</Link> : null}
+    </section>
+  );
+}
+
+/**
+ * The page from further away (`presentation.overview`). In the mended look, on a wide window, the
+ * surface draws back over it while the visitor scrolls (`MendedSurface`); everywhere else it is two
+ * lines of words between two sections.
+ */
+function Overview({ heading, body }: NonNullable<PagePresentation['overview']>) {
+  return (
+    <section className="ms-overview" data-overview>
+      <div className="ms-overview-words"><h2>{heading}</h2>{body ? <p>{body}</p> : null}</div>
+    </section>
   );
 }
 

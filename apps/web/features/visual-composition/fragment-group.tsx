@@ -22,6 +22,8 @@ export interface FragmentCell {
   className?: string;
   /** Where the content stands in the piece; absent, in the middle. */
   place?: { x: string; y: string };
+  /** What is missing while the piece is away: words in its hollow. */
+  gap?: { title: string; body: string };
   key?: string;
 }
 
@@ -111,7 +113,7 @@ export function FragmentGroup({ id, composition: authored, cells, materials, pai
         className="fg-surface"
         data-material={materialOf(fragment)}
         data-vc-fragment={own?.['data-vc-fragment']}
-        style={{ ...pick(placement(fragment), 'clip'), '--facet': `${138 + ((index * 29) % 54)}deg`, ...paints?.[fragment], ...own?.style } as CSSProperties}
+        style={{ ...pick(placement(fragment), 'clip'), ...pick(placement(fragment), 'area'), '--facet': `${138 + ((index * 29) % 54)}deg`, ...paints?.[fragment], ...own?.style } as CSSProperties}
       />
     );
   };
@@ -138,6 +140,10 @@ export function FragmentGroup({ id, composition: authored, cells, materials, pai
           const index = ids.indexOf(cell.fragment);
           const contentClass = cx('fg-content', cell.className);
           const own = moves(cell.fragment);
+          const gap = cell.gap && own && !plain ? (
+            // Behind the piece, in its place, and gone as it sets off.
+            <span className="fg-gap" aria-hidden="true" data-vc-fragment={cell.fragment} style={{ ...own.style }}><b>{cell.gap.title}</b>{cell.gap.body ? <span>{cell.gap.body}</span> : null}</span>
+          ) : null;
           return (
             <Item
               key={cell.key ?? cell.fragment}
@@ -146,6 +152,7 @@ export function FragmentGroup({ id, composition: authored, cells, materials, pai
               data-vc-fragment={own?.['data-vc-fragment']}
               style={{ ...pick(placement(cell.fragment), 'area'), ...paints?.[cell.fragment], ...own?.style }}
             >
+              {gap}
               {plain ? null : surface(cell.fragment, index)}
               {cell.href ? (
                 <Link href={cell.href} className={contentClass} data-place-x={cell.place?.x} data-place-y={cell.place?.y}>{cell.content}</Link>

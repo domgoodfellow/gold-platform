@@ -10,7 +10,7 @@ import {
   type ContentComponent, type DemoIcon, type DemoView, type Paint, type VisualContent, type VisualDocument, type VisualMaterial, type VisualPlace,
 } from '@/lib/domain/public-site/visual-document';
 import { swapPieces,
-  GOLD_PRESETS, MATERIAL_PRESETS, joinKey, moveBorder, moveLayer, rebuilt, redraw, removeFragment, retimeSeams, setSeamStyle, splitFragment,
+  GOLD_PRESETS, MATERIAL_PRESETS, joinKey, moveBorder, moveLayer, rebuilt, redraw, removeFragment, retimePiece, setSeamStyle, splitFragment,
   type Edited, type Side,
 } from '@/features/visual-composition/authoring';
 import type { Breakpoint } from '@/features/visual-composition/composition';
@@ -31,7 +31,7 @@ const ORDER_NAMES: Record<string, string> = { 'outside-in': 'Outer pieces first'
 const EASING_NAMES: Record<string, string> = { settle: 'Settle', firm: 'Firm', smooth: 'Smooth', linear: 'Even' };
 const COMPACT_NAMES: Record<string, string> = { full: 'Full movement', reduced: 'Shorter movement', still: 'Shown whole' };
 const COMPONENT_NAMES: Record<ContentComponent | 'none', string> = { none: 'None', intro: 'Heading and actions', link: 'Link', text: 'Text', demo: 'Product demonstration' };
-const VIEW_NAMES: Record<DemoView, string> = { call: 'A call', board: 'A board of cards', steps: 'Steps of a rule', agenda: 'A day’s agenda' };
+const VIEW_NAMES: Record<DemoView, string> = { call: 'A call', board: 'A board of cards', steps: 'Steps of a rule', agenda: 'A day’s agenda', talk: 'A conversation', facts: 'A list of facts', wave: 'A voice on the line', chart: 'A chart' };
 const ICON_NAMES: Record<DemoIcon | 'none', string> = {
   none: 'No symbol', phone: 'Phone', message: 'Message', person: 'Person', mail: 'Email', bolt: 'Trigger', job: 'Job',
   calendar: 'Calendar', invoice: 'Invoice', check: 'Done', clock: 'Time', list: 'List',
@@ -49,6 +49,14 @@ function place(draft: VisualDocument, id: string, change: Partial<VisualPlace>) 
   else fragment.place = next;
 }
 
+/** What the hollow says while a piece is away; without a title it says nothing. */
+function missing(draft: VisualDocument, id: string, change: { title?: string; body?: string }) {
+  const fragment = draft.fragments.find((entry) => entry.id === id)!;
+  const next = { title: '', body: '', ...fragment.gap, ...change };
+  if (next.title) fragment.gap = next;
+  else delete fragment.gap;
+}
+
 const options = (values: readonly string[], names: Record<string, string>) => values.map((value) => ({ value, label: names[value] ?? value }));
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
@@ -61,7 +69,7 @@ function blankContent(component: ContentComponent): VisualContent {
   }
 }
 
-export function CompositionEditor({ document, onChange, piece, onPiece }: { document: VisualDocument; onChange: (document: VisualDocument) => void; piece?: string | null; onPiece?: (piece: string) => void }) {
+export function CompositionEditor({ document, onChange, piece, onPiece, only = false }: { document: VisualDocument; onChange: (document: VisualDocument) => void; piece?: string | null; onPiece?: (piece: string) => void; /** Only the chosen piece's own fields. */ only?: boolean }) {
   const [breakpoint, setBreakpoint] = useState<Breakpoint>('wide');
   const [ownId, setOwnId] = useState(document.fragments[0]!.id);
   const selectedId = piece ?? ownId;
@@ -108,6 +116,7 @@ export function CompositionEditor({ document, onChange, piece, onPiece }: { docu
 
   return (
     <div className="grid gap-6">
+      {only ? null : <>
       <Text id="vc-name" label="Name" value={document.name} onChange={(value) => set((draft) => { draft.name = value; })} />
 
       <Group title="Pieces">
@@ -135,7 +144,10 @@ export function CompositionEditor({ document, onChange, piece, onPiece }: { docu
         <ErrorText>{problem}</ErrorText>
       </Group>
 
+      </>}
+
       <Group title={selected.label}>
+        {only ? <Choice id="vc-only-width" label="Arrangement" value={breakpoint} options={VISUAL_BREAKPOINTS.map((value) => ({ value, label: WIDTH_NAMES[value] }))} onChange={(value) => setBreakpoint(value as Breakpoint)} /> : null}
         <Text id="vc-piece-label" label="Label" value={selected.label} onChange={(value) => set((draft) => { draft.fragments.find((entry) => entry.id === selected.id)!.label = value; })} />
         <Choice id="vc-piece-material" label="Material" value={selected.material} options={materialOptions} onChange={(value) => behave((draft) => { draft.fragments.find((entry) => entry.id === selected.id)!.material = value; })} />
         <ContentFields
@@ -147,6 +159,12 @@ export function CompositionEditor({ document, onChange, piece, onPiece }: { docu
             <Choice id="vc-place-x" label="Across the piece" value={selected.place?.x ?? 'center'} options={options(PLACES_ACROSS, ACROSS_NAMES)} onChange={(value) => set((draft) => { place(draft, selected.id, { x: value as VisualPlace['x'] }); })} />
             <Choice id="vc-place-y" label="Down the piece" value={selected.place?.y ?? 'center'} options={options(PLACES_DOWN, DOWN_NAMES)} onChange={(value) => set((draft) => { place(draft, selected.id, { y: value as VisualPlace['y'] }); })} />
           </div>
+        ) : null}
+        {track && selected.content ? (
+          <>
+            <Text id="vc-gap-title" label="While it is missing" value={selected.gap?.title ?? ''} onChange={(value) => set((draft) => { missing(draft, selected.id, { title: value }); })} />
+            {selected.gap ? <Text id="vc-gap-body" label="And under that" value={selected.gap.body} onChange={(value) => set((draft) => { missing(draft, selected.id, { body: value }); })} /> : null}
+          </>
         ) : null}
         <Choice
           id="vc-swap" label="Change places with" value=""
@@ -182,8 +200,8 @@ export function CompositionEditor({ document, onChange, piece, onPiece }: { docu
         ) : null}
         {track ? (
           <div className="grid gap-3">
-            <Range id="vc-track-start" label="Sets off" value={track.start} max={0.95} onChange={(value) => apply(timed(document, selected.id, { start: Math.min(value, track.end - 0.05) }))} format={percent} />
-            <Range id="vc-track-end" label="Arrives" value={track.end} min={0.05} onChange={(value) => apply(timed(document, selected.id, { end: Math.max(value, track.start + 0.05) }))} format={percent} />
+            <Range id="vc-track-start" label="Sets off" value={track.start} max={0.95} onChange={(value) => apply(retimePiece(document, selected.id, { start: Math.min(value, track.end - 0.05) }))} format={percent} />
+            <Range id="vc-track-end" label="Arrives" value={track.end} min={0.05} onChange={(value) => apply(retimePiece(document, selected.id, { end: Math.max(value, track.start + 0.05) }))} format={percent} />
             <Range id="vc-track-dx" label={`Starts across (${WIDTH_NAMES[breakpoint].toLowerCase()})`} value={track.from[breakpoint].dx} min={-VISUAL_LIMITS.offset} max={VISUAL_LIMITS.offset} step={0.5} onChange={(value) => set((draft) => { draft.motion.tracks.find((entry) => entry.fragment === selected.id)!.from[breakpoint].dx = value; })} format={(value) => value.toFixed(1)} />
             <Range id="vc-track-dy" label={`Starts down (${WIDTH_NAMES[breakpoint].toLowerCase()})`} value={track.from[breakpoint].dy} min={-VISUAL_LIMITS.offset} max={VISUAL_LIMITS.offset} step={0.5} onChange={(value) => set((draft) => { draft.motion.tracks.find((entry) => entry.fragment === selected.id)!.from[breakpoint].dy = value; })} format={(value) => value.toFixed(1)} />
             <Range id="vc-track-rot" label={`Starts turned (${WIDTH_NAMES[breakpoint].toLowerCase()})`} value={track.from[breakpoint].rot} min={-VISUAL_LIMITS.turn} max={VISUAL_LIMITS.turn} step={0.5} onChange={(value) => set((draft) => { draft.motion.tracks.find((entry) => entry.fragment === selected.id)!.from[breakpoint].rot = value; })} format={(value) => `${value.toFixed(1)}°`} />
@@ -191,6 +209,7 @@ export function CompositionEditor({ document, onChange, piece, onPiece }: { docu
         ) : null}
       </Group>
 
+      {only ? <ErrorText>{problem}</ErrorText> : <>
       <Group title={`Shape at ${WIDTH_NAMES[breakpoint].toLowerCase()} width`}>
         <Range id="vc-rough-x" label="Roughness across" value={layout.roughness.x} max={0.3} onChange={(value) => { const draft = structuredClone(document); draft.layouts[breakpoint].roughness.x = value; apply(redraw(draft, [breakpoint])); }} />
         <Range id="vc-rough-y" label="Roughness down" value={layout.roughness.y} max={0.3} onChange={(value) => { const draft = structuredClone(document); draft.layouts[breakpoint].roughness.y = value; apply(redraw(draft, [breakpoint])); }} />
@@ -263,6 +282,7 @@ export function CompositionEditor({ document, onChange, piece, onPiece }: { docu
           onChange={(value) => behave((draft) => {
             const { behavior } = draft.motion;
             behavior.mode = value as VisualDocument['motion']['behavior']['mode'];
+            if (value !== 'assembly') delete behavior.from;
             behavior.missing = value === 'repair' ? (surfaced.find((fragment) => fragment.id === selected.id) ?? surfaced[0])?.id ?? null : null;
             if (value === 'connect') behavior.origin = selected.id;
             else delete behavior.origin;
@@ -274,6 +294,7 @@ export function CompositionEditor({ document, onChange, piece, onPiece }: { docu
           <Choice id="vc-origin" label="Gold starts from" value={document.motion.behavior.origin ?? ''} options={document.fragments.map((fragment) => ({ value: fragment.id, label: fragment.label }))} onChange={(value) => behave((draft) => { draft.motion.behavior.origin = value; })} />
         ) : (
           <>
+            <Choice id="vc-from" label="Pieces come from" value={document.motion.behavior.from ?? 'around'} options={[{ value: 'around', label: 'Around their places' }, { value: 'side', label: 'The sides, as sheets' }]} onChange={(value) => behave((draft) => { if (value === 'side') draft.motion.behavior.from = 'side'; else delete draft.motion.behavior.from; })} />
             <Choice id="vc-order" label="Arrival" value={document.motion.behavior.order} options={options(ASSEMBLY_ORDERS, ORDER_NAMES)} onChange={(value) => behave((draft) => { draft.motion.behavior.order = value as VisualDocument['motion']['behavior']['order']; })} />
             <Range id="vc-stagger" label="Stagger" value={document.motion.behavior.stagger} onChange={(value) => behave((draft) => { draft.motion.behavior.stagger = value; })} />
           </>
@@ -304,16 +325,9 @@ export function CompositionEditor({ document, onChange, piece, onPiece }: { docu
         <Range id="vc-row-min" label="Shortest row" value={document.canvas.rowMin} max={VISUAL_LIMITS.rowMin} step={0.5} format={(value) => `${value}rem`} onChange={(value) => set((draft) => { draft.canvas.rowMin = value; })} />
         <Choice id="vc-compact" label="Narrow screens" value={document.canvas.compact} options={options(COMPACT_MOTION, COMPACT_NAMES)} onChange={(value) => behave((draft) => { draft.canvas.compact = value as VisualDocument['canvas']['compact']; })} />
       </Group>
+      </>}
     </div>
   );
-}
-
-/** A track's timing changed by hand; the seams beside it are re-timed to match. */
-function timed(document: VisualDocument, fragment: string, change: { start?: number; end?: number }): Edited {
-  const draft = structuredClone(document);
-  const track = draft.motion.tracks.find((entry) => entry.fragment === fragment)!;
-  Object.assign(track, change);
-  return { document: retimeSeams(draft) };
 }
 
 function nextSeed(seed: string): string {

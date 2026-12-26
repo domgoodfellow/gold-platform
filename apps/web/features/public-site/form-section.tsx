@@ -23,7 +23,7 @@ export type FormSectionContext = {
    * window's scroll (`scroll`, only where the page owns its window and `CompositionMotion` runs),
    * compositions held at a point (Studio's scrubber), or, when unset, everything shown whole.
    */
-  composition?: 'scroll' | { progress: number };
+  composition?: 'scroll' | { progress: number; sections?: Readonly<Record<string, number>> };
   /**
    * The hosting page's own actions, where it has them (a GildOps product page's, from its
    * catalogue). A composition draws them where its words ask; nothing in a revision writes them.
@@ -31,6 +31,8 @@ export type FormSectionContext = {
   pageActions?: ReactNode;
   /** What GildOps' website is made of, where it chose a look: compositions work their geometry out for it. */
   look?: SiteLook;
+  /** The words on the page can be typed over where they stand (Studio's canvas), so each says which it is. */
+  writable?: boolean;
   /** GildOps' working parts, by name, where the page is really served or previewed; a placeholder stands in elsewhere. */
   live?: Partial<Record<LivePart, ReactNode>>;
 };

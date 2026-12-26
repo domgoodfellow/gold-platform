@@ -41,6 +41,9 @@ const TOPIC_OPTIONS = INQUIRY_TOPICS.map((topic) => ({ value: topic.value, label
 
 const options = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
 
+/** What the form does where it is only shown (Studio, a private preview): nothing. */
+const shown = async (state: DemoRequestState) => state;
+
 /**
  * The one form this route has. A single page rather than a wizard: this is a request to talk,
  * not the start of Business Setup — nothing here creates an account, a membership, or an
@@ -51,10 +54,10 @@ const options = (values: readonly string[]) => values.map((value) => ({ value, l
  * request and kept on the contact GildOps' CRM creates for it.
  */
 export function DemoForm({
-  action,
+  action = shown,
   initialProduct,
 }: {
-  action: (state: DemoRequestState, formData: FormData) => Promise<DemoRequestState>;
+  action?: (state: DemoRequestState, formData: FormData) => Promise<DemoRequestState>;
   initialProduct: string | null;
 }) {
   const [state, formAction, pending] = useActionState(action, INITIAL);
@@ -163,7 +166,7 @@ function DemoFields({
         </fieldset>
       ) : null}
 
-      <div className="flex flex-col gap-1">
+      <div data-slab-break className="flex flex-col gap-1">
         <FieldLabel htmlFor="name">Your name</FieldLabel>
         <TextInput id="name" name="name" type="text" required maxLength={PUBLIC_INTAKE_LIMITS.name} autoComplete="name" defaultValue={values?.name} />
       </div>
@@ -188,7 +191,7 @@ function DemoFields({
         <TextInput id="teamSize" name="teamSize" type="text" maxLength={PUBLIC_INTAKE_LIMITS.teamSize} defaultValue={values?.teamSize} />
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div data-slab-break data-wide className="flex flex-col gap-1">
         <FieldLabel htmlFor="context">What do you need? (optional)</FieldLabel>
         <Hint id="context-hint">What you want to fix, and the tools you use now.</Hint>
         <TextArea id="context" name="context" rows={4} maxLength={PUBLIC_INTAKE_LIMITS.context} aria-describedby="context-hint" defaultValue={values?.context} />

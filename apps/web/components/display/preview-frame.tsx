@@ -18,6 +18,8 @@ const EDGE = 1;
  *   page around it scrolls naturally.
  * - `fit="viewport"` shows one reference screen, `viewportHeight` tall, scaled to fill the available
  *   width — a thumbnail of what a visitor sees first, not a cropped page.
+ * - `fit="window"` is a real window: as tall as the room it is given (`viewportHeight`, on screen), and
+ *   the document inside scrolls. `onWindow` hands it to whatever must follow that scroll.
  *
  * Unless `interactive`, the content is a picture: inert, out of the tab order and never a pointer
  * target. Stylesheets are copied from the host document when the frame loads. `publicDesign` marks
@@ -28,12 +30,12 @@ const EDGE = 1;
  * the space around it. The edge is the operator's chrome and follows the Appearance presets; what
  * is drawn inside it is the previewed experience's own. Callers never style the frame.
  */
-export function PreviewFrame({ title, children, width = 1120, fit = 'content', viewportHeight, interactive = false, publicDesign = false, className }: {
+export function PreviewFrame({ title, children, width = 1120, fit = 'content', viewportHeight, interactive = false, publicDesign = false, className, onWindow }: {
   title: string;
   children: ReactNode;
   /** The reference viewport width, in CSS pixels. */
   width?: number;
-  fit?: 'content' | 'viewport';
+  fit?: 'content' | 'viewport' | 'window';
   /** With `fit="viewport"`: the reference screen height (defaults to a 16:10 screen). */
   viewportHeight?: number;
   /** The previewed content can be operated (an editor canvas, the navigation preview). */
@@ -42,6 +44,7 @@ export function PreviewFrame({ title, children, width = 1120, fit = 'content', v
   publicDesign?: boolean;
   /** Placement of the frame in its container (spacing), never its edge. */
   className?: string;
+  onWindow?: (view: Window & typeof globalThis) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -64,10 +67,11 @@ export function PreviewFrame({ title, children, width = 1120, fit = 'content', v
     }
     document.querySelectorAll('style, link[rel="stylesheet"]').forEach((style) => doc.head.appendChild(style.cloneNode(true)));
     // The document inside never scrolls: its frame is as tall as it (content) or one screen (viewport).
-    doc.documentElement.style.overflow = 'hidden';
+    doc.documentElement.style.overflow = fit === 'window' ? 'auto' : 'hidden';
     doc.body.style.margin = '0';
     if (!interactive) root.setAttribute('inert', '');
     setTarget(root);
+    if (doc.defaultView) onWindow?.(doc.defaultView);
   };
 
   useEffect(() => {
@@ -97,7 +101,7 @@ export function PreviewFrame({ title, children, width = 1120, fit = 'content', v
   // edge's two border pixels come out of the space the viewport is scaled into.
   const room = available === null ? null : Math.max(0, available - EDGE * 2);
   const scale = room === null ? 1 : fit === 'viewport' ? room / width : Math.min(1, room / width);
-  const frameHeight = fit === 'viewport' ? screen : contentHeight;
+  const frameHeight = fit === 'viewport' ? screen : fit === 'window' ? Math.max(320, screen / scale) : contentHeight;
 
   return (
     <div ref={host} className={cx('flex w-full min-w-0 justify-center', className)}>

@@ -42,6 +42,8 @@
 /* A surface is positioned against the whole group, not its cell, so its outline is in the same
    coordinates as every other fragment and the seams. */
 .fg-surface {
+  /* Where the piece stands in the grid, at the width it is laid out for: what the mended surface cuts it from. */
+  --area: var(--area-compact);
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -68,6 +70,18 @@
 .fg-cell:hover > .fg-surface,
 .fg-cell:focus-within > .fg-surface { --hover-light: 0.2; }
 
+/* What is missing, said in the hollow a piece has yet to fill. */
+.fg-gap {
+  position: absolute;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+  padding: 2.5rem calc(var(--cell-pad-inline, 1.75rem) + 1.5rem);
+  opacity: clamp(0, 1 - var(--vc-progress) * 9, 1);
+  pointer-events: none;
+}
 .fg-content {
   position: relative;
   z-index: 2;
@@ -127,6 +141,33 @@ a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
 .vd-demo[data-view='agenda'] .vd-demo-meta { grid-column: 1; grid-row: 1; text-align: start; font-variant-numeric: tabular-nums; }
 .vd-demo[data-view='agenda'] .vd-demo-text { grid-column: 2; grid-row: 1; }
 .vd-demo[data-view='agenda'] .vd-demo-icon { grid-column: 3; grid-row: 1; width: 1.5rem; height: 1.5rem; }
+/* A conversation: who is speaking over what they say. */
+.vd-demo[data-view='talk'] .vd-demo-items { gap: 1rem; }
+.vd-demo[data-view='talk'] .vd-demo-item { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
+.vd-demo[data-view='talk'] .vd-demo-meta { grid-row: 1; text-align: start; }
+/* Facts: what each is on the left, its answer on the right. */
+.vd-demo[data-view='facts'] .vd-demo-item { padding-block: 0.625rem; border-bottom: 1px solid var(--demo-rule); }
+.vd-demo[data-view='facts'] .vd-demo-item:last-child { border-bottom: 0; }
+.vd-demo[data-view='facts'] .vd-demo-item:has(.vd-demo-meta) { grid-template-columns: auto minmax(0, 1fr); }
+.vd-demo[data-view='facts'] .vd-demo-meta { grid-column: 1; grid-row: 1; text-align: start; }
+.vd-demo[data-view='facts'] .vd-demo-item:has(.vd-demo-meta) .vd-demo-text { text-align: end; }
+.vd-demo[data-view='facts'] .vd-demo-item[data-marked]::before, .vd-demo[data-view='talk'] .vd-demo-item[data-marked]::before { display: none; }
+.vd-demo[data-view='facts'] .vd-demo-item[data-marked] .vd-demo-text { color: var(--seam-metal); }
+/* A voice on the line. */
+.vd-demo[data-view='wave'] .vd-demo-items { order: 1; }
+.vd-demo[data-view='wave'] .vd-demo-voice { order: 2; }
+.vd-demo-item[data-lead]:not(:has(.vd-demo-icon)) { grid-template-columns: minmax(0, 1fr); }
+.vd-demo[data-view] .vd-demo-item[data-lead]:not(:has(.vd-demo-icon)) .vd-demo-meta { grid-column: 1; grid-row: 2; text-align: start; white-space: normal; }
+.vd-demo-voice { display: flex; align-items: center; gap: 3px; height: 3.25rem; }
+.vd-demo-voice i { flex: 1; max-width: 4px; border-radius: 2px; background: var(--muted); }
+@keyframes vd-voice { from { transform: scaleY(0.35); } to { transform: none; } }
+@media (prefers-reduced-motion: no-preference) { .vd-demo-voice i { animation: vd-voice 1.5s ease-in-out infinite alternate; } }
+/* A chart: bars from a common foot. */
+.vd-demo[data-view='chart'] .vd-demo-items { display: flex; align-items: flex-end; gap: 0.5rem; height: 5.75rem; }
+.vd-demo[data-view='chart'] .vd-demo-item { display: flex; flex: 1; align-items: flex-end; height: 100%; }
+.vd-demo[data-view='chart'] .vd-demo-item[data-marked]::before { display: none; }
+.vd-demo-bar { width: 100%; background: color-mix(in srgb, currentColor 17%, transparent); }
+.vd-demo-item[data-marked] > .vd-demo-bar { background: linear-gradient(var(--seam-reflection), var(--seam-metal)); }
 /* A board: columns of cards. */
 .vd-demo-board { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.5rem; }
 .vd-demo-column { display: grid; align-content: start; gap: 0.5rem; min-width: 0; }
@@ -341,7 +382,7 @@ a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
     grid-template-rows: repeat(var(--rows-medium), minmax(var(--row-min, 0px), 1fr));
   }
   .fg-cell { grid-area: var(--area-medium); }
-  .fg-surface { clip-path: var(--clip-medium); }
+  .fg-surface { --area: var(--area-medium); clip-path: var(--clip-medium); }
   .fg-content { padding-inline: calc(var(--cell-pad-inline, 1.75rem) + var(--seam-reach-medium)); }
   .fg-seams[data-breakpoint='compact'] { display: none; }
   .fg-seams[data-breakpoint='medium'] { display: block; }
@@ -352,7 +393,7 @@ a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
     grid-template-rows: repeat(var(--rows-wide), minmax(var(--row-min, 0px), 1fr));
   }
   .fg-cell { grid-area: var(--area-wide); }
-  .fg-surface { clip-path: var(--clip-wide); }
+  .fg-surface { --area: var(--area-wide); clip-path: var(--clip-wide); }
   .fg-content { padding-inline: calc(var(--cell-pad-inline, 1.75rem) + var(--seam-reach-wide)); }
   .fg-seams[data-breakpoint='medium'] { display: none; }
   .fg-seams[data-breakpoint='wide'] { display: block; }

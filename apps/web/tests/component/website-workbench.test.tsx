@@ -276,6 +276,54 @@ describe('the header and footer every page shares', () => {
     expect(await saved()).toEqual(before);
   });
 
+  it('starts GildOps\' homepage in one step, lists its pieces, times them, and undoes and redoes every change', async () => {
+    const user = userEvent.setup();
+    renderWorkbench(revision([], { frame: null }), { frame: { ...FRAME, experience: 'gildops_marketing' } });
+    const saved = async () => {
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      return JSON.parse(String(actions.saveDraftAction.mock.calls.at(-1)![1].get('content'))) as WebsiteContent;
+    };
+    const before = await saved();
+    const undo = screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement;
+    expect(undo.disabled).toBe(true);
+    expect(screen.queryByRole('region', { name: 'Arrivals' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Use the starting homepage' }));
+    await user.click(screen.getByRole('button', { name: 'Replace sections' }));
+    const started = await saved();
+    expect(started.frame).toEqual({ look: 'mended' });
+    expect(started.pages[0]!.presentation?.overview?.heading).toBe('One surface, end to end.');
+
+    // A piece is chosen in Structure and worked on by itself.
+    const opening = within(structure()).getByRole('group', { name: 'Pieces of Opening' });
+    await user.click(within(opening).getByRole('button', { name: 'Invoices' }));
+    expect((screen.getByLabelText('Label') as HTMLInputElement).value).toBe('Invoices');
+    expect(screen.queryByLabelText('New template name')).toBeNull();
+
+    const bar = () => within(screen.getByRole('region', { name: 'Arrivals' })).getByRole('button', { name: /^Invoices: / });
+    const timing = bar().getAttribute('aria-label');
+    bar().focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(bar().getAttribute('aria-label')).not.toBe(timing);
+    // Changes close together are one step; undoing it all returns to exactly the saved draft.
+    while (!undo.disabled) await user.click(undo);
+    expect(await saved()).toEqual(before);
+    const redo = screen.getByRole('button', { name: 'Redo' }) as HTMLButtonElement;
+    while (!redo.disabled) await user.click(redo);
+    expect((await saved()).pages[0]!.sections).toHaveLength(6);
+  });
+
+  it('shows every page on the map, and opens the one chosen', async () => {
+    const user = userEvent.setup();
+    const working = revision([]);
+    renderWorkbench({ ...working, pages: [...working.pages, { ...working.pages[0]!, id: newId(), name: 'About', slug: 'about', isHome: false }] });
+    await user.click(screen.getByRole('button', { name: 'Map' }));
+    expect(screen.getByRole('button', { name: 'Open Home' }).getAttribute('aria-current')).toBe('page');
+    await user.click(screen.getByRole('button', { name: 'Open About' }));
+    expect(screen.getByRole('button', { name: 'Edit' }).getAttribute('aria-pressed')).toBe('true');
+    expect((screen.getByLabelText('Path') as HTMLInputElement).value).toBe('about');
+    expect(screen.queryByText('Unsaved changes')).toBeNull();
+  });
+
   it('offers built-in pages, products and working parts to no other website', () => {
     renderWorkbench(revision([]));
     expect(within(structure()).queryByRole('list', { name: 'Built-in pages' })).toBeNull();

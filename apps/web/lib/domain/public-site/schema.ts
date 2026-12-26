@@ -62,7 +62,9 @@ export const PagePresentationSchema = z.object({
   flow: z.enum(PAGE_FLOWS).optional(),
   /** How the page's sections arrive. Absent: they do not move. */
   entrance: z.enum(SECTION_ENTRANCES).optional(),
-}).strict().refine((value) => value.flow !== undefined || value.entrance !== undefined, 'Choose how the page moves, or leave it out.');
+  /** Before its closing the page is seen whole from further away, with these words beside it. */
+  overview: z.object({ heading: z.string().trim().min(1).max(120), body: z.string().trim().max(300) }).strict().optional(),
+}).strict().refine((value) => value.flow !== undefined || value.entrance !== undefined || value.overview !== undefined, 'Choose how the page moves, or leave it out.');
 export type PagePresentation = z.infer<typeof PagePresentationSchema>;
 
 /** A section's own arrival, in place of its page's; `none` keeps it still. Compositions and connected sections own their motion. */
