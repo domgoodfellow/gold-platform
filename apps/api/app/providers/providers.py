@@ -31,6 +31,10 @@ class UpstreamUnavailable(UpstreamRefused):
     it could not complete; it did not find a problem."""
 
 
+class UpstreamBusy(UpstreamUnavailable):
+    """The provider turned the request away for now (a rate limit) and did nothing with it."""
+
+
 class CredentialRejected(UpstreamRefused):
     """The provider refused GildOps' own credential -- missing, invalid, restricted or suspended.
 
@@ -81,6 +85,20 @@ def tenant_email_for(provider_key: str):
     return None
 
 
+def voice_agents_for(provider_key: str):
+    """The module that holds voices and live test conversations at `provider_key`, or `None`.
+
+    `app.services.agents.voice_tests` asks for it by the key of the assigned account and never
+    imports a vendor. Not the telephone `voice_agent` adapter: that is an external project GildOps
+    asks to answer a call, this is an agent GildOps defines at the provider itself.
+    """
+    if provider_key == "elevenlabs":
+        from app.providers.elevenlabs import agents
+
+        return agents
+    return None
+
+
 def reconciliation_name_for(provider_key: str):
     if provider_key == "twilio":
         from app.providers.twilio.accounts import subaccount_name
@@ -119,6 +137,10 @@ def operations_for(provider_key: str) -> dict[str, Operation] | None:
         return OPERATIONS
     if provider_key == "voice_agent":
         from app.providers.voice_agent.accounts import OPERATIONS
+
+        return OPERATIONS
+    if provider_key == "elevenlabs":
+        from app.providers.elevenlabs.accounts import OPERATIONS
 
         return OPERATIONS
     return None

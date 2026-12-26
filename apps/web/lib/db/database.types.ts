@@ -15162,6 +15162,83 @@ export type Database = {
           },
         ]
       }
+      voice_agent_bindings: {
+        Row: {
+          assistant_id: string | null
+          configuration_hash: string | null
+          created_at: string
+          creation_attempted_at: string | null
+          draft_number: number | null
+          external_agent_id: string | null
+          external_version_id: string | null
+          id: string
+          lease_expires_at: string | null
+          lease_test_id: string | null
+          organization_id: string
+          provider_account_id: string
+          synchronized_at: string | null
+        }
+        Insert: {
+          assistant_id?: string | null
+          configuration_hash?: string | null
+          created_at?: string
+          creation_attempted_at?: string | null
+          draft_number?: number | null
+          external_agent_id?: string | null
+          external_version_id?: string | null
+          id?: string
+          lease_expires_at?: string | null
+          lease_test_id?: string | null
+          organization_id: string
+          provider_account_id: string
+          synchronized_at?: string | null
+        }
+        Update: {
+          assistant_id?: string | null
+          configuration_hash?: string | null
+          created_at?: string
+          creation_attempted_at?: string | null
+          draft_number?: number | null
+          external_agent_id?: string | null
+          external_version_id?: string | null
+          id?: string
+          lease_expires_at?: string | null
+          lease_test_id?: string | null
+          organization_id?: string
+          provider_account_id?: string
+          synchronized_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_agent_bindings_organization_id_assistant_id_fkey"
+            columns: ["organization_id", "assistant_id"]
+            isOneToOne: false
+            referencedRelation: "ai_assistants"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "voice_agent_bindings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_agent_bindings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_agent_bindings_provider_account_id_fkey"
+            columns: ["provider_account_id"]
+            isOneToOne: false
+            referencedRelation: "platform_provider_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voice_agent_events: {
         Row: {
           event_id: string
@@ -15278,6 +15355,101 @@ export type Database = {
           },
           {
             foreignKeyName: "voice_agent_sessions_provider_account_id_fkey"
+            columns: ["provider_account_id"]
+            isOneToOne: false
+            referencedRelation: "platform_provider_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_agent_tests: {
+        Row: {
+          assistant_id: string | null
+          client_ended_at: string | null
+          configuration: Json
+          created_at: string
+          draft_number: number
+          external_conversation_id: string | null
+          id: string
+          instructions: string
+          max_seconds: number
+          model: string
+          name: string
+          organization_id: string
+          provider_account_id: string
+          provider_evidence: Json | null
+          provider_status: string | null
+          reported_seconds: number | null
+          settled_at: string | null
+          started_by: string
+          state: string
+        }
+        Insert: {
+          assistant_id?: string | null
+          client_ended_at?: string | null
+          configuration: Json
+          created_at?: string
+          draft_number: number
+          external_conversation_id?: string | null
+          id: string
+          instructions: string
+          max_seconds: number
+          model: string
+          name: string
+          organization_id: string
+          provider_account_id: string
+          provider_evidence?: Json | null
+          provider_status?: string | null
+          reported_seconds?: number | null
+          settled_at?: string | null
+          started_by: string
+          state?: string
+        }
+        Update: {
+          assistant_id?: string | null
+          client_ended_at?: string | null
+          configuration?: Json
+          created_at?: string
+          draft_number?: number
+          external_conversation_id?: string | null
+          id?: string
+          instructions?: string
+          max_seconds?: number
+          model?: string
+          name?: string
+          organization_id?: string
+          provider_account_id?: string
+          provider_evidence?: Json | null
+          provider_status?: string | null
+          reported_seconds?: number | null
+          settled_at?: string | null
+          started_by?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_agent_tests_organization_id_assistant_id_fkey"
+            columns: ["organization_id", "assistant_id"]
+            isOneToOne: false
+            referencedRelation: "ai_assistants"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "voice_agent_tests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_agent_tests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_agent_tests_provider_account_id_fkey"
             columns: ["provider_account_id"]
             isOneToOne: false
             referencedRelation: "platform_provider_accounts"
@@ -17181,6 +17353,15 @@ export type Database = {
         Args: { p_call_id: string; p_route_id: string }
         Returns: Json
       }
+      admit_voice_agent_test: {
+        Args: {
+          p_assistant_id: string
+          p_expected_draft: number
+          p_organization_id: string
+          p_test_id: string
+        }
+        Returns: string
+      }
       advance_route_round_robin: {
         Args: { p_organization_id: string; p_route_id: string }
         Returns: number
@@ -17777,6 +17958,7 @@ export type Database = {
         }
         Returns: string
       }
+      claim_voice_agent_binding: { Args: { p_test_id: string }; Returns: Json }
       claim_voice_agent_transfer: {
         Args: { p_session_id: string }
         Returns: Json
@@ -18554,6 +18736,10 @@ export type Database = {
         Returns: undefined
       }
       end_support_session: { Args: { p_id: string }; Returns: undefined }
+      end_voice_agent_test: {
+        Args: { p_organization_id: string; p_test_id: string }
+        Returns: boolean
+      }
       engagement_deliverable_summaries: {
         Args: { p_engagement_id: string; p_organization_id: string }
         Returns: {
@@ -18861,6 +19047,10 @@ export type Database = {
         }
         Returns: string
       }
+      issue_voice_agent_test: {
+        Args: { p_external_conversation_id: string; p_test_id: string }
+        Returns: undefined
+      }
       knowledge_article_page: {
         Args: {
           p_category?: string
@@ -19041,6 +19231,10 @@ export type Database = {
           p_to_number: string
         }
         Returns: string
+      }
+      open_voice_agent_tests: {
+        Args: { p_organization_id: string }
+        Returns: Json
       }
       opportunity_stage_summary: {
         Args: { p_organization_id: string }
@@ -20429,6 +20623,16 @@ export type Database = {
         }
         Returns: string
       }
+      record_voice_agent_binding: {
+        Args: {
+          p_configuration_hash?: string
+          p_event: string
+          p_external_agent_id?: string
+          p_external_version_id?: string
+          p_test_id: string
+        }
+        Returns: undefined
+      }
       record_voice_agent_event: {
         Args: {
           p_event_id: string
@@ -21379,6 +21583,16 @@ export type Database = {
         Args: { p_id: string; p_schedulable: boolean }
         Returns: undefined
       }
+      settle_voice_agent_test: {
+        Args: {
+          p_evidence?: Json
+          p_provider_status?: string
+          p_seconds?: number
+          p_state: string
+          p_test_id: string
+        }
+        Returns: string
+      }
       skip_undecided_import_rows: {
         Args: { p_organization_id: string; p_run_id: string }
         Returns: number
@@ -21793,11 +22007,20 @@ export type Database = {
         Args: { p_resource_id: string }
         Returns: undefined
       }
+      voice_agent_configuration: {
+        Args: { p_assistant_id: string; p_organization_id: string }
+        Returns: Json
+      }
+      voice_agent_readiness: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
       voice_agent_session_context: {
         Args: { p_session_id: string }
         Returns: Json
       }
       voice_agent_session_overview: { Args: never; Returns: Json }
+      voice_agent_test_context: { Args: { p_test_id: string }; Returns: Json }
       withdraw_notification_consent: { Args: never; Returns: undefined }
       withdraw_service_disclosure: {
         Args: {

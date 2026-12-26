@@ -1,6 +1,7 @@
 import type { Database, Db } from "@/lib/db/types";
 import { fromDatabaseError } from "@/lib/domain/errors";
 import type { Capability } from "@/lib/domain/tenancy/capabilities";
+import type { AgentVoice } from "./voice";
 
 export type Agent = Database["public"]["Tables"]["ai_assistants"]["Row"];
 export type Deployment =
@@ -17,9 +18,26 @@ export type AgentConfiguration = {
   escalation?: string;
   tools?: string[];
   policy?: string;
+  /** Where it is meant to answer. `voice` gives it voice settings and a live test; deploying it is still a separate act. */
+  channel?: Channel | "";
+  /** The template it was created from, as evidence only: changing a template never changes an agent. */
+  template?: { key: string; version: number };
+  identity?: string;
+  objectives?: string;
+  voice?: AgentVoice;
   /** Which suggestions it may make for a person to decide. Absent on agents saved before the choice existed: every one its policy allows. */
   actions?: string[];
 };
+export const PURPOSES = [
+  "General assistant",
+  "Customer service",
+  "Sales assistant",
+  "Support assistant",
+  "Scheduling assistant",
+  "Receptionist",
+  "Finance assistant",
+  "Developer",
+] as const;
 export const CHANNELS = {
   operator_copilot: "Internal Assistant",
   website_chat: "Website",
@@ -112,7 +130,9 @@ export function deploymentReadiness(
   if (!["operator_copilot", "website_chat"].includes(deployment.surface))
     return {
       state: "Unavailable",
-      reason: `${CHANNELS[deployment.surface as Channel]} conversational runtime is not implemented. Configuration only; human-supervised assistance stays in the owning workspace.`,
+      reason: deployment.surface === "voice"
+        ? "Answering telephone calls is not available yet. A voice agent can be tested from its own page."
+        : `${CHANNELS[deployment.surface as Channel]} conversational runtime is not implemented. Configuration only; human-supervised assistance stays in the owning workspace.`,
     };
   if (!entitled)
     return {

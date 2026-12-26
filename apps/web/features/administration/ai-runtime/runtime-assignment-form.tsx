@@ -60,8 +60,8 @@ export function RuntimeAssignmentForm({
       </div>
       <div className="flex flex-col gap-1">
         <FieldLabel htmlFor="model">Model</FieldLabel>
-        <TextInput id="model" name="model" required defaultValue={current?.model ?? ''} placeholder="e.g. gpt-5.5, claude-opus-5, gemini-3-pro" />
-        <Hint>Runtime configuration, not a catalogue entry — vendors change these too often for one.</Hint>
+        <TextInput id="model" name="model" required defaultValue={current?.model ?? (capability === 'voice_agent_test' ? 'eleven_flash_v2_5' : '')} placeholder="e.g. gpt-5.5, claude-opus-5, gemini-3-pro" />
+        {capability === 'voice_agent_test' ? <Hint>A speech model: eleven_flash_v2_5, eleven_multilingual_v2, eleven_v4_turbo, or eleven_flash_v2 for English only.</Hint> : <Hint>Runtime configuration, not a catalogue entry — vendors change these too often for one.</Hint>}
       </div>
       <ErrorText>{state.error}</ErrorText>
       <Button type="submit" className="w-fit" disabled={pending || accountsForProvider.length === 0}>

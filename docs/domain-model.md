@@ -1931,6 +1931,10 @@ When a new concept is introduced, define it here if it becomes part of the durab
 
 `organization_business_profiles` owns versioned business nouns, labels and destination keys. It is organization configuration, not permission or record identity. `voice_receptionist_configs` references a published external deployment with explicit duration and monthly voice budget. `voice_agent_sessions` pins the admitted call, organization, route, provider account, runtime and deployment revision; provider-reported usage and signed events belong to that session. Unknown duration reserves the maximum admitted duration. An uncertain carrier transfer is not a completed transfer.
 
+## Agent template, voice agent and voice test
+
+An **agent template** is GildOps' starting point, the same for every business and kept in code. An **agent** made from one is the business's own draft. A **provider agent** (`voice_agent_bindings`) is the private copy a voice provider holds of that agent for testing; its id is never the agent's identity and it is not a deployment. A **voice test** (`voice_agent_tests`) is one admitted conversation with one saved draft, held in the browser. It is not a call: it has no route, number, carrier or contact, and its usage is measured apart from calls.
+
 ## Canonical CRM identity (approved V1.1)
 
 Contact is the organization-scoped identity of an external Person or Company, never a synonym for paying Customer. Each has its own stable contact ID. Unspecified is an explicit legacy classification state, never inferred from names or domains. Typed details describe identity; affiliations link a Person to Companies with title, primary designation and active/historical state. Lifecycle and temperature belong to each independent organization relationship. Opportunities are potential transactions linked to Contacts; Tasks are obligations and Activity is recorded history. Company membership does not propagate lifecycle, duplicate identity or merge records.

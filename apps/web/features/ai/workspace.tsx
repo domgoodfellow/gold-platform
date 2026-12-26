@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -8,22 +8,18 @@ import {
   Boxes,
   Activity,
   TriangleAlert,
-  Plus,
   Play,
 } from "lucide-react";
 import { AppPage } from "@/components/layout/app-page";
 import { PageHeader } from "@/components/headers/page-header";
-import { Button, ButtonLink } from "@/components/controls/button";
-import { TextInput, TextArea } from "@/components/controls/inputs";
+import { ButtonLink } from "@/components/controls/button";
 import {
   PageDrawer,
-  PageDrawerTrigger,
   PageDrawerContent,
   PageDrawerHeader,
   PageDrawerTitle,
   PageDrawerDescription,
   PageDrawerBody,
-  PageDrawerFooter,
 } from "@/components/panels/page-drawer";
 import { useLocationNavigation } from "@/components/navigation/workspace-crumbs";
 import { useWorkspaceRail } from "@/components/panels/workspace-right-rail";
@@ -34,127 +30,10 @@ import {
   TOOL_CATALOGUE,
   type Channel,
 } from "@/lib/domain/ai/agents";
-import { saveAgent } from "./actions";
-import { AgentIcon, Badge, Field, cell } from "./ui";
+import { NewAgent } from "./new-agent";
+import { AgentIcon, Badge, cell } from "./ui";
 import { MetricTile, OperationalPanel, PanelState } from "@/components/operational/primitives";
 import { SelectField } from '@/components/controls/select-field';
-
-export function NewAgent({
-  organizationId,
-  canManage,
-  openFromAddress = false,
-}: {
-  organizationId: string;
-  canManage: boolean;
-  /** Opens at once for `?create=1` (a Dashboard card's Create agent), for one who may create. */
-  openFromAddress?: boolean;
-}) {
-  const search = useSearchParams();
-  const requested = openFromAddress && canManage && search.get("create") === "1";
-  const [open, setOpen] = useState(requested),
-    [error, setError] = useState(""),
-    [pending, start] = useTransition();
-  const router = useRouter();
-  const change = (next: boolean) => {
-    setOpen(next);
-    // Closing forgets the request, so Back or a refresh does not open it again.
-    if (!next && requested) router.replace(`/organizations/${organizationId}/ai/agents`, { scroll: false });
-  };
-  return (
-    <PageDrawer widthKey="ai.agent.create" open={open} onOpenChange={change}>
-      <PageDrawerTrigger asChild>
-        <Button disabled={!canManage}>
-          <Plus size={15} />
-          New agent
-        </Button>
-      </PageDrawerTrigger>
-      <PageDrawerContent>
-        <PageDrawerHeader>
-          <PageDrawerTitle>New agent</PageDrawerTitle>
-          <PageDrawerDescription>
-            Start with a draft. Publish a version before deploying.
-          </PageDrawerDescription>
-        </PageDrawerHeader>
-        <form
-          id="new-agent-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
-            start(async () => {
-              const result = await saveAgent(organizationId, {
-                id: null,
-                name: String(form.get("name")),
-                instructions: String(form.get("instructions")),
-                configuration: {
-                  description: String(form.get("description")),
-                  purpose: String(form.get("purpose")),
-                  policy: "read_only",
-                  tools: [],
-                },
-                draft: null,
-              });
-              if (result.error) setError(result.error);
-              else {
-                setOpen(false);
-                router.push(
-                  `/organizations/${organizationId}/ai/agents/${result.id}`,
-                );
-              }
-            });
-          }}
-        >
-          <div className="space-y-5">
-            <Field label="Name">
-              <TextInput
-                name="name"
-                required
-                maxLength={100}
-                placeholder="Customer service agent"
-              />
-            </Field>
-            <Field label="Description">
-              <TextArea name="description" maxLength={1000} />
-            </Field>
-            <Field label="Purpose">
-              <SelectField name="purpose" options={[...[
-                  "General assistant",
-                  "Customer service",
-                  "Sales assistant",
-                  "Support assistant",
-                  "Scheduling assistant",
-                  "Receptionist",
-                ].map((p) => ({ value: p, label: p }))]} />
-            </Field>
-            <Field label="Starting instructions">
-              <TextArea
-                name="instructions"
-                maxLength={8000}
-                placeholder="Describe the work this agent should help with."
-              />
-            </Field>
-            {error && (
-              <p role="alert" className="text-sm text-danger">
-                {error}
-              </p>
-            )}
-          </div>
-        </form>
-          <PageDrawerFooter>
-            <Button
-              type="button"
-              tone="secondary"
-              onClick={() => change(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" form="new-agent-form" disabled={pending}>
-              {pending ? "Creating…" : "Create draft"}
-            </Button>
-          </PageDrawerFooter>
-      </PageDrawerContent>
-    </PageDrawer>
-  );
-}
 
 export function AiWorkspace({
   organizationId,
@@ -162,8 +41,10 @@ export function AiWorkspace({
   view = "",
   canManage,
   configure,
+  organizationName,
 }: {
   organizationId: string;
+  organizationName: string;
   data: AiWorkspaceData;
   view?: string;
   canManage: boolean;
@@ -201,6 +82,7 @@ export function AiWorkspace({
       )
     : data.agents;
   const agents = view ? candidates : candidates.filter(a => a.status === "active");
+  const shown = Math.min(agents.length, view === "agents" ? 100 : 8);
   const visibleDeployments = data.deployments.filter(d => (!selectedChannel || d.surface === selectedChannel) &&
     (!(search.get("q") || search.get("status")) || data.agents.some(a => a.id === d.assistant_id)));
   const agentTable = (
@@ -224,7 +106,7 @@ export function AiWorkspace({
             <Badge>{a.status}</Badge>
           </Link>
         ))}
-        {!agents.length && <PanelState action={<NewAgent organizationId={organizationId} canManage={canManage} />}>No agents yet. Create a draft, test it, then publish a version to deploy it.</PanelState>}
+        {!agents.length && <PanelState action={<NewAgent organizationId={organizationId} organizationName={organizationName} canManage={canManage} />}>No agents yet. Create a draft, test it, then publish a version to deploy it.</PanelState>}
       </div>
       <div className="hidden max-w-full overflow-x-auto sm:block">
         <table className="w-full min-w-[640px]">
@@ -307,7 +189,7 @@ export function AiWorkspace({
         )}
       </div>
       <p className="mt-3 text-xs text-muted">
-        {Math.min(agents.length, view === "agents" ? 100 : 8)} agents shown · bounded preview
+        {shown} {shown === 1 ? "agent" : "agents"} shown
       </p>
     </OperationalPanel>
   );
@@ -446,7 +328,7 @@ export function AiWorkspace({
         title={title}
         meta={!view || view === "activity" ? <SelectField aria-label="Date range" value={String(data.days)} onValueChange={(next) => filter("days", next)} options={[{ value: '30', label: 'Last 30 days' }, { value: '7', label: 'Last 7 days' }]} /> : undefined}
         actions={<>
-          <NewAgent organizationId={organizationId} canManage={canManage} openFromAddress={view === "agents"} />
+          <NewAgent organizationId={organizationId} organizationName={organizationName} canManage={canManage} openFromAddress={view === "agents"} />
           {canManage ? <ButtonLink tone="secondary" href={`${base}/agents`}>
             <Play aria-hidden />
             Test agent

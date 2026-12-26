@@ -34,6 +34,7 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-26
 
+- **You can create a receptionist and talk to it.** New agent starts from one of seven templates. A voice agent has a greeting, languages and a voice chosen by listening, and Test agent holds a live conversation with the saved draft in the browser. A test cannot send, book or transfer anything, and telephone calls are not answered yet. GildOps adds its ElevenLabs account under Providers and assigns Voice agent testing in AI Runtime. Each business has 60 minutes of testing a month. Database update `20261226200000`.
 - **GildOps' homepage is the mended one.** The published homepage becomes stone joined with gold, in the concept's scenes, white on a light screen and black on a dark one, with the consultation form at the end. The earlier one stays in the website's history, and an unchanged draft is brought up to date with it. Database update `20261226190000`.
 - **The mended look keeps the site's header and footer**, and has a light and a dark stone instead of being dark on every screen.
 - **Arrivals is always under the canvas.** It shows Play and Show finished on every page of GildOps' website, and says when nothing on the page arrives in pieces yet. Look and colours is now Look and material.

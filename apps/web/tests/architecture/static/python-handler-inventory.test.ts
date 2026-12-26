@@ -69,6 +69,7 @@ const INVENTORY: { file: string; route: string; trust: Trust; runtime?: 'node' }
   { file: 'tasks/integration_sync', route: '/tasks/integration-sync', trust: 'cron-secret' },
   { file: 'commands/ai/ask', route: '/ai/ask', trust: 'bearer-token' },
   { file: 'commands/ai/draft_configuration', route: '/ai/draft-configuration', trust: 'bearer-token' },
+  { file: 'commands/ai/voice', route: '/ai/voice', trust: 'bearer-token' },
   { file: 'commands/crm/change_customer_stage', route: '/crm/change-customer-stage', trust: 'bearer-token' },
   { file: 'commands/communications/voice_operations', route: '/voice/operate', trust: 'bearer-token' },
   { file: 'commands/communications/voice_wrap_up_call', route: '/voice/wrap-up-call', trust: 'bearer-token' },

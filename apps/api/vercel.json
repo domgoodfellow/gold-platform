@@ -45,6 +45,10 @@
       "destination": "/api/commands/ai/ask"
     },
     {
+      "source": "/ai/voice",
+      "destination": "/api/commands/ai/voice"
+    },
+    {
       "source": "/ai/draft-configuration",
       "destination": "/api/commands/ai/draft_configuration"
     },

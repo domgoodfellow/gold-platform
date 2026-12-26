@@ -22,6 +22,22 @@ The drawer's Context names the agent that answers next. For someone with `organi
 
 Under a suggest or human-approval policy, Suggestions lists what the agent may propose (a Work item draft, moving a job, a calendar event), each with its owning workspace. An agent saved without the list keeps every suggestion its policy allows; the database refuses a suggestion it does not know. Suggestions never widen a read-only policy, and the person's own permissions still decide whether one can be carried out.
 
+## Creating an agent
+
+New agent first asks for a template, then only for what that template needs. The seven are Internal Assistant, Receptionist, Customer Service, Sales Representative, Finance Assistant, Developer and Blank Agent (`apps/web/lib/domain/ai/templates.ts`). A template's words are copied into a draft the business owns: nothing links the two afterwards, and the draft keeps the template's name and version only as a record. A template grants no tool; the ones that suit it are named for a person to allow. What a template's agent cannot do yet is stated before the draft is created.
+
+General says where the agent answers. That choice changes which sections it has; it deploys nothing. Voice adds the Voice section, its greetings under Instructions, and Test agent.
+
+## Voice agents
+
+Instructions holds the greeting (and one for each other language), identity, objectives, core instructions, tone, boundaries and escalation. Review all shows the saved draft exactly as it is spoken: the business's words, then the platform rules nobody can edit.
+
+Voice holds the chosen voice, the languages, the settings the assigned model takes, and the longest test. Choose voice opens the voice browser: search, collection, gender and language, a page at a time, with a sample of each. One sample plays at a time and stops when the drawer closes. A saved voice that has gone is said to be gone and is never replaced. Voices made in GildOps' own provider account appear only to the operating organization. Without a working voice service the section says what is missing, and only GildOps staff see the link to AI answering.
+
+Test agent opens a drawer that runs the saved draft, named by its number. It says what is missing before it can start, and starts only when pressed. States: Checking, Not ready, Ready, Waiting for the microphone, Connecting, Listening, Speaking, Ended, Disconnected and Failed. The transcript is shown while the drawer is open and is not kept by GildOps. Saving a newer draft during a conversation offers a restart with it. Closing the drawer, leaving the page or reaching the limit ends the conversation and releases the microphone. The length shown afterwards is the one the provider reported, or nothing.
+
+A test needs `organization.manage`, `assistant.ask` and the assistant entitlement. It has no tools, so it can change nothing in the business; it publishes nothing and answers no telephone call.
+
 ## Work types review in the Agent drawer
 
 From Work types, the drawer's Context names the selected Work type. The Work types review reads every type in the business with exact counts of linked Work items (and open ones), catalog items, workflow steps and rules naming it, staffing requirements, checklist template steps, stages, archived and online-bookable state. Links customers already hold to a bookable type and outside systems are not counted; the evidence says so. Test-like names and similar names are clues for a person to check, never findings. Beneath the answer, Work types checked lists the types as they stand now, each opening in Work types.

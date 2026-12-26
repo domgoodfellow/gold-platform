@@ -883,6 +883,10 @@ The credential is used only for that Connection/Organization.
 
 ---
 
+### Voice provider credential and conversation tokens
+
+`/ai/voice` proves the caller with their own token; the database decides permission, entitlement, the draft's revision and the allowance (`admit_voice_agent_test`). Only the `provider_operator` machine role reads the credential, the provider's agent id and the test records, and none of them is returned. The browser sends the agent, the draft number and a test id of its own; a provider agent or account id is never accepted from it. What it receives is a short-lived token for one conversation with an agent that has no tools. A provider's refusal reaches a business in GildOps' words, without the provider's text or whose key failed. Voices made in the shared provider account are withheld from every business except the operating organization, both in the list and again when a test starts.
+
 ### Secret Reference
 
 A private value explicitly given by an Organization for a stated application purpose.

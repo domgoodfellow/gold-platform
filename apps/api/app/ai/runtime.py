@@ -27,7 +27,8 @@ OPERATOR_ASSISTANT = "operator_assistant"
 PUBLIC_ASSISTANT = "public_assistant"
 CONFIGURATION_DRAFTING = "configuration_drafting"
 VOICE_RECEPTIONIST = "voice_receptionist"
-CAPABILITIES = (OPERATOR_ASSISTANT, PUBLIC_ASSISTANT, CONFIGURATION_DRAFTING, VOICE_RECEPTIONIST)
+VOICE_AGENT_TEST = "voice_agent_test"
+CAPABILITIES = (OPERATOR_ASSISTANT, PUBLIC_ASSISTANT, CONFIGURATION_DRAFTING, VOICE_RECEPTIONIST, VOICE_AGENT_TEST)
 
 
 def resolve_provider(
@@ -39,7 +40,7 @@ def resolve_provider(
     path -- indistinguishable, on purpose, from a deployment with no assignment: there is nothing
     to resolve either way, and the fallback is the same.
     """
-    if capability == VOICE_RECEPTIONIST:
+    if capability in (VOICE_RECEPTIONIST, VOICE_AGENT_TEST):
         raise RuntimeError('Voice sessions use the dedicated voice adapter')
     assignment = resolve_ai_runtime_assignment(settings, capability=capability) if settings else None
     if assignment is None:

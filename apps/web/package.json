@@ -15,6 +15,7 @@
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
+    "@elevenlabs/react": "1.26.8",
     "@react-pdf/renderer": "4.3.0",
     "@shadcn/react": "^0.3.1",
     "@supabase/ssr": "^0.8.0",

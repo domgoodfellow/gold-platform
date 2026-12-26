@@ -3523,6 +3523,11 @@
       ],
       "note": "The Work Dashboard makes a stage-less type ready in place (starter stages or a named stage) and shows others what is missing with no control."
     },
+    "apps/web/tests/unit/agent-templates.test.ts": {"category":"unit","concerns":["ai","agents"],"note":"The seven agent templates fill completely, grant nothing and never change after an agent is made from one; the web and API language lists are the same."},
+    "apps/web/tests/component/voice-agent.test.tsx": {"category":"component","concerns":["ai","agents","accessibility"],"note":"The voice browser, the saved voice and the live test drawer, with the provider library, the API and the microphone replaced. Not evidence of a real conversation."},
+    "apps/web/tests/integration/database/voice-agent-tests.test.ts": {"category":"database-integration","concerns":["ai","agents","authorization","tenant-isolation","idempotency","usage"],"note":"Who may test an agent, what a test needs, the monthly allowance, one provider agent at a time, and usage metered once from what the provider reported."},
+    "apps/web/tests/browser/voice-agents.spec.ts": {"category":"playwright-acceptance","concerns":["ai","agents","responsive"],"note":"Runs under configs/isolated.config.ts with the real local API and a fake ElevenLabs on this machine: a receptionist from its template to the test drawer. The provider's own servers are blocked."},
+    "apps/api/tests/component/test_voice_agents.py": {"category":"python-component","concerns":["ai","agents","providers","idempotency"],"note":"The ElevenLabs adapter, the voice test service and /ai/voice with made-up provider answers."},
     "apps/web/tests/component/ai-new-agent.test.tsx": {"category":"component","concerns":["ai","home"]},
     "apps/web/tests/component/library-knowledge.test.tsx": {"category":"component","concerns":["library","ai","navigation"]},
     "apps/web/tests/component/library-section-state.test.tsx": {"category":"component","concerns":["library","ui","authorization"]},

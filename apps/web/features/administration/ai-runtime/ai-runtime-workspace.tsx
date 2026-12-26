@@ -1,8 +1,11 @@
 import { SectionHeading } from '@/components/surfaces/section';
 import { Card } from '@/components/surfaces/card';
-import { AI_CAPABILITIES, AI_CAPABILITY_LABEL, type AiRuntimeAssignment } from '@/lib/domain/ai/runtime';
+import { AI_CAPABILITIES, AI_CAPABILITY_LABEL, type AiCapability, type AiRuntimeAssignment } from '@/lib/domain/ai/runtime';
 import { RuntimeAssignmentRow } from './runtime-assignment-row';
 import type { RuntimeAccount, RuntimeService } from './runtime-assignment-form';
+
+/** The voice capabilities each run on one provider's service; the database refuses any other pairing. */
+const VOICE_PROVIDER: Partial<Record<AiCapability, string>> = { voice_receptionist: 'voice_agent', voice_agent_test: 'elevenlabs' };
 
 /**
  * The one authoritative surface for AI runtime policy — assignments are never edited from a
@@ -31,7 +34,7 @@ export function AiRuntimeWorkspace({
               capability={capability}
               label={AI_CAPABILITY_LABEL[capability]}
               assignment={byCapability.get(capability)}
-              services={services.filter(service=>capability==='voice_receptionist'?service.providerKey==='voice_agent':service.providerKey!=='voice_agent')}
+              services={services.filter((service) => (VOICE_PROVIDER[capability] ? service.providerKey === VOICE_PROVIDER[capability] : !Object.values(VOICE_PROVIDER).includes(service.providerKey)))}
               accounts={accounts}
             />
           ))}

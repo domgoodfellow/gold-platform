@@ -4,15 +4,15 @@ slug: ai-agents
 title: AI agents
 summary: What the Agent can see and do, and how approvals work.
 category: ai
-keywords: agent, assistant, approvals, permissions, internal assistant
+keywords: agent, assistant, approvals, permissions, internal assistant, receptionist, voice, template, test
 related: knowledge-sources
 destination: area:ai
 destinationLabel: Open AI
 pages: area:ai-agents, area:ai-activity
 status: published
 audience: operators
-revision: 2
-reviewed: 2026-12-21
+revision: 3
+reviewed: 2026-12-26
 owner: GildOps product
 locale: en
 ---
@@ -24,3 +24,11 @@ The Agent can read only what you are allowed to read and use only the tools it h
 ## Approvals
 
 Where an action needs approval, the Agent proposes it and an authorised person approves it. Only then is the action carried out through the normal operation.
+
+## Create an agent
+
+In AI, choose New agent and pick a template. Fill in what it asks for and choose Create draft. The draft is yours: changing it affects no other business. Publish a version before you deploy it.
+
+## Talk to a voice agent
+
+Open the agent, choose a voice under Voice, and save the draft. Choose Test agent, then Start test, and allow the microphone. Use made-up details. The agent cannot send, book or transfer anything during a test, and it does not answer telephone calls yet.

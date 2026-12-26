@@ -83,6 +83,7 @@ The current Vercel configuration includes logical routes for:
 - signed external voice-session events and restricted human fallback transfer;
 - operator AI ask;
 - AI configuration drafting;
+- AI agent voices and live voice tests;
 - CRM stage command;
 - Voice call wrap-up;
 - inbound/outbound routing preview;

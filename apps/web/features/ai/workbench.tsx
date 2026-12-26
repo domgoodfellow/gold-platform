@@ -23,6 +23,7 @@ import { PublicCommunicationWidget } from "@/features/communications/public-widg
 import {
   ACTION_CATALOGUE,
   CHANNELS,
+  PURPOSES,
   TOOL_CATALOGUE,
   allowedActions,
   configuration,
@@ -43,15 +44,21 @@ import {
   deleteAgent,
   deleteDeployment,
 } from "./actions";
+import { InstructionsReview } from "./instructions-review";
 import { AgentIcon, Badge, Field } from "./ui";
+import { VoiceSection } from "./voice-section";
+import { VoiceTestDrawer, useVoiceReadiness } from "./voice-test";
 import { OperationalPanel, PanelState } from "@/components/operational/primitives";
 import { SelectField } from '@/components/controls/select-field';
 import { Card } from '@/components/surfaces/card';
 import { platformHref } from '@/lib/navigation/administration';
+import { agentTemplate } from '@/lib/domain/ai/templates';
+import { AGENT_LANGUAGES, type AgentVoice } from '@/lib/domain/ai/voice';
 
 const SECTIONS = [
   "overview",
   "instructions",
+  "voice",
   "channels",
   "knowledge",
   "tools",
@@ -61,8 +68,9 @@ const SECTIONS = [
   "versions",
 ] as const;
 const LABELS: Record<string, string> = {
-  overview: "Overview",
+  overview: "General",
   instructions: "Instructions",
+  voice: "Voice",
   channels: "Channels",
   knowledge: "Knowledge",
   tools: "Tools & permissions",
@@ -103,13 +111,20 @@ export function AgentWorkbench({
   const mayConfigurePlatform = useLocationNavigation()?.access?.platform?.includes("platform.providers") ?? false;
   const initialSection = params.get("section") ?? "overview";
   const [section, setSection] = useState<string>(
-    SECTIONS.includes(initialSection as (typeof SECTIONS)[number])
+    SECTIONS.includes(initialSection as (typeof SECTIONS)[number]) && (initialSection !== "voice" || configuration(agent).channel === "voice")
       ? initialSection
       : "overview",
   );
   const [name, setName] = useState(agent.name),
     [instructions, setInstructions] = useState(agent.instructions),
     [config, setConfig] = useState<AgentConfiguration>(configuration(agent));
+  // Voice settings and the live test belong to an agent meant to be spoken to.
+  const spoken = config.channel === "voice";
+  const sections = SECTIONS.filter((s) => s !== "voice" || spoken);
+  const { readiness: voiceReadiness, refresh: refreshVoice } = useVoiceReadiness(organizationId, spoken);
+  const [testing, setTesting] = useState(false),
+    [reviewing, setReviewing] = useState(false),
+    [choosingVoice, setChoosingVoice] = useState(false);
   const [dirty, setDirty] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
@@ -119,6 +134,8 @@ export function AgentWorkbench({
     ),
     [channelOpen, setChannelOpen] = useState(Boolean(params.get("deployment"))),
     [newSurface, setNewSurface] = useState<Channel | null>(null);
+  // A drawer beside the editor takes the readiness inspector's room.
+  const besideDrawer = channelOpen || testing || reviewing || choosingVoice;
   const [versionInspected, setVersionInspected] = useState<string | null>(null);
   const versions = data.versions.filter((v) => v.assistant_id === agent.id),
     deployments = data.deployments.filter((d) => d.assistant_id === agent.id);
@@ -190,12 +207,13 @@ export function AgentWorkbench({
       document.removeEventListener("click", click, true);
     };
   }, [dirty]);
-  function update(key: keyof AgentConfiguration, value: string | string[]) {
+  function update(key: keyof AgentConfiguration, value: string | string[] | AgentVoice) {
     setConfig((c) => ({ ...c, [key]: value }));
     markDirty();
   }
   function selectSection(next: string) {
     setSection(next);
+    setChoosingVoice(false);
     const url = new URL(window.location.href);
     url.searchParams.set("section", next);
     window.history.replaceState(null, "", url);
@@ -278,9 +296,9 @@ export function AgentWorkbench({
           <Badge>{agent.status}</Badge>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button tone="secondary" onClick={() => selectSection("testing")}>
+          <Button tone="secondary" onClick={() => (spoken ? setTesting(true) : selectSection("testing"))}>
             <Play size={14} />
-            Test
+            {spoken ? "Test agent" : "Test"}
           </Button>
           <Button disabled={pending || !canManage || !dirty} onClick={save}>
             <Save size={14} />
@@ -327,13 +345,13 @@ export function AgentWorkbench({
           {notice}
         </p>
       )}
-      <div className={`grid grid-cols-1 items-start gap-4 lg:grid-cols-[150px_minmax(0,1fr)] ${channelOpen ? "" : "xl:grid-cols-[160px_minmax(0,1fr)_260px]"}`}>
+      <div className={`grid grid-cols-1 items-start gap-4 lg:grid-cols-[150px_minmax(0,1fr)] ${besideDrawer ? "" : "xl:grid-cols-[160px_minmax(0,1fr)_260px]"}`}>
         <Card
           as="nav"
           className="hidden space-y-1 p-2 lg:block"
           aria-label="Agent configuration"
         >
-          {SECTIONS.map((s) => (
+          {sections.map((s) => (
             <button
               key={s}
               onClick={() => selectSection(s)}
@@ -345,7 +363,7 @@ export function AgentWorkbench({
         </Card>
         <div className="min-w-0 space-y-4">
           <div className="lg:hidden">
-            <SelectField aria-label="Configuration section" value={section} onValueChange={(next) => selectSection(next)} options={[...SECTIONS.map((s) => ({ value: s, label: LABELS[s] }))]} />
+            <SelectField aria-label="Configuration section" value={section} onValueChange={(next) => selectSection(next)} options={[...sections.map((s) => ({ value: s, label: LABELS[s] }))]} />
           </div>
           {section === "overview" && (
             <OperationalPanel title="Agent identity">
@@ -362,14 +380,10 @@ export function AgentWorkbench({
                   />
                 </Field>
                 <Field label="Purpose">
-                  <SelectField disabled={!canManage} value={config.purpose ?? "General assistant"} onValueChange={(next) => update("purpose", next)} options={[...[
-                      "General assistant",
-                      "Customer service",
-                      "Sales assistant",
-                      "Support assistant",
-                      "Scheduling assistant",
-                      "Receptionist",
-                    ].map((p) => ({ value: p, label: p }))]} />
+                  <SelectField disabled={!canManage} value={config.purpose ?? "General assistant"} onValueChange={(next) => update("purpose", next)} options={PURPOSES.map((p) => ({ value: p, label: p }))} />
+                </Field>
+                <Field label="Where it answers">
+                  <SelectField disabled={!canManage} value={config.channel ?? ""} onValueChange={(next) => update("channel", next)} options={[{ value: "", label: "Not decided" }, ...Object.entries(CHANNELS).map(([value, label]) => ({ value, label }))]} />
                 </Field>
                 <Field label="Description">
                   <TextArea
@@ -379,6 +393,12 @@ export function AgentWorkbench({
                     onChange={(e) => update("description", e.target.value)}
                   />
                 </Field>
+                {config.template ? (
+                  <dl className="flex gap-3 text-sm">
+                    <dt className="font-medium">Created from</dt>
+                    <dd>{agentTemplate(config.template.key)?.name ?? config.template.key}, version {config.template.version}</dd>
+                  </dl>
+                ) : null}
                 <div className="grid grid-cols-3 gap-3 border-t border-border pt-4 text-sm">
                   <div>
                     <strong>{deployments.length}</strong>
@@ -405,10 +425,44 @@ export function AgentWorkbench({
           {section === "instructions" && (
             <OperationalPanel title="Instructions">
               <div className="space-y-5">
-                <p className="text-xs text-muted">
-                  Tenant instructions shape behavior beneath platform rules.
-                  Retrieved material cannot grant permissions.
-                </p>
+                {spoken ? (
+                  <>
+                    <Field label="Greeting">
+                      <TextArea
+                        disabled={!canManage}
+                        value={config.voice?.greeting ?? ""}
+                        maxLength={1000}
+                        onChange={(e) => update("voice", { ...config.voice, greeting: e.target.value })}
+                      />
+                    </Field>
+                    {(config.voice?.additionalLanguages ?? []).map((language) => (
+                      <Field key={language} label={`Greeting after switching to ${AGENT_LANGUAGES[language] ?? language}`}>
+                        <TextArea
+                          disabled={!canManage}
+                          value={config.voice?.greetings?.[language] ?? ""}
+                          maxLength={1000}
+                          onChange={(e) => update("voice", { ...config.voice, greetings: { ...config.voice?.greetings, [language]: e.target.value } })}
+                        />
+                      </Field>
+                    ))}
+                  </>
+                ) : null}
+                <Field label="Identity">
+                  <TextArea
+                    disabled={!canManage}
+                    value={config.identity ?? ""}
+                    maxLength={500}
+                    onChange={(e) => update("identity", e.target.value)}
+                  />
+                </Field>
+                <Field label="Objectives">
+                  <TextArea
+                    disabled={!canManage}
+                    value={config.objectives ?? ""}
+                    maxLength={1000}
+                    onChange={(e) => update("objectives", e.target.value)}
+                  />
+                </Field>
                 <Field label="Core instructions">
                   <TextArea
                     className="min-h-52"
@@ -445,8 +499,28 @@ export function AgentWorkbench({
                     onChange={(e) => update("escalation", e.target.value)}
                   />
                 </Field>
+                <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                  <p className="min-w-0 flex-1 basis-60 text-sm">Platform rules follow these and cannot be changed.</p>
+                  {spoken ? (
+                    <Button tone="secondary" disabled={dirty} onClick={() => setReviewing(true)}>
+                      {dirty ? "Save to review all" : "Review all"}
+                    </Button>
+                  ) : null}
+                </div>
               </div>
             </OperationalPanel>
+          )}
+          {section === "voice" && spoken && (
+            <VoiceSection
+              organizationId={organizationId}
+              config={config}
+              readiness={voiceReadiness}
+              canManage={canManage}
+              mayConfigurePlatform={mayConfigurePlatform}
+              browsing={choosingVoice}
+              onBrowsingChange={setChoosingVoice}
+              onChange={(voice) => update("voice", voice)}
+            />
           )}
           {section === "channels" && (
             <OperationalPanel
@@ -737,8 +811,8 @@ export function AgentWorkbench({
             </OperationalPanel>
           )}
         </div>
-        <aside className={`${channelOpen ? "hidden" : ""} min-w-0 space-y-4 lg:col-start-2 xl:col-start-auto`}>
-          <OperationalPanel title="Next Agent run">
+        <aside className={`${besideDrawer ? "hidden" : ""} min-w-0 space-y-4 lg:col-start-2 xl:col-start-auto`}>
+          {spoken ? null : <OperationalPanel title="Next Agent run">
             <dl className="space-y-3 text-xs">
               <div className="flex justify-between gap-2">
                 <dt>Business</dt>
@@ -831,7 +905,7 @@ export function AgentWorkbench({
                 Add to the Agent drawer
               </Button>
             ) : null}
-          </OperationalPanel>
+          </OperationalPanel>}
           <OperationalPanel title="Readiness inspector">
             <div className="space-y-4 text-xs">
               <div className="flex justify-between gap-2">
@@ -842,6 +916,22 @@ export function AgentWorkbench({
                 <span>Instructions</span>
                 <Badge>{instructions.trim() ? "Configured" : "Missing"}</Badge>
               </div>
+              {spoken ? (
+                <>
+                  <div className="flex justify-between gap-2">
+                    <span>Greeting</span>
+                    <Badge>{config.voice?.greeting?.trim() ? "Configured" : "Missing"}</Badge>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span>Voice</span>
+                    <Badge>{config.voice?.voiceId ? "Configured" : "Missing"}</Badge>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span>Voice service</span>
+                    <Badge>{!voiceReadiness ? "Checking" : voiceReadiness.state === "ready" ? "Ready" : "Unavailable"}</Badge>
+                  </div>
+                </>
+              ) : null}
               <div className="flex justify-between gap-2">
                 <span>Published versions</span>
                 <span>{versions.length}</span>
@@ -856,7 +946,7 @@ export function AgentWorkbench({
               </p>
             </div>
           </OperationalPanel>
-          <OperationalPanel title="Internal Assistant">
+          {spoken ? null : <OperationalPanel title="Internal Assistant">
             <ShieldCheck size={20} className="text-accent-text" />
             <Button
               tone="secondary"
@@ -871,9 +961,25 @@ export function AgentWorkbench({
                 Test v{deployedVersion.version_number} in a new chat
               </Button>
             ) : null}
-          </OperationalPanel>
+          </OperationalPanel>}
         </aside>
       </div>
+      {spoken ? (
+        <>
+          <VoiceTestDrawer
+            open={testing}
+            onOpenChange={setTesting}
+            organizationId={organizationId}
+            agent={agent}
+            saved={configuration(agent)}
+            dirty={dirty}
+            readiness={voiceReadiness}
+            administrationHref={mayConfigurePlatform ? platformHref(organizationId, "ai-runtime") : null}
+            onFinished={refreshVoice}
+          />
+          <InstructionsReview organizationId={organizationId} agentId={agent.id} open={reviewing} onOpenChange={setReviewing} />
+        </>
+      ) : null}
       {channelOpen && (
         <DeploymentEditor
           key={deployment?.id ?? `new-${newSurface ?? ""}`}
@@ -1181,7 +1287,7 @@ function DeploymentEditor({
                 <strong>Runtime unavailable</strong>
                 <p className="mt-1 text-xs text-muted">
                   {surface === "voice"
-                    ? "There is no conversational audio runtime. A phone number, greeting or voice preference does not make this a functioning receptionist."
+                    ? "Telephone calls are not answered yet. Talk to the agent with Test agent instead."
                     : "This deployment stores channel policy only. Automated response execution is not available."}{" "}
                   Activation is blocked on the server.
                 </p>
@@ -1293,9 +1399,6 @@ function DeploymentEditor({
                     />
                   </Field>
                 ))}
-                <p className="text-xs text-muted">
-                  No voice test is recorded.
-                </p>
               </>
             )}
             <label className="flex gap-3 text-sm">

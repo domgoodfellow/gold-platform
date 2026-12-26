@@ -6,10 +6,12 @@ import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
  *
  * **GOLD-owned and platform-wide, like a Provider Account itself.** A tenant bringing its own
  * model key is a different feature with a different record — nothing here carries an
- * `organizationId`. Three capabilities exist today because three callers actually resolve one:
+ * `organizationId`. Each capability exists because a caller actually resolves it:
  * `operator_assistant` (`apps/api/api/commands/ai/ask.py`), `public_assistant`
- * (`apps/api/api/public/chat.py`) and `configuration_drafting`
- * (`apps/api/api/commands/ai/draft_configuration.py`). `app.ai_capabilities()` in Postgres is the list
+ * (`apps/api/api/public/chat.py`), `configuration_drafting`
+ * (`apps/api/api/commands/ai/draft_configuration.py`), `voice_receptionist` (answering a telephone call,
+ * `app/services/communications/voice_agent.py`) and `voice_agent_test` (talking to a draft in the
+ * browser, `app/services/agents/voice_tests.py`). `app.ai_capabilities()` in Postgres is the list
  * these must equal; `ai-runtime-assignments.test.ts` holds the two together.
  *
  * **The row itself is unreadable directly** (`platform_ai_runtime_assignments` carries no select
@@ -17,11 +19,12 @@ import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
  * through, and `record_ai_runtime_assignment` is the one door that writes.
  */
 
-export const AI_CAPABILITIES = ['operator_assistant', 'public_assistant', 'configuration_drafting', 'voice_receptionist'] as const;
+export const AI_CAPABILITIES = ['operator_assistant', 'public_assistant', 'configuration_drafting', 'voice_receptionist', 'voice_agent_test'] as const;
 export type AiCapability = (typeof AI_CAPABILITIES)[number];
 
 export const AI_CAPABILITY_LABEL: Record<AiCapability, string> = {
   voice_receptionist: 'Voice receptionist',
+  voice_agent_test: 'Voice agent testing',
   operator_assistant: 'Operator assistant',
   public_assistant: 'Public assistant',
   configuration_drafting: 'Setup drafting',

@@ -49,6 +49,7 @@ test("AI agent lifecycle, workbench, channel policies and responsive destination
     page.getByRole("heading", { name: "New agent", exact: true }),
   ).toBeVisible();
   await capture(page, "new-agent");
+  await page.getByRole("button", { name: /^Blank Agent/ }).click();
   const name = `Browser service ${Date.now()}`;
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page

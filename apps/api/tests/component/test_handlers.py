@@ -28,6 +28,7 @@ import pytest
 
 import api.commands.ai.ask as ai_ask
 import api.commands.ai.draft_configuration as ai_draft_configuration
+import api.commands.ai.voice as ai_voice
 import api.tasks.automation as automation_tick
 import api.tasks.customer_notifications as customer_notification_tick
 import api.commands.crm.change_customer_stage as crm_change_customer_stage
@@ -636,6 +637,7 @@ class TestAutomationTick:
 PEOPLE = [
     (ai_ask, "load_assistant_settings", "answer"),
     (ai_draft_configuration, "load_assistant_settings", "answer"),
+    (ai_voice, "load_provider_operations_settings", "_run"),
     (crm_change_customer_stage, "load_domain_settings", "change_customer_stage"),
     (voice_wrap_up_call, "load_domain_settings", "wrap_up_call"),
     (routing_preview_inbound, "load_domain_settings", "resolve_inbound_route"),

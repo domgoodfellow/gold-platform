@@ -86,7 +86,7 @@ describe('the capability list is written once per runtime and pinned to the data
     const runtime = files.find((file) => file.path === 'lib/domain/ai/runtime.ts')!;
 
     expect(runtime.text).toContain(
-      "['operator_assistant', 'public_assistant', 'configuration_drafting', 'voice_receptionist'] as const",
+      "['operator_assistant', 'public_assistant', 'configuration_drafting', 'voice_receptionist', 'voice_agent_test'] as const",
     );
   });
 });

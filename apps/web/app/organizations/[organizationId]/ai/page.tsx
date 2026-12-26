@@ -20,6 +20,7 @@ export default async function AiPage({
   return (
     <AiWorkspace
       organizationId={organizationId}
+      organizationName={organization.name}
       data={data}
       configure={<WorkspaceConfigure organizationId={organizationId} workspace="ai" />}
       canManage={organization.capabilities.includes("organization.manage")}

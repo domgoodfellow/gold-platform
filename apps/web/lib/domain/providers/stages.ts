@@ -11,7 +11,7 @@ import type { ProviderService } from './services';
  *   runtime assigned       an AI capability is answered by it — only where it offers one
  *   operational            every applicable one of the above, at once
  *
- * A provider row existing says nothing about the rest: `elevenlabs` is catalogued and has none of
+ * A provider row existing says nothing about the rest: `deepgram` is catalogued and has none of
  * them, and the screen must say so rather than draw an *Add account* control nothing could use.
  * Pure — the caller reads the database and the deployment and hands over facts, so every
  * combination is a plain test.

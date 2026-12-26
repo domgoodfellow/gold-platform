@@ -10,7 +10,7 @@ import { GENERIC_ACCOUNT_PROVIDER_KEYS } from '@/lib/route/provider-environment'
  * can say "no account adapter" instead of drawing an *Add account* control nothing could use. Two
  * hand-kept lists drift; this holds them to each other, in both directions.
  *
- * A provider that is only *catalogued* — `elevenlabs`, `deepgram` — appears in neither.
+ * A provider that is only *catalogued*, `deepgram` for one, appears in neither.
  */
 
 const REGISTRY = join(__dirname, '..', '..', '..', '..', 'api', 'app', 'providers', 'providers.py');
@@ -32,7 +32,7 @@ describe('the providers an account can be configured for', () => {
   });
 
   it('offers nothing to a provider that is only in the catalogue', () => {
-    for (const key of ['elevenlabs', 'deepgram', 'supabase', 'openai_compatible']) {
+    for (const key of ['deepgram', 'supabase', 'openai_compatible']) {
       expect(GENERIC_ACCOUNT_PROVIDER_KEYS.has(key), key).toBe(false);
       expect(apiAccountProviders(), key).not.toContain(key);
     }

@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: route.replace, refresh: vi.fn() }),
   usePathname: () => '/organizations/org/ai/agents',
 }));
-const { NewAgent } = await import('@/features/ai/workspace');
+const { NewAgent } = await import('@/features/ai/new-agent');
 
 function Harness({ children }: { children: ReactNode }) {
   return <TooltipProvider><WorkspaceRailProvider>
@@ -37,6 +37,20 @@ describe('New agent from an address', () => {
     expect(await screen.findByRole('heading', { name: 'New agent' })).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Cancel' }));
     expect(route.replace).toHaveBeenCalledWith('/organizations/org/ai/agents', { scroll: false });
+  });
+
+  it('chooses a template first, asks only what that template needs, and can go back', async () => {
+    const user = userEvent.setup();
+    route.search = 'create=1';
+    render(<Harness><NewAgent organizationId="org" organizationName="Northwind" canManage openFromAddress /></Harness>);
+    await user.click(await screen.findByRole('button', { name: /^Receptionist/ }));
+    expect(screen.getByLabelText('Business name')).toHaveValue('Northwind');
+    expect(screen.getByLabelText('What the business does')).toBeRequired();
+    expect(screen.getByText(/does not answer telephone calls yet/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Templates' }));
+    await user.click(screen.getByRole('button', { name: /^Blank Agent/ }));
+    expect(screen.queryByLabelText('Business name')).toBeNull();
+    expect(screen.getByLabelText('Starting instructions')).toBeInTheDocument();
   });
 
   it('stays closed without the request, for a second copy on the page, and for someone who may not create', () => {

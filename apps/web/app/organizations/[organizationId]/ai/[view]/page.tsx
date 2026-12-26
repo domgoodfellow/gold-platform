@@ -33,6 +33,7 @@ export default async function AiCollection({
   return (
     <AiWorkspace
       organizationId={organizationId}
+      organizationName={organization.name}
       data={data}
       configure={<WorkspaceConfigure organizationId={organizationId} workspace="ai" />}
       view={view}

@@ -242,7 +242,7 @@ test('Administration account disclosure and reduced-role workspaces', async () =
       expect(size.scroll).toBeLessThanOrEqual(size.width+1);
     }
     console.log(JSON.stringify({sharedChecks:true,retainedAfterRefresh:true,trigger:'human',providerEvidence:'simulated GET only'}));
-    await page.goto(`${base}/organizations/${org}/administration/providers/elevenlabs`);
+    await page.goto(`${base}/organizations/${org}/administration/providers/deepgram`);
     if(await page.getByRole('button',{name:'Add account',exact:true}).count())throw Error('Unsupported account adapter was offered');
     await pg.query("insert into public.account_appearance_preferences(user_id,appearance,preset,density) values($1,'dark','expressive','compact') on conflict(user_id) do update set appearance='dark',preset='expressive',density='compact'",[user]);
     await page.goto(`${base}/organizations/${org}/administration/providers/twilio/configure?account=${id}`);

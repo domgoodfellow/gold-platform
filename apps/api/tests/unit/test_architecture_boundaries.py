@@ -112,9 +112,13 @@ def test_the_platforms_prompts_are_written_once_and_a_tenants_words_are_never_co
     # Each adapter asks `system_prompt`; none carries a copy of the rules, and none decides who a
     # conversation is with by sniffing a prefix in the application's own `context`.
     adapters = sorted((APP / "providers").glob("*/answering.py"))
-    assert len(adapters) == 4
+    assert len(adapters) == 5
     for path in adapters:
         text = path.read_text(encoding="utf-8")
+        if path.parent.name == "xai":
+            # Grok is the shared chat-completions adapter pointed at another address, so it holds no prompt.
+            assert "dialect_provider(" in text
+            continue
         assert "system_prompt(audience)" in text, path.name
         assert "SYSTEM =" not in text and "PUBLIC_SYSTEM" not in text, path
         assert "PUBLIC WEBSITE DEPLOYMENT" not in text, path
