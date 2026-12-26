@@ -32,6 +32,12 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-26
+
+- **A retired item is no longer sold.** New subscriptions, plan changes, add-ons, quotes, direct invoices and prices added to Work refuse one and say so. Running subscriptions, accepted quotes and existing booking prices carry on.
+- **An unused Work type can be deleted.** Its own stages no longer count as something using it. Work, catalog items, expenses and automations still do.
+- **GildOps' first price list is gone.** New databases no longer start with its five retired plans and nine add-ons, and initializing GildOps no longer adds a second administrator role. Database update `20261226110000`.
+
 ## 2026-12-25
 
 - **A page chooses how it moves.** Any page of any website can let each section slide over the last, move sideways or fade through, and any page or section can arrive by rising, sliding, growing, unfolding or being uncovered. Chosen in Studio's page and section inspectors and seen in Preview; phones, narrow windows and reduced motion scroll as usual, and a page that chooses nothing is unchanged. The database checks the choices as Studio does.

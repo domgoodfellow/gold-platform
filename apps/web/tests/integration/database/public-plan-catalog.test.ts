@@ -59,6 +59,8 @@ describe('the public plan catalog projection', () => {
     for (const retired of ['platform', 'sales_os_founding', 'sales_os', 'operations_os', 'business_managed', 'gold_internal']) {
       expect(byKey.has(retired), `${retired} leaked into the public projection`).toBe(false);
     }
+    // The first price list's add-ons are gone from a new database (20261226110000).
+    expect(plans.filter((plan) => ['additional_user', 'additional_caller', 'local_phone_number', 'ai_lite', 'ai_pro', 'advanced_routing', 'premium_support', 'standard_implementation', 'advanced_migration'].includes(plan.key))).toEqual([]);
   });
 
   it('represents Enterprise as contact-sales rather than free or hidden', async () => {

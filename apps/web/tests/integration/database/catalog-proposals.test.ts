@@ -21,6 +21,7 @@ import { listMembers } from '@/lib/domain/tenancy/members';
 import { assignRole, createRole } from '@/lib/domain/tenancy/roles';
 import { foundBusiness } from '@/tests/support/founding';
 import { seedLegacyPlanProposal } from '@/tests/support/legacy-proposals';
+import { createFixturePlan, priceFixturePlan } from '@/tests/support/plans';
 import { createWorkItemType, listWorkItemTypes, retireWorkItemType, deleteUnusedWorkType, setTypeBookable, getTypeBooking } from '@/lib/domain/work-items/types';
 import { createWorkItem, getWorkItem } from '@/lib/domain/work-items/work-items';
 import { listWorkItemStatuses } from '@/lib/domain/work-items/statuses';
@@ -30,7 +31,7 @@ import { readFinanceQuotes, readFinanceSummary } from '@/lib/domain/billing/fina
 import { loadFinanceOperating } from '@/lib/application/finance/operating';
 import { financeDashboardAccess } from '@/lib/application/finance/dashboard-widgets';
 import { financeFeatures } from '@/lib/application/finance/features';
-import { issueInvoiceFromProposal, getInvoice } from '@/lib/domain/billing/invoices';
+import { issueDirectInvoice, issueInvoiceFromProposal, getInvoice } from '@/lib/domain/billing/invoices';
 
 /**
  * Commercial proposals built from a business's own catalog (ADR-051, second slice).
@@ -365,10 +366,11 @@ describe('Platform Plan proposals made before this slice', () => {
   it('still read as they were, and a catalog version follows them in the same history', async () => {
     const tenant = await newTenant('catprop-legacy');
     const start = await getPlan(tenant.db, 'start');
-    const extra = await getPlan(tenant.db, 'additional_user');
+    const extra = await createFixturePlan({ key: `user_${randomUUID().replace(/-/g, '').slice(0, 12)}`, kind: 'addon', label: 'Extra user' });
+    await priceFixturePlan({ planId: extra, currency: 'CAD', amountMinor: 3_500, billingInterval: 'month' });
     const legacy = await seedLegacyPlanProposal({
       organizationId: tenant.organizationId, customerId: tenant.customerId, createdBy: tenant.userId,
-      planId: start!.id, addonPlanIds: [extra!.id], currency: 'CAD', billingInterval: 'month',
+      planId: start!.id, addonPlanIds: [extra], currency: 'CAD', billingInterval: 'month',
     });
     const next = await buildCatalogProposal(tenant.db, { organizationId: tenant.organizationId, customerId: tenant.customerId, lines: [{ priceBookItemId: tenant.itemId, quantity: 1 }] });
 
@@ -486,5 +488,55 @@ describe('Catalog to customer quote to delivery', () => {
     expect((await tenant.db.rpc('work_type_deletable', { p_type_id: typeId })).data).toBe(true);
     await deleteUnusedWorkType(tenant.db, typeId);
     expect((await tenant.db.from('work_item_types').select('id').eq('id', typeId)).data).toEqual([]);
+  });
+
+  it('deletes an unused type with its own stages, but not while an automation names one of them', async () => {
+    const tenant = await newTenant('workflow-own-stages');
+    const typeId = await createWorkItemType(tenant.db, { organizationId: tenant.organizationId, name: 'Trial work', schedulable: false, withStarterStages: true });
+    const [stage] = await listWorkItemStatuses(tenant.db, { organizationId: tenant.organizationId, typeId });
+    await retireWorkItemType(tenant.db, typeId, true);
+    const { rows: [rule] } = await pg.query<{ id: string }>(
+      `insert into public.automation_rules (organization_id, name, trigger_kind, trigger_event_action, enabled, created_by) values ($1, 'Move on', 'event', 'work_item.created', false, $2) returning id`,
+      [tenant.organizationId, tenant.userId],
+    );
+    await pg.query(`insert into public.automation_actions (organization_id, rule_id, action_kind, status_id, created_by) values ($1, $2, 'change_status', $3, $4)`, [tenant.organizationId, rule.id, stage.id, tenant.userId]);
+    expect((await tenant.db.rpc('work_type_deletable', { p_type_id: typeId })).data).toBe(false);
+    await expect(deleteUnusedWorkType(tenant.db, typeId)).rejects.toThrow();
+    await pg.query('delete from public.automation_actions where rule_id = $1', [rule.id]);
+
+    // A catalog item delivered by the type still holds it.
+    await retireWorkItemType(tenant.db, typeId, false);
+    await setCatalogDeliveryType(tenant.db, tenant.itemId, typeId);
+    await retireWorkItemType(tenant.db, typeId, true);
+    await pg.query('update public.price_book_items set delivery_type_id = $2 where id = $1', [tenant.itemId, typeId]);
+    expect((await tenant.db.rpc('work_type_deletable', { p_type_id: typeId })).data).toBe(false);
+    await pg.query('update public.price_book_items set delivery_type_id = null where id = $1', [tenant.itemId]);
+
+    expect((await tenant.db.rpc('work_type_deletable', { p_type_id: typeId })).data).toBe(true);
+    await deleteUnusedWorkType(tenant.db, typeId);
+    expect((await pg.query('select 1 from public.work_item_statuses where type_id = $1', [typeId])).rowCount).toBe(0);
+  });
+
+  it('sells a retired item nowhere new, and keeps what was already quoted', async () => {
+    const tenant = await newTenant('workflow-retired-item');
+    const lines = [{ priceBookItemId: tenant.itemId, quantity: 1 }];
+    const quote = await buildCatalogProposal(tenant.db, { organizationId: tenant.organizationId, customerId: tenant.customerId, lines });
+    const typeId = await createWorkItemType(tenant.db, { organizationId: tenant.organizationId, name: 'Garden work', schedulable: false, withStarterStages: true });
+    const [stage] = await listWorkItemStatuses(tenant.db, { organizationId: tenant.organizationId, typeId });
+    const work = await createWorkItem(tenant.db, { organizationId: tenant.organizationId, title: 'Garden job', statusId: stage.id, customerId: tenant.customerId });
+    await pg.query(`update public.price_book_items set sale_status = 'archived' where id = $1`, [tenant.itemId]);
+
+    await expect(buildCatalogProposal(tenant.db, { organizationId: tenant.organizationId, customerId: tenant.customerId, lines })).rejects.toMatchObject({ code: 'commercial_proposals.item_retired' });
+    await expect(issueDirectInvoice(tenant.db, { organizationId: tenant.organizationId, customerId: tenant.customerId, lines, issuanceKey: randomUUID() })).rejects.toMatchObject({ code: 'invoices.item_retired' });
+    await expect(addPricedLine(tenant.db, { workItemId: work, priceBookItemId: tenant.itemId, quantity: 1 })).rejects.toMatchObject({ code: 'prices.item_retired' });
+    expect(await proposalCount(tenant.organizationId, tenant.customerId)).toBe(1);
+
+    const visitor = await recipientOf(tenant, quote.id);
+    await acceptCommercialProposal(visitor, { proposalId: quote.id });
+    await expect(issueInvoiceFromProposal(tenant.db, { proposalId: quote.id, issuanceKey: randomUUID() })).resolves.toBeTruthy();
+
+    // Offered only by agreement is not retired.
+    await pg.query(`update public.price_book_items set sale_status = 'unlisted' where id = $1`, [tenant.itemId]);
+    await expect(buildCatalogProposal(tenant.db, { organizationId: tenant.organizationId, customerId: tenant.customerId, lines })).resolves.toBeTruthy();
   });
 });

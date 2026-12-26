@@ -538,6 +538,7 @@ export type DirectInvoiceLineRequest = { priceBookItemId: string; quantity: numb
 const DIRECT_REFUSALS: Record<string, [string, string]> = {
   GD011: ['That customer is not in this business.', 'invoices.customer_unavailable'],
   GD012: ['A line names a catalog item this business does not have.', 'invoices.item_unavailable'],
+  GD055: ['A line names a retired item, which is no longer sold.', 'invoices.item_retired'],
   GD013: ["Every line must be priced in this business's trading currency.", 'invoices.currency_unsupported'],
   GD014: ['This invoice request was already used for a different invoice. Start a new invoice.', 'invoices.request_reused'],
   '22023': ['Each line needs a catalog item and a whole quantity from 1 to 1,000,000.', 'invoices.request_invalid'],

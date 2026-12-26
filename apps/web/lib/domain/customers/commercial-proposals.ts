@@ -230,6 +230,7 @@ const BUILD_REFUSALS: Record<string, [string, string]> = {
   GD011: ['That customer is not in this organization.', 'commercial_proposals.customer_not_found'],
   GD012: ['A line names a catalog item this business does not have.', 'commercial_proposals.item_not_found'],
   GD013: ['Every item must be priced in this business’s trading currency.', 'commercial_proposals.currency_mismatch'],
+  GD055: ['A line names a retired item, which is no longer sold.', 'commercial_proposals.item_retired'],
 };
 
 /**

@@ -58,7 +58,7 @@ export async function bootstrapOperatingOrganization(
     }
     if (error.code === '23505' && error.details === 'role_conflict') {
       throw new DomainError(
-        'A GildOps Admin role already exists with different permissions.',
+        `The ${FOUNDING_ROLE} role already exists with different permissions. Give it every permission in Access, then try again.`,
         'operating_organization.bootstrap_role_conflict',
       );
     }

@@ -229,6 +229,22 @@ describe('bootstrap and the membership lifecycle', () => {
     expect(await counts(operating)).toEqual(roles);
   });
 
+  it('says the role was changed rather than adding a second administrator role beside it', async () => {
+    const before = await staffMembership();
+    const narrowed = await signedInUser('bootstrap-second-staff', { staff: true });
+    const roles = await counts(operating);
+    await pg.query(`update public.roles set capabilities = array_remove(capabilities, 'price.manage') where id = $1`, [before.role_id]);
+    try {
+      await expect(bootstrapOperatingOrganization(narrowed.db, { organizationId: operating })).rejects.toMatchObject({
+        code: 'operating_organization.bootstrap_role_conflict',
+      });
+      expect((await counts(operating)).roles).toBe(roles.roles);
+      expect((await pg.query(`select 1 from public.roles where organization_id = $1 and name = 'GildOps Admin'`, [operating])).rowCount).toBe(0);
+    } finally {
+      await pg.query('update public.roles set capabilities = $2 where id = $1', [before.role_id, [...ALL_CAPABILITIES]]);
+    }
+  });
+
   it('refuses a suspended or removed membership rather than reactivating it, and creates no role', async () => {
     // A second manager, so the first can be suspended at all.
     const colleague = await signedInUser('bootstrap-colleague');

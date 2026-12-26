@@ -168,6 +168,7 @@ export async function addPricedLine(
         'prices.mixed_currency',
       );
     }
+    if (error.code === 'GD055') throw new DomainError('That item is retired and is no longer sold.', 'prices.item_retired');
     if (error.code === '23503') {
       throw new DomainError('That is not something this business prices.', 'prices.unknown_item');
     }

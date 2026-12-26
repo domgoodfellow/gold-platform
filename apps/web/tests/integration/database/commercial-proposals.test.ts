@@ -15,6 +15,7 @@ import { upsertDiscoverySnapshotAnswers } from '@/lib/domain/customers/discovery
 import { createPriceBookItem } from '@/lib/domain/pricing/price-book';
 import { foundBusiness } from '@/tests/support/founding';
 import { seedLegacyPlanProposal } from '@/tests/support/legacy-proposals';
+import { createFixturePlan, priceFixturePlan } from '@/tests/support/plans';
 
 /**
  * Slice 8: a commercial proposal for one prospective customer, priced from real prices and
@@ -46,7 +47,7 @@ async function newTenant(label: string): Promise<Tenant> {
   const { error: signInError } = await db.auth.signInWithPassword({ email, password });
   if (signInError) throw signInError;
 
-  // CAD, since the seeded catalogue's own real prices (start, additional_user, local_phone_number) are in CAD.
+  // CAD, since the seeded catalogue's own real price (start) is in CAD.
   const organizationId = (await foundBusiness({ ownerEmail: email, name: `${label} Ltd`, currency: 'CAD' })) as string;
   await pg.query(`insert into public.organization_modules(organization_id,module_key,enabled_by) values($1,'billing',$2) on conflict do nothing`, [organizationId, created.user.id]);
   await pg.query(
@@ -81,12 +82,12 @@ describe('commercial proposals', () => {
     bobCustomerId = await createCustomer(bob.db, { organizationId: bob.organizationId, name: 'Bob Prospect' });
 
     const start = await getPlan(alice.db, 'start');
-    const additionalUser = await getPlan(alice.db, 'additional_user');
-    const localPhoneNumber = await getPlan(alice.db, 'local_phone_number');
-    if (!start || !additionalUser || !localPhoneNumber) throw new Error('Expected seeded plans not found.');
+    if (!start) throw new Error('Expected seeded plan not found.');
     startPlanId = start.id;
-    additionalUserId = additionalUser.id;
-    localPhoneNumberId = localPhoneNumber.id;
+    additionalUserId = await createFixturePlan({ key: `user_${randomUUID().replace(/-/g, '').slice(0, 12)}`, kind: 'addon', label: 'Extra user' });
+    localPhoneNumberId = await createFixturePlan({ key: `number_${randomUUID().replace(/-/g, '').slice(0, 12)}`, kind: 'addon', label: 'Extra number' });
+    await priceFixturePlan({ planId: additionalUserId, currency: 'CAD', amountMinor: 3_500, billingInterval: 'month' });
+    await priceFixturePlan({ planId: localPhoneNumberId, currency: 'CAD', amountMinor: 500, billingInterval: 'month' });
   });
 
   afterAll(async () => {

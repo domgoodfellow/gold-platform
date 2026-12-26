@@ -214,6 +214,21 @@ describe('a business sells its own recurring items', () => {
     expect((await shopOwner.db.rpc('end_subscription_addon', { p_line_id: added.data, p_ends_on: daysFromToday(10) })).error).toBeNull();
   });
 
+  it('refuses a retired item for anything new, and leaves the running subscription alone', async () => {
+    const { rows: before } = await pg.query('select id, item_id, ends_on from public.subscription_lines where subscription_id = $1 order by id', [subscriptionId]);
+    await pg.query(`update public.price_book_items set sale_status = 'archived' where id = any($1::uuid[])`, [[shopItem, shopUpgrade, shopAddon]]);
+    try {
+      const fresh = await shopOwner.db.rpc('create_subscription', { p_organization_id: shop, p_customer_id: shopCustomer, p_item_id: shopItem, p_currency: 'CAD', p_billing_interval: 'month', p_starts_on: daysFromToday(0) });
+      expect(fresh.error?.code).toBe('GD055');
+      expect((await shopOwner.db.rpc('change_subscription_item', { p_subscription_id: subscriptionId, p_item_id: shopUpgrade, p_effective_on: daysFromToday(5) })).error?.code).toBe('GD055');
+      expect((await shopOwner.db.rpc('add_subscription_addon', { p_subscription_id: subscriptionId, p_item_id: shopAddon, p_starts_on: daysFromToday(20) })).error?.code).toBe('GD055');
+      expect((await pg.query('select id, item_id, ends_on from public.subscription_lines where subscription_id = $1 order by id', [subscriptionId])).rows).toEqual(before);
+      expect((await shopOwner.db.rpc('subscription_line_prices', { p_subscription_id: subscriptionId })).data?.length).toBeGreaterThan(0);
+    } finally {
+      await pg.query(`update public.price_book_items set sale_status = 'active' where id = any($1::uuid[])`, [[shopItem, shopUpgrade, shopAddon]]);
+    }
+  });
+
   it('invoices each period once, at the prices in force when it starts, and not before it starts', async () => {
     const key = randomUUID();
     const first = await shopOwner.db.rpc('issue_subscription_invoice', { p_subscription_id: subscriptionId, p_due_at: null, p_issuance_key: key });

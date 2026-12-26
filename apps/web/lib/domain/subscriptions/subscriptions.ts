@@ -214,6 +214,7 @@ const REFUSALS: Record<string, string> = {
   GD043: 'That item is not an add-on of what this subscription is for.',
   GD044: 'There is nothing in force before that date to change, or it is already that item.',
   GD045: 'Only an add-on ends on its own. End the subscription instead.',
+  GD055: 'That item is retired and is no longer sold.',
 };
 
 function refuse(error: { code?: string; message: string; details?: string | null }, code: string): never {
