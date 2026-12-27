@@ -31,7 +31,7 @@ const ORDER_NAMES: Record<string, string> = { 'outside-in': 'Outer pieces first'
 const EASING_NAMES: Record<string, string> = { settle: 'Settle', firm: 'Firm', smooth: 'Smooth', linear: 'Even' };
 const COMPACT_NAMES: Record<string, string> = { full: 'Full movement', reduced: 'Shorter movement', still: 'Shown whole' };
 const COMPONENT_NAMES: Record<ContentComponent | 'none', string> = { none: 'None', intro: 'Heading and actions', link: 'Link', text: 'Text', demo: 'Product demonstration' };
-const VIEW_NAMES: Record<DemoView, string> = { call: 'A call', board: 'A board of cards', steps: 'Steps of a rule', agenda: 'A day’s agenda', talk: 'A conversation', facts: 'A list of facts', wave: 'A voice on the line', chart: 'A chart' };
+const VIEW_NAMES: Record<DemoView, string> = { call: 'A call', board: 'A board of cards', steps: 'Steps of a rule', agenda: 'A day’s agenda', talk: 'A conversation', facts: 'A list of facts', wave: 'A voice on the line', chart: 'A chart', keypad: 'A telephone keypad' };
 const ICON_NAMES: Record<DemoIcon | 'none', string> = {
   none: 'No symbol', phone: 'Phone', message: 'Message', person: 'Person', mail: 'Email', bolt: 'Trigger', job: 'Job',
   calendar: 'Calendar', invoice: 'Invoice', check: 'Done', clock: 'Time', list: 'List',
@@ -282,7 +282,7 @@ export function CompositionEditor({ document, onChange, piece, onPiece, only = f
           onChange={(value) => behave((draft) => {
             const { behavior } = draft.motion;
             behavior.mode = value as VisualDocument['motion']['behavior']['mode'];
-            if (value !== 'assembly') delete behavior.from;
+            if (value === 'connect') delete behavior.from;
             behavior.missing = value === 'repair' ? (surfaced.find((fragment) => fragment.id === selected.id) ?? surfaced[0])?.id ?? null : null;
             if (value === 'connect') behavior.origin = selected.id;
             else delete behavior.origin;
@@ -294,13 +294,13 @@ export function CompositionEditor({ document, onChange, piece, onPiece, only = f
           <Choice id="vc-origin" label="Gold starts from" value={document.motion.behavior.origin ?? ''} options={document.fragments.map((fragment) => ({ value: fragment.id, label: fragment.label }))} onChange={(value) => behave((draft) => { draft.motion.behavior.origin = value; })} />
         ) : (
           <>
-            <Choice id="vc-from" label="Pieces come from" value={document.motion.behavior.from ?? 'around'} options={[{ value: 'around', label: 'Around their places' }, { value: 'side', label: 'The sides, as sheets' }]} onChange={(value) => behave((draft) => { if (value === 'side') draft.motion.behavior.from = 'side'; else delete draft.motion.behavior.from; })} />
             <Choice id="vc-order" label="Arrival" value={document.motion.behavior.order} options={options(ASSEMBLY_ORDERS, ORDER_NAMES)} onChange={(value) => behave((draft) => { draft.motion.behavior.order = value as VisualDocument['motion']['behavior']['order']; })} />
             <Range id="vc-stagger" label="Stagger" value={document.motion.behavior.stagger} onChange={(value) => behave((draft) => { draft.motion.behavior.stagger = value; })} />
           </>
         )}
         {connection ? null : (
           <>
+            <Choice id="vc-from" label="Pieces come from" value={document.motion.behavior.from ?? 'around'} options={[{ value: 'around', label: 'Around their places' }, { value: 'side', label: 'The sides, as sheets' }, { value: 'below', label: 'Below' }]} onChange={(value) => behave((draft) => { if (value === 'side' || value === 'below') draft.motion.behavior.from = value; else delete draft.motion.behavior.from; })} />
             <Range id="vc-distance" label="Separation" value={document.motion.behavior.distance} onChange={(value) => behave((draft) => { draft.motion.behavior.distance = value; })} />
             <Range id="vc-rotation" label="Turn" value={document.motion.behavior.rotation} onChange={(value) => behave((draft) => { draft.motion.behavior.rotation = value; })} />
           </>
@@ -317,6 +317,7 @@ export function CompositionEditor({ document, onChange, piece, onPiece, only = f
         })} />
         <Range id="vc-scroll-start" label={document.motion.scroll.anchor === 'page-top' ? 'Starts after (windows)' : 'Starts at line'} value={document.motion.scroll.start} max={document.motion.scroll.anchor === 'page-top' ? 2 : 1} onChange={(value) => set((draft) => { draft.motion.scroll.start = value; })} />
         <Range id="vc-scroll-end" label={document.motion.scroll.anchor === 'page-top' ? 'Whole after (windows)' : 'Whole at line'} value={document.motion.scroll.end} max={document.motion.scroll.anchor === 'page-top' ? 2 : 1} onChange={(value) => set((draft) => { draft.motion.scroll.end = value; })} />
+        <Range id="vc-hold" label="Page waits while it lands (windows)" value={document.motion.scroll.hold ?? 1} max={4} step={0.05} onChange={(value) => set((draft) => { draft.motion.scroll.hold = value; })} />
         <Range id="vc-smoothing" label="Follow lag" value={document.motion.scroll.smoothing} onChange={(value) => set((draft) => { draft.motion.scroll.smoothing = value; })} />
       </Group>
 

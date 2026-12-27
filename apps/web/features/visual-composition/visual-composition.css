@@ -31,6 +31,7 @@
   list-style: none;
 }
 .fg-cell { display: flex; min-width: 0; grid-area: var(--area-compact); }
+.fg[data-motion='repair'] .fg-cell { position: relative; }
 .fg-cell[data-material]:not([data-material='ground']) {
   --foreground: var(--surface-ink);
   --muted: var(--surface-muted);
@@ -77,7 +78,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  max-width: 24rem;
+  max-width: min(24rem, 100%);
   padding: 2.5rem calc(var(--cell-pad-inline, 1.75rem) + 1.5rem);
   opacity: clamp(0, 1 - var(--vc-progress) * 9, 1);
   pointer-events: none;
@@ -278,7 +279,7 @@ a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
 }
 
 /* Each moving piece: how far through its window it is (t), and how much of the journey is left. */
-.fg [data-vc-fragment], .fg-socket {
+.fg [data-vc-fragment], .fg-socket, [data-slab-arrives], [data-slab-arrives] ~ .fg-gap, .fg-gap:has(~ [data-slab-arrives]) {
   --vc-dx: var(--vc-dx-compact);
   --vc-dy: var(--vc-dy-compact);
   --vc-rot: var(--vc-rot-compact);
@@ -288,6 +289,11 @@ a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
   --vc-u: calc(1 - var(--vc-t));
   --vc-away: calc(var(--vc-u) * var(--vc-u) * var(--vc-u));
 }
+/* Where the page stops for its pieces they glide: away gently, home gently, and still for the last of it. */
+:is([data-camera], [data-lands]) :is(.fg:not([data-easing='linear']) :is([data-vc-fragment], .fg-socket), [data-slab-arrives], .fg-gap) {
+  --vc-g: min(1, var(--vc-t) * 1.1);
+  --vc-away: calc(1 - var(--vc-g) * var(--vc-g) * (3 - 2 * var(--vc-g)));
+}
 .fg[data-easing='firm'] :is([data-vc-fragment], .fg-socket) { --vc-away: calc(var(--vc-u) * var(--vc-u) * var(--vc-u) * var(--vc-u) * var(--vc-u)); }
 .fg[data-easing='smooth'] :is([data-vc-fragment], .fg-socket) { --vc-away: calc(1 - var(--vc-t) * var(--vc-t) * (3 - 2 * var(--vc-t))); }
 .fg[data-easing='linear'] :is([data-vc-fragment], .fg-socket) { --vc-away: var(--vc-u); }
@@ -296,7 +302,8 @@ a.fg-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
    centre of its area. Surfaces pivot on that point of the group; content boxes are that area. */
 .fg [data-vc-fragment] > .fg-surface,
 .fg .fg-surface[data-vc-fragment],
-.fg [data-vc-fragment] > .fg-content {
+.fg [data-vc-fragment] > .fg-content,
+[data-slab-arrives] {
   translate: calc(var(--vc-dx) * var(--vc-away)) calc(var(--vc-dy) * var(--vc-away));
   rotate: calc(var(--vc-rot) * var(--vc-away));
   scale: calc(1 + var(--vc-lift, 0) * var(--vc-away));
@@ -457,3 +464,25 @@ a.cs-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
   .cs-gold-head { display: none; }
   .cs-lines path { stroke: CanvasText; }
 }
+
+/* What a hollow says stays until its piece is over it, where the page stops to show it. */
+:is([data-camera], [data-lands]) .fg-gap { opacity: clamp(0, (var(--vc-away) - 0.34) * 5, 1); }
+
+/* On a narrow screen the piece is over the words sooner. */
+[data-lands] .fg-gap { opacity: clamp(0, (var(--vc-away) - 0.7) * 5, 1); }
+
+/* A section that arrives as one piece of the page's stone: from beyond the right-hand side, turning as it comes. */
+[data-slab-arrives] {
+  --vc-start: 0; --vc-rate: 1; --vc-lift: 0.02;
+  --vc-dx-compact: 0px; --vc-dy-compact: 0px; --vc-rot-compact: 0deg; --vc-ox-compact: 50%; --vc-oy-compact: 50%;
+}
+@media (min-width: 1000px) { [data-slab-arrives] { --vc-dx-compact: 62vw; --vc-dy-compact: 5rem; --vc-rot-compact: 8deg; } }
+.fg-gap:has(~ [data-slab-arrives]) { --vc-start: 0; --vc-rate: 1; }
+
+/* A telephone. */
+.vd-keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.125rem 0.75rem; margin-block: 0.75rem 1rem; text-align: center; }
+.vd-keypad span { display: grid; min-height: 3.25rem; align-content: center; font-size: 1.375rem; font-weight: 500; line-height: 1.1; }
+.vd-keypad small { min-height: 0.75rem; color: var(--surface-muted, currentColor); font-size: 0.625rem; font-weight: 400; }
+.vd-keypad-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem; }
+.vd-keypad-actions li { display: grid; min-height: 2.5rem; place-content: center; border-radius: 0.375rem; background: color-mix(in srgb, currentColor 9%, transparent); font-size: 0.8125rem; font-weight: 600; }
+.vd-keypad-actions li[data-marked] { background: linear-gradient(168deg, #e6c78d, #b38438); color: #1a1207; }

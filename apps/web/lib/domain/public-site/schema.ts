@@ -57,6 +57,40 @@ export type PageFlow = (typeof PAGE_FLOWS)[number];
 export const SECTION_ENTRANCES = ['rise', 'slide', 'grow', 'unfold', 'wipe'] as const;
 export type SectionEntrance = (typeof SECTION_ENTRANCES)[number];
 
+/** How much the stone breaks around the cracks themselves. */
+export const FRACTURES = ['none', 'few', 'many'] as const;
+export type Fractures = (typeof FRACTURES)[number];
+/** How a crack is mended: the wide seam that leads through the page, a fine one, or a hairline no gold has filled. */
+export const CRACK_WEIGHTS = ['seam', 'fine', 'hairline'] as const;
+export type CrackWeight = (typeof CRACK_WEIGHTS)[number];
+
+/** A place on a piece's edge: the piece by name, and how far round it, clockwise from its first corner. It moves with the piece. */
+const OnPieceSchema = z.object({ piece: z.string().min(1).max(120), at: z.number().finite().min(0).max(1) }).strict();
+/** A small break leaves another crack instead, from a share of the way along it. */
+const OnCrackSchema = z.object({ crack: z.string().regex(/^[a-z0-9-]{1,40}$/), at: z.number().finite().min(0).max(1) }).strict();
+/** Or a place in the stone, from where the crack starts, in hundredths of the page's width. */
+const AwaySchema = z.object({ away: z.tuple([z.number().finite().min(-120).max(120), z.number().finite().min(-120).max(120)]) }).strict();
+export const CrackSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+  from: z.union([OnPieceSchema, OnCrackSchema]),
+  to: z.union([OnPieceSchema, AwaySchema]),
+  weight: z.enum(CRACK_WEIGHTS),
+}).strict().refine((crack) => 'piece' in crack.from || 'away' in crack.to, 'A small break ends in the stone.');
+export type Crack = z.infer<typeof CrackSchema>;
+
+/** As many as a long page breaks into by itself, small breaks included, with room to add. */
+export const MOST_CRACKS = 400;
+/**
+ * How a page's stone is broken, in the mended look. Everything absent is worked out from the page:
+ * `cut` breaks it another way, and `cracks`, once there, are the only ones that run between pieces.
+ */
+export const StoneSchema = z.object({
+  cut: z.string().regex(/^[a-z0-9]{1,16}$/).optional(),
+  fractures: z.enum(FRACTURES).optional(),
+  cracks: z.array(CrackSchema).max(MOST_CRACKS).optional(),
+}).strict().refine((value) => value.cut !== undefined || value.fractures !== undefined || value.cracks !== undefined, 'Change how the stone is broken, or leave it out.');
+export type Stone = z.infer<typeof StoneSchema>;
+
 export const PagePresentationSchema = z.object({
   /** How one section hands over to the next on a wide window. Absent: ordinary scrolling. */
   flow: z.enum(PAGE_FLOWS).optional(),
@@ -64,7 +98,8 @@ export const PagePresentationSchema = z.object({
   entrance: z.enum(SECTION_ENTRANCES).optional(),
   /** Before its closing the page is seen whole from further away, with these words beside it. */
   overview: z.object({ heading: z.string().trim().min(1).max(120), body: z.string().trim().max(300) }).strict().optional(),
-}).strict().refine((value) => value.flow !== undefined || value.entrance !== undefined || value.overview !== undefined, 'Choose how the page moves, or leave it out.');
+  stone: StoneSchema.optional(),
+}).strict().refine((value) => value.flow !== undefined || value.entrance !== undefined || value.overview !== undefined || value.stone !== undefined, 'Choose how the page moves, or leave it out.');
 export type PagePresentation = z.infer<typeof PagePresentationSchema>;
 
 /** A section's own arrival, in place of its page's; `none` keeps it still. Compositions and connected sections own their motion. */
@@ -182,7 +217,9 @@ export const WebsiteSectionSchema = z.discriminatedUnion('kind', [
   }).strict(),
   // A working part of GildOps' website, drawn where it is placed: it reads its own data or takes a
   // visitor's request, so the revision holds only which one it is.
-  z.object({ id, motion, anchor, kind: z.literal('live'), part: z.enum(LIVE_PARTS) }).strict(),
+  z.object({ id, motion, anchor, kind: z.literal('live'), part: z.enum(LIVE_PARTS),
+    /** What its place says while it is still on its way, where the page is stone. */
+    gap: z.object({ title: z.string().trim().min(1).max(60), body: z.string().trim().max(120) }).strict().optional() }).strict(),
   // A visual composition: a validated visual document (`visual-document.ts`), the template version
   // it was made from, if any, and which parts of it differ from that version. It is the business's
   // own copy; editing the template never changes it.

@@ -100,7 +100,7 @@ const nameOf = (section: WebsiteSection) => (section.kind === 'composition' ? se
  * the only way to reorder.
  */
 export function SiteStructure({
-  content, pageId, selected, disabled, pageTemplates, piece = null, onPiece,
+  content, pageId, selected, disabled, pageTemplates, cracks = false, piece = null, onPiece,
   builtIn = [], onEditBuiltIn, onSelectPage, onSelect, onAddPage, onAddSection, onMoveSection, onDuplicateSection, onRemoveSection,
 }: {
   content: WebsiteContent;
@@ -108,6 +108,8 @@ export function SiteStructure({
   selected: Selection;
   disabled?: boolean;
   pageTemplates: PageTemplate[];
+  /** Whether the page has a stone whose cracks can be worked on. */
+  cracks?: boolean;
   /** The composition piece selected on the canvas, here or in the timeline. */
   piece?: string | null;
   onPiece?: (sectionId: string, piece: string) => void;
@@ -219,6 +221,8 @@ export function SiteStructure({
           })}
         </ol>
       </div>
+
+      {cracks ? <div className="mt-2"><FrameRow label="Cracks" selected={selected === 'cracks'} onSelect={() => onSelect('cracks')} /></div> : null}
 
       <div className="-mx-3 mt-3 border-t border-border px-3 pt-2">
         <Heading title="Every page" />

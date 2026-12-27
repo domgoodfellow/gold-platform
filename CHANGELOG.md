@@ -34,6 +34,9 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-26
 
+- **The mended website stops for its pieces.** The page holds still while they come into place and the gold is laid, then scrolls on. The consultation form arrives as the last piece. On phones and tablets each piece comes in as it is reached.
+- **Every GildOps page is part of the stone.** Dialer, Sales, Operations and Customer Service open on the one piece a business is missing, and lists, questions and closings are cut from the same slab.
+- **Cracks can be edited in Studio.** Move, add, remove or reweight a crack or a small fracture on the page itself. They follow the pieces they are attached to. Database update `20261226230000`.
 - **You can create a receptionist and talk to it.** New agent starts from one of seven templates. A voice agent has a greeting, languages and a voice chosen by listening, and Test agent holds a live conversation with the saved draft in the browser. A test cannot send, book or transfer anything, and telephone calls are not answered yet. GildOps adds its ElevenLabs account under Providers and assigns Voice agent testing in AI Runtime. Each business has 60 minutes of testing a month. Database update `20261226200000`.
 - **The website keeps every version.** Each save is a version with who saved it and when. Any of them can be opened, viewed or named at any time, and nothing has to be discarded first. Database update `20261226210000`.
 - **Publish, or send for review.** Whoever may manage the organization publishes in one step, and unsaved changes go with it. The new permission to edit the website lets somebody edit and send a version for review without being able to publish it.

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { VisualBreakpoint, VisualDocument } from '@/lib/domain/public-site/visual-document';
 import { cx, FOCUS_RING } from '@/components/class-names';
-import { moveBorder, neighbourOf, swapPieces, type Edited, type Side } from '@/features/visual-composition/authoring';
+import { moveBorder, neighbourOf, removeFragment, swapPieces, type Edited, type Side } from '@/features/visual-composition/authoring';
 
 const KEYS: Record<string, Side> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 const SIDES: readonly Side[] = ['left', 'right', 'up', 'down'];
@@ -16,7 +16,7 @@ type Drag = { piece: string; side: Side | null; from: [number, number]; by: [num
  * Handles over the selected composition on the canvas, one for each piece where the page draws it.
  * Dragging a piece onto another changes their places, at every width; dragging a border moves it a
  * grid line at a time at the width shown. The arrow keys do the same: alone they change places with
- * the piece on that side, with Shift they move that border out, with Alt in. Everything goes through
+ * the piece on that side, with Shift they move that border out, with Alt in. Delete removes the piece. Everything goes through
  * the authoring tools, so a move that cannot be made leaves the composition as it was.
  */
 export function PieceHandles({ document, onChange, selected, onSelect }: {
@@ -99,6 +99,13 @@ export function PieceHandles({ document, onChange, selected, onSelect }: {
     setDrag(null);
   };
   const press = (event: KeyboardEvent<HTMLElement>, piece: string) => {
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (document.fragments.length <= 2) setSaid('A composition keeps at least two pieces.');
+      else apply(removeFragment(document, piece), `Removed ${labelOf(piece)}. A neighbour took its place.`);
+      return;
+    }
     const side = KEYS[event.key];
     if (!side) return;
     event.preventDefault();
@@ -123,7 +130,7 @@ export function PieceHandles({ document, onChange, selected, onSelect }: {
           >
             <button
               type="button"
-              aria-label={`${label}. Drag onto another piece, or use the arrow keys, to change places.`}
+              aria-label={`${label}. Drag onto another piece, or use the arrow keys, to change places. Delete removes it.`}
               aria-pressed={chosen}
               onClick={(event) => { event.stopPropagation(); onSelect(id); }}
               onPointerDown={(event) => begin(event, id, null)}

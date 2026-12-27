@@ -68,9 +68,9 @@ export function sectionFromPattern(pattern: SectionPattern): WebsiteSection {
 
 /** A page's motion after one choice changes; undefined when nothing is chosen, so no default is ever stored. */
 export function withPresentation(current: PagePresentation | undefined, change: PagePresentation): PagePresentation | undefined {
-  const { flow, entrance, overview } = { ...current, ...change };
-  if (!flow && !entrance && !overview) return undefined;
-  return { ...(flow ? { flow } : {}), ...(entrance ? { entrance } : {}), ...(overview ? { overview } : {}) };
+  const { flow, entrance, overview, stone } = { ...current, ...change };
+  if (!flow && !entrance && !overview && !stone) return undefined;
+  return { ...(flow ? { flow } : {}), ...(entrance ? { entrance } : {}), ...(overview ? { overview } : {}), ...(stone ? { stone } : {}) };
 }
 
 /** The kinds that take an arrival; compositions and connected sections own their motion. */

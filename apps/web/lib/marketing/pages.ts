@@ -144,6 +144,9 @@ export const BUILT_IN_PAGES = {
   },
 } satisfies Record<string, BuiltInPage>;
 
+/** What the homepage form's own place says until the form arrives, unless the page says something else. */
+export const FORM_GAP = { title: 'The piece only you know.', body: 'What you use, and where it breaks.' };
+
 export type ServedPath = keyof typeof BUILT_IN_PAGES;
 export const SERVED_PATHS = Object.keys(BUILT_IN_PAGES) as ServedPath[];
 

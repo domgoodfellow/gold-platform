@@ -12,7 +12,7 @@ import { cx, FOCUS_RING } from '@/components/class-names';
 import {
   addNavigationExternal, addNavigationPage, addPage, addSection, blankPage, completePage, duplicatePage, duplicateSection,
   moveNavigationItem, moveSection, newId, pageFromTemplate, removeNavigationItem, removePage, removeSection,
-  setHomepage, updateFrame, updateNavigationItem, withLook, updatePage, updateSection,
+  setHomepage, updateFrame, updateNavigationItem, withLook, withPresentation, updatePage, updateSection,
 } from '@/lib/domain/public-site/composition';
 import type { CompositionTemplate, EditorRevision, PublicWebsiteSnapshot, RevisionHistoryEntry, SiteExperience } from '@/lib/domain/public-site/public-site';
 import {
@@ -33,6 +33,7 @@ import { SiteStructure } from './site-structure';
 import { WebsiteCanvas, type Viewport } from './website-canvas';
 import { PageInspector } from './page-inspector';
 import { SectionEditor } from './section-editors';
+import { StoneInspector, useStone } from './stone-editor';
 import { SectionLibrary } from './section-library';
 import { NavigationEditor } from './navigation-editor';
 import { ColoursInspector, FooterInspector, HeaderInspector } from './frame-inspector';
@@ -40,7 +41,7 @@ import { CreateWebsite } from './create-website';
 import { WebsiteHistorySheet } from './website-history-sheet';
 import { ShareSheet } from './share-sheet';
 import { ClientDetails, HandOver, type AccountChoice } from './client-websites';
-import { HOME_STARTER_OVERVIEW, homeStarter } from '@/features/marketing-site/home-starter';
+import { HOME_STARTER_OVERVIEW, homeStarter, mendedPage } from '@/features/marketing-site/home-starter';
 import { builtInPage, builtInRest, BUILT_IN_PAGES, isServedPath, pageOffering, SERVED_PATHS, servedFromWebsite } from '@/lib/marketing/pages';
 import { isSection, type FormOption, type Selection } from './types';
 
@@ -226,6 +227,9 @@ function Editor({ organizationId, timezone, frame, version, mayPublish, publishe
     setTo([...to, content]);
     setContent(next);
   };
+  // The mended look's stone, page by page: its cracks are worked on over the page itself.
+  const mended = own && content.frame?.look === 'mended';
+  const stone = useStone(page.presentation?.stone, (next) => change(updatePage(content, page.id, { presentation: withPresentation(page.presentation, { stone: next }) })));
   const undo = () => step(past, setPast, future, setFuture);
   const redo = () => step(future, setFuture, past, setPast);
   const keys = useRef({ undo, redo });
@@ -264,12 +268,13 @@ function Editor({ organizationId, timezone, frame, version, mayPublish, publishe
       content={content} pageId={page.id} selected={selected} disabled={false} pageTemplates={pageTemplates} builtIn={builtIn}
       onEditBuiltIn={(slug) => {
         if (!isServedPath(slug)) return;
-        const created = builtInPage(slug, newId);
+        const created = mendedPage(builtInPage(slug, newId), content.frame?.look);
         change(addPage(content, created));
         setPageId(created.id);
         setSelected('page');
       }}
-      onSelectPage={(id) => { setPageId(id); setSelected('page'); setPlayhead(null); if (mode === 'map') setMode('edit'); }} onSelect={(next) => { setSelected(next); setPiece(null); }}
+      onSelectPage={(id) => { setPageId(id); setSelected('page'); setPlayhead(null); if (mode === 'map') setMode('edit'); }} onSelect={(next) => { setSelected(next); setPiece(null); stone.setChosen(null); stone.setDrawing(null); if (next === 'cracks') { setMode('edit'); setViewport('desktop'); } }}
+      cracks={mended}
       piece={piece} onPiece={openPiece}
       onAddPage={(name, templateKey) => {
         const template = pageTemplates.find((entry) => entry.key === templateKey);
@@ -311,6 +316,8 @@ function Editor({ organizationId, timezone, frame, version, mayPublish, publishe
         <FooterInspector clientDetails={details} organizationId={organizationId} experience={frame.experience} profile={frame.profile} content={content.frame} onChange={(footer) => change(updateFrame(content, 'footer', footer))} />
       ) : selected === 'colours' ? (
         <ColoursInspector look={content.frame?.look ?? null} onLook={(look) => change(withLook(content, look))} theme={content.frame?.theme} onChange={(theme) => change(updateFrame(content, 'theme', theme))} />
+      ) : selected === 'cracks' && mended ? (
+        <StoneInspector studio={stone} onDone={() => setSelected('page')} />
       ) : section ? (
         <SectionEditor
           // A new section is a new editor: its fields must not inherit the last one's focus or text.
@@ -437,6 +444,7 @@ function Editor({ organizationId, timezone, frame, version, mayPublish, publishe
                 <button key={value} type="button" aria-pressed={mode === value} onClick={() => { setMode(value); setPlayhead(null); }} className={cx('rounded-md px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-sm', FOCUS_RING)}>{label}</button>
               ))}
             </div>
+            {mended && mode === 'edit' ? <button type="button" aria-pressed={selected === 'cracks'} onClick={() => { setSelected(selected === 'cracks' ? 'page' : 'cracks'); setViewport('desktop'); setPiece(null); setPlayhead(null); setScrub(null); stone.setChosen(null); stone.setDrawing(null); }} className={cx('rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-hover aria-pressed:bg-foreground aria-pressed:text-background', FOCUS_RING)}>Cracks</button> : null}
             {mode === 'map' ? null : <ViewportControl value={viewport} onChange={setViewport} label="Canvas width" />}
           </>
         )}
@@ -465,6 +473,7 @@ function Editor({ organizationId, timezone, frame, version, mayPublish, publishe
           onSection={(next) => change(updateSection(content, page.id, next))}
           piece={piece}
           onPiece={setPiece}
+          stone={selected === 'cracks' && mended && mode === 'edit' && viewport === 'desktop' ? stone : undefined}
         />}
       </EditorLayout>
 

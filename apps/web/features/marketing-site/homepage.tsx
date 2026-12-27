@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { FORM_GAP } from '@/lib/marketing/pages';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { PagePresentation, WebsiteSection } from '@/lib/domain/public-site/schema';
@@ -35,7 +36,7 @@ export function MarketingHomepage({ sections, presentation, context, decorate }:
   // A closing followed by a form is one thing: its words beside the form, which is what they ask for.
   const asks = blocks.findIndex((block, index) => block.kind === 'closing' && isForm(blocks[index + 1]));
   return (
-    <div data-marketing-home data-marketing-page>
+    <div data-marketing-home data-marketing-page data-page="" data-stone={presentation?.stone ? JSON.stringify(presentation.stone) : undefined}>
       <SectionFlow presentation={presentation} context={context}>
         {blocks.map((block, index) => {
           if (asks >= 0 && index === asks + 1) return null;
@@ -47,8 +48,17 @@ export function MarketingHomepage({ sections, presentation, context, decorate }:
           );
           if (index === asks) {
             const form = blocks[index + 1]!.section;
-            const drawn = <div data-slab className="ms-form">{renderBlock(blocks[index + 1]!, context)}</div>;
-            return <div key={block.section.id} className="ms-ask">{place}<SectionPlace section={form} presentation={presentation} context={context}>{decorate ? decorate(form, drawn) : drawn}</SectionPlace></div>;
+            const gap = (form.kind === 'live' ? form.gap : undefined) ?? FORM_GAP;
+            const mended = context.look === 'mended';
+            const drawn = (
+              <div className="ms-form-place">
+                {mended ? <span className="fg-gap" aria-hidden="true"><b>{gap.title}</b>{gap.body ? <span>{gap.body}</span> : null}</span> : null}
+                <div data-slab={form.id} data-slab-arrives={mended ? '' : undefined} className="ms-form">{renderBlock(blocks[index + 1]!, { ...context, bare: true })}</div>
+              </div>
+            );
+            // The last piece of the page comes in like the others, and the page stops for it.
+            const arrival = mended ? { 'data-motion-stage': 'slab', 'data-scroll-anchor': 'viewport', 'data-scroll-start': 0.7, 'data-scroll-end': 0.2, 'data-scroll-smoothing': 0.5, ...(context.composition === 'scroll' ? {} : { 'data-motion-still': '' }) } : {};
+            return <div key={block.section.id} className="ms-ask" {...arrival}>{place}<SectionPlace section={form} presentation={presentation} context={context}>{decorate ? decorate(form, drawn) : drawn}</SectionPlace></div>;
           }
           return overview && index === last ? <Fragment key={block.section.id}>{place}<Overview {...overview} /></Fragment> : place;
         })}

@@ -54,6 +54,7 @@ export function DocumentStage({ id, document, progress, still = false, label, cl
       data-scroll-start={scroll.start}
       data-scroll-end={scroll.end}
       data-scroll-smoothing={scroll.smoothing}
+      data-scroll-hold={scroll.hold}
       data-gold-painted=""
       data-shimmer-off={document.gold.shimmer ? undefined : ''}
     >
@@ -93,7 +94,7 @@ const CONTENT: { [K in ContentComponent]: (fragment: string, content: Extract<Vi
       content: (
         <>
           {content.label ? <p className="vd-label text-sm font-medium text-muted" {...words('label')}>{content.label}</p> : null}
-          <Heading {...words('heading')}>{content.heading}</Heading>
+          <Heading data-long={content.heading.length > 32 ? '' : undefined} {...words('heading')}>{content.heading}</Heading>
           {content.body ? <p {...words('body')}>{content.body}</p> : null}
           {hosted || primary ? (
             <div className="vd-actions">
@@ -172,6 +173,7 @@ function Demo({ content, words }: { content: DemoContent; words: Words }) {
       </figure>
     );
   }
+  if (content.view === 'keypad') return <Keypad content={content} words={words} />;
   if (content.view === 'chart') return <Chart content={content} words={words} />;
   return (
     <figure className="vd-demo" data-view={content.view}>
@@ -192,6 +194,23 @@ function Voice({ seed }: { seed: string }) {
     return Math.round(14 + (0.35 + 0.65 * Math.abs(Math.sin(index * 0.42 + seed.length))) * loud * 86);
   });
   return <span className="vd-demo-voice" aria-hidden="true">{bars.map((height, index) => <i key={index} style={{ height: `${height}%`, animationDelay: `${-index * 137}ms` }} />)}</span>;
+}
+
+const KEYS = [['1', ''], ['2', 'abc'], ['3', 'def'], ['4', 'ghi'], ['5', 'jkl'], ['6', 'mno'], ['7', 'pqrs'], ['8', 'tuv'], ['9', 'wxyz'], ['*', ''], ['0', '+'], ['#', '']] as const;
+
+/** A telephone: whose number it is, the keys, and the button that calls. A picture of the product, like every demonstration, so nothing on it is pressed. */
+function Keypad({ content, words }: { content: DemoContent; words: Words }) {
+  const [number, ...rest] = content.items;
+  return (
+    <figure className="vd-demo" data-view="keypad">
+      <figcaption className="vd-demo-title" {...words('title')}>{content.title}</figcaption>
+      <ul className="vd-demo-items">
+        {number ? <DemoLine item={number} words={words} at={0} lead /> : null}
+      </ul>
+      <div className="vd-keypad" aria-hidden="true">{KEYS.map(([key, letters]) => <span key={key}>{key}<small>{letters}</small></span>)}</div>
+      {rest.length ? <ul className="vd-keypad-actions">{rest.map((item, index) => <li key={index} data-marked={item.marked ? '' : undefined} {...words(`items.${index + 1}.text`)}>{item.text}</li>)}</ul> : null}
+    </figure>
+  );
 }
 
 /** Bars as tall as the numbers in the items' details; the words and numbers are read out as a list. */

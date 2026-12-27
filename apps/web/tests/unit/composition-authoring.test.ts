@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKPOINTS } from '@/features/visual-composition/composition';
 import { retimePiece, swapPieces, writeWords, neighbourOf, joinKey, moveBorder, moveLayer, rebuilt, rebuildMotion, redraw, removeFragment, setSeamStyle, splitFragment, type Edited } from '@/features/visual-composition/authoring';
-import { HOME_STARTER_OVERVIEW, homeStarter } from '@/features/marketing-site/home-starter';
+import { builtInPage, SERVED_PATHS } from '@/lib/marketing/pages';
+import { HOME_STARTER_OVERVIEW, homeStarter, mendedPage, OPENING_PATHS } from '@/features/marketing-site/home-starter';
 import { WebsiteContentSchema } from '@/lib/domain/public-site/schema';
 import continuity from '@/features/dev/composition-continuity.json';
 import { VisualDocumentSchema, type VisualDocument } from '@/lib/domain/public-site/visual-document';
@@ -13,6 +14,8 @@ function done(result: Edited): VisualDocument {
   expect(VisualDocumentSchema.safeParse(result.document).success).toBe(true);
   return result.document;
 }
+
+const blank = { id: '00000000-0000-4000-8000-0000000000ff', name: 'Home', slug: '', isHome: true, seoTitle: 'Home', seoDescription: 'Home' };
 
 describe('editing a composition', () => {
   it('splits any piece large enough into two, at every width, and gives the new one motion', () => {
@@ -94,6 +97,23 @@ describe('editing a composition', () => {
     const content = { pages: [{ id: crypto.randomUUID(), name: 'Home', slug: '', isHome: true, seoTitle: 'Home', seoDescription: 'Home', sections, presentation: { overview: HOME_STARTER_OVERVIEW } }], navigation: [], frame: { look: 'mended' } };
     expect(WebsiteContentSchema.safeParse(content).success).toBe(true);
     for (const frame of [{ look: 'porcelain' }, { look: null }]) expect(WebsiteContentSchema.safeParse({ ...content, frame }).success).toBe(false);
+  });
+
+  it('opens each product page on its one missing piece in the mended look, in the page\'s own words', () => {
+    expect(OPENING_PATHS).toEqual(['dialer', 'sales', 'operations', 'customer-service']);
+    for (const slug of SERVED_PATHS) {
+      const page = builtInPage(slug);
+      expect(mendedPage(page, 'porcelain')).toBe(page);
+      const mended = mendedPage(page, 'mended');
+      if (!OPENING_PATHS.includes(slug)) { expect(mended).toBe(page); continue; }
+      const [opening, ...rest] = mended.sections;
+      const [hero, ...ordinary] = page.sections;
+      if (opening?.kind !== 'composition' || hero?.kind !== 'hero') throw new Error('A product page opens with a hero.');
+      expect(rest).toEqual(ordinary);
+      expect(opening.document.fragments[0]!.content).toMatchObject({ component: 'intro', heading: hero.heading, body: hero.body, pageActions: true });
+      expect(opening.document.motion.tracks.map((track) => track.fragment)).toEqual([opening.document.motion.behavior.missing]);
+      expect(WebsiteContentSchema.safeParse({ pages: [{ ...blank, sections: [] }, mended], navigation: [], frame: { look: 'mended' } }).success).toBe(true);
+    }
   });
 
   it('brings the pieces that touch in as one sheet, from its nearer side, leaving the hollow open at the start', () => {

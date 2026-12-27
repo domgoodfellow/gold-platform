@@ -41,10 +41,11 @@ function Offerings({ section, context }: { section: SectionOf<'offerings'>; cont
         <h2 id={`${section.id}-heading`} className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">{section.heading}</h2>
         {section.body ? <p className="text-pretty text-muted">{section.body}</p> : null}
       </div>
-      <div className="mt-10 border-b border-border">
+      <div data-slab={section.id} className="mt-10 border-b border-border">
         {entries.map(({ item, offering }) => (
           <article
             key={offering.id}
+            data-slab-cell
             id={offering.id}
             aria-labelledby={`${offering.id}-name`}
             className="grid scroll-mt-24 gap-6 border-t border-border py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-16"
@@ -87,10 +88,10 @@ function Offerings({ section, context }: { section: SectionOf<'offerings'>; cont
 /** A working part, or its name where it does not run: the Studio canvas, and the forms in a preview. */
 function Live({ section, context }: { section: SectionOf<'live'>; context: FormSectionContext }) {
   const part = context.live?.[section.part];
-  if (part) return <>{part}</>;
+  if (part) return context.bare || section.part === 'plans' || section.part === 'integrations' ? <>{part}</> : <div data-slab={section.id} className="ms-form ms-form-alone">{part}</div>;
   if (context.mode === 'live') return null;
   // The form as visitors see it, but not one that can be sent from here.
-  if (section.part === 'consultation_form') return <div inert><DemoForm initialProduct={null} /></div>;
+  if (section.part === 'consultation_form') return <div inert {...(context.bare ? {} : { 'data-slab': section.id, className: 'ms-form ms-form-alone' })}><DemoForm initialProduct={null} /></div>;
   return <p className="rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center text-sm text-muted">{LIVE_PART_LABELS[section.part]}</p>;
 }
 
@@ -165,7 +166,7 @@ export function GildOpsPage({ page, context, decorate, topic }: {
   const opening = sections.find((section) => section.kind === 'hero');
   const seen = new Set<SectionKind>();
   return (
-    <div data-marketing-page>
+    <div data-marketing-page data-page={page.slug} data-stone={page.presentation?.stone ? JSON.stringify(page.presentation.stone) : undefined}>
       <SectionFlow presentation={page.presentation} context={drawing}>
         {sections.map((section) => {
           const anchored = !seen.has(section.kind);

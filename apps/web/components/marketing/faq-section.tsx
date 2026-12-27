@@ -9,11 +9,11 @@ export interface FaqEntry {
  * rule that keeps `FAQPage` JSON-LD honest is that nothing is claimed here that a visitor cannot
  * also read.
  */
-export function FaqSection({ heading, items }: { heading: string; items: FaqEntry[] }) {
+export function FaqSection({ heading, items, name }: { heading: string; items: FaqEntry[]; /** What the page's stone calls it, where the page has one. */ name?: string }) {
   return (
     <section>
       <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{heading}</h2>
-      <div className="mt-8 divide-y divide-border border-y border-border">
+      <div data-slab={name} className="mt-8 divide-y divide-border border-y border-border">
         {items.map((item, index) => (
           <details key={index} className="group py-4">
             <summary className="cursor-pointer list-none text-sm font-semibold marker:content-none">

@@ -1,5 +1,6 @@
+import { cameraPlan } from '@/features/visual-composition/page-camera';
 import { mendedLook } from '@/features/visual-composition/mended-surface';
-import { cutPieces, FACE_FLOATS, mend, restingPieces, SEAM_FLOATS, type MendedInput, type Pt } from '@/features/visual-composition/mended-geometry';
+import { cutPieces, FACE_FLOATS, mend, placeAlong, pointAlong, SEAM_FLOATS, type MendedInput, type Pt } from '@/features/visual-composition/mended-geometry';
 import { straight } from '@/features/visual-composition/composition';
 import { documentComposition } from '@/features/visual-composition/document';
 import { startingDocument } from '@/lib/domain/public-site/visual-documents';
@@ -217,13 +218,58 @@ describe('the mended surface', () => {
     }
   });
 
-  it('puts small repairs only where nothing stands', () => {
-    const { pieces, quiet, ...rest } = input();
-    const resting = restingPieces({ ...rest, pieces, quiet });
-    expect(resting.length).toBeGreaterThan(1);
-    for (const { outline, arrives } of resting) {
-      expect(arrives).toBeNull();
-      for (const [x0, y0, x1, y1] of quiet) expect(outline.some(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1)).toBe(false);
-    }
+  it('tells which piece each crack holds, and lays the same cracks again from that alone', () => {
+    const named = (): MendedInput => { const made = input(); made.pieces = made.pieces.map((piece, index) => ({ ...piece, name: `p${index}` })); return made; };
+    const first = mend(named());
+    expect(first.cracks.length).toBeGreaterThan(3);
+    const kept = first.cracks.map(({ id, from, to, weight }) => ({ id, from, to, weight }));
+    const again = mend({ ...named(), cracks: kept, fractures: 'none' });
+    expect(again.cracks.map((crack) => crack.id).sort()).toEqual(kept.map((crack) => crack.id).sort());
+
+    // A crack follows the piece it starts from, and goes with it; so do the small breaks that leave it.
+    const crack = { id: 'mine', from: { piece: 'p2', at: 0 }, to: { away: [-5, 8] as [number, number] }, weight: 'fine' as const };
+    const fracture = { id: 'mine-1', from: { crack: 'mine', at: 0.5 }, to: { away: [4, 3] as [number, number] }, weight: 'hairline' as const };
+    const laid = (move: number) => {
+      const moved = named();
+      moved.pieces[2]!.outline = square(200 + move, 1100, 260);
+      return mend({ ...moved, cracks: [crack, fracture], fractures: 'none' }).cracks;
+    };
+    const [here, there] = [laid(0), laid(60)];
+    for (const index of [0, 1]) expect(there[index]!.points[0]![0] - here[index]!.points[0]![0]).toBeCloseTo(60, -1);
+    expect(mend({ ...named(), pieces: named().pieces.slice(0, 2), cracks: [crack, fracture], fractures: 'none' }).cracks).toEqual([]);
+  });
+
+  it('breaks into as many small fractures as it is asked for', () => {
+    const named = (): MendedInput => { const made = input(); made.pieces = made.pieces.map((piece, index) => ({ ...piece, name: `p${index}` })); return made; };
+    const count = (fractures: 'none' | 'few' | 'many') => mend({ ...named(), fractures }).cracks.filter((crack) => 'crack' in crack.from).length;
+    expect(count('none')).toBe(0);
+    expect(count('many')).toBeGreaterThan(count('few'));
+  });
+
+  it('keeps every piece whole where one leans past the edge of a narrow page', () => {
+    const edge: MendedInput = { seed: 'edge', width: 820, height: 900, quiet: [], pieces: [square(-14, 200, 420), square(406, 200, 430)].map((outline, index) => ({ name: `p${index}`, outline, material: 1, arrives: { clock: index, at: 1 }, pivot: [400, 400] as Pt })) };
+    for (const seed of ['a', 'b', 'c']) expect(mend({ ...edge, seed }).parts.every((part) => part.faces[1] > 0)).toBe(true);
+  });
+
+  it('finds the same place along a line and back', () => {
+    const line: Pt[] = [[0, 0], [100, 0], [100, 50]];
+    expect(pointAlong(line, 0.5, false)).toEqual([75, 0]);
+    expect(placeAlong(line, [75, 4], false)).toEqual({ at: 0.5, away: 4 });
+    expect(placeAlong(square(0, 0, 100), [50, -3])).toEqual({ at: 0.125, away: 3 });
+  });
+});
+
+describe('where the page stops for its pieces', () => {
+  const plan = cameraPlan({ height: 4000, window: 800, header: 80, stops: [{ top: 80, height: 700, hold: 1, inTurn: false }, { top: 1500, height: 700, hold: 1.5, inTurn: false }] });
+
+  it('brings a composition home before it travels on, and arrives where it was scrolled to', () => {
+    expect(plan.length).toBeGreaterThan(4000 - 800 + 2.4 * 800);
+    const home = Array.from({ length: 400 }, (_, step) => step * 10).find((scrolled) => plan.progress(0, scrolled) === 1)!;
+    // Hardly moved while its pieces landed; well on its way a window later.
+    expect(plan.at(home)).toBeLessThan(40);
+    expect(plan.at(home + 800)).toBeGreaterThan(400);
+    expect(plan.progress(1, home)).toBe(0);
+    expect(plan.at(plan.length)).toBe(3200);
+    for (const position of [0, 900, 2500, 3200]) expect(plan.at(plan.scrollFor(position))).toBeCloseTo(position, 0);
   });
 });

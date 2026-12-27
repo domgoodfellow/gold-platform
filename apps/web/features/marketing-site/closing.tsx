@@ -18,14 +18,33 @@ interface ClosingLink {
  * a seam that splits off two quieter pieces at its edge. The homepage draws its published closing
  * section through this, and so does every other marketing page.
  */
-export function ClosingComposition({ id, heading, body, primary, secondary, plain }: {
+export function ClosingComposition({ id, heading, body, primary, secondary, plain, stone }: {
   id: string;
   heading: string;
   body: string;
   primary?: ClosingLink;
   secondary?: ClosingLink;
   plain?: boolean;
+  /** Set into the page's own stone, as one piece with nothing beside it that says nothing. */
+  stone?: boolean;
 }) {
+  const words = (
+    <>
+      <h2 id={`${id}-heading`}>{heading}</h2>
+      <p>{body}</p>
+      {primary ? (
+        <ButtonLink href={primary.href} className="ms-closing-action">
+          {primary.label} <ArrowRight aria-hidden size={16} />
+        </ButtonLink>
+      ) : null}
+      {secondary ? (
+        <p className="ms-closing-secondary">
+          <Link href={secondary.href}>{secondary.label}</Link>
+        </p>
+      ) : null}
+    </>
+  );
+  if (stone) return <MarketingSection kind="cta"><section aria-labelledby={`${id}-heading`} data-slab={id} className="ms-closing ms-closing-stone">{words}</section></MarketingSection>;
   return (
     <MarketingSection kind="cta">
       <section aria-labelledby={`${id}-heading`}>
@@ -37,22 +56,7 @@ export function ClosingComposition({ id, heading, body, primary, secondary, plai
           cells={[{
             fragment: 'main',
             className: 'ms-closing',
-            content: (
-              <>
-                <h2 id={`${id}-heading`}>{heading}</h2>
-                <p>{body}</p>
-                {primary ? (
-                  <ButtonLink href={primary.href} className="ms-closing-action">
-                    {primary.label} <ArrowRight aria-hidden size={16} />
-                  </ButtonLink>
-                ) : null}
-                {secondary ? (
-                  <p className="ms-closing-secondary">
-                    <Link href={secondary.href}>{secondary.label}</Link>
-                  </p>
-                ) : null}
-              </>
-            ),
+            content: words,
           }]}
         />
       </section>
@@ -77,6 +81,7 @@ export function ClosingSection({ section, offering, context }: { section: Sectio
       body={section.body}
       primary={primary}
       plain={context?.look === 'plain'}
+      stone={context?.look === 'mended'}
       secondary={link(section.secondaryCta) ?? (primary === ask ? undefined : ask)}
     />
   );

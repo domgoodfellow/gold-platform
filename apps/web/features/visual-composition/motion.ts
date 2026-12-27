@@ -82,8 +82,8 @@ export interface MotionBehavior {
   seamFill: number;
   easing: CompositionEasing;
   compact: CompactMotion;
-  /** Assembly: `side`, pieces come in as sheets from the nearer side; absent, from around their places. */
-  from?: 'side';
+  /** `side`: pieces come in as sheets from the nearer side; `below`: they rise from under the composition; absent, from around their places. */
+  from?: 'side' | 'below';
 }
 
 /** A seam that is already gold at every progress. */
@@ -147,7 +147,7 @@ export function planMotion(source: MotionLayouts, behavior: MotionBehavior, movi
   const last = 1 - behavior.seamFill + SEAM_LEAD;
   const order = arrivalOrder(source, moving, behavior.order);
   // Pieces from the sides come as sheets: every piece of one keeps its time.
-  const sheets = behavior.mode === 'assembly' && behavior.from === 'side' ? sheetsOf(source, order) : order.map((id) => [id]);
+  const sheets = behavior.from ? sheetsOf(source, order) : order.map((id) => [id]);
   const length = last / (1 + behavior.stagger * (sheets.length - 1));
   const windows = new Map(order.map((id) => {
     const start = round(sheets.findIndex((sheet) => sheet.includes(id)) * behavior.stagger * length, 4);
@@ -250,7 +250,7 @@ function offsetFor(source: MotionLayouts, breakpoint: Breakpoint, id: string, mo
   const reachScale = narrow && behavior.compact === 'reduced' ? REDUCED.reach : 1;
   const turnScale = narrow && behavior.compact === 'reduced' ? REDUCED.turn : 1;
 
-  if (behavior.mode === 'assembly' && behavior.from === 'side') {
+  if (behavior.from) {
     const { dx, dy, rot } = sideOffset(source, breakpoint, id, moving, behavior);
     return { dx: round(still ? 0 : dx) + 0, dy: round(still ? 0 : dy) + 0, rot: round(still ? 0 : rot * turnScale, 2) + 0, ...pivot(layout, id) };
   }
@@ -321,10 +321,10 @@ function sideOffset(source: MotionLayouts, breakpoint: Breakpoint, id: string, m
   const { wide } = source.layouts;
   const [from, to] = extent(wide.areas, wide.columns);
   const onLeft = from + to < 1;
-  const rises = to - from > TOO_WIDE;
+  const rises = behavior.from === 'below' || to - from > TOO_WIDE;
   const [near, far] = extent(layout.areas, layout.columns);
   const clear = Math.min(SHEET_REACH, ((onLeft ? far : 1 - near) * 100 + 8) * behavior.distance);
-  const [reach, drop] = rises ? [-0.22 * SHEET_REACH * behavior.distance, SHEET_REACH * behavior.distance] : [onLeft ? -clear : clear, clear * 0.08];
+  const [reach, drop] = rises ? [(behavior.from === 'below' ? 0.06 : -0.22) * SHEET_REACH * behavior.distance, SHEET_REACH * behavior.distance] : [onLeft ? -clear : clear, clear * 0.08];
   const turn = (onLeft || rises ? -1 : 1) * behavior.rotation * MAX_TURN;
   const [mx, my] = mean(sheet.map((piece) => centre(layout, piece)));
   const [cx, cy] = centre(layout, id);

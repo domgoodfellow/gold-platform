@@ -9,7 +9,7 @@ import { FACE_FLOATS, SEAM_FLOATS, SHADOW_FLOATS, type MendedGeometry, type Mend
 
 /** Pieces that can move at once on one page, and compositions with a clock of their own. */
 export const MOVING_LIMIT = 48;
-export const CLOCK_LIMIT = 12;
+export const CLOCK_LIMIT = 40;
 
 export interface MendedLook {
   /** The surface, four stones, and the hollow: 18 numbers from 0 to 1. */
@@ -66,7 +66,7 @@ void main(){
   soft: [HEAD + `layout(location=0)in vec2 p;layout(location=1)in vec2 n;layout(location=2)in vec2 k;layout(location=3)in float pc;uniform float uLift;out float vK,vKind;
 void main(){float e=k.y>.5?30.:10.+46.*uLift;vec2 w=k.y>.5?p+n*e*k.x:mv(p,pc)+rt(n,pc)*e*k.x+vec2(12.,26.)*uLift;vK=k.x;vKind=k.y;gl_Position=clip(w);}`,
   FRAG + `in float vK,vKind;uniform float uLift;uniform vec4 uMt;void main(){float a=1.-vK;a*=a;o=vec4(0,0,0,uMt.w*a*(vKind>.5?.62:.5)*smoothstep(0.,.5,uLift));}`],
-  seam: [HEAD + `layout(location=0)in vec4 p;layout(location=1)in vec4 q;layout(location=2)in vec4 r;uniform float uT[12];out float vD,vG,vK,vH,vS,vO,vA;
+  seam: [HEAD + `layout(location=0)in vec4 p;layout(location=1)in vec4 q;layout(location=2)in vec4 r;uniform float uT[${CLOCK_LIMIT}];out float vD,vG,vK,vH,vS,vO,vA;
 void main(){float now=99.;if(r.w>-.5)now=uT[int(r.w+.5)];float t=now-q.w;float on=smoothstep(0.,.055,t);float g=max(q.y,.62/uZ*step(.01,q.y))*on;vH=on*(1.-smoothstep(.02,.16,t));vG=g;vA=clamp(q.y*uZ/.55,.28,1.);vO=q.y*.95*(1.-on);vK=q.z;vO*=step(.001,vK);vS=r.y;float ext=max(max(g,vO*1.5),1.6)+1.6/uZ+.8;vD=q.x*ext;gl_Position=clip(mv(p.xy,r.z)+rt(p.zw,r.z)*q.x*ext);}`,
   FRAG + `in float vD,vG,vK,vH,vS,vO,vA;
 void main(){float d=abs(vD),px=1./uZ;float cov=vG>.02?clamp((vG-d)/px+.5,0.,1.)*vA:0.;float u=min(d/max(vG,.01),1.);float h=vG*.62*pow(max(0.,1.-u*u*u),.5)*step(.02,vG);
@@ -252,8 +252,16 @@ export function createMendedRenderer(canvas: HTMLCanvasElement): MendedRenderer 
       let u = select('face');
       gl.uniform3f(u.uSh ?? null, 0, 0, 0);
       run(faces.array, ground);
-      for (const { part, pose } of live) {
-        if (moved(pose)) {
+      // Pieces that travel as one sheet throw one shadow: none of them shades another.
+      const sheets: (typeof live)[] = [];
+      for (const entry of live) {
+        const { pose } = entry;
+        const beside = sheets.find(([other]) => pose && other!.pose && Math.abs(pose.lift - other!.pose.lift) < 0.004 && Math.abs(pose.turn - other!.pose.turn) < 0.0005 && entry.part.sheet === other!.part.sheet);
+        if (beside) beside.push(entry); else sheets.push([entry]);
+      }
+      for (const sheet of sheets) {
+        for (const { part, pose } of sheet) {
+          if (!moved(pose)) continue;
           gl.enable(gl.BLEND);
           gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
           u = select('face');
@@ -266,7 +274,7 @@ export function createMendedRenderer(canvas: HTMLCanvasElement): MendedRenderer 
         }
         u = select('face');
         gl.uniform3f(u.uSh ?? null, 0, 0, 0);
-        run(faces.array, part.faces);
+        for (const { part } of sheet) run(faces.array, part.faces);
       }
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

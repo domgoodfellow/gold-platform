@@ -6,6 +6,8 @@ import { OFFERINGS } from '@/lib/marketing/content';
 import type { PublicLink, SectionEntrance, SectionKind, SectionOf, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { FieldLabel, Hint, TextArea, TextInput } from '@/components/controls/inputs';
+import { FORM_GAP } from '@/lib/marketing/pages';
+import { Text } from './composition-controls';
 import { takesEntrance, withEntrance } from '@/lib/domain/public-site/composition';
 import { DETAIL_LAYOUT_OPTIONS, ENTRANCE_OPTIONS, LIVE_PART_LABELS, SECTION_REGISTRY, sectionLabel } from '@/lib/domain/public-site/section-registry';
 import type { FormOption } from './types';
@@ -322,6 +324,13 @@ function Live({ section, onChange }: EditorProps<'live'>) {
         Part
         <SelectField value={section.part} onValueChange={(next) => onChange({ ...section, part: next as LivePart })} options={LIVE_PARTS.map((part) => ({ value: part, label: LIVE_PART_LABELS[part] }))} />
       </FieldLabel>
+      {section.part === 'consultation_form' ? (
+        <>
+          <Text id="live-gap-title" label="Its place says, before it arrives" value={section.gap?.title ?? FORM_GAP.title} onChange={(title) => onChange({ ...section, gap: { ...(section.gap ?? FORM_GAP), title } })} />
+          <Text id="live-gap-body" label="And under that" value={section.gap?.body ?? FORM_GAP.body} onChange={(body) => onChange({ ...section, gap: { ...(section.gap ?? FORM_GAP), body } })} />
+          <Hint className="text-xs">Shown in the mended look, where the form closes the homepage.</Hint>
+        </>
+      ) : null}
     </div>
   );
 }

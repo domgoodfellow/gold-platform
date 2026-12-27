@@ -12,6 +12,7 @@ import { sectionLabel } from '@/lib/domain/public-site/section-registry';
 import type { SiteExperience } from '@/lib/domain/public-site/public-site';
 import { isSection, type Selection } from './types';
 import { PieceHandles } from './piece-handles';
+import { CrackHandles, type StoneStudio } from './stone-editor';
 import { pagePath } from '@/lib/domain/public-site/paths';
 import { editedComposition, writeLine } from './composition-section-editor';
 
@@ -24,7 +25,7 @@ export type Viewport = PreviewViewport;
  * breakpoints apply. Selection chrome (hover boundary, selected outline) wraps each section's
  * output and never changes it; links inside the page do not navigate while editing.
  */
-export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSelect, viewport, formNames, compositionProgress = null, playhead = null, onSection, piece = null, onPiece, playing = false, onPage }: {
+export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSelect, viewport, formNames, compositionProgress = null, playhead = null, onSection, piece = null, onPiece, playing = false, onPage, stone }: {
   experience: SiteExperience;
   site: Omit<ExperienceSite, 'pages' | 'navigation'> & Partial<Pick<ExperienceSite, 'pages' | 'navigation'>>;
   page: WebsitePage;
@@ -45,6 +46,8 @@ export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSel
   onSection?: (section: WebsiteSection) => void;
   piece?: string | null;
   onPiece?: (piece: string) => void;
+  /** The page's cracks, while they are being worked on. */
+  stone?: StoneStudio;
 }) {
   const pane = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
@@ -177,7 +180,7 @@ export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSel
       {page.sections.length === 0 ? <Hint className="p-4 text-center">“{page.name}” has no sections yet. Use Add section to build it.</Hint> : null}
       <div className="justify-self-center" style={{ width: `${zoom * 100}%` }}>
         <PreviewFrame key={viewport} title={`Canvas · ${page.name} · ${label}`} width={width} interactive publicDesign>
-          <div onClickCapture={holdLinks}>
+          <div className="relative" onClickCapture={holdLinks}>
             <ExperienceView
               experience={experience}
               site={whole}
@@ -186,6 +189,7 @@ export function WebsiteCanvas({ experience, site, page, logoSrc, selected, onSel
               context={{ mode: 'canvas', forms: {}, formNames, composition: held, writable: true }}
               decorate={decorate}
             />
+            {stone ? <CrackHandles studio={stone} scale={fit * zoom} /> : null}
           </div>
         </PreviewFrame>
       </div>

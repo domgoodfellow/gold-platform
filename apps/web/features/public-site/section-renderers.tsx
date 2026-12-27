@@ -89,7 +89,7 @@ function Hero({ section, context }: RenderProps<'hero'>) {
       {actions}
     </div>
   );
-  if (section.variant === 'panel') return <section className="-mx-2 rounded-2xl bg-secondary px-6 py-12 @min-[40rem]/site:px-12 @min-[40rem]/site:py-16"><div className="max-w-3xl">{text}</div></section>;
+  if (section.variant === 'panel') return <section data-slab={section.id} className="-mx-2 rounded-2xl bg-secondary px-6 py-12 @min-[40rem]/site:px-12 @min-[40rem]/site:py-16"><div className="max-w-3xl">{text}</div></section>;
   if (!preview) return <section className={centered ? undefined : 'max-w-3xl'}>{text}</section>;
   return (
     <section className="grid gap-12 @min-[64rem]/site:grid-cols-[1fr_460px] @min-[64rem]/site:items-center @min-[64rem]/site:gap-16">
@@ -100,7 +100,7 @@ function Hero({ section, context }: RenderProps<'hero'>) {
 
 function Problem({ section }: RenderProps<'problem'>) {
   return (
-    <section className="-mx-2 grid gap-10 rounded-2xl bg-secondary px-6 py-12 @min-[40rem]/site:px-12 @min-[40rem]/site:py-16 @min-[64rem]/site:grid-cols-[0.7fr_1fr] @min-[64rem]/site:gap-20">
+    <section data-slab={section.id} className="-mx-2 grid gap-10 rounded-2xl bg-secondary px-6 py-12 @min-[40rem]/site:px-12 @min-[40rem]/site:py-16 @min-[64rem]/site:grid-cols-[0.7fr_1fr] @min-[64rem]/site:gap-20">
       <h2 className="max-w-md text-2xl font-semibold tracking-tight @min-[40rem]/site:text-3xl">{section.heading}</h2>
       <div className="grid gap-5 text-sm leading-relaxed text-muted @min-[40rem]/site:grid-cols-2">{section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
     </section>
@@ -138,7 +138,7 @@ function Capabilities({ section, context, anchored }: RenderProps<'capabilities'
     return (
       <section id={anchored ? 'products' : undefined} className="grid scroll-mt-24 gap-8 @min-[56rem]/site:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] @min-[56rem]/site:gap-16">
         <div className="@min-[56rem]/site:sticky @min-[56rem]/site:top-28 @min-[56rem]/site:self-start">{heading}</div>
-        <ul className="border-t border-border">
+        <ul data-slab={section.id} className="border-t border-border">
           {section.items.map((item, index) => {
             const row = (
               <>
@@ -147,7 +147,7 @@ function Capabilities({ section, context, anchored }: RenderProps<'capabilities'
               </>
             );
             return (
-              <li key={index} className="border-b border-border">
+              <li key={index} data-slab-cell className="border-b border-border">
                 {item.href ? (
                   <Link
                     href={internal(item.href, context)}
@@ -170,7 +170,7 @@ function Capabilities({ section, context, anchored }: RenderProps<'capabilities'
   return (
     <section id={anchored ? 'products' : undefined} className="scroll-mt-24">
       {heading}
-      <div className="mt-8 grid gap-x-8 gap-y-8 @min-[40rem]/site:grid-cols-2 @min-[64rem]/site:grid-cols-3">
+      <div data-slab={section.id} className="mt-8 grid gap-x-8 gap-y-8 @min-[40rem]/site:grid-cols-2 @min-[64rem]/site:grid-cols-3">
         {section.items.map((item, index) => {
           const body = (
             <>
@@ -182,11 +182,11 @@ function Capabilities({ section, context, anchored }: RenderProps<'capabilities'
             </>
           );
           return item.href ? (
-            <Link key={index} href={internal(item.href, context)} className={cx('group block rounded-sm border-t-2 border-foreground pt-4', FOCUS_RING)}>
+            <Link key={index} data-slab-cell href={internal(item.href, context)} className={cx('group block rounded-sm border-t-2 border-foreground pt-4', FOCUS_RING)}>
               {body}
             </Link>
           ) : (
-            <article key={index} className="border-t-2 border-foreground pt-4">{body}</article>
+            <article key={index} data-slab-cell className="border-t-2 border-foreground pt-4">{body}</article>
           );
         })}
       </div>
@@ -198,7 +198,7 @@ function Process({ section, anchored }: RenderProps<'process'>) {
   return (
     <section id={anchored ? 'how-it-works' : undefined} className="scroll-mt-24"><div className="grid gap-10 @min-[64rem]/site:grid-cols-[0.7fr_1fr] @min-[64rem]/site:gap-20">
       <div><Eyebrow>{section.eyebrow}</Eyebrow><h2 className="mt-3 text-2xl font-semibold tracking-tight @min-[40rem]/site:text-3xl">{section.heading}</h2></div>
-      <ol className="border-t border-border">{section.items.map((item, index) => <li key={index} className="grid gap-1.5 border-b border-border py-5 @min-[40rem]/site:grid-cols-[3rem_12rem_1fr] @min-[40rem]/site:gap-4"><span className="font-mono text-xs leading-6 text-subtle">{item.step}</span><h3 className="text-base font-semibold tracking-tight">{item.title}</h3><p className="text-pretty text-sm leading-relaxed text-muted">{item.body}</p></li>)}</ol>
+      <ol data-slab={section.id} className="border-t border-border">{section.items.map((item, index) => <li key={index} data-slab-cell className="grid gap-1.5 border-b border-border py-5 @min-[40rem]/site:grid-cols-[3rem_12rem_1fr] @min-[40rem]/site:gap-4"><span className="font-mono text-xs leading-6 text-subtle">{item.step}</span><h3 className="text-base font-semibold tracking-tight">{item.title}</h3><p className="text-pretty text-sm leading-relaxed text-muted">{item.body}</p></li>)}</ol>
     </div></section>
   );
 }
@@ -207,7 +207,7 @@ function Trust({ section }: RenderProps<'trust'>) {
   return (
     <section className="grid gap-8 border-t border-border pt-8 @min-[64rem]/site:grid-cols-3 @min-[64rem]/site:gap-16">
       <div><Eyebrow>{section.eyebrow}</Eyebrow><h2 className="mt-3 text-2xl font-semibold tracking-tight">{section.heading}</h2></div>
-      <div className="grid gap-x-8 gap-y-6 text-sm leading-relaxed text-muted @min-[40rem]/site:grid-cols-2 @min-[64rem]/site:col-span-2">{section.items.map((item, index) => <div key={index}><h3 className="font-semibold text-foreground">{item.title}</h3><p className="mt-1.5 text-pretty">{item.body}</p></div>)}</div>
+      <div data-slab={section.id} className="grid gap-x-8 gap-y-6 text-sm leading-relaxed text-muted @min-[40rem]/site:grid-cols-2 @min-[64rem]/site:col-span-2">{section.items.map((item, index) => <div key={index} data-slab-cell><h3 className="font-semibold text-foreground">{item.title}</h3><p className="mt-1.5 text-pretty">{item.body}</p></div>)}</div>
     </section>
   );
 }
@@ -223,7 +223,7 @@ function Cta({ section, context }: RenderProps<'cta'>) {
 }
 
 function Faq({ section }: RenderProps<'faq'>) {
-  return <FaqSection heading={section.heading} items={section.items} />;
+  return <FaqSection heading={section.heading} items={section.items} name={section.id} />;
 }
 
 type DetailItem = SectionOf<'details'>['items'][number];
@@ -268,8 +268,8 @@ function Details({ section, context }: RenderProps<'details'>) {
       <section>
         <div className="grid gap-8 border-t border-border pt-8 @min-[64rem]/site:grid-cols-3 @min-[64rem]/site:gap-16">
           <div>{heading}</div>
-          <div className="grid gap-6 text-sm leading-relaxed text-muted @min-[40rem]/site:grid-cols-2 @min-[64rem]/site:col-span-2">
-            {items.map((item, index) => <div key={index}>{item.title ? <Item className="font-semibold text-foreground">{item.title}</Item> : null}{words(item)}</div>)}
+          <div data-slab={section.id} className="grid gap-6 text-sm leading-relaxed text-muted @min-[40rem]/site:grid-cols-2 @min-[64rem]/site:col-span-2">
+            {items.map((item, index) => <div key={index} data-slab-cell>{item.title ? <Item className="font-semibold text-foreground">{item.title}</Item> : null}{words(item)}</div>)}
           </div>
         </div>
         {note}
@@ -278,7 +278,7 @@ function Details({ section, context }: RenderProps<'details'>) {
   }
   if (layout === 'panel') {
     return (
-      <section className="-mx-2 rounded-2xl bg-secondary px-6 py-12 @min-[40rem]/site:px-12 @min-[40rem]/site:py-16">
+      <section data-slab={section.id} className="-mx-2 rounded-2xl bg-secondary px-6 py-12 @min-[40rem]/site:px-12 @min-[40rem]/site:py-16">
         {heading}
         <div className={cx('grid gap-x-12 gap-y-8 @min-[40rem]/site:grid-cols-2', under)}>
           {items.map((item, index) => <div key={index}>{item.title ? <Item className="font-semibold">{item.title}</Item> : null}{words(item)}</div>)}
@@ -291,9 +291,9 @@ function Details({ section, context }: RenderProps<'details'>) {
     return (
       <section>
         {heading}
-        <ol className={cx('divide-y divide-border border-y border-border', under)}>
+        <ol data-slab={section.id} className={cx('divide-y divide-border border-y border-border', under)}>
           {items.map((item, index) => (
-            <li key={index} className="grid gap-2 py-6 @min-[40rem]/site:grid-cols-[3rem_16rem_1fr] @min-[40rem]/site:gap-6">
+            <li key={index} data-slab-cell className="grid gap-2 py-6 @min-[40rem]/site:grid-cols-[3rem_16rem_1fr] @min-[40rem]/site:gap-6">
               <span aria-hidden className="font-mono text-sm text-subtle">{String(index + 1).padStart(2, '0')}</span>
               <Item className="text-base font-semibold">{item.title}</Item>
               <div>{item.body ? <p className="text-sm leading-relaxed text-muted">{item.body}</p> : null}{item.points ? <DetailPoints points={item.points} Heading={Point} /> : null}</div>
@@ -311,9 +311,9 @@ function Details({ section, context }: RenderProps<'details'>) {
     <section>
       {heading}
       {items.length ? (
-        <List className={cx('grid', under, ruled ? 'gap-x-8 gap-y-10' : 'gap-10 @min-[64rem]/site:gap-x-16', items.length === 2 || !ruled ? '@min-[48rem]/site:grid-cols-2' : '@min-[40rem]/site:grid-cols-2 @min-[64rem]/site:grid-cols-3')}>
+        <List data-slab={section.id} className={cx('grid', under, ruled ? 'gap-x-8 gap-y-10' : 'gap-10 @min-[64rem]/site:gap-x-16', items.length === 2 || !ruled ? '@min-[48rem]/site:grid-cols-2' : '@min-[40rem]/site:grid-cols-2 @min-[64rem]/site:grid-cols-3')}>
           {items.map((item, index) => (
-            <li key={index} className={cx(ruled && 'border-t-2 border-foreground pt-4')}>
+            <li key={index} data-slab-cell className={cx(ruled && 'border-t-2 border-foreground pt-4')}>
               {item.title ? (
                 <Item className={cx('font-semibold', numbered && 'flex items-baseline gap-3 text-lg tracking-tight', !ruled && 'text-sm')}>
                   {numbered ? <span aria-hidden className="font-mono text-sm text-subtle">{String(index + 1).padStart(2, '0')}</span> : null}

@@ -8,11 +8,15 @@
  * same width always breaks the same way. Pure: no DOM and no drawing (`mended-renderer.ts`).
  */
 
+import type { Crack, CrackWeight, Fractures } from '@/lib/domain/public-site/schema';
+
 export type Pt = [number, number];
 export type Box = [x0: number, y0: number, x1: number, y1: number];
 
 /** One piece: its outline, and, when it arrives with the scroll, its composition and landing time. */
 export interface MendedPiece {
+  /** What a crack that is attached to it calls it. */
+  name?: string;
   outline: Pt[];
   /** Which stone it is cut from, 1 to 4. */
   material: number;
@@ -20,6 +24,8 @@ export interface MendedPiece {
   arrives: { clock: number; at: number } | null;
   /** What it turns about. */
   pivot: Pt;
+  /** Pieces with the same number arrive as one sheet. */
+  sheet?: number;
 }
 
 export interface MendedInput {
@@ -29,12 +35,20 @@ export interface MendedInput {
   pieces: MendedPiece[];
   /** Where words stand on the bare surface: no crack crosses these. */
   quiet: Box[];
+  /** The cracks somebody drew, in place of the ones worked out here; each runs from piece to piece. */
+  cracks?: readonly Crack[];
+  /** How many small breaks leave the cracks. */
+  fractures?: Fractures;
 }
+
+/** One crack as it was laid, for Studio to show and change: where it runs and what holds its ends. */
+export interface LaidCrack extends Crack { points: Pt[] }
 
 export interface MendedPart {
   box: Box;
   pivot: Pt;
   arrives: MendedPiece['arrives'];
+  sheet: number;
   /** Ranges of vertices in the three buffers: its faces, its own cracks, its shadow. */
   faces: [number, number];
   seams: [number, number];
@@ -49,6 +63,7 @@ export interface MendedGeometry {
   /** x, y, normal x, normal y, spread, kind, piece. */
   shadows: Float32Array;
   parts: MendedPart[];
+  cracks: LaidCrack[];
   ground: [number, number];
   network: [number, number];
 }
@@ -58,8 +73,12 @@ export const SEAM_FLOATS = 12;
 export const SHADOW_FLOATS = 7;
 
 const TILT: [number, number, number] = [0.18, -0.3, 0.5];
-/** How many of the pieces' corners send a crack out into the surface. */
-const CRACKED_CORNERS = 0.6;
+const HOLLOW: [number, number, number] = [0, 0, 0.5];
+/** How many cracks run on from one cluster of pieces, and how far one may run before it is only a line across the page. */
+const CRACKS = { most: 3, large: 4 };
+const FURTHEST = 640;
+/** Cracks keep this far from one another where they start, and where they run the same way. */
+const APART = 150;
 /** Pixels of gold laid per unit of a composition's clock. */
 const FLOW = 1500;
 
@@ -196,13 +215,28 @@ export function cutPieces(cells: readonly Box[], seed: string, narrow = false): 
       .filter(({ share }) => share > -0.001 && share < 0.999)
       .sort((a, b) => a.share - b.share);
     const corners: Pt[] = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-    return corners.flatMap((corner, index) => along(corner, corners[(index + 1) % 4]!).flatMap(({ joint }) => broken.get(joint)!));
+    const outline = corners.flatMap((corner, index) => along(corner, corners[(index + 1) % 4]!).flatMap(({ joint }) => broken.get(joint)!));
+    // A long side onto the bare surface is not one line: it breaks again, a little further out each time.
+    return outline.flatMap((point, index): Pt[] => {
+      const next = outline[(index + 1) % outline.length]!;
+      const length = distance(point, next);
+      const [ux, uy] = [(next[0] - point[0]) / (length || 1), (next[1] - point[1]) / (length || 1)];
+      const [mx, my] = [(point[0] + next[0]) / 2, (point[1] + next[1]) / 2];
+      // Clockwise on screen, so outside is to the left of the way round. Only a side with nothing across it.
+      if (length < (narrow ? 210 : 170) || Math.min(Math.abs(ux), Math.abs(uy)) > 0.4 || at(mx + uy * (lean + 6), my - ux * (lean + 6)) >= 0) return [point];
+      const breaks = length > 420 ? 2 : 1;
+      return [point, ...Array.from({ length: breaks }, (_, step): Pt => {
+        const share = (step + 0.5 + (random() - 0.5) * 0.5) / breaks;
+        const out = random() * Math.max(narrow ? 4 : 8, lean * 0.8);
+        return [point[0] + ux * length * share + uy * out, point[1] + uy * length * share - ux * out];
+      })];
+    });
   });
 }
 
 /** `border`: a piece's side. `crack`: a line that runs on through the surface. `frame`: the page's own edge. */
 type LineKind = 'border' | 'crack' | 'frame';
-interface Line { a: number; b: number; kind: LineKind; gold: number }
+interface Line { a: number; b: number; kind: LineKind; gold: number; /** The crack it is a stretch of. */ crack?: string }
 interface Edge extends Line { points: Pt[]; along: number[]; length: number; left: number; right: number; laid: boolean; after: number; clock: number }
 interface Face { loop: number[]; outline: Pt[]; box: Box; piece: number; material: number; rim: boolean; tilt: [number, number, number] }
 
@@ -219,13 +253,17 @@ export function mend(input: MendedInput): MendedGeometry {
     const found = nodes.findIndex((point) => Math.abs(point[0] - x) < 1.6 && Math.abs(point[1] - y) < 1.6);
     return found >= 0 ? found : nodes.push([x, y]) - 1;
   };
-  const outlines = input.pieces.map((piece) => piece.outline);
+  // A piece leans into the stone, never past the page's own edge: its lines would cross the frame's.
+  const inset = narrow ? 5 : 24;
+  const inside = (value: number, most: number) => Math.min(most - inset, Math.max(inset, value));
+  const outlines = input.pieces.map((piece) => piece.outline.map(([x, y]): Pt => [inside(x, width), inside(y, height)]));
   const boxes = outlines.map(boxOf);
   const inPiece = (x: number, y: number) => outlines.some((outline, index) => {
     const box = boxes[index]!;
     return x > box[0] && x < box[2] && y > box[1] && y < box[3] && contains(outline, x, y);
   });
 
+  let automatic = 0;
   const corners: { node: number; piece: number; angle: number; chance: number }[] = [];
   outlines.forEach((outline, piece) => {
     const box = boxes[piece]!;
@@ -248,6 +286,7 @@ export function mend(input: MendedInput): MendedGeometry {
   const frame = ([[0, 0], [width, 0], [width, height], [0, height]] as Pt[]).map((point) => node(...point));
   frame.forEach((from, index) => lines.push({ a: from, b: frame[(index + 1) % 4]!, kind: 'frame', gold: 0 }));
 
+  const loose: { id: string; from: Pt; to: Pt; gold: number }[] = [];
   const crossesWords = (a: Pt, b: Pt) => input.quiet.some(([x0, y0, x1, y1]) => {
     if (Math.max(a[0], b[0]) < x0 || Math.min(a[0], b[0]) > x1 || Math.max(a[1], b[1]) < y0 || Math.min(a[1], b[1]) > y1) return false;
     if (a[0] > x0 && a[0] < x1 && a[1] > y0 && a[1] < y1) return true;
@@ -265,7 +304,7 @@ export function mend(input: MendedInput): MendedGeometry {
     return ![0.12, 0.5, 0.88].some((t) => inPiece(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t));
   };
   /** Runs a crack from a joint until it meets something; false when it would cross words or a piece. */
-  const crack = (from: number, angle: number, gold: number): boolean => {
+  const crack = (from: number, angle: number, gold: number, furthest = Infinity): boolean => {
     const a = nodes[from]!;
     const far: Pt = [a[0] + Math.cos(angle) * 9000, a[1] + Math.sin(angle) * 9000];
     let hit: { share: number; line: Line } | null = null;
@@ -276,7 +315,7 @@ export function mend(input: MendedInput): MendedGeometry {
     }
     if (!hit) return false;
     const length = hit.share * 9000;
-    if (length < reach) return false;
+    if (length < reach || length > furthest) return false;
     const end: Pt = [a[0] + Math.cos(angle) * length, a[1] + Math.sin(angle) * length];
     const near = [hit.line.a, hit.line.b].find((index) => distance(nodes[index]!, end) < reach);
     const target = near === undefined ? end : nodes[near]!;
@@ -289,10 +328,13 @@ export function mend(input: MendedInput): MendedGeometry {
       const { line } = hit;
       if (to !== line.a && to !== line.b) { lines.push({ ...line, a: to }); line.b = to; }
     }
-    lines.push({ a: from, b: to, kind: 'crack', gold });
+    lines.push({ a: from, b: to, kind: 'crack', gold, crack: `auto-${(automatic += 1)}` });
     return true;
   };
 
+  if (input.cracks) drawn(input.cracks); else automaticCracks();
+
+  function automaticCracks() {
   // The main seam enters from the side and passes from piece to piece in the order they stand.
   const cornersOf = (piece: number) => corners.filter((corner) => corner.piece === piece);
   for (const corner of cornersOf(0).filter((entry) => Math.cos(entry.angle) < 0.3).sort((a, b) => nodes[b.node]![1] - nodes[a.node]![1])) {
@@ -303,11 +345,75 @@ export function mend(input: MendedInput): MendedGeometry {
     if (before.some((a) => after.some((b) => a.node === b.node))) continue;
     const pairs = before.flatMap((a) => after.map((b) => ({ a: a.node, b: b.node, length: distance(nodes[a.node]!, nodes[b.node]!) }))).sort((p, q) => p.length - q.length);
     const link = pairs.slice(0, 14).find((pair) => pair.length > reach && open(pair.a, pair.b) && !crossesWords(nodes[pair.a]!, nodes[pair.b]!));
-    if (link) lines.push({ a: link.a, b: link.b, kind: 'crack', gold: 4.4 });
+    if (link) lines.push({ a: link.a, b: link.b, kind: 'crack', gold: 4.4, crack: `auto-${(automatic += 1)}` });
   }
+  // A few finer ones run on from each cluster, well apart: a break has a direction, not a halo.
+  const clusters = outlines.map((_, index) => index);
+  const clusterOf = (piece: number): number => { let at = piece; while (clusters[at] !== at) at = clusters[at]!; return at; };
+  const owner = new Map<number, number>();
+  for (const corner of corners) { const known = owner.get(corner.node); if (known === undefined) owner.set(corner.node, corner.piece); else clusters[clusterOf(corner.piece)] = clusterOf(known); }
+  const spent = new Map<number, number>();
+  const run: { from: Pt; middle: Pt; angle: number }[] = lines.filter((line) => line.kind === 'crack').map((line) => runOf(nodes[line.a]!, nodes[line.b]!));
   corners.sort((a, b) => a.chance - b.chance);
-  for (const corner of corners.slice(0, Math.round(corners.length * CRACKED_CORNERS))) {
-    for (let attempt = 0; attempt < 6; attempt += 1) if (crack(corner.node, corner.angle + (random() - 0.5) * (0.5 + attempt * 0.35), 2)) break;
+  for (const corner of corners) {
+    const cluster = clusterOf(corner.piece);
+    const size = clusters.filter((_, piece) => clusterOf(piece) === cluster).length;
+    const from = nodes[corner.node]!;
+    if ((spent.get(cluster) ?? 0) >= (size > 3 ? CRACKS.large : CRACKS.most) || run.some((other) => distance(other.from, from) < (narrow ? 70 : APART))) continue;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const angle = corner.angle + (random() - 0.5) * (0.4 + attempt * 0.3);
+      const middle: Pt = [from[0] + Math.cos(angle) * 160, from[1] + Math.sin(angle) * 160];
+      if (run.some((other) => distance(other.middle, middle) < APART && Math.abs(Math.cos(other.angle - angle)) > 0.82)) continue;
+      const count = lines.length;
+      if (!crack(corner.node, angle, 2, FURTHEST)) continue;
+      const line = lines[lines.length - 1]!;
+      if (lines.length > count) run.push(runOf(nodes[line.a]!, nodes[line.b]!));
+      spent.set(cluster, (spent.get(cluster) ?? 0) + 1);
+      break;
+    }
+  }
+  }
+
+  /** The cracks somebody drew: from a place on a piece to another, or out into the stone until it meets something. */
+  function drawn(cracks: readonly Crack[]) {
+    const named = new Map(input.pieces.flatMap((piece, index) => (piece.name ? [[piece.name, index] as const] : [])));
+    /** A joint at a point on a line that is already there, splitting it. */
+    const jointOn = (point: Pt): number => {
+      const near = nodes.findIndex((other) => distance(other, point) < (narrow ? 5 : 9));
+      if (near >= 0) return near;
+      const joint = node(...point);
+      const line = lines.find((entry) => { const [a, b] = [nodes[entry.a]!, nodes[entry.b]!]; return joint !== entry.a && joint !== entry.b && Math.abs(distance(a, point) + distance(point, b) - distance(a, b)) < 0.05; });
+      if (line) { lines.push({ ...line, a: joint }); line.b = joint; }
+      return joint;
+    };
+    for (const entry of cracks) {
+      if ('crack' in entry.from) continue; // It leaves another crack, so it is drawn once that one is.
+      const start = named.get(entry.from.piece);
+      if (start === undefined) continue; // Its piece is gone: nothing holds it.
+      let a = pointAlong(outlines[start]!, entry.from.at);
+      const end = 'piece' in entry.to ? named.get(entry.to.piece) : undefined;
+      if ('piece' in entry.to && end === undefined) continue;
+      const b: Pt = 'away' in entry.to ? [a[0] + (entry.to.away[0] * width) / 100, a[1] + (entry.to.away[1] * width) / 100] : pointAlong(outlines[end!]!, entry.to.at);
+      // One aimed across its own piece leaves from the far side: a piece is never cut by what it holds.
+      const own = outlines[start]!;
+      const leaves = Math.max(0, ...own.flatMap((point, index) => { const x = meet(a, b, point, own[(index + 1) % own.length]!); return x && x[1] >= 0 && x[1] <= 1 && x[0] < 1 ? [x[0]] : []; }));
+      if (leaves > 0.001) a = [a[0] + (b[0] - a[0]) * leaves, a[1] + (b[1] - a[1]) * leaves];
+      const from = jointOn(a);
+      const to = end === undefined ? null : jointOn(b);
+      const origin = nodes[from]!;
+      let hit: number | null = null;
+      for (const line of lines) {
+        if (line.a === from || line.b === from || (to !== null && (line.a === to || line.b === to))) continue;
+        const x = meet(origin, to === null ? b : nodes[to]!, nodes[line.a]!, nodes[line.b]!);
+        if (x && x[0] > 0.004 && x[0] < 0.999 && x[1] > -0.0005 && x[1] < 1.0005 && (hit === null || x[0] < hit)) hit = x[0];
+      }
+      const aim = to === null ? b : nodes[to]!;
+      const gold = WEIGHTS[entry.weight];
+      const target = hit !== null ? jointOn([origin[0] + (aim[0] - origin[0]) * hit, origin[1] + (aim[1] - origin[1]) * hit]) : to;
+      if (target === from) continue;
+      if (target !== null) lines.push({ a: from, b: target, kind: 'crack', gold, crack: entry.id });
+      else loose.push({ id: entry.id, from: origin, to: b, gold }); // It ends in the stone: drawn, and dividing nothing.
+    }
   }
   // Every piece must belong to one network, or its surroundings cannot be told from its inside.
   joinNetwork(nodes, lines, frame[0]!, open);
@@ -347,7 +453,7 @@ export function mend(input: MendedInput): MendedGeometry {
     faces.push({ loop, outline, box: boxOf(outline), piece: -1, material: 0, rim: loop.some((half) => edges[halves[half]!.edge]!.kind === 'frame'), tilt: TILT });
   });
   input.pieces.forEach((piece, index) => {
-    const outline = area(piece.outline) > 0 ? piece.outline : [...piece.outline].reverse();
+    const outline = area(outlines[index]!) > 0 ? outlines[index]! : [...outlines[index]!].reverse();
     const inner = middleOf(outline);
     const face = inner && faces.find((entry) => entry.piece < 0 && inner[0] > entry.box[0] && inner[0] < entry.box[2] && inner[1] > entry.box[1] && inner[1] < entry.box[3] && contains(entry.outline, inner[0], inner[1]));
     if (face) { face.piece = index; face.material = piece.material; }
@@ -361,7 +467,8 @@ export function mend(input: MendedInput): MendedGeometry {
     if (arriving(edge.left) !== arriving(edge.right)) edge.gold = Math.max(edge.gold, 4.2);
     else if (border) edge.gold = Math.max(edge.gold, 2.7);
     if (edge.kind === 'frame' && !border) edge.gold = 0;
-    if (edge.gold) wander(edge, nodes, random, narrow, border && (a < 0 || b < 0) ? faces[a >= 0 ? edge.left : edge.right]!.outline : null);
+    // Each crack wanders in a way of its own, so changing one leaves the others as they are.
+    if (edge.gold) wander(edge, nodes, edge.crack ? seeded(`${input.seed}:${edge.crack}`) : random, narrow, border && (a < 0 || b < 0) ? faces[a >= 0 ? edge.left : edge.right]!.outline : null);
   }
   for (const face of faces) { face.outline = trace(face.loop); face.box = boxOf(face.outline); if (!face.rim) face.tilt = [random() * 2 - 1, random() * 2 - 1, random()]; }
 
@@ -378,7 +485,8 @@ export function mend(input: MendedInput): MendedGeometry {
     edge.laid = near.length === 0;
     if (edge.laid) { touch(edge.a, -1); touch(edge.b, -1); continue; }
     edge.after = Math.max(...near.map((entry) => entry.at));
-    edge.clock = near.at(-1)!.clock;
+    // Between two that arrive apart, once the later one is home.
+    edge.clock = Math.max(...near.map((entry) => entry.clock));
     for (const end of [edge.a, edge.b]) beside.set(end, [...(beside.get(end) ?? []), edge]);
   }
   while (waiting.length) {
@@ -400,10 +508,12 @@ export function mend(input: MendedInput): MendedGeometry {
   const fill = (face: Face, piece: number, material: number) => {
     const [x0, y0, x1, y1] = face.box;
     const [cx, cy, radius] = [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0) / 2];
-    const k = material ? 1 : 0;
+    const k = material && material !== 9 ? 1 : 0;
+    // One hollow, however many pieces are missing from it.
+    const tilt = material === 9 ? HOLLOW : face.tilt;
     for (const index of triangulate(face.outline)) {
       const [x, y] = face.outline[index]!;
-      F.push(x, y, (k * (x - cx)) / radius, (k * (y - cy)) / radius, ...face.tilt, material, piece);
+      F.push(x, y, (k * (x - cx)) / radius, (k * (y - cy)) / radius, ...tilt, material, piece);
     }
   };
   // The surface, with a dark hollow wherever a piece has yet to arrive.
@@ -432,7 +542,9 @@ export function mend(input: MendedInput): MendedGeometry {
   // Offshoots of the main lines follow one rule at every size: leave at the golden section, turn the
   // same angle, shrink by the same ratio, and stop short of words and pieces.
   const free = (x: number, y: number) => x > 6 && x < width - 6 && y > 6 && y < height - 6 && !inPiece(x, y) && !input.quiet.some((box) => x > box[0] && x < box[2] && y > box[1] && y < box[3]);
-  const shoot = (from: Pt, angle: number, length: number, gold: number, side: number, depth: number) => {
+  /** The small breaks as they were drawn: which crack each left, and where it went. */
+  const offshoots: { id: string; of: string; weight: CrackWeight; points: Pt[] }[] = [];
+  const shoot = (of: string, from: Pt, angle: number, length: number, gold: number, side: number, depth: number) => {
     const points: [number, number, number][] = [[...from, 0]];
     for (const [index, bend] of [0, 0.3, -0.18, 0.24, -0.1, 0.12].entries()) {
       const [x, y] = points.at(-1)!;
@@ -445,32 +557,160 @@ export function mend(input: MendedInput): MendedGeometry {
     const last = points.length - 1;
     const phase = random() * 9;
     ribbon(points, (x, y, nx, ny, step, hand) => { const share = (1 - step / last) ** 0.7; G.push(x, y, nx, ny, hand, (gold * share) / 2, share, -1, 0, phase + step * 0.1, -1, -1); });
-    if (depth) shoot([points[2]![0], points[2]![1]], angle - side * 0.9, length * 0.52, gold * 0.7, -side, depth - 1);
+    const id = `${of}-${offshoots.filter((entry) => entry.of === of).length + 1}`;
+    offshoots.push({ id, of, weight: weightOf(gold), points: points.map(([x, y]) => [x, y]) });
+    if (depth) shoot(id, [points[2]![0], points[2]![1]], angle - side * 0.9, length * 0.52, gold * 0.7, -side, depth - 1);
   };
   let hand = 1;
+  const breaks = FRACTURE[input.fractures ?? 'few'];
   for (const edge of edges) {
-    if (edge.kind !== 'crack' || edge.gold < 2 || edge.length < (edge.gold > 4 ? 170 : 320)) continue;
-    const at = edge.along.findIndex((value) => value >= edge.length * 0.382);
+    if (edge.kind !== 'crack' || edge.gold < 0.8 || edge.length < (edge.gold > 4 ? breaks.from : breaks.long)) continue;
+    for (const share of [0.382, 0.7, 0.2].slice(0, breaks.each)) {
+    const at = edge.along.findIndex((value) => value >= edge.length * share);
     const [a, b] = [nodes[edge.a]!, nodes[edge.b]!];
     hand = -hand;
-    shoot(edge.points[at]!, Math.atan2(b[1] - a[1], b[0] - a[0]) + hand * 0.82, Math.min(edge.length * 0.28, narrow ? 60 : 130), edge.gold * 0.6, hand, 1);
+    shoot(edge.crack ?? '', edge.points[at]!, Math.atan2(b[1] - a[1], b[0] - a[0]) + hand * 0.82, Math.min(edge.length * 0.28, narrow ? 60 : 130), Math.max(1, edge.gold * 0.6), hand, breaks.depth);
+    }
+  }
+  const cracks: LaidCrack[] = [];
+  const holds = (point: Pt): { piece: string; at: number } | null => {
+    for (const [index, piece] of input.pieces.entries()) {
+      if (!piece.name) continue;
+      const { at, away } = placeAlong(outlines[index]!, point);
+      if (away < 3) return { piece: piece.name, at: Math.round(at * 10000) / 10000 };
+    }
+    return null;
+  };
+  const away = (from: Pt, to: Pt): [number, number] => [Math.round(((to[0] - from[0]) / width) * 10000) / 100, Math.round(((to[1] - from[1]) / width) * 10000) / 100];
+  for (const { id, from, to, gold } of loose) {
+    const edge = { a: node(...from), b: node(...to), kind: 'crack', gold, points: [], along: [], length: 0, left: -1, right: -1, laid: true, after: 0, clock: 0 } as Edge;
+    wander(edge, nodes, seeded(`${input.seed}:${id}`), narrow, null);
+    const last = edge.length || 1;
+    ribbon(edge.points.map((point, index) => [...point, edge.along[index]!] as [number, number, number]), (x, y, nx, ny, along, side) => { const share = Math.max(0.12, 1 - along / last) ** 0.6; G.push(x, y, nx, ny, side, (gold * share) / 2, Math.min(1, share + 0.2), -1, 0, along * 0.01, -1, -1); });
+    if (breaks.each) shoot(id, edge.points[Math.floor(edge.points.length * 0.45)]!, Math.atan2(to[1] - from[1], to[0] - from[0]) + 0.8, Math.min(edge.length * 0.3, 110), Math.max(1, gold * 0.6), 1, breaks.depth);
+    const source = input.cracks!.find((entry) => entry.id === id)!;
+    cracks.push({ ...source, points: edge.points });
+  }
+  // A crack that others cut is several edges; it is shown and held as the one it is.
+  for (const id of new Set(edges.flatMap((edge) => (edge.crack ? [edge.crack] : [])))) {
+    const run = chain(edges.filter((edge) => edge.crack === id));
+    const source = input.cracks?.find((entry) => entry.id === id);
+    if (source) {
+      const start = 'piece' in source.from ? input.pieces.findIndex((piece) => 'piece' in source.from && piece.name === source.from.piece) : -1;
+      // Read from where it starts, so what leaves it stays where it was put.
+      if (start >= 0 && placeAlong(outlines[start]!, run[0]!).away > placeAlong(outlines[start]!, run.at(-1)!).away) run.reverse();
+      cracks.push({ ...source, points: run });
+      continue;
+    }
+    const ends: [Pt, Pt] = [run[0]!, run.at(-1)!];
+    if (!holds(ends[0]) && holds(ends[1])) { run.reverse(); ends.reverse(); }
+    const from = holds(ends[0]);
+    if (!from) continue;
+    // One that stops at another crack is aimed a little past it, so it meets it again wherever that moves.
+    const beyond: Pt = [ends[0][0] + (ends[1][0] - ends[0][0]) * 1.04, ends[0][1] + (ends[1][1] - ends[0][1]) * 1.04];
+    cracks.push({ id, from, to: holds(ends[1]) ?? { away: away(ends[0], beyond) }, weight: weightOf(edges.find((edge) => edge.crack === id)!.gold), points: run });
+  }
+  for (const { id, of, weight, points } of offshoots) {
+    const parent = cracks.find((entry) => entry.id === of);
+    if (!parent) continue;
+    const from = { crack: of, at: Math.round(placeAlong(parent.points, points[0]!, false).at * 10000) / 10000 };
+    cracks.push({ id, from, to: { away: away(points[0]!, points.at(-1)!) }, weight, points });
+  }
+  // The breaks somebody placed, each from its own place on the crack it leaves; one whose crack is gone goes with it.
+  for (const entry of input.cracks ?? []) {
+    if (!('crack' in entry.from) || !('away' in entry.to)) continue;
+    const { crack, at } = entry.from;
+    const parent = cracks.find((other) => other.id === crack);
+    if (!parent) continue;
+    const start = pointAlong(parent.points, at, false);
+    const aim: Pt = [start[0] + (entry.to.away[0] * width) / 100, start[1] + (entry.to.away[1] * width) / 100];
+    const length = distance(start, aim);
+    if (length < 2) continue;
+    const bend = seeded(`${input.seed}:${entry.id}`);
+    const lean = (bend() < 0.5 ? -1 : 1) * Math.min(14, length * 0.1);
+    const [nx, ny] = [-(aim[1] - start[1]) / length, (aim[0] - start[0]) / length];
+    const steps = Math.max(3, Math.min(9, Math.round(length / 24)));
+    const points = Array.from({ length: steps + 1 }, (_, step): Pt => {
+      const share = step / steps;
+      const out = step === 0 || step === steps ? 0 : lean * (Math.sin(share * Math.PI) + (bend() - 0.5) * 1.1);
+      return [start[0] + (aim[0] - start[0]) * share + nx * out, start[1] + (aim[1] - start[1]) * share + ny * out];
+    });
+    const gold = WEIGHTS[entry.weight];
+    ribbon(points.map(([x, y], step): [number, number, number] => [x, y, step]), (x, y, px, py, step, side) => { const share = (1 - step / steps) ** 0.7; G.push(x, y, px, py, side, (gold * share) / 2, share, -1, 0, step * 0.1, -1, -1); });
+    cracks.push({ ...entry, points });
   }
   const network: [number, number] = [0, G.length / SEAM_FLOATS];
 
   const parts = input.pieces.map((piece, index): MendedPart => {
-    const part: MendedPart = { box: boxes[index]!, pivot: piece.pivot, arrives: piece.arrives, faces: [F.length / FACE_FLOATS, 0], seams: [G.length / SEAM_FLOATS, 0], shadow: [S.length / SHADOW_FLOATS, 0] };
+    const part: MendedPart = { box: boxes[index]!, pivot: piece.pivot, arrives: piece.arrives, sheet: piece.sheet ?? -1 - index, faces: [F.length / FACE_FLOATS, 0], seams: [G.length / SEAM_FLOATS, 0], shadow: [S.length / SHADOW_FLOATS, 0] };
     const face = piece.arrives ? faces.find((entry) => entry.piece === index) : undefined;
     if (face) {
       fill(face, index, face.material);
       for (const half of face.loop) draw(edges[halves[half]!.edge]!, index, 1, 0);
-      shade(S, face.loop.map((half) => nodes[halves[half]!.from]!), index);
+      // Only the hollow's own rim shades it: nothing is drawn where one missing piece meets another.
+      shade(S, face.loop.map((half) => nodes[halves[half]!.from]!), index, face.loop.map((half) => { const { left, right } = edges[halves[half]!.edge]!; return arriving(left) >= 0 && arriving(right) >= 0; }));
     }
     part.faces[1] = F.length / FACE_FLOATS - part.faces[0];
     part.seams[1] = G.length / SEAM_FLOATS - part.seams[0];
     part.shadow[1] = S.length / SHADOW_FLOATS - part.shadow[0];
     return part;
   });
-  return { faces: new Float32Array(F), seams: new Float32Array(G), shadows: new Float32Array(S), parts, ground, network };
+  return { faces: new Float32Array(F), seams: new Float32Array(G), shadows: new Float32Array(S), parts, cracks, ground, network };
+}
+
+/** What a crack is drawn with, and which one a width is. */
+const WEIGHTS: Record<CrackWeight, number> = { seam: 4.8, fine: 2, hairline: 0.9 };
+const weightOf = (gold: number): CrackWeight => (gold > 3 ? 'seam' : gold > 1.2 ? 'fine' : 'hairline');
+const FRACTURE: Record<Fractures, { from: number; long: number; depth: number; each: number }> = {
+  none: { from: Infinity, long: Infinity, depth: 0, each: 0 },
+  few: { from: 170, long: 320, depth: 1, each: 1 },
+  many: { from: 90, long: 120, depth: 2, each: 3 },
+};
+
+/** The point a share of the way round an outline, clockwise from its first corner, or along an open line. */
+export function pointAlong(outline: readonly Pt[], share: number, closed = true): Pt {
+  const lengths = outline.map((point, index) => (closed || index + 1 < outline.length ? distance(point, outline[(index + 1) % outline.length]!) : 0));
+  let left = lengths.reduce((sum, length) => sum + length, 0) * Math.min(1, Math.max(0, share));
+  for (const [index, length] of lengths.entries()) {
+    if (left <= length) { const [a, b] = [outline[index]!, outline[(index + 1) % outline.length]!]; const t = length ? left / length : 0; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+    left -= length;
+  }
+  return closed ? outline[0]! : outline.at(-1)!;
+}
+
+/** The nearest place on an outline to a point: how far round it is, and how far away. */
+export function placeAlong(outline: readonly Pt[], [x, y]: Pt, closed = true): { at: number; away: number } {
+  let [walked, best] = [0, { at: 0, away: Infinity }];
+  const total = outline.reduce((sum, point, index) => sum + (closed || index + 1 < outline.length ? distance(point, outline[(index + 1) % outline.length]!) : 0), 0) || 1;
+  outline.forEach((a, index) => {
+    if (!closed && index + 1 === outline.length) return;
+    const b = outline[(index + 1) % outline.length]!;
+    const length = distance(a, b);
+    const t = length ? Math.min(1, Math.max(0, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / length / length)) : 0;
+    const away = Math.hypot(a[0] + (b[0] - a[0]) * t - x, a[1] + (b[1] - a[1]) * t - y);
+    if (away < best.away) best = { at: Math.min(1, (walked + length * t) / total), away };
+    walked += length;
+  });
+  return best;
+}
+
+const runOf = (a: Pt, b: Pt) => ({ from: a, middle: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as Pt, angle: Math.atan2(b[1] - a[1], b[0] - a[0]) });
+
+/** A crack's stretches, end to end. */
+function chain(stretches: readonly Edge[]): Pt[] {
+  const left = [...stretches];
+  const run = [...left.shift()!.points];
+  const same = (a: Pt, b: Pt) => distance(a, b) < 0.01;
+  for (let guard = left.length * left.length + 1; left.length && guard; guard -= 1) {
+    const next = left.shift()!;
+    const [a, b] = [next.points[0]!, next.points.at(-1)!];
+    if (same(a, run.at(-1)!)) run.push(...next.points.slice(1));
+    else if (same(b, run.at(-1)!)) run.push(...[...next.points].reverse().slice(1));
+    else if (same(b, run[0]!)) run.unshift(...next.points.slice(0, -1));
+    else if (same(a, run[0]!)) run.unshift(...[...next.points].reverse().slice(0, -1));
+    else left.push(next);
+  }
+  return run;
 }
 
 /** A point well inside an outline: the middle of its largest triangle. */
@@ -530,7 +770,7 @@ function splitAtJoints(nodes: Pt[], lines: Line[]): Edge[] {
       const key = from < to ? `${from}|${to}` : `${to}|${from}`;
       const known = edges.get(key);
       if (known) { if (line.kind === 'border') known.kind = 'border'; known.gold = Math.max(known.gold, line.gold); continue; }
-      const edge: Edge = { a: from, b: to, kind: line.kind, gold: line.gold, points: [nodes[from]!, nodes[to]!], along: [], length: 0, left: -1, right: -1, laid: true, after: 0, clock: 0 };
+      const edge: Edge = { a: from, b: to, kind: line.kind, gold: line.gold, crack: line.crack, points: [nodes[from]!, nodes[to]!], along: [], length: 0, left: -1, right: -1, laid: true, after: 0, clock: 0 };
       measure(edge);
       edges.set(key, edge);
     }
@@ -551,7 +791,7 @@ function wander(edge: Edge, nodes: Pt[], random: () => number, narrow: boolean, 
   const [ux, uy] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
   if (edge.kind === 'crack') {
     let points: Pt[] = [a, b];
-    let reach = Math.min(length * 0.075, 24);
+    let reach = Math.min(length * 0.095, 44);
     while (distance(points[0]!, points[1]!) > 24 && points.length < 260) {
       points = points.flatMap((point, index) => {
         const next = points[index + 1];
@@ -606,8 +846,11 @@ function ribbon(points: readonly [number, number, number][], emit: (x: number, y
 }
 
 /** The shadow a lifted piece throws, and the one its hollow holds. */
-function shade(out: number[], loop: Pt[], piece: number) {
-  const outline = area(loop) < 0 ? [...loop].reverse() : loop;
+function shade(out: number[], loop: Pt[], piece: number, inner: readonly boolean[]) {
+  const turned = area(loop) < 0;
+  const outline = turned ? [...loop].reverse() : loop;
+  // The side from each point to the next, whichever way round the outline is read.
+  const hidden = (index: number) => inner[turned ? (loop.length * 2 - 2 - index) % loop.length : index];
   const normals = outline.map((point, index): Pt => {
     const before = outline.at(index - 1)!;
     const after = outline[(index + 1) % outline.length]!;
@@ -620,44 +863,11 @@ function shade(out: number[], loop: Pt[], piece: number) {
   for (const kind of [0, 1]) {
     const sign = kind ? -1 : 1;
     outline.forEach((_, index) => {
+      if (kind && hidden(index)) return;
       const next = (index + 1) % outline.length;
       for (const [at, spread] of [[index, 0], [index, 1], [next, 1], [index, 0], [next, 1], [next, 0]] as const) {
         out.push(...outline[at]!, normals[at]![0] * sign, normals[at]![1] * sign, spread, kind, kind ? -1 : piece);
       }
     });
   }
-}
-
-/**
- * Pieces that were always there: small repairs in the parts of the page nothing else stands in, so
- * a page of words is as broken and as mended as one of compositions.
- */
-export function restingPieces(input: Pick<MendedInput, 'seed' | 'width' | 'height' | 'quiet'> & { pieces: readonly MendedPiece[] }): MendedPiece[] {
-  const random = seeded(`${input.seed}:resting`);
-  const narrow = input.width < 600;
-  const taken: Box[] = [...input.quiet, ...input.pieces.map((piece) => boxOf(piece.outline))];
-  const found: MendedPiece[] = [];
-  const band = narrow ? 420 : 300;
-  const margin = narrow ? 10 : 34;
-  for (let top = 40; top < input.height - 80; top += band) {
-    for (let attempt = 0; attempt < 26; attempt += 1) {
-      const [rx, ry] = narrow ? [26 + random() * 60, 24 + random() * 50] : [70 + random() * 170, 50 + random() * 110];
-      const [cx, cy] = [random() * input.width, top + random() * band];
-      const box: Box = [cx - rx - margin, cy - ry - margin, cx + rx + margin, cy + ry + margin];
-      // It may run off the side of the page, never off its top or foot.
-      if (cy - ry < 30 || cy + ry > input.height - 30 || cx - rx < 12 || cx + rx > input.width - 12) continue;
-      if (taken.some((other) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1])) continue;
-      const count = 5 + Math.floor(random() * 3);
-      const start = random() * Math.PI;
-      const outline = Array.from({ length: count }, (_, index): Pt => {
-        const angle = start + ((index + (random() - 0.5) * 0.55) / count) * Math.PI * 2;
-        const share = 0.68 + random() * 0.32;
-        return [cx + Math.cos(angle) * rx * share, cy + Math.sin(angle) * ry * share];
-      });
-      taken.push(box);
-      found.push({ outline, material: 1 + Math.floor(random() * 4), arrives: null, pivot: [cx, cy] });
-      if (found.length % 2) break;
-    }
-  }
-  return found;
 }

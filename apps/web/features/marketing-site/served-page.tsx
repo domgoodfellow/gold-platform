@@ -19,6 +19,7 @@ import { sendContactAction } from './contact-actions';
 import { ContactForm } from './contact-form';
 import { requestDemoAction } from './demo-actions';
 import { DemoForm } from './demo-form';
+import { mendedPage } from './home-starter';
 import { GildOpsPage } from './pages';
 
 /**
@@ -29,12 +30,12 @@ import { GildOpsPage } from './pages';
 
 async function currentPage(slug: ServedPath) {
   const published = await getPublishedGoldPage(slug);
-  const builtIn = builtInPage(slug);
+  // The look is the website's, whether or not this page has been edited.
+  const look = (published ?? await getPublishedGoldHomepage()).frame?.look;
+  const builtIn = mendedPage(builtInPage(slug), look);
   const page: WebsitePage = published
     ? { ...builtIn, sections: published.sections, seoTitle: published.seoTitle, seoDescription: published.seoDescription, presentation: published.presentation, complete: published.complete }
     : builtIn;
-  // The look is the website's, whether or not this page has been edited.
-  const look = (published ?? await getPublishedGoldHomepage()).frame?.look;
   return { page, look, forms: published?.forms ?? {} };
 }
 
@@ -92,7 +93,7 @@ function Plans({ catalog, offering }: { catalog: PublicPlan[]; offering?: Offeri
           No plan is sold on its own for this yet. <Link href={consultationHref(offering)} className="underline underline-offset-4">Talk to us</Link>.
         </p>
       ) : (
-        <ol className="grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-4">
+        <ol data-slab="plans" className="grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((plan) => <PlanColumn key={plan.key} plan={plan} offering={offering} />)}
         </ol>
       )}
@@ -112,7 +113,7 @@ function Plans({ catalog, offering }: { catalog: PublicPlan[]; offering?: Offeri
 
 function PlanColumn({ plan, offering }: { plan: PublicPlan; offering?: Offering }) {
   return (
-    <li className="flex flex-col gap-5 border-t-2 border-foreground pt-4">
+    <li data-slab-cell className="flex flex-col gap-5 border-t-2 border-foreground pt-4">
       <div className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">{plan.label}</h2>
         {plan.description ? <p className="text-sm leading-relaxed text-muted">{plan.description}</p> : null}
@@ -147,9 +148,9 @@ function quantityWords(quota: PublicPlanQuota): string {
 /** What a business can connect, by what it does, from the published connector catalogue. */
 function Integrations({ groups }: { groups: ReturnType<typeof groupByCategory> }) {
   return (
-    <div className="grid gap-10 sm:grid-cols-2">
+    <div data-slab="integrations" className="grid gap-10 sm:grid-cols-2">
       {groups.map((group) => (
-        <div key={group.category}>
+        <div key={group.category} data-slab-cell>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">{group.category}</h2>
           <div className="mt-4 flex flex-col gap-4">
             {group.items.map((item) => (

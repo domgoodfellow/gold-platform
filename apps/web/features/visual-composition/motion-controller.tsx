@@ -72,7 +72,8 @@ function drive(view: Window & typeof globalThis, reduced: boolean): () => void {
     last = now;
     let following = false;
     for (const stage of view.document.querySelectorAll<HTMLElement>('[data-motion-stage]')) {
-      if (stage.hasAttribute('data-motion-manual')) {
+      // A page that stops for its pieces (`data-camera`) says itself how far each has come.
+      if (stage.hasAttribute('data-motion-manual') || stage.closest('[data-camera]')) {
         shown.delete(stage);
         continue;
       }

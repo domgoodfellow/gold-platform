@@ -111,6 +111,7 @@ export function FragmentGroup({ id, composition: authored, cells, materials, pai
       <span
         aria-hidden="true"
         className="fg-surface"
+        data-fragment={fragment}
         data-material={materialOf(fragment)}
         data-vc-fragment={own?.['data-vc-fragment']}
         style={{ ...pick(placement(fragment), 'clip'), ...pick(placement(fragment), 'area'), '--facet': `${138 + ((index * 29) % 54)}deg`, ...paints?.[fragment], ...own?.style } as CSSProperties}

@@ -245,6 +245,13 @@
   }
 }
 [data-look='mended'] .mended-surface { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: var(--stone); }
+/* A page that stops for its pieces: `main` and `footer` are placed by the camera, over a window of stone. */
+[data-camera] > :is(main, footer) { position: fixed; top: 0; right: 0; left: 0; margin-inline: auto; }
+/* What is held in the window cannot widen the page, and a clip on it would cut the window's own stone. */
+[data-marketing-site][data-camera] { overflow: visible; }
+[data-camera] > .mended-surface { position: fixed; overflow: visible; }
+/* A compositor that skips what an opaque box hides can skip the wrong end of the drawing under it. */
+[data-camera] > footer { opacity: 0.999; }
 [data-look='mended'] .mended-surface canvas { position: absolute; top: 0; left: 0; display: block; }
 [data-look='mended'] [data-gold-painted] {
   --seam-shadow: var(--marketing-gold-shadow);
@@ -302,6 +309,7 @@
 [data-look='mended'] > main :is(h1, h2, h3, h4) { font-family: var(--font-body); }
 [data-look='mended'] :is(main h1, main h2) { font-weight: 520; font-stretch: 108%; letter-spacing: -0.035em; line-height: 1.02; }
 [data-look='mended'] [data-marketing-page] [data-marketing-section='hero'] .vd-intro h1 { font-size: clamp(2.75rem, calc(5.4 * var(--marketing-vw)), 5.75rem); font-weight: 520; line-height: 0.97; letter-spacing: -0.035em; }
+[data-look='mended'] [data-marketing-page] [data-marketing-section='hero'] .vd-intro h1[data-long] { font-size: clamp(2.5rem, calc(3.9 * var(--marketing-vw)), 4.125rem); line-height: 1; }
 [data-look='mended'] .vd-intro > p { max-width: 33rem; font-size: 1.125rem; line-height: 1.5; }
 [data-look='mended'] [data-marketing-section='hero'] .vd-intro > p { max-width: 27.5rem; }
 /* Pressed things. */
@@ -340,6 +348,9 @@
   [data-surface-live][data-scrolls] .ms-overview-words { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; height: 100vh; padding-block: 0 24vh; }
   [data-surface-live][data-scrolls] .ms-overview-words > * { opacity: calc((var(--far, 0) - 0.55) * 2.6); }
   [data-surface-live][data-scrolls] .ms-overview-words::before { content: ''; position: fixed; z-index: -1; inset-block: 0; left: 0; width: calc(var(--edge, 0px) + 16vw); background: linear-gradient(90deg, var(--stone) var(--edge, 0px), transparent); opacity: calc(var(--far, 0) * 8); }
+  /* Held by the camera, not by the window: the words are placed by it, and nothing in them is fixed. */
+  [data-surface-live][data-camera] .ms-overview-words { position: relative; }
+  [data-surface-live][data-camera] .ms-overview-words::before { position: absolute; inset-block: -100vh; left: calc(-1 * var(--marketing-gutter)); }
 }
 
 /* A closing and the form it asks for, side by side. */
@@ -382,3 +393,25 @@
   [data-look='mended'] .fg-surface { clip-path: none; }
   [data-look='mended'] .fg-seams { display: none; }
 }
+
+/* In the mended look a page's own sections are pieces of its stone: each part of a list is one, meeting
+   the next at a joint, so nothing is ruled, boxed or spaced apart. */
+[data-look='mended'] [data-marketing-page] [data-slab]:not(.ms-form, .ms-closing-stone) { gap: 0; margin-inline: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+[data-look='mended'] [data-marketing-page] [data-slab] [data-slab-cell] { margin: 0; border: 0; padding: 1.75rem 2rem; }
+[data-look='mended'] [data-marketing-page] :is(section, article, div)[data-slab]:not(:has([data-slab-cell]), .ms-form, .ms-closing-stone) { padding: 2.25rem 2.25rem; }
+[data-look='mended'] [data-marketing-page] article[data-slab-cell] { gap: 1.5rem 4rem; }
+[data-look='mended'] [data-marketing-page] [data-slab-cell] .border-t-2 { border-top-width: 1px; border-color: var(--border); }
+[data-look='mended'] [data-marketing-page] [data-slab] [data-slab-cell] > a { margin: 0; padding: 0; background: none; }
+[data-look='mended'] .ms-closing-stone { display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem; padding: 3.5rem 3.25rem; }
+[data-look='mended'] .ms-form-alone { max-width: 52rem; }
+/* A piece's broken edge stands past its box, so words before and after it keep clear of the gold. */
+[data-look='mended'] [data-marketing-page] [data-slab]:not(.ms-form, :first-child) { margin-top: 3.25rem; }
+[data-look='mended'] [data-marketing-page] [data-slab]:not(.ms-form) + p { margin-top: 2.75rem; }
+/* A piece that opens its section stands clear of one that closed the section before it. */
+[data-look='mended'] [data-marketing-page] [data-marketing-section]:not(:first-child) > [data-slab]:first-child, [data-look='mended'] [data-marketing-page] .ms-closing-stone { margin-top: 3.5rem; }
+/* Before the surface draws, and where it cannot, the same pieces as plain stone. */
+[data-look='mended']:not([data-surface-live]) [data-slab]:not(.ms-form) { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); border-radius: 0.75rem; }
+.ms-form-place { position: relative; min-width: 0; }
+.ms-form-place > .fg-gap { padding: 5rem 4rem; }
+.ms-form-place > .ms-form { position: relative; z-index: 1; }
+@media (max-width: 999px) { .ms-form-place > .fg-gap { padding: 3rem 2rem; } }

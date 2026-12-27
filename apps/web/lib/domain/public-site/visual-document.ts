@@ -55,7 +55,7 @@ export type ContentComponent = (typeof CONTENT_COMPONENTS)[number];
  * rule, a day's agenda, a conversation, a list of facts, a voice on the line, or a chart whose bars
  * are the numbers in the items' details. Each is drawn by the engine from the items' words alone.
  */
-export const DEMO_VIEWS = ['call', 'board', 'steps', 'agenda', 'talk', 'facts', 'wave', 'chart'] as const;
+export const DEMO_VIEWS = ['call', 'board', 'steps', 'agenda', 'talk', 'facts', 'wave', 'chart', 'keypad'] as const;
 export type DemoView = (typeof DEMO_VIEWS)[number];
 /** The closed set of small symbols a demonstration item may carry. */
 export const DEMO_ICONS = ['phone', 'message', 'person', 'mail', 'bolt', 'job', 'calendar', 'invoice', 'check', 'clock', 'list'] as const;
@@ -246,7 +246,7 @@ const MotionSchema = z.object({
     stagger: share,
     seamFill: z.number().finite().min(0.05).max(0.5),
     /** Assembly: `side`, pieces slide in together from the nearer side of the page. Absent: from around where they belong. */
-    from: z.literal('side').optional(),
+    from: z.enum(['side', 'below']).optional(),
   }).strict(),
   easing: z.enum(COMPOSITION_EASINGS),
   /** How much a piece grows while it moves, as if lifted. */
@@ -258,6 +258,8 @@ const MotionSchema = z.object({
     end: z.number().finite().min(0).max(2),
     /** How softly progress follows the scroll position: 0 exactly, 1 about a quarter second behind. */
     smoothing: share,
+    /** Window heights of scrolling the page stops for while the pieces land, on a page that stops. Absent: as many as they need. */
+    hold: z.number().finite().min(0).max(4).optional(),
   }).strict(),
   /** The fragment whose recessed socket shows while it is away, if any. */
   socket: id.nullable(),

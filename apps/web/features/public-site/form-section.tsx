@@ -35,6 +35,8 @@ export type FormSectionContext = {
   writable?: boolean;
   /** GildOps' working parts, by name, where the page is really served or previewed; a placeholder stands in elsewhere. */
   live?: Partial<Record<LivePart, ReactNode>>;
+  /** The section around a working part already gives it its place. */
+  bare?: boolean;
 };
 
 /**

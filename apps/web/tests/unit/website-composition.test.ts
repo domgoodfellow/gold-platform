@@ -235,6 +235,7 @@ describe('how a page moves', () => {
     expect(content.pages[0]!.presentation).toEqual({ flow: 'sideways', entrance: 'grow' });
     content = updatePage(content, id, { presentation: withPresentation(content.pages[0]!.presentation, { flow: undefined }) });
     expect(content.pages[0]!.presentation).toEqual({ entrance: 'grow' });
+    expect(withPresentation(content.pages[0]!.presentation, { stone: { fractures: 'many' } })).toEqual({ entrance: 'grow', stone: { fractures: 'many' } });
     content = updatePage(content, id, { name: before.name, presentation: withPresentation(content.pages[0]!.presentation, { entrance: undefined }) });
     expect(Object.keys(content.pages[0]!)).toEqual(Object.keys(before));
   });

@@ -98,6 +98,16 @@ async function rawSave(t: Tenant, pages: unknown) {
 
 const homeOf = (content: Pick<WebsiteContent, 'pages'>) => content.pages.find((page) => page.isHome)!;
 
+/** How a page's stone may be broken, and how not. */
+const crack = { id: 'crack-1', from: { piece: 'home-opening/call', at: 0.25 }, to: { away: [-12.5, 40] }, weight: 'fine' };
+const STONES: unknown[] = [
+  { cut: 'a1b2' }, { fractures: 'many' }, { cracks: [] }, { fractures: 'none', cracks: [crack, { ...crack, id: 'b', to: { piece: 'home-opening/day', at: 1 } }, { ...crack, id: 'b-1', from: { crack: 'crack-1', at: 0.5 }, weight: 'hairline' }] },
+  { cracks: Array.from({ length: 400 }, (_, index) => ({ ...crack, id: `c-${index}` })) }, { cracks: Array.from({ length: 401 }, (_, index) => ({ ...crack, id: `c-${index}` })) },
+  {}, null, { cut: 'A!' }, { fractures: 'lots' }, { cracks: null }, { cracks: [{ ...crack, weight: 'thick' }] }, { cracks: [{ ...crack, id: 'No' }] }, { cracks: [{ ...crack, z: 1 }] },
+  { cracks: [{ ...crack, from: { piece: '', at: 0 } }] }, { cracks: [{ ...crack, from: { piece: 'x', at: 1.5 } }] }, { cracks: [{ ...crack, from: { away: [0, 0] } }] }, { cracks: [{ ...crack, to: { away: [0, 121] } }] }, { cracks: [{ ...crack, to: { away: [0] } }] },
+  { cracks: [{ ...crack, from: { crack: 'crack-1', at: 0.5 }, to: { piece: 'x', at: 0 } }] },
+];
+
 describe('compositions are authored data in website revisions', () => {
   beforeAll(async () => {
     if (!ANON_KEY || !SERVICE_ROLE_KEY) throw new Error('Supabase test keys must be set.');
@@ -339,11 +349,13 @@ describe('compositions are authored data in website revisions', () => {
       expect(problem === null, `${name} -> ${problem}`).toBe(VisualDocumentSchema.safeParse(document).success);
     };
     for (const gap of [{ title: 'Nobody answers.', body: '' }, { title: 'A', body: 'b'.repeat(120) }, { title: '', body: '' }, { title: 'x'.repeat(61), body: '' }, { title: 'x', body: 'b'.repeat(121) }, { title: 'x' }, { title: 'x', body: '', z: 1 }, {}, null, 'x']) await verdict((document) => { document.fragments[1]!.gap = gap; }, JSON.stringify(gap));
-    for (const from of ['side', 'around', null, 1]) await verdict((document) => { document.motion.behavior.from = from; }, String(from));
-    for (const view of ['call', 'talk', 'facts', 'wave', 'chart', 'video', null]) await verdict((document) => { document.fragments[1]!.content = { component: 'demo', view, title: 'T', items: [{ text: 'A', meta: '1' }] }; }, String(view));
+    for (const from of ['side', 'below', 'around', null, 1]) await verdict((document) => { document.motion.behavior.from = from; }, String(from));
+    for (const hold of [0, 1.05, 4, 4.1, -1, '1', null]) await verdict((document) => { (document.motion as unknown as { scroll: Record<string, unknown> }).scroll.hold = hold; }, `hold ${hold}`);
+    for (const view of ['call', 'talk', 'facts', 'wave', 'chart', 'keypad', 'video', null]) await verdict((document) => { document.fragments[1]!.content = { component: 'demo', view, title: 'T', items: [{ text: 'A', meta: '1' }] }; }, String(view));
 
     const page = { id: '00000000-0000-4000-8000-000000000001', name: 'Home', slug: '', isHome: true, seoTitle: 'Home', seoDescription: 'Home', sections: [] };
-    for (const presentation of [{ overview: { heading: 'All of it.', body: '' } }, { flow: 'stack', overview: { heading: 'All of it.', body: 'Here.' } }, { overview: { heading: '', body: '' } }, { overview: { heading: 'x'.repeat(121), body: '' } }, { overview: { heading: 'x' } }, { overview: { heading: 'x', body: '', z: 1 } }, { overview: null }, { overview: 'x' }, {}]) {
+    for (const presentation of [{ overview: { heading: 'All of it.', body: '' } }, { flow: 'stack', overview: { heading: 'All of it.', body: 'Here.' } }, { overview: { heading: '', body: '' } }, { overview: { heading: 'x'.repeat(121), body: '' } }, { overview: { heading: 'x' } }, { overview: { heading: 'x', body: '', z: 1 } }, { overview: null }, { overview: 'x' }, {},
+      ...STONES.map((stone) => ({ stone }))]) {
       const pages = [{ ...page, presentation }];
       const { problem } = (await pgQuery('select app.public_site_content_problem($1::jsonb, $2::jsonb) as problem', [JSON.stringify(pages), '[]'])).rows[0];
       expect(problem === null, `${JSON.stringify(presentation)} -> ${problem}`).toBe(WebsiteContentSchema.safeParse({ pages, navigation: [] }).success);

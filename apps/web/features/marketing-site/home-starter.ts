@@ -27,7 +27,7 @@ const bare = (id: string, areas: Areas): Piece => ({ id, label: 'Surface', conte
 const TOP: VisualPlace = { x: 'fill', y: 'start' };
 
 /** Twenty-four columns on a wide screen, so a cluster can stand clear of the next. The pieces that touch come in as one sheet, or, for the opening, each piece from around its own place. */
-function scene(name: string, seed: string, pieces: Piece[], rows: { wide: number; medium: number; compact: number }, { rowMin, opening = false }: { rowMin: number; opening?: boolean }): VisualDocument {
+function scene(name: string, seed: string, pieces: Piece[], rows: { wide: number; medium: number; compact: number }, { rowMin, opening = false, missing, from = 'side' }: { rowMin: number; opening?: boolean; missing?: string; from?: 'side' | 'below' }): VisualDocument {
   let stone = 0;
   const fragments: VisualFragment[] = pieces.map(({ id, label, content, place, gap }) => ({ id, label, content, ...(content && content.component !== 'intro' ? { place: place ?? TOP } : place ? { place } : {}), ...(gap ? { gap } : {}), material: !content || content.component === 'intro' ? 'ground' : STONES[stone++ % STONES.length]! }));
   const layout = (width: keyof Areas, across: number) => ({
@@ -43,11 +43,103 @@ function scene(name: string, seed: string, pieces: Piece[], rows: { wide: number
     gold: { light: { ...GOLD_PRESETS.classic!.light }, dark: { ...GOLD_PRESETS.classic!.dark }, width: 3, glow: 0.5, shimmer: true },
     lighting: { intensity: 0.6, angle: 0, follow: true },
     motion: {
-      behavior: { mode: 'assembly' as CompositionMode, seed, missing: null, order: 'reading', distance: opening ? 0.2 : 1, rotation: opening ? 0.5 : 0.6, stagger: opening ? 0.6 : 0.5, seamFill: 0.2, ...(opening ? {} : { from: 'side' as const }) },
+      behavior: missing ? { mode: 'repair' as CompositionMode, seed, missing, from, order: 'reading', distance: 1, rotation: 0.6, stagger: 0, seamFill: 0.2 } : { mode: 'assembly' as CompositionMode, seed, missing: null, order: 'reading', distance: opening ? 0.2 : 1, rotation: opening ? 0.5 : 0.6, stagger: opening ? 0.6 : 0.5, seamFill: 0.2, ...(opening ? {} : { from: 'side' as const }) },
       easing: 'settle', lift: 0.4,
       scroll: opening ? { anchor: 'page-top', start: 0, end: 0.42, smoothing: 0.5 } : { anchor: 'viewport', start: 0.46, end: 0.04, smoothing: 0.5 },
     },
   });
+}
+
+/** Where a product's page opens: its words, what a business already has, and the one piece it is missing. */
+function repairScene(name: string, seed: string, words: { label: string; heading: string; body: string; link?: { label: string; href: string } }, pieces: Piece[], missing: string, from?: 'side' | 'below'): VisualDocument {
+  const copy: Piece = {
+    id: 'words', label: 'Heading',
+    content: { component: 'intro', label: words.label, heading: words.heading, level: 1, body: words.body, actions: words.link ? [words.link] : [], pageActions: true },
+    areas: at([0, 0, 9, 18], [0, 0, 6, 5], [0, 0, 1, 5]),
+  };
+  const around = openSurface([copy, ...pieces], { wide: [24, 18], medium: [6, 15], compact: [1, 18] });
+  return scene(name, seed, [copy, ...pieces, ...around.pieces], around.rows, { rowMin: 2.1, opening: true, missing, from });
+}
+
+/** The surface nothing stands on, as the fewest pieces that cover it: the same ones at every width, so a width short of them gets another row. */
+function openSurface(pieces: Piece[], grids: Record<keyof Areas, [columns: number, rows: number]>): { pieces: Piece[]; rows: { wide: number; medium: number; compact: number } } {
+  const widths = ['wide', 'medium', 'compact'] as const;
+  const found = widths.map((width) => {
+    const [columns, rows] = grids[width];
+    const taken = Array.from({ length: rows }, () => Array<boolean>(columns).fill(false));
+    const take = ([x, y, across, down]: GridArea) => { for (let r = y; r < y + down; r += 1) for (let c = x; c < x + across; c += 1) taken[r]![c] = true; };
+    for (const piece of pieces) take(piece.areas[width]);
+    const open: GridArea[] = [];
+    for (let y = 0; y < rows; y += 1) for (let x = 0; x < columns; x += 1) {
+      if (taken[y]![x]) continue;
+      let across = 1; while (x + across < columns && !taken[y]![x + across]) across += 1;
+      let down = 1; while (y + down < rows && taken[y + down]!.slice(x, x + across).every((cell) => !cell)) down += 1;
+      open.push([x, y, across, down]); take([x, y, across, down]);
+    }
+    return open;
+  });
+  const most = Math.max(...found.map((open) => open.length));
+  const rows = widths.map((width, at) => {
+    let total = grids[width][1];
+    while (found[at]!.length < most) { found[at]!.push([0, total, grids[width][0], 1]); total += 1; }
+    return total;
+  });
+  return { pieces: Array.from({ length: most }, (_, index) => bare(`surface-${index + 1}`, { wide: found[0]![index]!, medium: found[1]![index]!, compact: found[2]![index]! })), rows: { wide: rows[0]!, medium: rows[1]!, compact: rows[2]! } };
+}
+
+const OPENING_PIECES: Record<string, { pieces: Piece[]; missing: string; from?: 'side' | 'below' }> = {
+  dialer: {
+    missing: 'phone', from: 'below',
+    pieces: [
+      { id: 'list', label: 'Call list', content: demo('facts', '4 to call', [['Next', 'Omar Reyes', undefined, true], ['9:20', 'Joan Petrie'], ['9:40', 'Kit Alvarez'], ['10:00', 'Sam Osei']]), areas: at([10, 1, 4, 10], [0, 5, 3, 5], [0, 5, 1, 3]) },
+      { id: 'phone', label: 'Dialer', content: demo('keypad', 'Omar Reyes', [['(416) 555-0142', 'Ready to call'], ['Mute', ''], ['Call', '', undefined, true], ['Delete', '']]), gap: { title: 'No phone here.', body: 'Calls happen on a mobile and get typed up later.' }, areas: at([14, 0, 5, 18], [3, 5, 3, 10], [0, 8, 1, 6]) },
+      { id: 'customer', label: 'Customer', content: demo('facts', 'Omar Reyes', [['$9,150', 'Quote 322'], ['Ready', 'Phone']]), areas: at([19, 1, 5, 7], [0, 10, 3, 3], [0, 14, 1, 2]) },
+      { id: 'notes', label: 'Notes', content: demo('call', 'Notes', [['Starts when you call.', 'Saved to the customer when you hang up.']]), areas: at([19, 8, 5, 7], [0, 13, 3, 2], [0, 16, 1, 2]) },
+    ],
+  },
+  sales: {
+    missing: 'next',
+    pieces: [
+      { id: 'inquiry', label: 'Inquiry', content: demo('talk', 'From the website', [['We need two units replaced before June.', 'Priya Nair'], ['Can someone quote this week?', 'Priya Nair']]), areas: at([10, 0, 7, 8], [0, 5, 3, 4], [0, 5, 1, 3]) },
+      { id: 'deal', label: 'Opportunity', content: demo('facts', 'Nair, two units', [['Quoting', 'Stage'], ['$12,400', 'Value'], ['Lena', 'Owner']]), areas: at([17, 0, 7, 8], [3, 5, 3, 4], [0, 8, 1, 3]) },
+      { id: 'next', label: 'Follow-up', content: demo('agenda', 'Every next step has a date', [['Send the quote', 'Today', undefined, true], ['Call if there is no answer', 'Thursday'], ['Book the site visit', 'Next week']]), gap: { title: 'Then someone has to remember.', body: 'The follow-up lives in one person’s head.' }, areas: at([10, 8, 14, 6], [0, 9, 6, 4], [0, 11, 1, 4]) },
+      { id: 'history', label: 'Conversation', content: demo('call', 'Conversation', [['2 emails, 1 call', 'Kept on the customer’s record.']]), areas: at([11, 14, 12, 4], [0, 13, 6, 2], [0, 15, 1, 2]) },
+    ],
+  },
+  operations: {
+    missing: 'week',
+    pieces: [
+      { id: 'quote', label: 'Quote', content: demo('facts', 'Quote 318', [['Dana Whitlock', 'Customer'], ['$4,780', 'Amount'], ['Accepted', 'Status', undefined, true]]), areas: at([10, 0, 7, 7], [0, 5, 3, 4], [0, 5, 1, 3]) },
+      { id: 'crew', label: 'Crew', content: demo('facts', 'Marcus and Priya', [['Van 2', 'Vehicle'], ['Thursday', 'Free']]), areas: at([17, 0, 7, 7], [3, 5, 3, 4], [0, 8, 1, 2]) },
+      { id: 'week', label: 'Schedule', content: demo('board', 'This week', [['Boiler service', 'Wed'], ['Annual service', 'Wed'], ['Furnace install', 'Thu', undefined, true], ['Quote visit', 'Fri'], ['Thermostat swap', 'Fri']]), gap: { title: 'The day lives on a whiteboard.', body: 'Moved twice, and nobody told the crew.' }, areas: at([10, 7, 14, 7], [0, 9, 6, 4], [0, 10, 1, 4]) },
+      { id: 'invoice', label: 'Invoice', content: demo('call', 'Invoice 1042', [['$4,780.00', 'Made from the finished job.']]), areas: at([11, 14, 6, 4], [0, 13, 3, 2], [0, 14, 1, 2]) },
+      { id: 'told', label: 'Customer', content: demo('call', 'Text to Dana', [['You’re booked for Thursday, 10:30.', 'Sent']]), areas: at([17, 14, 6, 4], [3, 13, 3, 2], [0, 16, 1, 2]) },
+    ],
+  },
+  'customer-service': {
+    missing: 'case', from: 'side',
+    pieces: [
+      { id: 'message', label: 'Message', content: demo('talk', 'New message', [['The heat is off again since last night.', 'Dana Whitlock'], ['You were here in April.', 'Dana Whitlock']]), areas: at([10, 0, 6, 9], [0, 5, 3, 4], [0, 5, 1, 3]) },
+      { id: 'case', label: 'Case', content: demo('facts', 'Case 204', [['Lena', 'Assigned to', undefined, true], ['Today, 4 p.m.', 'Reply due'], ['Furnace, 2004', 'About'], ['Visit booked', 'Next']]), gap: { title: 'Who has this one?', body: 'Three people saw it. Nobody answered.' }, areas: at([16, 0, 8, 11], [3, 5, 3, 8], [0, 8, 1, 4]) },
+      { id: 'record', label: 'Customer', content: demo('facts', 'Dana Whitlock', [['6 jobs', 'Since 2021'], ['14 Alder Court', 'Home']]), areas: at([10, 9, 6, 8], [0, 9, 3, 4], [0, 12, 1, 3]) },
+      { id: 'reply', label: 'Reply', content: demo('call', 'Reply', [['Marcus can be there today at 2.', 'Sent from the case, kept with it.']]), areas: at([16, 11, 8, 6], [0, 13, 6, 2], [0, 15, 1, 2]) },
+    ],
+  },
+};
+
+/** The paths whose page opens on a repair in the mended look. */
+export const OPENING_PATHS = Object.keys(OPENING_PIECES);
+
+/**
+ * A built-in page as the mended look opens it: the same words, beside what they are about. Any other
+ * look, a page without an opening of its own, and a page somebody has edited keep what they have.
+ */
+export function mendedPage<P extends { slug: string; sections: WebsiteSection[] }>(page: P, look: string | undefined): P {
+  const opening = OPENING_PIECES[page.slug];
+  const [hero, ...rest] = page.sections;
+  if (look !== 'mended' || !opening || hero?.kind !== 'hero') return page;
+  const document = repairScene('Opening', `${page.slug}-opening`, { label: hero.eyebrow, heading: hero.heading, body: hero.body, link: hero.secondaryCta }, opening.pieces, opening.missing, opening.from);
+  return { ...page, sections: [{ id: hero.id, kind: 'composition', document, source: null, overrides: [] }, ...rest] };
 }
 
 export function homeStarter(id: () => string): WebsiteSection[] {
