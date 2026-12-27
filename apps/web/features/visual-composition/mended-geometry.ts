@@ -49,10 +49,9 @@ export interface MendedPart {
   pivot: Pt;
   arrives: MendedPiece['arrives'];
   sheet: number;
-  /** Ranges of vertices in the three buffers: its faces, its own cracks, its shadow. */
+  /** Ranges of vertices in the two buffers: its faces and its own cracks. */
   faces: [number, number];
   seams: [number, number];
-  shadow: [number, number];
 }
 
 export interface MendedGeometry {
@@ -61,7 +60,6 @@ export interface MendedGeometry {
   /** x, y, normal x, normal y, side, gold half-width, crack, laid at, unused, along, piece, clock. */
   seams: Float32Array;
   /** x, y, normal x, normal y, spread, kind, piece. */
-  shadows: Float32Array;
   parts: MendedPart[];
   cracks: LaidCrack[];
   ground: [number, number];
@@ -70,7 +68,6 @@ export interface MendedGeometry {
 
 export const FACE_FLOATS = 9;
 export const SEAM_FLOATS = 12;
-export const SHADOW_FLOATS = 7;
 
 const TILT: [number, number, number] = [0.18, -0.3, 0.5];
 const HOLLOW: [number, number, number] = [0, 0, 0.5];
@@ -504,7 +501,6 @@ export function mend(input: MendedInput): MendedGeometry {
   // --- buffers --------------------------------------------------------------------------------
   const F: number[] = [];
   const G: number[] = [];
-  const S: number[] = [];
   const fill = (face: Face, piece: number, material: number) => {
     const [x0, y0, x1, y1] = face.box;
     const [cx, cy, radius] = [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0) / 2];
@@ -642,20 +638,17 @@ export function mend(input: MendedInput): MendedGeometry {
   const network: [number, number] = [0, G.length / SEAM_FLOATS];
 
   const parts = input.pieces.map((piece, index): MendedPart => {
-    const part: MendedPart = { box: boxes[index]!, pivot: piece.pivot, arrives: piece.arrives, sheet: piece.sheet ?? -1 - index, faces: [F.length / FACE_FLOATS, 0], seams: [G.length / SEAM_FLOATS, 0], shadow: [S.length / SHADOW_FLOATS, 0] };
+    const part: MendedPart = { box: boxes[index]!, pivot: piece.pivot, arrives: piece.arrives, sheet: piece.sheet ?? -1 - index, faces: [F.length / FACE_FLOATS, 0], seams: [G.length / SEAM_FLOATS, 0] };
     const face = piece.arrives ? faces.find((entry) => entry.piece === index) : undefined;
     if (face) {
       fill(face, index, face.material);
-      for (const half of face.loop) draw(edges[halves[half]!.edge]!, index, 1, 0);
-      // Only the hollow's own rim shades it: nothing is drawn where one missing piece meets another.
-      shade(S, face.loop.map((half) => nodes[halves[half]!.from]!), index, face.loop.map((half) => { const { left, right } = edges[halves[half]!.edge]!; return arriving(left) >= 0 && arriving(right) >= 0; }));
+      for (const half of face.loop) draw(edges[halves[half]!.edge]!, index, 0.45, 0);
     }
     part.faces[1] = F.length / FACE_FLOATS - part.faces[0];
     part.seams[1] = G.length / SEAM_FLOATS - part.seams[0];
-    part.shadow[1] = S.length / SHADOW_FLOATS - part.shadow[0];
     return part;
   });
-  return { faces: new Float32Array(F), seams: new Float32Array(G), shadows: new Float32Array(S), parts, cracks, ground, network };
+  return { faces: new Float32Array(F), seams: new Float32Array(G), parts, cracks, ground, network };
 }
 
 /** What a crack is drawn with, and which one a width is. */
@@ -842,32 +835,5 @@ function ribbon(points: readonly [number, number, number][], emit: (x: number, y
   for (let index = 1; index < joints.length; index += 1) {
     const [a, b] = [joints[index - 1]!, joints[index]!];
     for (const [joint, side] of [[a, -1], [a, 1], [b, 1], [a, -1], [b, 1], [b, -1]] as const) emit(joint.point[0], joint.point[1], joint.nx, joint.ny, joint.point[2], side);
-  }
-}
-
-/** The shadow a lifted piece throws, and the one its hollow holds. */
-function shade(out: number[], loop: Pt[], piece: number, inner: readonly boolean[]) {
-  const turned = area(loop) < 0;
-  const outline = turned ? [...loop].reverse() : loop;
-  // The side from each point to the next, whichever way round the outline is read.
-  const hidden = (index: number) => inner[turned ? (loop.length * 2 - 2 - index) % loop.length : index];
-  const normals = outline.map((point, index): Pt => {
-    const before = outline.at(index - 1)!;
-    const after = outline[(index + 1) % outline.length]!;
-    const [u, v] = [distance(point, before) || 1, distance(after, point) || 1];
-    const n1: Pt = [(point[1] - before[1]) / u, -(point[0] - before[0]) / u];
-    const n2: Pt = [(after[1] - point[1]) / v, -(after[0] - point[0]) / v];
-    const d = Math.max(0.35, 1 + n1[0] * n2[0] + n1[1] * n2[1]);
-    return [(n1[0] + n2[0]) / d, (n1[1] + n2[1]) / d];
-  });
-  for (const kind of [0, 1]) {
-    const sign = kind ? -1 : 1;
-    outline.forEach((_, index) => {
-      if (kind && hidden(index)) return;
-      const next = (index + 1) % outline.length;
-      for (const [at, spread] of [[index, 0], [index, 1], [next, 1], [index, 0], [next, 1], [next, 0]] as const) {
-        out.push(...outline[at]!, normals[at]![0] * sign, normals[at]![1] * sign, spread, kind, kind ? -1 : piece);
-      }
-    });
   }
 }

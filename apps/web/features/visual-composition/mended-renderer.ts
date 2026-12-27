@@ -1,4 +1,4 @@
-import { FACE_FLOATS, SEAM_FLOATS, SHADOW_FLOATS, type MendedGeometry, type MendedPart } from './mended-geometry';
+import { FACE_FLOATS, SEAM_FLOATS, type MendedGeometry, type MendedPart } from './mended-geometry';
 
 /**
  * Draws the mended surface (`mended-geometry.ts`) with WebGL 2: polished stone, a hollow where a
@@ -51,23 +51,27 @@ vec4 clip(vec2 w){vec2 q=(w-uC)*uZ/uR*2.;return vec4(q.x,-q.y,0,1);}`;
 const FRAG = `#version 300 es
 precision highp float;precision highp int;uniform vec2 uC,uR,uL,uW;uniform float uZ,uTime,uGl,uV;out vec4 o;` + NOISE;
 const SHADERS = {
-  face: [HEAD + `layout(location=0)in vec2 p;layout(location=1)in vec2 l;layout(location=2)in vec4 m;layout(location=3)in float pc;uniform vec3 uSh;out vec2 vL,vW;out vec4 vM;out float vLift;
-void main(){vec2 w=mv(p,pc);vLift=pc<-.5?0.:uP[int(pc+.5)].w;if(uSh.z>.5)w+=uSh.xy*vLift;vL=l;vW=p;vM=m;gl_Position=clip(w);}`,
-  FRAG + `in vec2 vL,vW;in vec4 vM;in float vLift;uniform vec3 uSh;uniform vec3 uPal[6];uniform vec4 uMt;
+  face: [HEAD + `layout(location=0)in vec2 p;layout(location=1)in vec2 l;layout(location=2)in vec4 m;layout(location=3)in float pc;out vec2 vL,vW;out vec4 vM;out float vLift;
+void main(){vec2 w=mv(p,pc);vLift=pc<-.5?0.:uP[int(pc+.5)].w;vL=l;vW=p;vM=m;gl_Position=clip(w);}`,
+  FRAG + `in vec2 vL,vW;in vec4 vM;in float vLift;uniform vec3 uPal[6];uniform vec4 uMt;uniform sampler2D uM;uniform float uAny;
+// What is missing (r) and what hangs over the page (g), as wide as r page pixels around a point.
+vec2 around(vec2 off,float r){vec2 at=(gl_FragCoord.xy+off*vec2(1,-1)*uZ)/uR,k=r*uZ/uR;float lod=max(0.,log2(r*uZ*.25*.6));vec2 s=vec2(0);for(int i=0;i<12;i++){float a=float(i)*2.39996,d=sqrt((float(i)+.5)/12.);s+=textureLod(uM,at+vec2(cos(a),sin(a))*d*k,lod).rg;}return s/12.;}
 void main(){
-  float shd=uMt.w;if(uSh.z>.5){o=vec4(0,0,0,.5*shd*smoothstep(0.,.5,vLift));return;}
   vec2 s=(uC+(gl_FragCoord.xy-.5*uR)*vec2(1,-1)/uZ-uW)/uV;vec2 t=vM.xy;float m=vM.w,r=vM.z;float key=1.-smoothstep(.0,1.25,length((s-uL)*vec2(.72,1.)));float slope=dot(t,normalize(vec2(-.55,-.8)));
   float tex=uMt.x,f=fbm(vW*.0042+r*9.),f2=fbm(vW*vec2(.03,.011)+f*3.),grain=h21(floor(vW*1.7))-.5;vec3 c;float sheen=0.;
-  if(m>8.5){c=uPal[5]*(.8+.45*f);}
+  if(m>8.5){c=uPal[5]*(.8+.45*f);float deep=1.-around(vec2(-7.,-15.),26.).r,rim=1.-around(vec2(0),9.).r;c*=1.-uMt.w*clamp(deep*.95+rim*.35,0.,1.);}
   else if(m<.5){c=uPal[0]*(1.+.42*tex*slope*(.55+.45*r));c*=1.+.24*tex*(f-.5);sheen=.055;}
   else{int k=int(m+.5);c=uPal[k];float band=smoothstep(.16,.0,abs(vL.x*.75+vL.y*.65+.35-(uL.x-s.x)*.35+f*.12));c*=1.+tex*((f2-.45)*.16+.24*dot(vL,normalize(vec2(-.5,-.8))));c+=band*.035*uMt.y*(m>1.5&&m<2.5?1.:.5);sheen=m>1.5&&m<2.5?.11:.07;}
   c*=mix(1.,.86+.56*key,uMt.z);c+=sheen*uMt.y*key*key*(.75+.5*slope)*vec3(1.,.975,.93);c+=grain*.012*tex;c*=1.+vLift*.14*uMt.z;
-  float vig=smoothstep(1.35,.35,length(s*vec2(.62,.95)));c*=mix(1.,.7+.3*vig,uMt.z);o=vec4(c,1);}`],
-  soft: [HEAD + `layout(location=0)in vec2 p;layout(location=1)in vec2 n;layout(location=2)in vec2 k;layout(location=3)in float pc;uniform float uLift;out float vK,vKind;
-void main(){float e=k.y>.5?30.:10.+46.*uLift;vec2 w=k.y>.5?p+n*e*k.x:mv(p,pc)+rt(n,pc)*e*k.x+vec2(12.,26.)*uLift;vK=k.x;vKind=k.y;gl_Position=clip(w);}`,
-  FRAG + `in float vK,vKind;uniform float uLift;uniform vec4 uMt;void main(){float a=1.-vK;a*=a;o=vec4(0,0,0,uMt.w*a*(vKind>.5?.62:.5)*smoothstep(0.,.5,uLift));}`],
+  float vig=smoothstep(1.35,.35,length(s*vec2(.62,.95)));c*=mix(1.,.7+.3*vig,uMt.z);
+  // The shadow of whatever hangs over this, soft and wide, with a closer one where it nearly touches.
+  if(uAny>.5&&vLift<.002&&textureLod(uM,gl_FragCoord.xy/uR,6.).g>.0){float wide=around(vec2(-6.,-16.),46.).g,near=around(vec2(-2.,-5.),13.).g;c*=1.-uMt.w*clamp(wide*.62+near*.34,0.,.9);}
+  o=vec4(c,1);}`],
+  mask: [HEAD + `layout(location=0)in vec2 p;layout(location=3)in float pc;uniform float uOver;out float vA;
+void main(){vA=uOver>.5?smoothstep(0.,.35,uP[int(pc+.5)].w):1.;gl_Position=clip(uOver>.5?mv(p,pc):p);}`,
+  FRAG + `in float vA;uniform float uOver;void main(){o=uOver>.5?vec4(0,vA,0,1):vec4(1,0,0,1);}`],
   seam: [HEAD + `layout(location=0)in vec4 p;layout(location=1)in vec4 q;layout(location=2)in vec4 r;uniform float uT[${CLOCK_LIMIT}];out float vD,vG,vK,vH,vS,vO,vA;
-void main(){float now=99.;if(r.w>-.5)now=uT[int(r.w+.5)];float t=now-q.w;float on=smoothstep(0.,.055,t);float g=max(q.y,.62/uZ*step(.01,q.y))*on;vH=on*(1.-smoothstep(.02,.16,t));vG=g;vA=clamp(q.y*uZ/.55,.28,1.);vO=q.y*.95*(1.-on);vK=q.z;vO*=step(.001,vK);vS=r.y;float ext=max(max(g,vO*1.5),1.6)+1.6/uZ+.8;vD=q.x*ext;gl_Position=clip(mv(p.xy,r.z)+rt(p.zw,r.z)*q.x*ext);}`,
+void main(){float now=99.;if(r.w>-.5)now=uT[int(r.w+.5)];float t=now-q.w;float on=smoothstep(0.,.055,t);float g=max(q.y,.62/uZ*step(.01,q.y))*on;vH=on*(1.-smoothstep(.02,.16,t));vG=g;vA=clamp(q.y*uZ/.55,.28,1.);vO=q.y*.3*(1.-on);vK=q.z;vO*=step(.001,vK);vS=r.y;float ext=max(max(g,vO*1.5),1.6)+1.6/uZ+.8;vD=q.x*ext;gl_Position=clip(mv(p.xy,r.z)+rt(p.zw,r.z)*q.x*ext);}`,
   FRAG + `in float vD,vG,vK,vH,vS,vO,vA;
 void main(){float d=abs(vD),px=1./uZ;float cov=vG>.02?clamp((vG-d)/px+.5,0.,1.)*vA:0.;float u=min(d/max(vG,.01),1.);float h=vG*.62*pow(max(0.,1.-u*u*u),.5)*step(.02,vG);
   float cw=max(.78,.55*px);float cr=vK*max(exp(-(d*d)/(cw*cw)),vO>.05?clamp((vO-d)/px+.5,0.,1.):0.)*min(1.,.45+uZ*.55);
@@ -91,7 +95,7 @@ void main(){
     float sp=pow(max(dot(r,L),0.),26.);g+=uG[3]*sp*.5*uGm.x;float sw=(q.x*.8+q.y*.5+1.3)/2.6-(fract(uTime/9.)*1.9-.45);g*=1.+.5*uGl*uGm.x*exp(-sw*sw/.006);
     float heat=clamp(s.b,0.,1.);g=mix(g*(1.-.13*uGl*uGm.x),uG[3],heat*.85)+uG[2]*.5*heat*heat;col=mix(col,g,cov);al=max(al,cov);add*=1.-cov;o=vec4(col+add,al);return;}
   o=vec4(add,al);}`]
-} satisfies Record<string, readonly [string, string]> as Record<'face' | 'soft' | 'seam' | 'zero' | 'metal', readonly [string, string]>;
+} satisfies Record<string, readonly [string, string]> as Record<'face' | 'mask' | 'seam' | 'zero' | 'metal', readonly [string, string]>;
 
 type Uniforms = Record<string, WebGLUniformLocation | null>;
 type Program = { program: WebGLProgram; uniforms: Uniforms };
@@ -150,10 +154,13 @@ export function createMendedRenderer(canvas: HTMLCanvasElement): MendedRenderer 
   };
   const faces = buffer([2, 2, 4, 1]);
   const seams = buffer([4, 4, 4]);
-  const shadows = buffer([2, 2, 2, 1]);
   const nothing = gl.createVertexArray();
   const texture = gl.createTexture();
   const target = gl.createFramebuffer();
+  /** What is missing and what hangs over the page, small, so that it can be read as widely as a shadow falls. */
+  const veil = gl.createTexture();
+  const veiled = gl.createFramebuffer();
+  const small = (size: number) => Math.max(1, Math.ceil(size / 4));
 
   let geometry: MendedGeometry | null = null;
   /** The arriving pieces, by their number on the page, in the order the shaders know them. */
@@ -175,7 +182,6 @@ export function createMendedRenderer(canvas: HTMLCanvasElement): MendedRenderer 
       const send = ({ data }: { data: WebGLBuffer }, values: Float32Array) => { gl.bindBuffer(gl.ARRAY_BUFFER, data); gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW); };
       send(faces, numbered(next.faces, FACE_FLOATS, 8));
       send(seams, numbered(next.seams, SEAM_FLOATS, 10));
-      send(shadows, numbered(next.shadows, SHADOW_FLOATS, 6));
     },
 
     resize(nextWidth, nextHeight) {
@@ -183,13 +189,21 @@ export function createMendedRenderer(canvas: HTMLCanvasElement): MendedRenderer 
       [width, height] = [nextWidth, nextHeight];
       canvas.width = width;
       canvas.height = height;
+      const settings = () => {
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      };
+      gl.bindTexture(gl.TEXTURE_2D, veil);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, small(width), small(height), 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      settings();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, veiled);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, veil, 0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       if (relief) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
       else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      settings();
       gl.bindFramebuffer(gl.FRAMEBUFFER, target);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
     },
@@ -244,38 +258,37 @@ export function createMendedRenderer(canvas: HTMLCanvasElement): MendedRenderer 
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.generateMipmap(gl.TEXTURE_2D);
 
-      // Then the stone, each arriving piece over it with its shadow, and the metal lit from its height.
+      // What is missing, and what is on its way over it.
+      const away = live.filter(({ pose }) => moved(pose));
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, veil);
+      if (away.length) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, veiled);
+        gl.viewport(0, 0, small(width), small(height));
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.blendEquation(gl.MAX);
+        const mask = select('mask');
+        for (const over of [0, 1]) {
+          gl.uniform1f(mask.uOver ?? null, over);
+          for (const { part } of away) run(faces.array, part.faces);
+        }
+        gl.blendEquation(gl.FUNC_ADD);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.viewport(0, 0, width, height);
+      }
+      gl.activeTexture(gl.TEXTURE0);
+
+      // Then the stone, each arriving piece over it, and the metal lit from its height.
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.disable(gl.BLEND);
       gl.clearColor(look.stone[0]!, look.stone[1]!, look.stone[2]!, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       let u = select('face');
-      gl.uniform3f(u.uSh ?? null, 0, 0, 0);
+      gl.uniform1i(u.uM ?? null, 1);
+      gl.uniform1f(u.uAny ?? null, away.length ? 1 : 0);
       run(faces.array, ground);
-      // Pieces that travel as one sheet throw one shadow: none of them shades another.
-      const sheets: (typeof live)[] = [];
-      for (const entry of live) {
-        const { pose } = entry;
-        const beside = sheets.find(([other]) => pose && other!.pose && Math.abs(pose.lift - other!.pose.lift) < 0.004 && Math.abs(pose.turn - other!.pose.turn) < 0.0005 && entry.part.sheet === other!.part.sheet);
-        if (beside) beside.push(entry); else sheets.push([entry]);
-      }
-      for (const sheet of sheets) {
-        for (const { part, pose } of sheet) {
-          if (!moved(pose)) continue;
-          gl.enable(gl.BLEND);
-          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-          u = select('face');
-          gl.uniform3f(u.uSh ?? null, 12, 26, 1);
-          run(faces.array, part.faces);
-          u = select('soft');
-          gl.uniform1f(u.uLift ?? null, pose!.lift);
-          run(shadows.array, part.shadow);
-          gl.disable(gl.BLEND);
-        }
-        u = select('face');
-        gl.uniform3f(u.uSh ?? null, 0, 0, 0);
-        for (const { part } of sheet) run(faces.array, part.faces);
-      }
+      // The ones that are home first, so what is still coming passes over them.
+      for (const { part } of live) run(faces.array, part.faces);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       u = select('metal');
@@ -284,10 +297,12 @@ export function createMendedRenderer(canvas: HTMLCanvasElement): MendedRenderer 
     },
 
     dispose() {
-      for (const { array, data } of [faces, seams, shadows]) { gl.deleteBuffer(data); gl.deleteVertexArray(array); }
+      for (const { array, data } of [faces, seams]) { gl.deleteBuffer(data); gl.deleteVertexArray(array); }
       gl.deleteVertexArray(nothing);
       gl.deleteTexture(texture);
       gl.deleteFramebuffer(target);
+      gl.deleteTexture(veil);
+      gl.deleteFramebuffer(veiled);
       for (const { program } of Object.values(programs)) gl.deleteProgram(program);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },

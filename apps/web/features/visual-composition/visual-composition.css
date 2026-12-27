@@ -466,10 +466,7 @@ a.cs-content:focus-visible { outline: 2px solid var(--focus-color); outline-offs
 }
 
 /* What a hollow says stays until its piece is over it, where the page stops to show it. */
-:is([data-camera], [data-lands]) .fg-gap { opacity: clamp(0, (var(--vc-away) - 0.34) * 5, 1); }
-
-/* On a narrow screen the piece is over the words sooner. */
-[data-lands] .fg-gap { opacity: clamp(0, (var(--vc-away) - 0.7) * 5, 1); }
+:is([data-camera], [data-lands]) .fg-gap { opacity: clamp(0, (var(--vc-away) - 0.74) * 5, 1); }
 
 /* A section that arrives as one piece of the page's stone: from beyond the right-hand side, turning as it comes. */
 [data-slab-arrives] {
