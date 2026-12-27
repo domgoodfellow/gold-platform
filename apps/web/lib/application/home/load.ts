@@ -46,7 +46,7 @@ export async function loadHome(db: Db, organization: Organization, rawQuery: Rec
     ['CRM', ['customer.created', 'customer.updated', 'opportunity.created', 'opportunity.stage_changed', 'follow_up.created', 'follow_up.completed'], (kind, id) => kind === 'customer' ? `/organizations/${organizationId}/crm/contacts/${id}` : kind === 'opportunity' ? `/organizations/${organizationId}/crm/opportunities/${id}` : `/organizations/${organizationId}/crm/tasks?selected=${id}&status=all`],
     ['Work', ['work_item.created', 'work_item.scheduled', 'work_item.unscheduled', 'work_item.assigned', 'work_item.status_changed'], (_, id) => `/organizations/${organizationId}/work/${id}`],
     ['Finance', ['invoice.issued', 'payment.recorded'], (_, id) => `/organizations/${organizationId}/work/${id}?section=financials`],
-    ['Marketing', ['marketing_campaign.created', 'marketing_campaign.updated', 'marketing_inquiry.reviewed', 'marketing_inquiry.handed_off'], (kind, id) => kind === 'marketing_campaign' ? `/organizations/${organizationId}/marketing/campaigns/${id}` : `/organizations/${organizationId}/marketing/leads?inquiry=${id}`],
+    ['Marketing', ['marketing_campaign.created', 'marketing_campaign.updated', 'marketing_inquiry.reviewed', 'marketing_inquiry.handed_off'], (kind, id) => kind === 'marketing_campaign' ? `/organizations/${organizationId}/marketing/campaigns/${id}` : `/organizations/${organizationId}/crm/leads/${id}`],
   ];
   const activityPeriod = homePeriod(date, organization.timezone, 'week');
   await Promise.all(eventGroups.map(async ([source, actions, href]) => {
@@ -78,7 +78,7 @@ export async function loadHome(db: Db, organization: Organization, rawQuery: Rec
   if (available('comms-inbox')) add('message', 'message.send', 'Compose message', `${base}/comms/inbox/new`, 'Open Conversations and write a message');
   if (available('automations')) add('rule', 'automation.manage', 'New workflow', `${base}/automations/workflows/new`, 'Create a workflow');
   add('form', 'organization.manage', 'New form', `${base}/studio/forms?create=1`, 'Open Forms and create a draft');
-  const search = [{ label: 'CRM', href: `${base}/crm/search` }, { label: 'Work', href: `${base}/work` }, ...results.filter(r => !['CRM', 'Work', 'Studio', 'AI', 'Finance', 'Automations'].includes(r.source)).map(r => ({ label: r.source, href: r.source === 'Support' ? `${base}/support/cases` : r.source === 'Marketing' ? `${base}/marketing/leads` : available('comms-inbox') ? `${base}/comms/inbox` : `${base}/calls` }))];
+  const search = [{ label: 'CRM', href: `${base}/crm/search` }, { label: 'Work', href: `${base}/work` }, ...results.filter(r => !['CRM', 'Work', 'Studio', 'AI', 'Finance', 'Automations'].includes(r.source)).map(r => ({ label: r.source, href: r.source === 'Support' ? `${base}/support/cases` : r.source === 'Marketing' ? `${base}/marketing/campaigns` : available('comms-inbox') ? `${base}/comms/inbox` : `${base}/calls` }))];
   const agentPrompts = capabilities.has('assistant.ask') && enabled.has('assistant') ? [
     ...(schedulable ? ['Which Work is at risk?', 'What is scheduled tomorrow?'] : []),
     'Which Customers have not been contacted?',

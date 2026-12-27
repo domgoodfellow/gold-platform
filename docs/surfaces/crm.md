@@ -8,6 +8,12 @@ Contacts' page Activity control opens the organization Activity feed narrowed to
 
 CRM Home launches Customers, Opportunities and the Opportunity pipeline; the feature-gated Customer board is labeled Relationship pipeline. Its primary commercial summary counts only Opportunities whose configured stage is Open. Unstaged Opportunities have a separate count. Stage values are displayed separately per currency. Opportunity routes remain registered CRM children with `sidebar: false`, retaining deep-link ownership and CRM's workspace context without becoming sidebar rows.
 
+## Leads
+
+Leads (`/crm/leads`) lists everybody who answered a form that makes leads, newest first: who they are, how to reach them, the form, the campaign if any, status and when. Search reads the person and the contact; Status offers Waiting (New and In review), New, In review, Qualified and Disqualified. Links from Marketing and Home carry their campaign and dates in the URL, kept until Clear. It is offered with `customer.read`, `marketing.read` or `marketing.manage`; working a lead takes `customer.update` or `marketing.manage`.
+
+A lead's page (`/crm/leads/{lead}`) shows the answers, Came from (campaign, source, received) and, once it has a contact, Became (contact, opportunities, jobs). Its actions while waiting are Start review, Disqualify (confirmed, final) and Qualify: a dialog with the person's name, email and phone filled in, which says when a contact already matches and offers Existing contact. A qualified lead offers Create job and Create opportunity. An opportunity offers Create job and Create subscription, and says Came from Lead when it did. A job's Overview says Came from with a link, and its contact is fixed.
+
 ## Opportunities
 
 Opportunity creation and editing use the shared PageDrawer. The collection preserves filters and pagination in the URL. Pipeline cards share the same records and detail destinations; stage movement uses a labeled select and explicit save action. Each board stage independently previews up to ten Opportunities with exact count and per-currency totals. Unstaged is a visual column, never a stored stage. The example pipeline's column/header/card hierarchy informs the production board without runtime example imports or demo state.

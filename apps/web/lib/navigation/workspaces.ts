@@ -365,6 +365,8 @@ export const AREAS: readonly Area[] = [
   // The contact directory and its stage board are entirely contacts, so they follow `customer.read`;
   // the rest of CRM (opportunities, tasks, search) stays open and withholds only the contacts.
   { segment: 'customers', route: 'crm/contacts', label: 'Contacts', group: 'workspaces', workspace: 'crm', relevantCapabilities: ['customer.read'] },
+  // Leads: whoever may see contacts, and Marketing, which owns which campaign a lead came from (ADR-076).
+  { segment: 'crm-leads', label: 'Leads', group: 'workspaces', workspace: 'crm', route: 'crm/leads', relevantCapabilities: ['customer.read', 'marketing.read', 'marketing.manage'] },
   { segment: 'pipeline', label: 'Relationship stages', group: 'workspaces', workspace: 'crm', route: 'crm/contacts/stages', sidebar: false, module: 'reception', relevantCapabilities: ['customer.read'], featureKeys: ['pipeline', 'configurable_stages', 'qualification_state'] },
   { segment: 'opportunities', route: 'crm/opportunities', label: 'Opportunities', group: 'workspaces', workspace: 'crm', sidebar: false },
   { segment: 'opportunity-pipeline', label: 'Pipeline', group: 'workspaces', workspace: 'crm', route: 'crm/pipeline' },
@@ -392,7 +394,6 @@ export const AREAS: readonly Area[] = [
   // Marketing's operating pages. Reading a collection is `marketing.read`; changing one stays `marketing.manage`, enforced by its own command.
   { segment: 'marketing-campaigns', label: 'Campaigns', group: 'workspaces', workspace: 'marketing', route: 'marketing/campaigns', relevantCapabilities: ['marketing.read', 'marketing.manage'] },
   { segment: 'marketing-audiences', label: 'Audiences', group: 'workspaces', workspace: 'marketing', route: 'marketing/audiences', relevantCapabilities: ['marketing.read', 'marketing.manage'] },
-  { segment: 'marketing-leads', label: 'Leads', group: 'workspaces', workspace: 'marketing', route: 'marketing/leads', relevantCapabilities: ['marketing.read', 'marketing.manage'] },
   { segment: 'marketing-performance', label: 'Performance', group: 'workspaces', workspace: 'marketing', route: 'marketing/performance', relevantCapabilities: ['marketing.read', 'marketing.manage'] },
   // Support's operating destinations, beneath its Overview (the workspace's own Home above). Each is
   // a read view; the queue and service-level configuration behind Configure keeps its own

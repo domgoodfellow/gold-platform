@@ -4,10 +4,11 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { CopyField } from '@/components/controls/copy-field';
-import { ErrorText, Hint } from '@/components/controls/inputs';
+import { ErrorText, FieldLabel, Hint } from '@/components/controls/inputs';
 import { GroupHeading } from '@/components/surfaces/section';
 import { embedSnippet, placementLabels, stableFormPath, type FormPlacements } from '@/lib/domain/forms/forms';
-import { setPortalFormAction } from '@/features/studio/forms/actions';
+import { setFormCreatesLeadsAction, setPortalFormAction } from '@/features/studio/forms/actions';
+import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/surfaces/card';
 
 /**
@@ -20,7 +21,7 @@ import { Card } from '@/components/surfaces/card';
  * The form is never copied into a place. The website names it, the portal lists it, and a link or an
  * embed opens it; each owner keeps its own reference, and this panel only asks them.
  */
-export function FormSharing({ organizationId, formId, formSlug, publicKey, siteHostname, origin, published, placements }: {
+export function FormSharing({ organizationId, formId, formSlug, publicKey, siteHostname, origin, published, placements, createsLeads }: {
   organizationId: string;
   formId: string;
   formSlug: string;
@@ -30,6 +31,7 @@ export function FormSharing({ organizationId, formId, formSlug, publicKey, siteH
   origin: string;
   published: boolean;
   placements: FormPlacements;
+  createsLeads: boolean;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -45,12 +47,26 @@ export function FormSharing({ organizationId, formId, formSlug, publicKey, siteH
     });
   };
 
+  const setCreatesLeads = (next: boolean) => {
+    setError(null);
+    startTransition(async () => {
+      const result = await setFormCreatesLeadsAction({ organizationId, formId, createsLeads: next });
+      if (result.error) setError(result.error);
+      else router.refresh();
+    });
+  };
+
   return (
     <Card as="section" id="sharing" aria-labelledby="form-sharing-heading" className="scroll-mt-20 p-4 gap-0">
       <h2 id="form-sharing-heading" className="text-sm font-semibold">Sharing</h2>
       {/* ui-copy-allow: actionable blocker, shown only while the form is unpublished */}
       {!published ? <Hint className="mt-1">Publish this form to share it. Links and embeds open the published version only.</Hint> : null}
         <div className="mt-4 grid gap-6 text-sm @min-[48rem]/editor:grid-cols-2">
+          <section className="grid content-start gap-2" aria-label="Leads">
+            <GroupHeading>Leads</GroupHeading>
+            <div className="flex items-center gap-2"><Switch id="form-creates-leads" checked={createsLeads} disabled={pending} onCheckedChange={setCreatesLeads} /><FieldLabel htmlFor="form-creates-leads">Answers become leads in CRM</FieldLabel></div>
+            <Hint>Answers through a campaign&rsquo;s link always do. Portal and booking answers never do.</Hint>
+          </section>
 
           {published ? <section className="grid gap-2" aria-label="Link">
             <GroupHeading>Link</GroupHeading>

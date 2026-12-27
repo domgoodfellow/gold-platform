@@ -213,13 +213,12 @@ describe('the operator shell navigation', () => {
     expect(readdirSync(`${ROUTES}/${key}`)).toContain('page.tsx');
   });
 
-  it('gives Marketing its Home and four existing operating pages, each read-gated', () => {
+  it('gives Marketing its Home and three operating pages; leads are in CRM, each read-gated', () => {
     const marketing = AREAS.filter((area) => area.workspace === 'marketing' && area.sidebar !== false);
     expect(marketing.map((area) => [area.segment, area.route ?? area.segment, area.label])).toEqual([
       ['marketing', 'marketing', 'Marketing'],
       ['marketing-campaigns', 'marketing/campaigns', 'Campaigns'],
       ['marketing-audiences', 'marketing/audiences', 'Audiences'],
-      ['marketing-leads', 'marketing/leads', 'Leads'],
       ['marketing-performance', 'marketing/performance', 'Performance'],
     ]);
     for (const area of marketing) expect(area.relevantCapabilities, area.segment).toEqual(['marketing.read', 'marketing.manage']);
@@ -377,9 +376,9 @@ describe('the operator shell navigation', () => {
     expect(inSidebar).toEqual([
       'home', 'calendar',
       'library',
-      'sales', 'customers', 'opportunity-pipeline',
+      'sales', 'customers', 'crm-leads', 'opportunity-pipeline',
       'comms', 'calls', 'comms-inbox',
-      'marketing', 'marketing-campaigns', 'marketing-audiences', 'marketing-leads', 'marketing-performance', 'support', 'support-cases', 'support-queue-workbench', 'support-service-levels-view', 'support-reports', 'ai', 'ai-agents', 'ai-deployments', 'ai-tools', 'ai-evaluations', 'ai-activity',
+      'marketing', 'marketing-campaigns', 'marketing-audiences', 'marketing-performance', 'support', 'support-cases', 'support-queue-workbench', 'support-service-levels-view', 'support-reports', 'ai', 'ai-agents', 'ai-deployments', 'ai-tools', 'ai-evaluations', 'ai-activity',
       'finance', 'finance-catalog', 'finance-subscriptions', 'finance-quotes', 'finance-invoices', 'finance-payments', 'finance-expenses', 'finance-costs', 'finance-economics', 'finance-reports', 'finance-planning',
       'automations', 'automation-rules', 'automation-messages', 'automation-activity',
       'field', 'work', 'schedule', 'resources', 'locations', 'assets',

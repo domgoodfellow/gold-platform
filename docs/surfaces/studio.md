@@ -55,6 +55,8 @@ Studio Home is a `WorkspaceHome` dashboard of what the business shows people, as
 
 Panels here take the height of what they hold.
 
+A form's Sharing section holds Answers become leads in CRM, a switch saved at once and applied from the next answer (ADR-076). Answers through a campaign's link always become leads; portal and booking answers never do.
+
 ## App & brand
 
 `/studio/app` edits what the app looks like for everybody in the business: its style, corners, spacing and background (`app_style_settings`), and its logo, colours and typefaces (`brand_settings`), with one picture that switches between App, Customer portal and Booking page. It is the same editor as Settings → Branding. The brand reaches every surface; the style reaches only the app. Each person's Settings → Appearance starts from it (Same as the business) and changes only their own app; theme and motion are theirs alone.

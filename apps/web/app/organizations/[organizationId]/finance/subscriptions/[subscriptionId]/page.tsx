@@ -38,6 +38,7 @@ export default async function SubscriptionPage({ params }: PageProps<'/organizat
       today={todayIso()}
       links={{
         customer: has('customer.read') ? `/organizations/${organizationId}/crm/contacts/${model.customer.id}` : undefined,
+        opportunity: model.subscription.sourceOpportunityId ? `/organizations/${organizationId}/crm/opportunities/${model.subscription.sourceOpportunityId}` : undefined,
         administration: model.platform && platform?.permissions.has('platform.organizations') ? platformHref(organizationId, `organizations/${model.platform.tenant.id}`) : undefined,
       }}
     />

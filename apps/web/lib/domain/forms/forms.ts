@@ -50,7 +50,7 @@ export type FormHistoryEntry = {
 };
 
 export type FormEditorState = {
-  form: { id: string; name: string; slug: string; publicKey: string; archived: boolean; createdFromTemplateKey: string | null };
+  form: { id: string; name: string; slug: string; publicKey: string; archived: boolean; createsLeads: boolean; createdFromTemplateKey: string | null };
   placements: FormPlacements;
   published: FormRevision | null;
   working: FormRevision | null;
@@ -211,6 +211,12 @@ export async function publishFormRevision(db: Db, input: { organizationId: strin
     if (error.code === '23514') throw new DomainError('Add at least one question before publishing.', 'forms.nothing_to_publish');
     fail(error, 'The form was not published.');
   }
+}
+
+/** Whether a public answer to this form becomes a lead in CRM. It applies from the next answer, published or not. */
+export async function setFormCreatesLeads(db: Db, input: { organizationId: string; formId: string; createsLeads: boolean }): Promise<void> {
+  const { error } = await db.rpc('set_form_creates_leads', { p_organization_id: input.organizationId, p_form_id: input.formId, p_creates_leads: input.createsLeads });
+  if (error) fail(error, 'The setting could not be saved.');
 }
 
 export async function setFormArchived(db: Db, input: { organizationId: string; formId: string; archived: boolean }): Promise<void> {

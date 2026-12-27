@@ -9,7 +9,7 @@ import { FormField } from '@/components/controls/form';
 import { Card } from '@/components/surfaces/card';
 import { SectionHeading } from '@/components/surfaces/section';
 import { useUnsavedChanges } from '@/components/controls/use-unsaved-changes';
-import { CreateWorkItemForm } from './work-create-form';
+import { CreateWorkItemForm, type WorkOrigin } from './work-create-form';
 import { StartingStageForm } from './starting-stage-form';
 import { CreateTypeForm } from './configuration/work-config-forms';
 import type { WorkCreateOptions } from '@/lib/application/work/create-options';
@@ -22,7 +22,7 @@ import { SelectField } from '@/components/controls/select-field';
  * as Work type settings, and lands straight back on the form with the type still chosen. Anybody
  * else is told what is missing and offered any type that is ready.
  */
-export function WorkCreatePage({ options, initialTypeId, delivery, initialServiceId, initialCustomerId, mayConfigure, returnToQuote = false, setupStep }: { options: WorkCreateOptions; delivery?: { proposalId: string; position: number; customerId: string; name: string }; initialTypeId?: string; initialServiceId?: string; initialCustomerId?: string; mayConfigure: boolean; returnToQuote?: boolean; setupStep?: string }) {
+export function WorkCreatePage({ options, initialTypeId, delivery, origin, initialServiceId, initialCustomerId, mayConfigure, returnToQuote = false, setupStep }: { options: WorkCreateOptions; delivery?: { proposalId: string; position: number; customerId: string; name: string }; origin?: WorkOrigin; initialTypeId?: string; initialServiceId?: string; initialCustomerId?: string; mayConfigure: boolean; returnToQuote?: boolean; setupStep?: string }) {
   const router = useRouter();
   const ready = (id: string) => (options.statusesByType[id]?.length ?? 0) > 0;
   const [serviceId, setServiceId] = useState(initialServiceId ?? '');
@@ -61,6 +61,7 @@ export function WorkCreatePage({ options, initialTypeId, delivery, initialServic
         if (linked) chooseType(linked);
       }} options={[{ value: '', label: 'No catalog service' }, ...(options.services ?? []).filter(item => options.types.some(type => type.id === item.deliveryTypeId)).map(item => ({ value: item.id, label: item.name }))]} />}</FormField> : null}
       {delivery ? <p className="text-sm">Delivery for {delivery.name}. The accepted quote keeps its prices; invoice it from the customer&rsquo;s quote.</p> : null}
+      {origin ? <p className="text-sm">From {origin.kind === 'lead' ? 'the lead' : 'the opportunity'} {origin.title}, for {origin.contactName}.</p> : null}
       {options.types.length ? <FormField id="new-work-type" label="Work type">{field =>
         <SelectField {...field} disabled={Boolean(delivery)} value={typeId} onValueChange={(next) => {
           if (dirty && !window.confirm('Discard unsaved work and change Work type?')) return;
@@ -77,7 +78,7 @@ export function WorkCreatePage({ options, initialTypeId, delivery, initialServic
       {mayConfigure && options.types.length ? <ButtonLink size="small" tone="secondary" href={newTypeHref} className="w-fit">New Work type</ButtonLink> : null}
 
       {returnToQuote ? <Hint>Create the Work item, then continue to its Financials to add a quoted price.</Hint> : null}
-      {selected && statuses.length ? <CreateWorkItemForm key={`${typeId}:${serviceId}`} {...options} typeId={typeId} statuses={statuses} onDirtyChange={setDirty} cancelHref={cancelHref} returnToQuote={returnToQuote || Boolean(service) || Boolean(delivery)} setupStep={setupStep} service={service} initialCustomerId={delivery?.customerId ?? initialCustomerId} delivery={delivery} />
+      {selected && statuses.length ? <CreateWorkItemForm key={`${typeId}:${serviceId}`} {...options} typeId={typeId} statuses={statuses} onDirtyChange={setDirty} cancelHref={cancelHref} returnToQuote={returnToQuote || Boolean(service) || Boolean(delivery) || Boolean(origin)} setupStep={setupStep} service={service} initialCustomerId={delivery?.customerId ?? initialCustomerId} delivery={delivery} origin={origin} />
         : <div className="flex flex-col gap-4" role="region" aria-labelledby="new-work-prerequisite">
           <div>
             <SectionHeading id="new-work-prerequisite">{selected ? `${selected.name} needs a starting stage` : options.types.length ? 'Choose a Work type' : 'No work types yet'}</SectionHeading>

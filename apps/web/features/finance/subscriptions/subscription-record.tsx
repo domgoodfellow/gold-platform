@@ -104,7 +104,7 @@ export function SubscriptionRecord({
   /** Null without `cost.read`: the Economics tab is not drawn rather than drawn empty. */
   economics: OrganizationEconomicsModel | null;
   /** The same customer in CRM and the business in Administration, offered only to members who may open them. */
-  links: { customer?: string; administration?: string };
+  links: { customer?: string; opportunity?: string; administration?: string };
   today: string;
 }) {
   const { subscription, status, customer, lines, amount, invoices, options, platform } = model;
@@ -138,6 +138,7 @@ export function SubscriptionRecord({
         actions={
           <div className="flex flex-wrap gap-2">
             {links.customer ? <ButtonLink href={links.customer} tone="secondary" size="small">Customer</ButtonLink> : null}
+            {links.opportunity ? <ButtonLink href={links.opportunity} tone="secondary" size="small">Opportunity</ButtonLink> : null}
             {links.administration ? <ButtonLink href={links.administration} tone="secondary" size="small">Business in Administration</ButtonLink> : null}
             {may.manage && running ? <CancelSubscriptionSheet target={target} today={today} /> : null}
           </div>

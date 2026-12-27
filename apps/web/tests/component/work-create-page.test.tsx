@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkCreatePage } from '@/features/work/work-create-page';
+import { createWorkItemAction } from '@/features/work/actions';
 import type { WorkCreateOptions } from '@/lib/application/work/create-options';
 import { chooseOption, fieldValue, optionLabels } from '../support/select-field';
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
@@ -28,6 +29,18 @@ const options = (over: Partial<WorkCreateOptions> = {}): WorkCreateOptions => ({
 const open = async (ui: React.ReactElement) => { const user = userEvent.setup(); render(ui); return user; };
 
 describe('New work page', () => {
+  it('starts a job from an opportunity with its name and contact, sends which one, and offers no other contact', async () => {
+    const user = await open(<WorkCreatePage options={options({ customers: [{ id: 'c1', label: 'Someone else' }] })} mayConfigure={false} initialTypeId="t1"
+      origin={{ kind: 'opportunity', id: 'opp-1', title: 'Snow contract', contactName: 'Marie Roy' }} />);
+    expect(screen.getByLabelText('Job title')).toHaveValue('Snow contract');
+    expect(screen.queryByLabelText('Customer')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Create work' }));
+    const sent = Object.fromEntries((vi.mocked(createWorkItemAction).mock.calls[0] as unknown as [unknown, FormData])[1]);
+    expect(sent).toMatchObject({ opportunityId: 'opp-1', title: 'Snow contract', statusId: 's1' });
+    expect(sent).not.toHaveProperty('leadId');
+    expect(sent).not.toHaveProperty('customerId');
+  });
+
   it('offers every type, starts on the given one, and shows only that type’s stages', async () => {
     await open(<WorkCreatePage options={options()} mayConfigure={false} initialTypeId="t2" />);
     const dialog = screen.getByRole('region', { name: 'New work' });

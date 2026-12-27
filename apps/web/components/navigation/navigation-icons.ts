@@ -83,6 +83,7 @@ export const AREA_ICONS: Record<string, LucideIcon> = {
   sales: Users,
   customers: ContactRound,
   pipeline: Filter,
+  'crm-leads': Inbox,
   'opportunity-pipeline': GitBranch,
   // Communications
   comms: MessagesSquare,
@@ -93,7 +94,6 @@ export const AREA_ICONS: Record<string, LucideIcon> = {
   marketing: Megaphone,
   'marketing-campaigns': Megaphone,
   'marketing-audiences': UsersRound,
-  'marketing-leads': Inbox,
   'marketing-performance': ChartNoAxesCombined,
   // Support
   support: Headset,

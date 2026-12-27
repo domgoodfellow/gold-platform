@@ -19,6 +19,7 @@ import {
   readFormRevision,
   saveFormDraft,
   setFormArchived,
+  setFormCreatesLeads,
   type FormCustomerCandidate,
   type FormRevision,
 } from '@/lib/domain/forms/forms';
@@ -109,6 +110,17 @@ export async function renameFormAction(input: { organizationId: string; formId: 
     return failure(error);
   }
   revalidatePath(studioFormsPath(input.organizationId));
+  revalidatePath(`${studioFormsPath(input.organizationId)}/${input.formId}`);
+  return { error: null };
+}
+
+export async function setFormCreatesLeadsAction(input: { organizationId: string; formId: string; createsLeads: boolean }): Promise<FormActionResult> {
+  await requireOrganization(input.organizationId);
+  try {
+    await setFormCreatesLeads(await getDb(), input);
+  } catch (error) {
+    return failure(error);
+  }
   revalidatePath(`${studioFormsPath(input.organizationId)}/${input.formId}`);
   return { error: null };
 }

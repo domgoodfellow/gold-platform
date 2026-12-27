@@ -12,6 +12,8 @@ export type Opportunity = {
   amountMinor: number | null; currency: string | null;
   ownerMembershipId: string | null; ownerName: string | null;
   expectedCloseOn: string | null; createdAt: string;
+  /** The lead that started it, or null when somebody added it by hand. */
+  sourceLeadId: string | null;
   nextFollowUp?: { id: string; title: string; dueAt: string } | null;
 };
 export type OpportunityInput = {
@@ -19,7 +21,7 @@ export type OpportunityInput = {
   amountMinor?: number | null; currency?: string | null;
   ownerMembershipId?: string | null; expectedCloseOn?: string | null;
 };
-const SELECT = 'id, customer_id, title, stage_id, amount_minor, currency, owner_membership_id, expected_close_on, created_at, next_follow_up_id, next_follow_up_title, next_follow_up_due_at, customer:contacts!opportunities_customer_same_org(name), stage:opportunity_stages!opportunities_stage_same_org(id,name,kind,position), owner:memberships!opportunities_owner_same_org(display_name)';
+const SELECT = 'id, customer_id, title, stage_id, amount_minor, currency, owner_membership_id, expected_close_on, created_at, source_inquiry_id, next_follow_up_id, next_follow_up_title, next_follow_up_due_at, customer:contacts!opportunities_customer_same_org(name), stage:opportunity_stages!opportunities_stage_same_org(id,name,kind,position), owner:memberships!opportunities_owner_same_org(display_name)';
 
 function failure(error: { message: string }, code: string): never {
   if (error.message.includes('opportunity_stages_org_terminal')) throw new DomainError('A pipeline has only one Won stage and one Lost stage.', 'opportunities.stage_terminal_taken');
@@ -31,14 +33,14 @@ type ReadRow = {
   currency: string | null; owner_membership_id: string | null; expected_close_on: string | null; created_at: string;
   customer: { name: string } | null; stage: { id: string; name: string; kind: string; position: number } | null;
   owner: { display_name: string } | null;
-  next_follow_up_id?: string | null; next_follow_up_title?: string | null; next_follow_up_due_at?: string | null;
+  source_inquiry_id?: string | null; next_follow_up_id?: string | null; next_follow_up_title?: string | null; next_follow_up_due_at?: string | null;
 };
 function opportunity(row: ReadRow, ownerNames?: Map<string, string>): Opportunity {
   return { id: row.id, customerId: row.customer_id, customerName: row.customer?.name ?? 'Contact', title: row.title,
     stageId: row.stage_id, stage: row.stage ? { ...row.stage, kind: row.stage.kind as OpportunityKind } : null,
     amountMinor: row.amount_minor, currency: row.currency, ownerMembershipId: row.owner_membership_id,
     ownerName: row.owner_membership_id ? ownerNames?.get(row.owner_membership_id) ?? row.owner?.display_name ?? 'Member' : null,
-    expectedCloseOn: row.expected_close_on, createdAt: row.created_at,
+    expectedCloseOn: row.expected_close_on, createdAt: row.created_at, sourceLeadId: row.source_inquiry_id ?? null,
     nextFollowUp: row.next_follow_up_id && row.next_follow_up_due_at ? { id: row.next_follow_up_id, title: row.next_follow_up_title ?? 'Task', dueAt: row.next_follow_up_due_at } : null };
 }
 
@@ -93,9 +95,9 @@ function values(input: OpportunityInput) {
   if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(`${date}T00:00:00Z`)) || new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date)) throw new DomainError('Enter a valid expected close date.', 'opportunities.date_invalid');
   return { title, stage_id: input.stageId || null, amount_minor: amount, currency, owner_membership_id: input.ownerMembershipId || null, expected_close_on: date };
 }
-export async function createOpportunity(db: Db, input: OpportunityInput & { customerId: string }): Promise<string> {
+export async function createOpportunity(db: Db, input: OpportunityInput & { customerId: string; sourceLeadId?: string | null }): Promise<string> {
   const actor = await requireActor(db);
-  const { data, error } = await db.from('opportunities').insert({ ...values(input), customer_id: input.customerId, organization_id: input.organizationId, created_by: actor.id }).select('id').single();
+  const { data, error } = await db.from('opportunities').insert({ ...values(input), customer_id: input.customerId, organization_id: input.organizationId, created_by: actor.id, source_inquiry_id: input.sourceLeadId || null }).select('id').single();
   if (error) failure(error, 'create_failed');
   return data.id;
 }

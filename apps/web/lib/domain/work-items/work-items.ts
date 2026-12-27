@@ -20,6 +20,9 @@ export type WorkItem = {
   title: string;
   sourceProposalId?: string | null;
   sourceProposalPosition?: number | null;
+  /** The opportunity or the lead it began with; never both (ADR-076). */
+  sourceOpportunityId?: string | null;
+  sourceLeadId?: string | null;
   /** What kind of work this is. Scopes the statuses; nothing branches on it. */
   type: WorkItemRef & {
     /** Whether this kind of work occupies a scheduled time; Schedule controls follow it, never the window alone. */
@@ -48,7 +51,7 @@ const TITLE_MAX = 300;
 // status hint names the three-column constraint, which carries type_id as well — a work item
 // cannot sit in another type's status, and that is a database fact rather than a convention.
 const WORK_ITEM_SELECT =
-  'id, title, source_proposal_id, source_proposal_position, custom, created_at, scheduled_during, type:work_item_types!work_items_type_same_org!inner (id, name, schedulable), status:work_item_statuses!work_items_status_same_org_and_type!inner (id, name, releases_resource), customer:contacts!work_items_customer_same_org (id, name), location:locations!work_items_location_same_org (id, label), assignments:work_item_resource_assignments!work_item_resource_assignments_work_item_same_org (resource:resources!work_item_resource_assignments_resource_same_org (id, name)), assignment_filter:work_item_resource_assignments!work_item_resource_assignments_work_item_same_org (resource_id), asset:assets!work_items_asset_same_org (id, name)';
+  'id, title, source_proposal_id, source_proposal_position, source_opportunity_id, source_inquiry_id, custom, created_at, scheduled_during, type:work_item_types!work_items_type_same_org!inner (id, name, schedulable), status:work_item_statuses!work_items_status_same_org_and_type!inner (id, name, releases_resource), customer:contacts!work_items_customer_same_org (id, name), location:locations!work_items_location_same_org (id, label), assignments:work_item_resource_assignments!work_item_resource_assignments_work_item_same_org (resource:resources!work_item_resource_assignments_resource_same_org (id, name)), assignment_filter:work_item_resource_assignments!work_item_resource_assignments_work_item_same_org (resource_id), asset:assets!work_items_asset_same_org (id, name)';
 
 function one<T>(value: T | T[] | null): T | undefined {
   if (value === null) return undefined;
@@ -163,6 +166,8 @@ export async function listWorkItems(
           title: row.title,
     sourceProposalId: row.source_proposal_id,
     sourceProposalPosition: row.source_proposal_position,
+    sourceOpportunityId: row.source_opportunity_id,
+    sourceLeadId: row.source_inquiry_id,
           type: { id: type.id, label: type.name, schedulable: type.schedulable },
           status: { id: status.id, label: status.name },
           customer: customer ? { id: customer.id, label: customer.name } : null,
@@ -208,6 +213,8 @@ export async function getWorkItem(
     title: row.title,
     sourceProposalId: row.source_proposal_id,
     sourceProposalPosition: row.source_proposal_position,
+    sourceOpportunityId: row.source_opportunity_id,
+    sourceLeadId: row.source_inquiry_id,
     type: { id: type.id, label: type.name, schedulable: type.schedulable },
     status: { id: status.id, label: status.name },
     customer: customer ? { id: customer.id, label: customer.name } : null,
@@ -238,6 +245,8 @@ export async function createWorkItem(
     organizationId: string;
     proposalId?: string;
     proposalPosition?: number;
+    /** What it begins with; the contact then comes from that record, not from `customerId`. */
+    origin?: { opportunityId: string } | { leadId: string };
     priceBookItemId?: string;
     quantity?: number;
     title: string;
@@ -280,6 +289,19 @@ export async function createWorkItem(
       p_location_id: (input.locationId || null) as string, p_resource_ids: (input.resourceIds ?? null) as string[], p_asset_id: (input.assetId || null) as string, p_custom: custom,
     });
     if (error) throw fromDatabaseError(error, 'work_items.proposal_delivery_failed');
+    return data;
+  }
+  if (input.origin) {
+    const { data, error } = await db.rpc('create_work_from_origin', {
+      p_organization_id: input.organizationId,
+      p_opportunity_id: ('opportunityId' in input.origin ? input.origin.opportunityId : null) as string,
+      p_inquiry_id: ('leadId' in input.origin ? input.origin.leadId : null) as string,
+      p_title: title, p_status_id: input.statusId, p_location_id: (input.locationId || null) as string,
+      p_resource_ids: (input.resourceIds ?? null) as string[], p_asset_id: (input.assetId || null) as string, p_custom: custom,
+      p_item_id: input.priceBookItemId, p_quantity: input.quantity ?? 1,
+    });
+    if (error?.code === 'GD055') throw new DomainError('That item is retired and is no longer sold.', 'work_items.item_retired');
+    if (error) throw fromDatabaseError(error, 'work_items.origin_failed');
     return data;
   }
   const { data, error } = await db.rpc(input.priceBookItemId ? 'create_work_from_service' : 'create_work_item', {

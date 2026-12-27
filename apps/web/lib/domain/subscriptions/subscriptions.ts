@@ -31,6 +31,8 @@ export type Subscription = {
   cancelReason: string;
   note: string;
   createdAt: string;
+  /** The opportunity it was sold through, or null. */
+  sourceOpportunityId: string | null;
 };
 
 export type SubscriptionLine = {
@@ -66,12 +68,12 @@ export type LinePrice = {
   sourceId: string;
 };
 
-const SUBSCRIPTION_COLUMNS = 'id, organization_id, customer_id, currency, billing_interval, collection, starts_on, ends_on, canceled_at, cancel_reason, note, created_at';
+const SUBSCRIPTION_COLUMNS = 'id, organization_id, customer_id, currency, billing_interval, collection, starts_on, ends_on, canceled_at, cancel_reason, note, created_at, source_opportunity_id';
 const LINE_COLUMNS = 'id, subscription_id, item_id, role, quantity, starts_on, ends_on, recorded_at, note';
 
 type SubscriptionRow = {
   id: string; organization_id: string; customer_id: string; currency: string; billing_interval: string; collection: string;
-  starts_on: string; ends_on: string | null; canceled_at: string | null; cancel_reason: string; note: string; created_at: string;
+  starts_on: string; ends_on: string | null; canceled_at: string | null; cancel_reason: string; note: string; created_at: string; source_opportunity_id: string | null;
 };
 type LineRow = { id: string; subscription_id: string; item_id: string; role: string; quantity: number; starts_on: string; ends_on: string | null; recorded_at: string; note: string };
 
@@ -89,6 +91,7 @@ function toSubscription(row: SubscriptionRow): Subscription {
     cancelReason: row.cancel_reason,
     note: row.note,
     createdAt: row.created_at,
+    sourceOpportunityId: row.source_opportunity_id,
   };
 }
 
@@ -246,12 +249,13 @@ export async function createSubscription(
   input: {
     organizationId: string; customerId: string; itemId: string; currency: string; billingInterval: SubscriptionInterval;
     startsOn: string; endsOn?: string | null; quantity?: number; agreedAmountMinor?: number | null; note?: string;
+    /** Sold through this opportunity: the customer is then its contact, whatever `customerId` says. */
+    opportunityId?: string | null;
   },
 ): Promise<string> {
   await requireActor(db);
-  const { data, error } = await db.rpc('create_subscription', {
+  const terms = {
     p_organization_id: input.organizationId,
-    p_customer_id: input.customerId,
     p_item_id: input.itemId,
     p_currency: input.currency,
     p_billing_interval: input.billingInterval,
@@ -260,7 +264,10 @@ export async function createSubscription(
     p_quantity: wholeQuantity(input.quantity),
     p_agreed_amount_minor: minorAmount(input.agreedAmountMinor) as number,
     p_note: input.note ?? '',
-  });
+  };
+  const { data, error } = input.opportunityId
+    ? await db.rpc('create_subscription_from_opportunity', { ...terms, p_opportunity_id: input.opportunityId })
+    : await db.rpc('create_subscription', { ...terms, p_customer_id: input.customerId });
   if (error) refuse(error, 'subscriptions.create_failed');
   return data as string;
 }

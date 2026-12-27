@@ -32,7 +32,7 @@ const DEFINITION: FormDefinition = {
 
 function state(overrides: Partial<FormEditorState> = {}): FormEditorState {
   return {
-    form: { id: 'f1', name: 'Quote', slug: 'quote', publicKey: 'abcdef012345', archived: false, createdFromTemplateKey: null },
+    form: { id: 'f1', name: 'Quote', slug: 'quote', publicKey: 'abcdef012345', archived: false, createsLeads: true, createdFromTemplateKey: null },
     placements: { websitePublished: false, websiteDraft: false, portal: false, booking: false },
     published: null,
     working: { id: 'r1', number: 1, status: 'draft', definition: DEFINITION, publishedAt: null },

@@ -85,6 +85,7 @@ export function FormBuilder({ organizationId, state, distribution }: {
       origin={distribution.origin}
       published={published !== null && !form.archived}
       placements={state.placements}
+      createsLeads={form.createsLeads}
     />
   );
 

@@ -80,6 +80,7 @@ export async function createSubscriptionAction(_: SubscriptionActionState, form:
       quantity: Number(field(form, 'quantity') || '1'),
       agreedAmountMinor: minorFrom(form, 'agreedAmount'),
       note: field(form, 'note'),
+      opportunityId: field(form, 'opportunityId') || null,
     });
   });
 }

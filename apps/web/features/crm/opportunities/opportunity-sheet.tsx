@@ -20,16 +20,16 @@ export type OpportunityFormOptions = { organizationId: string; stages: Opportuni
  * Create or edit an opportunity in a focused dialog: one short form, its single primary action, and
  * the shared unsaved-change protection. Saving still opens the saved opportunity.
  */
-export function OpportunitySheet({ opportunity, customer, triggerTone, ...options }: OpportunityFormOptions & { opportunity?: Opportunity; customer?: CustomerChoice; triggerTone?: ButtonTone }) {
+export function OpportunitySheet({ opportunity, customer, lead, label, triggerTone, ...options }: OpportunityFormOptions & { opportunity?: Opportunity; customer?: CustomerChoice; /** The lead it starts from: it is recorded as that lead's, and its form names it to begin with. */ lead?: { id: string; title: string }; label?: string; triggerTone?: ButtonTone }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const formId = useId();
   const title = opportunity ? 'Edit opportunity' : 'New opportunity';
   return <>
-    <Button type="button" tone={triggerTone ?? (opportunity ? 'secondary' : 'primary')} onClick={() => setOpen(true)}>{title}</Button>
+    <Button type="button" tone={triggerTone ?? (opportunity ? 'secondary' : 'primary')} onClick={() => setOpen(true)}>{label ?? title}</Button>
     <GuardedDialog open={open} onOpenChange={setOpen}>
       <StepHeader title={title} />
-      <DialogBody><OpportunityForm {...options} opportunity={opportunity} customer={customer} formId={formId} onSaved={() => setOpen(false)} onPendingChange={setPending} /></DialogBody>
+      <DialogBody><OpportunityForm {...options} opportunity={opportunity} customer={customer} lead={lead} formId={formId} onSaved={() => setOpen(false)} onPendingChange={setPending} /></DialogBody>
       <DialogFooterBar>
         <Button type="submit" form={formId} disabled={pending}>{pending ? 'Saving…' : 'Save opportunity'}</Button>
         <CancelButton />
@@ -41,7 +41,7 @@ function CancelButton() {
   const close = useGuardedDialogClose();
   return <Button type="button" tone="secondary" onClick={close}>Cancel</Button>;
 }
-function OpportunityForm({ organizationId, stages, members, defaultCurrency, opportunity, customer, formId, onSaved, onPendingChange }: OpportunityFormOptions & { opportunity?: Opportunity; customer?: CustomerChoice; formId: string; onSaved: () => void; onPendingChange: (pending: boolean) => void }) {
+function OpportunityForm({ organizationId, stages, members, defaultCurrency, opportunity, customer, lead, formId, onSaved, onPendingChange }: OpportunityFormOptions & { opportunity?: Opportunity; customer?: CustomerChoice; lead?: { id: string; title: string }; formId: string; onSaved: () => void; onPendingChange: (pending: boolean) => void }) {
   const prefix = useId();
   const router = useRouter();
   const [state, action, pending] = useActionState(saveOpportunityAction, { error: null, savedId: null });
@@ -54,7 +54,7 @@ function OpportunityForm({ organizationId, stages, members, defaultCurrency, opp
   const [searching, setSearching] = useState(false);
   const fixedCustomer = customer ?? (opportunity ? { id: opportunity.customerId, name: opportunity.customerName } : undefined);
   const customerIsFixed = Boolean(customer || opportunity);
-  const [draft, setDraft] = useState<Record<string, string>>({ customerId: fixedCustomer?.id ?? '', title: opportunity?.title ?? '', stageId: opportunity?.stageId ?? '', value: opportunityValueInput(opportunity?.amountMinor ?? null, opportunity?.currency ?? defaultCurrency), currency: opportunity?.currency ?? defaultCurrency, ownerMembershipId: opportunity?.ownerMembershipId ?? '', expectedCloseOn: opportunity?.expectedCloseOn ?? '' });
+  const [draft, setDraft] = useState<Record<string, string>>({ customerId: fixedCustomer?.id ?? '', title: opportunity?.title ?? lead?.title ?? '', stageId: opportunity?.stageId ?? '', value: opportunityValueInput(opportunity?.amountMinor ?? null, opportunity?.currency ?? defaultCurrency), currency: opportunity?.currency ?? defaultCurrency, ownerMembershipId: opportunity?.ownerMembershipId ?? '', expectedCloseOn: opportunity?.expectedCloseOn ?? '' });
   useEffect(() => {
     if (customerIsFixed) return;
     let active = true;
@@ -76,6 +76,7 @@ function OpportunityForm({ organizationId, stages, members, defaultCurrency, opp
   };
   return <form id={formId} ref={ref} onSubmit={onSubmit} onChange={onChange} onClick={onChange} className="space-y-4">
     <input type="hidden" name="organizationId" value={organizationId} />
+    {lead ? <input type="hidden" name="leadId" value={lead.id} /> : null}
     <input type="hidden" name="opportunityId" value={opportunity?.id ?? ''} />
     {fixedCustomer ? <><input type="hidden" name="customerId" value={fixedCustomer.id} /><p className="text-sm">Contact: <strong>{fixedCustomer.name}</strong></p></> : <>
       <FormField id={`${prefix}-search`} label="Find contact" hint="Search by name, email or phone.">{(props) => <TextInput {...props} type="search" value={search} onChange={(event) => setSearch(event.target.value)} />}</FormField>

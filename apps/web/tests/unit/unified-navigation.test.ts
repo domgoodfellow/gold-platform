@@ -41,7 +41,7 @@ describe('the operations sidebar', () => {
       expect(row.children?.some((child) => child.label === 'Dashboard'), row.key).toBe(false);
     }
     expect(group(view.sections, 'workspace-crm')).toMatchObject({ label: 'CRM', href: `${base}/crm` });
-    expect(group(view.sections, 'workspace-crm')!.children!.map((child) => child.label)).toEqual(['Contacts', 'Pipeline']);
+    expect(group(view.sections, 'workspace-crm')!.children!.map((child) => child.label)).toEqual(['Contacts', 'Leads', 'Pipeline']);
     expect(group(view.sections, 'workspace-communications')!.children!.map((child) => child.label).slice(0, 2)).toEqual(['Dialer', 'Conversations']);
     expect(group(view.sections, 'workspace-field')!.children!.map((child) => child.label)).toEqual(['Work items', 'Schedule', 'Resources', 'Locations', 'Equipment & Assets']);
     expect(group(view.sections, 'workspace-finance')!.children!.map((child) => child.label)).toEqual(['Catalog & Pricing', 'Subscriptions', 'Quotes', 'Invoices', 'Payments', 'Expenses', 'Costs', 'Economics', 'Financial reports', 'Planning']);
@@ -88,8 +88,8 @@ describe('the operations sidebar', () => {
 
   it('filters entitlement, role and shape exactly as the contextual layout does', () => {
     const noContacts = unifiedNavigation(project(ALL_CAPABILITIES.filter((capability) => capability !== 'customer.read')), `${base}/home`);
-    // Contacts is withheld; its editors stay reachable through CRM's Settings, as in the contextual layout.
-    expect(group(noContacts.sections, 'workspace-crm')!.children!.map((child) => child.label)).toEqual(['Pipeline', 'Settings']);
+    // Contacts is withheld (Leads stays, because Marketing may read it); its editors stay reachable through CRM's Settings, as in the contextual layout.
+    expect(group(noContacts.sections, 'workspace-crm')!.children!.map((child) => child.label)).toEqual(['Leads', 'Pipeline', 'Settings']);
     const noMarketing = unifiedNavigation(project(ALL_CAPABILITIES.filter((capability) => !capability.startsWith('marketing.'))), `${base}/home`);
     expect(group(noMarketing.sections, 'workspace-marketing')).toBeUndefined();
     const noReception = unifiedNavigation(project(ALL_CAPABILITIES, { enabledModules: new Set(), featureAvailability: new Set() }), `${base}/home`);

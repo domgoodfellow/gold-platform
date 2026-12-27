@@ -278,15 +278,15 @@ export async function readMarketingHome(c: ReadContext): Promise<HomeSourceData>
     c.db.from('marketing_campaigns').select('id,name,created_at,owner_membership_id,forms:marketing_campaign_forms!marketing_campaign_forms_organization_id_campaign_id_fkey(form_id)', { count: 'exact' }).eq('organization_id', c.organizationId).neq('status', 'archived').in('objective', ['lead_generation', 'engagement']).is('forms', null).order('created_at', { ascending: false }).order('id').limit(LIMIT),
   ]);
   const rows = checked(queue);
-  d.metrics.push({ key: 'inquiries', label: 'Inquiries awaiting review', value: exact(queue), definition: 'New and In review acquisition inquiries · current', href: `${base}/leads` });
+  d.metrics.push({ key: 'inquiries', label: 'Inquiries awaiting review', value: exact(queue), definition: 'New and In review acquisition inquiries · current', href: `/organizations/${c.organizationId}/crm/leads?status=waiting` });
   d.performance.push({ key: 'acquired', label: 'Acquisition inquiries received', value: exact(acquired), definition: 'Inquiries captured during the selected period · not Customers', href: `${base}/performance?from=${c.period.from}&to=${shiftDate(c.period.to, -1)}` });
   if (c.query.scope === 'organization' && c.query.attention === 'all') {
-    d.attention = rows.map(r => attentionItem(c, 'Marketing', 'inquiry', r.id, r.form_name_at_capture, r.campaign_name_at_capture ?? 'No campaign', `${base}/leads?inquiry=${r.id}`, { kind: 'review', status: INQUIRY_STATUS[r.status], occurredAt: r.occurred_at }));
-    d.categories.push({ key: 'inquiry', label: 'Inquiries awaiting review', total: exact(queue), href: `${base}/leads` });
+    d.attention = rows.map(r => attentionItem(c, 'Marketing', 'inquiry', r.id, r.form_name_at_capture, r.campaign_name_at_capture ?? 'No campaign', `/organizations/${c.organizationId}/crm/leads/${r.id}`, { kind: 'review', status: INQUIRY_STATUS[r.status], occurredAt: r.occurred_at }));
+    d.categories.push({ key: 'inquiry', label: 'Inquiries awaiting review', total: exact(queue), href: `/organizations/${c.organizationId}/crm/leads?status=waiting` });
     d.attention.push(...checked(setup).map(r => attentionItem(c, 'Marketing', 'campaign', r.id, r.name, 'Acquisition campaign has no Form source associated', `${base}/campaigns/${r.id}`, { kind: 'problem', occurredAt: r.created_at, ownerMembershipId: r.owner_membership_id })));
     d.categories.push({ key: 'campaign-setup', label: 'Campaigns needing source setup', total: exact(setup), href: `${base}/campaigns?attention=setup` });
   }
-  d.activity = checked(recent).map(r => ({ key: `Marketing:inquiry:${r.id}`, source: 'Marketing', title: `Inquiry received · ${r.form_name_at_capture}`, at: r.occurred_at, href: `${base}/leads?inquiry=${r.id}`, recordKey: `Marketing:inquiry:${r.id}` }));
+  d.activity = checked(recent).map(r => ({ key: `Marketing:inquiry:${r.id}`, source: 'Marketing', title: `Inquiry received · ${r.form_name_at_capture}`, at: r.occurred_at, href: `/organizations/${c.organizationId}/crm/leads/${r.id}`, recordKey: `Marketing:inquiry:${r.id}` }));
   return d;
 }
 

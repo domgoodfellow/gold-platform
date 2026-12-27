@@ -32,7 +32,7 @@ describe('the continuous sidebar', () => {
     expect(nav().getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', areaHref(org, 'home'));
     expect(nav().queryByRole('link', { name: 'Home' })).toBeNull();
     const crm = nav().getByRole('group', { name: 'CRM' });
-    expect(within(crm).getAllByRole('link').map((link) => link.textContent)).toEqual(['Contacts', 'Pipeline']);
+    expect(within(crm).getAllByRole('link').map((link) => link.textContent)).toEqual(['Contacts', 'Leads', 'Pipeline']);
     expect(within(crm).getByRole('link', { name: 'Contacts' })).toHaveAttribute('aria-current', 'page');
     const finance = nav().getByRole('group', { name: 'Finance' });
     expect(within(finance).getByRole('link', { name: 'Invoices' })).toHaveAttribute('href', `${base}/finance/invoices`);

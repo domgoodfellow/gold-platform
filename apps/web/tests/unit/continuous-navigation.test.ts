@@ -32,7 +32,7 @@ describe('the continuous sidebar', () => {
   });
 
   it('lists each workspace’s operating pages directly, with no Dashboard row and no workspace Settings for an operator', () => {
-    expect(view.groups.find((group) => group.key === 'workspace-crm')!.items.map((item) => item.label)).toEqual(['Contacts', 'Pipeline']);
+    expect(view.groups.find((group) => group.key === 'workspace-crm')!.items.map((item) => item.label)).toEqual(['Contacts', 'Leads', 'Pipeline']);
     expect(view.groups.find((group) => group.key === 'workspace-communications')!.items.map((item) => item.label)).toEqual(['Dialer', 'Conversations']);
     expect(view.groups.find((group) => group.key === 'workspace-field')!.items.map((item) => item.label)).toEqual(['Work items', 'Schedule', 'Resources', 'Locations', 'Equipment & Assets']);
     for (const item of rows(view)) {

@@ -102,6 +102,7 @@ const PLATFORM_ROOT_LABEL = 'Administration';
 const LOCATION_METADATA: readonly LocationNode[] = [
   // CRM
   { id: 'record:customer', scope: 'organization', kind: 'record', pattern: 'crm/contacts/[contactId]', parent: 'area:customers', record: 'contactId', noun: 'customer' },
+  { id: 'record:lead', scope: 'organization', kind: 'record', pattern: 'crm/leads/[leadId]', parent: 'area:crm-leads', record: 'leadId' },
   { id: 'record:opportunity', scope: 'organization', kind: 'record', pattern: 'crm/opportunities/[opportunityId]', parent: 'area:opportunities', record: 'opportunityId', noun: 'opportunity' },
   // Communications
   { id: 'record:call', scope: 'organization', kind: 'record', pattern: 'calls/[callId]', parent: 'area:calls', record: 'callId' },
@@ -312,7 +313,7 @@ export const RESOLVED_LOCATION_ROUTES: ReadonlySet<string> = new Set([
   // Slice 1B
   'area:customers', 'record:customer',
   // Slice 1C — CRM operating pages. The Opportunity pipeline (U-17) and CRM configuration (Batch 3) stay on their own trails.
-  'workspace:crm', 'area:pipeline', 'area:opportunity-pipeline', 'area:opportunities', 'record:opportunity', 'area:follow-ups', 'area:calendar', 'area:crm-search',
+  'workspace:crm', 'area:pipeline', 'area:opportunity-pipeline', 'area:crm-leads', 'area:opportunities', 'record:opportunity', 'area:follow-ups', 'area:calendar', 'area:crm-search',
   // Settings (A6): `Settings › {Page}` in the bar and no printed title. Custom fields and Secrets keep
   // their own trails until the configuration review (B-D5).
   'target:general', 'target:payments', 'target:branding', 'target:domains', 'target:email', 'target:features', 'target:terminology',

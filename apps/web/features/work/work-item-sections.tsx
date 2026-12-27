@@ -105,6 +105,12 @@ export function WorkIdentity({ organizationId, workItem, definitions, assetsEnab
             {workItem.asset ? <Link href={`${base}/assets/${workItem.asset.id}`} className="underline underline-offset-4">{workItem.asset.label}</Link> : null}
           </Detail>
         ) : null}
+        {workItem.sourceOpportunityId || workItem.sourceLeadId ? (
+          <Detail label="Came from">
+            {workItem.sourceOpportunityId ? <Link href={`${base}/crm/opportunities/${workItem.sourceOpportunityId}`} className="underline underline-offset-4"><BusinessLabel>Opportunity</BusinessLabel></Link>
+              : <Link href={`${base}/crm/leads/${workItem.sourceLeadId}`} className="underline underline-offset-4">Lead</Link>}
+          </Detail>
+        ) : null}
         <CustomFieldDetails definitions={definitions} custom={workItem.custom} />
       </DefinitionList>
     </Card>

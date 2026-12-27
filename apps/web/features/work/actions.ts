@@ -39,6 +39,7 @@ export async function createWorkItemAction(
       organizationId,
       proposalId: String(formData.get('proposalId') ?? '') || undefined,
       proposalPosition: Number(formData.get('proposalPosition')),
+      origin: formData.get('opportunityId') ? { opportunityId: String(formData.get('opportunityId')) } : formData.get('leadId') ? { leadId: String(formData.get('leadId')) } : undefined,
       priceBookItemId: String(formData.get('serviceId') ?? '') || undefined,
       quantity: Number(formData.get('serviceQuantity') ?? 1),
       title: String(formData.get('title') ?? ''),

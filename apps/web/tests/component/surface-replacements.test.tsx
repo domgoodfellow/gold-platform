@@ -164,7 +164,7 @@ describe('Form sharing is a section of the form page', () => {
   const props = { organizationId: 'org', formId: 'f1', formSlug: 'enquiry', publicKey: 'pk1', siteHostname: null, origin: 'http://localhost', placements: { websitePublished: false, websiteDraft: false, portal: false, booking: false } };
 
   it('renders inline with its links, placements and embed when published, and no drawer', () => {
-    render(<FormSharing {...props} published />);
+    render(<FormSharing createsLeads {...props} published />);
     const section = screen.getByRole('region', { name: 'Sharing' });
     expect(section).toHaveAttribute('id', 'sharing');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -177,7 +177,7 @@ describe('Form sharing is a section of the form page', () => {
   it('withholds links until published, and reports a refused portal change', async () => {
     studio.setPortalFormAction.mockResolvedValueOnce({ error: 'Publish the form before offering it in the portal.' });
     const user = userEvent.setup();
-    render(<FormSharing {...props} published={false} />);
+    render(<FormSharing createsLeads {...props} published={false} />);
     const section = screen.getByRole('region', { name: 'Sharing' });
     expect(within(section).getByText(/Publish this form to share it/)).toBeVisible();
     expect(within(section).queryByRole('region', { name: 'Link' })).toBeNull();

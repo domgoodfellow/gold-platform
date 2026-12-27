@@ -193,7 +193,7 @@ Owner-approved order (2026-12-22). Finance's commercial enforcement and pricing 
 | 2.2 | Library access boundaries, spaces and privacy | PLANNED |
 | 2.3 | Unified Agent context and product Help discovery | PLANNED |
 | 2.4 | Authorized record-reading Agent tools | PLANNED |
-| 2.5 | Cross-workspace relationships | PLANNED |
+| 2.5 | Cross-workspace relationships. Slice 1, a lead followed to the sale (ADR-076), was moved ahead of 2.1.7 by the owner | Slice 1 DONE locally — needs hosted migration `20261227110000` and acceptance; the rest PLANNED |
 | 2.6 | Approved Knowledge retrieval and citations | PLANNED |
 | 2.7 | Studio documentation editing and publication | PLANNED |
 | 2.8 | Public documentation and customer Help centers | PLANNED |

@@ -1,7 +1,6 @@
 'use client';
 
-import { PhoneInput } from '@/components/controls/phone-input';
-import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
+import { useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -10,10 +9,9 @@ import { TextInput } from '@/components/controls/inputs';
 import { FormError } from '@/components/controls/form';
 import { PageDrawer, PageDrawerTrigger, PageDrawerContent, PageDrawerHeader, PageDrawerTitle, PageDrawerDescription, PageDrawerBody, PageDrawerFooter, PageDrawerClose } from '@/components/panels/page-drawer';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/controls/confirm-submit';
-import { marketingCommandAction, previewAudienceAction, inspectInquiryAction, searchMarketingCustomersAction } from '@/features/marketing/actions';
-import { OBJECTIVES, TRANSITIONS, type Campaign, type Audience, type InquiryDetail, type MarketingData } from '@/lib/domain/marketing/marketing';
+import { marketingCommandAction, previewAudienceAction } from '@/features/marketing/actions';
+import { OBJECTIVES, TRANSITIONS, type Campaign, type Audience, type MarketingData } from '@/lib/domain/marketing/marketing';
 import { stableFormPath } from '@/lib/domain/forms/forms';
-import type { Json } from '@/lib/db/database.types';
 import { SelectField } from '@/components/controls/select-field';
 
 const control = 'w-full rounded-md border border-border bg-background px-3 py-2 text-sm';
@@ -118,35 +116,4 @@ export function AudienceEditor({ organizationId, stages, audience, mayManage }: 
     </form>{audience && <div className="mt-5 grid gap-3 border-t border-border pt-4"><Button tone="secondary" size="small" disabled={pending} onClick={() => start(async () => { try { setPreview(await previewAudienceAction(organizationId, audience.id)); } catch (e) { setError(e instanceof Error ? e.message : 'Preview unavailable'); } })}>Refresh saved audience preview</Button>{preview && <><p className="text-sm">{preview.total} matching Customers · showing up to 25</p>{preview.customers.map(c => <Link className="text-sm text-accent-text" key={c.id} href={`/organizations/${organizationId}/crm/contacts/${c.id}`}>{c.name}</Link>)}{!preview.total && <p className="text-sm text-muted">No Customers match the saved criteria.</p>}</>}</div>}</PageDrawerBody>
     <PageDrawerFooter><PageDrawerClose asChild><Button tone="secondary">Close</Button></PageDrawerClose>{mayManage && <Button form={id} disabled={pending}>{pending ? 'Saving…' : 'Save audience'}</Button>}</PageDrawerFooter>
   </PageDrawerContent></PageDrawer>;
-}
-
-export function LeadInspector({ organizationId, timezone, inquiryId, mayManage, mayStudio, mayCreateCustomer, onClose }: { organizationId: string; timezone: string; inquiryId: string; mayManage: boolean; mayStudio: boolean; mayCreateCustomer: boolean; onClose: () => void }) {
-  const [loading, setLoading] = useState(true);
-  const [detail, setDetail] = useState<InquiryDetail | null>(null); const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition(); const [search, setSearch] = useState(''); const [customers, setCustomers] = useState<{ id: string; name: string; email: string | null }[]>([]); const [customer, setCustomer] = useState(''); const [create, setCreate] = useState(false); const router = useRouter(); const formId = useId();
-  useEffect(() => {
-    let current = true;
-    inspectInquiryAction(organizationId, inquiryId).then(value => { if (current) setDetail(value); }).catch(e => { if (current) setError(e instanceof Error ? e.message : 'Inquiry unavailable'); }).finally(() => { if (current) setLoading(false); });
-    return () => { current = false; };
-  }, [organizationId, inquiryId]);
-  const change = (command: string, input: Record<string, Json | undefined>) => start(async () => { setError(null); const r = await marketingCommandAction(organizationId, command, { id: inquiryId, ...input }); if(r.error) setError(r.error); else { setDetail(await inspectInquiryAction(organizationId, inquiryId)); toast.success('Inquiry updated'); router.refresh(); } });
-  const locked = !mayManage || !detail || ['handed_off', 'disqualified'].includes(detail.status);
-  return <PageDrawer widthKey="marketing.inquiry" open onOpenChange={open => { if (!open) onClose(); }}><PageDrawerContent><PageDrawerHeader><PageDrawerTitle>Review inquiry</PageDrawerTitle></PageDrawerHeader><PageDrawerBody>
-    <FormError>{error}</FormError>{!detail ? <p role="status">{loading ? 'Loading inquiry…' : 'Inquiry unavailable.'}</p> : <div className="grid gap-5">
-      <div className="rounded-md border border-border p-3 text-sm"><p className="font-semibold">{detail.form_name_at_capture}</p><p>{detail.campaign_name_at_capture ?? 'Unattributed'} · {detail.status.replaceAll('_', ' ')}</p><p className="mt-2 text-xs text-muted">Captured campaign and form names are historical source context.</p>{Object.entries(detail.source_context).filter(([k]) => k.startsWith('utm_')).map(([k, v]) => <p key={k} className="break-all text-xs">{k}: {v}</p>)}</div>
-      <div className="text-xs text-muted"><p>Submitted {new Intl.DateTimeFormat('en-CA', { timeZone: timezone, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(detail.occurred_at))} · {detail.source}</p><p className="mt-1 break-all">Original submission: {detail.submission_id}</p></div>
-      <section className="grid gap-3"><h3 className="text-sm font-semibold">Submitted information</h3>{detail.definition.fields.map(field => <div key={field.id} className="border-b border-border pb-2 text-sm"><p className="text-xs text-muted">{field.label}</p><p className="break-words">{String(Array.isArray(detail.answers[field.id]) ? (detail.answers[field.id] as string[]).join(', ') : detail.answers[field.id] ?? 'Not provided')}</p></div>)}</section>
-      {mayStudio && <Link className="text-sm text-accent-text" href={`/organizations/${organizationId}/studio/forms/${detail.form_id}/submissions?submission=${detail.submission_id}`}>Open original Studio submissions</Link>}
-      {detail.customer_id && <Link className="rounded border border-border p-3 text-sm text-accent-text" href={`/organizations/${organizationId}/crm/contacts/${detail.customer_id}`}>Open CRM Customer: {detail.customer_name ?? 'Linked Customer'}</Link>}
-      {!locked && <><div className="flex flex-wrap gap-2"><Button size="small" tone="secondary" disabled={pending || detail.status === 'in_review'} onClick={() => change('inquiry.review', { status: 'in_review' })}>Start review</Button><Button size="small" tone="secondary" disabled={pending} onClick={() => change('inquiry.review', { status: 'disqualified' })}>Disqualify</Button></div>
-        <section className="grid gap-3 border-t border-border pt-4"><h3 className="font-semibold">CRM handoff</h3><form className="flex gap-2" onSubmit={e => { e.preventDefault(); start(async () => { try { setCustomers(await searchMarketingCustomersAction(organizationId, search)); } catch(e) { setError(e instanceof Error ? e.message : 'Search failed'); } }); }}><TextInput aria-label="Search existing Customers" placeholder="Find an existing Customer" value={search} onChange={e => setSearch(e.target.value)} /><Button tone="secondary" size="small" disabled={pending}>Search</Button></form>
-        <SelectField aria-label="Existing Customer" value={customer} onValueChange={(next) => { setCustomer(next); setCreate(false); }} options={[{ value: '', label: detail.customer_id ? 'Use linked Customer' : 'Select Customer' }, ...customers.map((c) => ({ value: c.id, label: `${c.name}${c.email ? ` · ${c.email}` : ''}` }))]} />
-        <Button tone="secondary" size="small" disabled={!customer || pending} onClick={() => change('inquiry.link', { customer })}>Link selected Customer</Button>
-        {mayCreateCustomer && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={create} onChange={e => { setCreate(e.target.checked); setCustomer(''); }} />Explicitly create a new CRM Customer</label>}
-        <form id={formId} className="grid gap-3" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); change('inquiry.handoff', { customer: customer || detail.customer_id, create, name: String(f.get('name') ?? ''), email: String(f.get('email') ?? ''), phone: String(f.get('phone') ?? '') }); }}>
-          {create && <><p className="text-xs text-muted">Enter the contact fields you have reviewed. Other answers stay in Studio.</p><Field label="Customer name"><TextInput name="name" required maxLength={200} /></Field><Field label="Email"><TextInput name="email" type="email" /></Field><Field label="Phone"><PhoneInput name="phone" type="tel" /></Field></>}
-          <Button disabled={pending || (!create && !customer && !detail.customer_id)}>{pending ? 'Saving…' : create ? 'Create Customer and hand off' : 'Confirm CRM handoff'}</Button>
-        </form></section></>}
-    </div>}
-  </PageDrawerBody><PageDrawerFooter><PageDrawerClose asChild><Button tone="secondary">Close</Button></PageDrawerClose></PageDrawerFooter></PageDrawerContent></PageDrawer>;
 }

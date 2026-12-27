@@ -26,7 +26,7 @@ export async function saveOpportunityAction(_previous: OpportunityActionState, f
     const currency = field(form, 'currency').trim().toUpperCase();
     const amountMinor = parseOpportunityValue(field(form, 'value'), currency);
     const input = { organizationId, title: field(form, 'title'), stageId: field(form, 'stageId'), ownerMembershipId: field(form, 'ownerMembershipId'), expectedCloseOn: field(form, 'expectedCloseOn'), amountMinor, currency: amountMinor === null ? null : currency };
-    const savedId = id || await createOpportunity(db, { ...input, customerId: field(form, 'customerId') });
+    const savedId = id || await createOpportunity(db, { ...input, customerId: field(form, 'customerId'), sourceLeadId: field(form, 'leadId') || null });
     if (id) await updateOpportunity(db, { ...input, opportunityId: id });
     refresh(organizationId);
     return { error: null, savedId };

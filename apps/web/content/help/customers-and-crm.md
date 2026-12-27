@@ -5,7 +5,7 @@ title: Customers and the CRM
 summary: Where relationships, stages and tasks live.
 category: crm
 keywords: contacts, customers, relationship stages, opportunities, custom fields, tasks
-related: import-contacts
+related: leads, import-contacts
 destination: area:sales
 destinationLabel: Open CRM
 pages: area:pipeline, area:opportunity-pipeline, area:follow-ups, settings:sales-stages, settings:opportunity-stages, settings:custom-fields

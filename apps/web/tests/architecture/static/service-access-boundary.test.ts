@@ -47,6 +47,7 @@ const actionFiles = [
   'features/crm/customers/contact-actions.ts',
   'features/crm/customers/contact-record-actions.ts',
   'features/crm/follow-ups/actions.ts',
+  'features/crm/leads/actions.ts',
   'features/crm/opportunities/actions.ts',
   'features/crm/sales/stage-actions.ts',
   'features/custom-fields/configuration/actions.ts',

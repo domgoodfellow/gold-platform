@@ -8,6 +8,16 @@ CRM Dashboard is `/crm`. Contacts at `/crm/contacts` is one directory of people 
 
 Contacts Import chooses an account and spreadsheet, CSV, Library file or saved source inside the intake dialog. Supported account sign-in returns to that chooser; a selected worksheet is synchronized through Library before mapping. All entries use the same Library-owned mapping, duplicate review, confirmation and report path at `/library/imports/new`. Rows match by stable source ID, then email; phone-only and shared-email matches, and rows imported before from a renamed file, wait for a person's decision before anything is applied, and each update shows current and incoming values first. Worksheet mappings can retain one-way association; source Sync now refreshes the existing Library snapshot and opens reviewed CRM updates. Automatic CRM scheduling is not enabled. Removed source rows preserve the contact; conflicting local edits appear as failed import rows requiring reconciliation. Live Google/Microsoft authorization and provider access remain separate acceptance evidence.
 
+## Enquiry to payment
+
+| Step / route | Owner | Status and evidence |
+| --- | --- | --- |
+| Public form answered, with or without a campaign link | Studio / Marketing | **Built.** `submit_public_form_by_key`, `submit_marketing_form`, `app.capture_lead`. The form decides whether an answer is a lead; a campaign's always is. |
+| Lead: `/crm/leads/{lead}` → Qualify | CRM | **Built.** `web/features/crm/leads/`. New contact from the answers, or an existing one. |
+| Create opportunity, or straight to Create job | CRM / Work | **Built.** The new record names the lead. |
+| Opportunity → Create job or Create subscription | Work / Finance | **Built.** `create_work_from_origin`, `create_subscription_from_opportunity`. |
+| Price, invoice, payment | Finance | **Built** as before; they follow the job or subscription. `web/tests/integration/database/lead-to-sale.test.ts` follows both paths to a payment. |
+
 ## Sales-led onboarding
 
 | Step / route | Owner | Status and evidence |

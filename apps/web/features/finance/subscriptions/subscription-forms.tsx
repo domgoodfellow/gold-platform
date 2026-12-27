@@ -82,11 +82,11 @@ function Submit({ pending, idle, busy }: { pending: boolean; idle: string; busy:
 const INTERVALS: Option[] = [{ value: 'month', label: 'Monthly' }, { value: 'year', label: 'Yearly' }];
 
 /** A new subscription: one of this business's customers, one of its recurring items, and the terms it is billed on. */
-export function NewSubscriptionSheet({ organizationId, currency, items, today }: { organizationId: string; currency: string; items: Option[]; today: string }) {
+export function NewSubscriptionSheet({ organizationId, currency, items, today, opportunity }: { organizationId: string; currency: string; items: Option[]; today: string; /** Sold through this opportunity: the form opens at once, for its contact. */ opportunity?: { id: string; title: string; customerId: string; customerName: string } }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(opportunity));
   const [state, action, pending] = useActionState(createSubscriptionAction, SUBSCRIPTION_ACTION_INITIAL);
-  const customer = useFinanceRecord<{ id: string }>(organizationId, 'customer', undefined, { load: async (_organization, id) => ({ id }) });
+  const customer = useFinanceRecord<{ id: string }>(organizationId, 'customer', opportunity?.customerId, { load: async (_organization, id) => ({ id }) });
   useRecorded(state, () => setOpen(false), 'Subscription recorded.', (result) => {
     if (result.id) router.push(`/organizations/${organizationId}/finance/subscriptions/${result.id}`);
   });
@@ -95,7 +95,7 @@ export function NewSubscriptionSheet({ organizationId, currency, items, today }:
       <form action={action} className="flex flex-col gap-4">
         <input type="hidden" name="organizationId" value={organizationId} />
         <input type="hidden" name="customerId" value={customer.selected} />
-        <RecordPicker
+        {opportunity ? <><input type="hidden" name="opportunityId" value={opportunity.id} /><p className="text-sm">For <strong>{opportunity.customerName}</strong>, from {opportunity.title}.</p></> : <RecordPicker
           legend="Customer"
           search={{ value: customer.q, onChange: customer.setQ, label: 'Search customers', placeholder: 'Name, email or phone' }}
           choices={(customer.choices?.rows ?? []).map((row) => ({ id: row.id, title: row.title, detail: row.detail }))}
@@ -103,7 +103,7 @@ export function NewSubscriptionSheet({ organizationId, currency, items, today }:
           onSelect={customer.choose}
           status={choiceStatus(customer.searching, customer.choices, 'customers')}
           empty={customer.choices && !customer.searching ? <p className="text-sm">{customer.q ? 'No customer matches this search.' : 'There are no customers yet.'}</p> : null}
-        />
+        />}
         <Field label="Recurring item">{(props) => <SelectField {...props} name="itemId" required options={[{ value: '', label: 'Choose an item…' }, ...items]} />}</Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Billed">{(props) => <SelectField {...props} name="billingInterval" defaultValue="month" options={INTERVALS} />}</Field>

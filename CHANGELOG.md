@@ -34,6 +34,9 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-26
 
+- **Every enquiry becomes a lead in CRM.** Anyone who answers an enquiry form on your website is listed under CRM → Leads, with or without a campaign. Qualify makes a contact from what they wrote, then an opportunity or a job. A form can be set not to make leads; feedback forms start that way. Marketing's Leads page moved here. Database update `20261227110000`; apply it before deploying.
+- **Sales can be traced back to where they began.** An opportunity links to its lead, a job to its opportunity or lead, and a subscription to its opportunity, so a payment can be followed back to the first enquiry.
+- **A usage cost is recorded at the right rate.** Adding a price for one part of a call or text no longer changes the recorded price of the whole. Database update `20261227100000`.
 - **Studio opens on pictures of what you publish.** The website, the app, the customer portal and the booking page are shown as they look, each with its state and one way in, beside one list of what to do.
 - **App & brand in Studio.** A business sets how its own app looks (style, corners, spacing, background) beside its logo, colours and typefaces, and sees them on the app, the portal and the booking page. Each person's Appearance starts from it and changes only their own app. Database update `20261227120000`.
 - **Costs shows what is missing.** Finance → Costs → Coverage lists every kind of usage with its suppliers, its cost per unit and which rates are missing. A missing rate is added in place, other suppliers of the same service are compared, and a cost can be added or removed. Rates are typed as ordinary prices. Database update `20261227090000`.

@@ -419,11 +419,11 @@ describe('responsive page-location projection', () => {
     expect(pageNavigation(limited, `${base}/assets`, []).groups).toEqual([]);
     expect(pageNavigation(limited, `${base}/field`, []).groups.flatMap((group) => group.items).some((item) => item.key === 'assets')).toBe(false);
   });
-  it('offers Marketing its Home as the heading and four operating pages, and keeps a campaign under Campaigns', () => {
+  it('offers Marketing its Home as the heading and three operating pages, and keeps a campaign under Campaigns', () => {
     const location = pageNavigation(navigation, `${base}/marketing/campaigns/campaign-1`, []);
     // Marketing retains identity plus an explicit Dashboard before its operational pages.
     expect(location.groups[0]).toMatchObject({ label: 'Marketing' });
-    expect(location.groups.flatMap((group) => group.items).map((item) => item.key)).toEqual(['workspace-dashboard', 'marketing-campaigns', 'marketing-audiences', 'marketing-leads', 'marketing-performance']);
+    expect(location.groups.flatMap((group) => group.items).map((item) => item.key)).toEqual(['workspace-dashboard', 'marketing-campaigns', 'marketing-audiences', 'marketing-performance']);
     expect(location.activeKey).toBe('marketing-campaigns');
   });
   it('uses the restricted Settings projection without adding tenant workspaces', () => {
