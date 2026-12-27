@@ -193,7 +193,7 @@ export type WorkingQuota = PlanQuota & {
   fixedQuantity?: number;
   provenance: string;
 };
-type CostModel = {
+export type CostModel = {
   meter_id: string;
   component_key: string;
   provider_key: string;
@@ -204,7 +204,7 @@ type CostModel = {
   resource_type: string | null;
   required: boolean;
 };
-type ProviderRate = {
+export type ProviderRate = {
   provider_key: string;
   cost_meter_key: string;
   currency: string;
@@ -216,7 +216,7 @@ type ProviderRate = {
   resource_type: string | null;
   approval_state: string;
 };
-type FxRate = { base_currency: string; quote_currency: string; rate: number; effective_from: string; effective_to: string | null };
+export type FxRate = { base_currency: string; quote_currency: string; rate: number; effective_from: string; effective_to: string | null };
 /** The most recent known-real infrastructure cost rate per (provider, driver basis) — derived from an actually recorded platform_infrastructure_cost_components row, never a literal vendor price in code. */
 type InfrastructureRate = { providerKey: string; driverBasis: string; microsPerUnit: number; currency: string };
 /**
@@ -369,7 +369,8 @@ function active(at: string, from: string, to: string | null): boolean {
   return from <= at && (!to || to > at);
 }
 
-function resolveProviderRate(context: CalculationContext, model: CostModel): { rate: number; currency: string } | null {
+/** The rate a component costs at: approved, in force, matching its scope, the most specific then the newest. Coverage reads the same rule. */
+export function resolveProviderRate(context: Pick<CalculationContext, 'at' | 'providerRates'>, model: Omit<CostModel, 'meter_id' | 'component_key' | 'quantity_multiplier' | 'required'>): { rate: number; currency: string } | null {
   const candidates = context.providerRates.filter((rate) =>
     rate.provider_key === model.provider_key && rate.cost_meter_key === model.cost_meter_key &&
     rate.approval_state === 'approved' && active(context.at, rate.effective_from, rate.effective_to) &&
@@ -383,7 +384,7 @@ function resolveProviderRate(context: CalculationContext, model: CostModel): { r
 }
 
 /** A cost in the scenario's currency, with the rate used; null when no published rate covers it. Never the original amount under another currency's label. */
-function convertMicros(context: CalculationContext, micros: number, from: string): { micros: number; conversion: CostConversion | null } | null {
+export function convertMicros(context: Pick<CalculationContext, 'at' | 'currency' | 'fxRates'>, micros: number, from: string): { micros: number; conversion: CostConversion | null } | null {
   if (from === context.currency) return { micros, conversion: null };
   const fx = context.fxRates
     .filter((rate) => rate.base_currency === from && rate.quote_currency === context.currency && active(context.at, rate.effective_from, rate.effective_to))

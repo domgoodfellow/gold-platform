@@ -184,7 +184,7 @@ Owner-approved order (2026-12-22). Finance's commercial enforcement and pricing 
 | 2.1.5 | Finance presentation, commercial access, dashboard consistency and financial planning UI | DONE locally — needs hosted migration and acceptance |
 | 2.1.6A | Saved Product pricing scenarios with immutable revisions (ADR-073) | DONE locally — needs hosted migration and acceptance |
 | 2.1.6B | Offering Builder: catalog items and planning components priced together, with usage, optional components and saved revisions (ADR-074) | DONE locally — needs hosted migration and acceptance |
-| 2.1.6C | Supplier costs, rate coverage and alternatives | PLANNED |
+| 2.1.6C | Supplier costs, rate coverage and alternatives | DONE locally — needs hosted migration `20261227090000` and the missing supplier rates recorded |
 | 2.1.6D | Commercial positioning, market assumptions and niche comparison | PROPOSED — awaits owner approval |
 | 2.1.7 | Multi-period forecasts, growth simulation, profitability and scenario comparison | PLANNED |
 | 2.1.8 | Remaining commercial enforcement across Booking, Portals, Automations and related operations | PLANNED |

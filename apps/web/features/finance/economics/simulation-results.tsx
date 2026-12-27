@@ -74,7 +74,8 @@ const missingCount = (missing: MissingCost[]) => {
 };
 
 const MISSING_ACTION: Partial<Record<MissingCost['kind'], { label: string; view: string }>> = {
-  supplier_rate: { label: 'Add supplier rate', view: '' },
+  supplier_rate: { label: 'Add supplier rate', view: '?view=coverage' },
+  cost_model: { label: 'Choose supplier', view: '?view=coverage' },
   infrastructure_rate: { label: 'Record infrastructure cost', view: '?view=infrastructure' },
 };
 

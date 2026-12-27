@@ -34,6 +34,7 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-26
 
+- **Costs shows what is missing.** Finance → Costs → Coverage lists every kind of usage with its suppliers, its cost per unit and which rates are missing. A missing rate is added in place, other suppliers of the same service are compared, and a cost can be added or removed. Rates are typed as ordinary prices. Database update `20261227090000`.
 - **The mended website stops for its pieces.** The page holds still while they come into place and the gold is laid, then scrolls on. The consultation form arrives as the last piece. On phones and tablets each piece comes in as it is reached.
 - **Every GildOps page is part of the stone.** Dialer, Sales, Operations and Customer Service open on the one piece a business is missing, and lists, questions and closings are cut from the same slab.
 - **Cracks can be edited in Studio.** Move, add, remove or reweight a crack or a small fracture on the page itself. They follow the pieces they are attached to. Database update `20261226230000`.

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { componentKeyFor, costCoverage, coverageCost, type CostModelComponent } from '@/lib/domain/commercial/cost-coverage';
+import type { Meter, ProviderCostRate } from '@/lib/domain/commercial/catalogue';
 import {
   calculatePackageEconomics,
   mergeQuotas,
@@ -384,5 +386,64 @@ describe('one reading of every cost (2.1.5.1)', () => {
     expect(result.billing!.firstYearCashMinor).toEqual([1_999_000, ...Array(11).fill(0)]);
     expect(result.revenue).toEqual({ state: 'complete', amountMinor: 166_583 });
     expect(result.grossContributionMinor).toBe(166_583 - 5_900);
+  });
+});
+
+describe('supplier cost coverage', () => {
+  const meter = (id: string, unit = 'minute'): Meter => ({ id, label: id, unit, description: '', aggregation: 'sum', writer: null });
+  const part = (over: Partial<CostModelComponent> = {}): CostModelComponent => ({ meterId: 'voice', key: 'pstn', providerKey: 'carrier', costMeterKey: 'outbound', quantity: 1, region: 'CA', direction: 'outbound', resourceType: null, required: true, note: '', ...over });
+  const rate = (over: Partial<ProviderCostRate> = {}): ProviderCostRate => ({
+    id: Math.random().toString(), providerKey: 'carrier', meterId: 'voice', currency: 'USD', unitAmountMicros: 1_400_000, effectiveFrom: PAST, approvalState: 'approved',
+    source: 'test', sourceUrl: null, capturedAt: PAST, note: '', costMeterKey: 'outbound', region: null, direction: null, resourceType: null, effectiveTo: null, importedAt: PAST, ...over,
+  });
+  const usd = { base_currency: 'USD', quote_currency: 'CAD', rate: 1.5, effective_from: PAST, effective_to: null };
+  const cover = (over: Partial<Parameters<typeof costCoverage>[0]> = {}) => costCoverage({ meters: [meter('voice')], components: [part()], rates: [rate()], fxRates: [usd], currency: 'CAD', at: AT, ...over })[0];
+
+  it('adds every cost of a unit, by quantity, in the reporting currency', () => {
+    const row = cover({ components: [part(), part({ key: 'conference', costMeterKey: 'participant', quantity: 2 })], rates: [rate(), rate({ costMeterKey: 'participant', unitAmountMicros: 180_000 })] });
+    expect(row.state).toBe('complete');
+    expect(row.unitCostMicros).toBeCloseTo((1_400_000 + 2 * 180_000) * 1.5);
+  });
+
+  it('never states a total while a required rate is missing, and says how many are', () => {
+    const row = cover({ components: [part(), part({ key: 'client', costMeterKey: 'client' })] });
+    expect(row).toMatchObject({ state: 'incomplete', missing: 1, unitCostMicros: null });
+    expect(row.components.map((item) => item.state)).toEqual(['known', 'missing_rate']);
+  });
+
+  it('does not count a rate recorded under another service, a draft, an ended rate or one for another direction', () => {
+    for (const unusable of [rate({ costMeterKey: 'older-name' }), rate({ approvalState: 'draft' }), rate({ effectiveTo: '2026-02-01T00:00:00.000Z' }), rate({ direction: 'inbound' })]) {
+      expect(cover({ rates: [unusable] }).state).toBe('incomplete');
+    }
+  });
+
+  it('agrees with the simulator on whether a rate is found', () => {
+    for (const costMeterKey of ['minute', 'older-name']) {
+      const simulated = calculatePackageEconomics(context({ costModels: [voiceModel], providerRates: [voiceRate({ cost_meter_key: costMeterKey })] }), 'expected');
+      const covered = cover({ components: [part({ costMeterKey: 'minute', region: null, direction: null })], rates: [rate({ costMeterKey })] });
+      expect(covered.missing > 0).toBe(simulated.missingCosts.some((item) => item.kind === 'supplier_rate'));
+    }
+  });
+
+  it('keeps a missing exchange rate apart from a missing rate', () => {
+    expect(cover({ fxRates: [] }).components[0]).toMatchObject({ state: 'missing_exchange_rate', unitCostMicros: null });
+  });
+
+  it('lists other suppliers of the same service, cheapest first, and never the current one', () => {
+    const row = cover({ rates: [rate(), rate({ providerKey: 'dear', unitAmountMicros: 2_000_000 }), rate({ providerKey: 'cheap', unitAmountMicros: 900_000 }), rate({ providerKey: 'draft', approvalState: 'draft' })] });
+    expect(row.components[0].alternatives.map((item) => item.providerKey)).toEqual(['cheap', 'dear']);
+  });
+
+  it('offers the suppliers that have a usable rate when none is chosen', () => {
+    const row = cover({ components: [], rates: [rate({ providerKey: 'dear', unitAmountMicros: 12_833 }), rate({ providerKey: 'cheap', unitAmountMicros: 6_111 }), rate({ meterId: 'other' }), rate({ providerKey: 'draft', approvalState: 'draft' })] });
+    expect(row).toMatchObject({ state: 'not_set', unitCostMicros: null });
+    expect(row.options.map((item) => item.providerKey)).toEqual(['cheap', 'dear']);
+  });
+
+  it('reads tiny unit costs per batch, and names a cost by its service', () => {
+    expect(coverageCost(25, meter('tokens', 'token'), 'USD')).toBe('0.25 USD / 1M tokens');
+    expect(coverageCost(6_111, meter('audio', 'second'), 'USD')).toBe('0.0037 USD / minute');
+    expect(coverageCost(null, meter('voice'), 'USD')).toBe('Unknown');
+    expect(componentKeyFor('messaging.carrier_fee')).toBe('messaging_carrier_fee');
   });
 });

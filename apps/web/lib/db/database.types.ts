@@ -20883,6 +20883,10 @@ export type Database = {
       }
       remove_membership: { Args: { p_membership_id: string }; Returns: string }
       remove_operating_hours: { Args: { p_id: string }; Returns: undefined }
+      remove_meter_cost_model_component: {
+        Args: { p_component_key: string; p_meter_id: string }
+        Returns: undefined
+      }
       remove_plan_quota: {
         Args: { p_allowance_key: string; p_plan_id: string }
         Returns: undefined

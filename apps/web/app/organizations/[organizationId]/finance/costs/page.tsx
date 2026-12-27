@@ -5,11 +5,12 @@ import { TextInput } from '@/components/controls/inputs';
 import { SelectField } from '@/components/controls/select-field';
 import { DataTable } from '@/components/display/table';
 import { ViewNav } from '@/components/navigation/view-nav';
-import { AddSupplierRate, SupplierRateDrawer } from '@/features/finance/costs/supplier-rates';
+import { AddSupplierRate, CostCoverageDrawer, SupplierRateDrawer } from '@/features/finance/costs/supplier-rates';
 import { UsageEventDrawer } from '@/features/finance/costs/usage-cost-drawer';
 import { RecordCostComponent } from '@/features/finance/costs/cost-components';
 import { ALLOCATION_QUALITY_LABEL, COST_CATEGORY_LABEL } from '@/features/finance/costs/cost-labels';
 import { Badge } from '@/components/display/data';
+import { costCoverage, coverageCost, listCostModelComponents, listExchangeRatesInForce } from '@/lib/domain/commercial/cost-coverage';
 import { listInfrastructureCosts } from '@/lib/domain/commercial/infrastructure-costs';
 import { listMeters, listProviderCostMeters, listProviderCostRates, listProviders, type ProviderCostRate } from '@/lib/domain/commercial/catalogue';
 import { formatMicrosMoney, formatUsage, listCostComponents, listEconomicsEvents, type CostState } from '@/lib/domain/commercial/economics';
@@ -38,7 +39,7 @@ export default async function CostsPage({ params, searchParams }: PageProps<'/or
   const { organizationId } = await params;
   const { db, organization } = await requireOperatingArea(organizationId, 'finance-costs');
   const query = await searchParams;
-  const view = one(query.view) === 'usage' ? 'usage' : one(query.view) === 'infrastructure' ? 'infrastructure' : 'rates';
+  const view = one(query.view) === 'usage' ? 'usage' : one(query.view) === 'infrastructure' ? 'infrastructure' : one(query.view) === 'coverage' ? 'coverage' : 'rates';
   const base = `/organizations/${organizationId}/finance/costs`;
   const mayManage = organization.capabilities.includes('cost.manage');
   const [providers, meters, costMeters] = await Promise.all([listProviders(db), listMeters(db), listProviderCostMeters(db)]);
@@ -52,6 +53,7 @@ export default async function CostsPage({ params, searchParams }: PageProps<'/or
       />
       <ViewNav label="Costs" current={view} views={[
         { key: 'rates', label: 'Supplier rates', href: base },
+        { key: 'coverage', label: 'Coverage', href: `${base}?view=coverage` },
         { key: 'usage', label: 'Usage costs', href: `${base}?view=usage` },
         { key: 'infrastructure', label: 'Infrastructure', href: `${base}?view=infrastructure` },
       ]} />
@@ -93,6 +95,27 @@ export default async function CostsPage({ params, searchParams }: PageProps<'/or
             { key: 'effective', header: 'From', cell: (rate) => new Date(rate.effectiveFrom).toLocaleDateString() },
             { key: 'attention', header: 'Status', cell: (rate) => (allRates.some((item) => sameScope(rate, item) && overlaps(rate, item)) ? 'Overlaps another rate' : 'OK') },
             { key: 'source', header: 'Source', visibility: 'card-only', cell: (rate) => rate.source },
+          ]} />
+        </div>
+      </AppPage>
+    );
+  }
+
+  if (view === 'coverage') {
+    const at = new Date().toISOString();
+    const currency = organization.currency || 'CAD';
+    const [rates, components, fxRates] = await Promise.all([listProviderCostRates(db), listCostModelComponents(db), listExchangeRatesInForce(db, currency, at)]);
+    const suppliers = Object.fromEntries(providers.map((provider) => [provider.key, provider.label]));
+    const context = { organizationId, currency, mayManage, suppliers, services: Object.fromEntries(costMeters.map((meter) => [meter.key, { label: meter.label, unit: meter.unit }])) };
+    return (
+      <AppPage>
+        {header}
+        <div>
+          <DataTable rows={costCoverage({ meters, components, rates, fxRates, currency, at })} rowKey={(row) => row.meter.id} empty="No usage is metered." columns={[
+            { key: 'usage', header: 'Usage', emphasis: 'primary', cell: (row) => <CostCoverageDrawer coverage={row} context={context} /> },
+            { key: 'suppliers', header: 'Supplier', cell: (row) => [...new Set(row.components.map((component) => suppliers[component.providerKey] ?? component.providerKey))].join(', ') || '—' },
+            { key: 'cost', header: 'Cost', numeric: true, cell: (row) => coverageCost(row.unitCostMicros, row.meter, currency) },
+            { key: 'status', header: 'Status', cell: (row) => (row.state === 'complete' ? 'Complete' : row.state === 'not_set' ? 'No supplier chosen' : row.missing === 1 ? '1 rate missing' : `${row.missing} rates missing`) },
           ]} />
         </div>
       </AppPage>

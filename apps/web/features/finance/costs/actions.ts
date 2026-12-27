@@ -4,9 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { DomainError } from '@/lib/domain/errors';
 import { recordProviderCostRate } from '@/lib/domain/commercial/catalogue';
 import { recordInfrastructureCost, type AllocationQuality, type CostCategory } from '@/lib/domain/commercial/infrastructure-costs';
-import { parseMoneyInput } from '@/lib/domain/pricing/money-input';
+import { parseMicrosInput, parseMoneyInput } from '@/lib/domain/pricing/money-input';
+import { addCostModelComponent, changeCostModelSupplier, removeCostModelComponent } from '@/lib/domain/commercial/cost-coverage';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
-import type { CostComponentState, SupplierRateState } from './action-states';
+import type { CostComponentState, CostModelState, SupplierRateState } from './action-states';
 
 const value = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 
@@ -21,13 +22,16 @@ export async function recordSupplierRateAction(_: SupplierRateState, form: FormD
     const { db, organization } = await requireOperatingArea(organizationId, 'finance-costs');
     if (!organization.capabilities.includes('cost.manage')) throw new DomainError('Your role cannot record supplier costs.', 'costs.forbidden');
     const direction = value(form, 'direction');
+    const currency = value(form, 'currency').toUpperCase();
+    const effectiveFrom = value(form, 'effectiveFrom');
     await recordProviderCostRate(db, {
       providerKey: value(form, 'providerKey'),
       commercialMeterId: value(form, 'commercialMeterId'),
       costMeterKey: value(form, 'costMeterKey'),
-      currency: value(form, 'currency').toUpperCase(),
-      unitAmountMicros: Number(form.get('unitAmountMicros')),
-      effectiveFrom: new Date(value(form, 'effectiveFrom')).toISOString(),
+      currency,
+      unitAmountMicros: parseMicrosInput(value(form, 'amount'), currency),
+      // Blank starts it now.
+      effectiveFrom: (effectiveFrom ? new Date(effectiveFrom) : new Date()).toISOString(),
       source: value(form, 'source'),
       region: value(form, 'region') || undefined,
       direction: direction === 'inbound' || direction === 'outbound' ? direction : undefined,
@@ -79,3 +83,47 @@ export async function recordCostComponentAction(_: CostComponentState, form: For
   return { error: null, recorded: true };
 }
 
+
+/**
+ * Changes which supplier costs make up a unit of usage: adds one, plans one on another supplier, or
+ * removes one. Planning only — no call, message or model request is routed differently. Same
+ * authority as a supplier rate (`cost.manage`).
+ */
+export async function changeCostModelAction(_: CostModelState, form: FormData): Promise<CostModelState> {
+  const organizationId = value(form, 'organizationId');
+  const meterId = value(form, 'meterId');
+  const key = value(form, 'componentKey');
+  const intent = value(form, 'intent');
+  let saved: string;
+  try {
+    const { db, organization } = await requireOperatingArea(organizationId, 'finance-costs');
+    if (!organization.capabilities.includes('cost.manage')) throw new DomainError('Your role cannot change supplier costs.', 'costs.forbidden');
+    if (intent === 'add') {
+      const direction = value(form, 'direction');
+      if (!value(form, 'providerKey') || !value(form, 'costMeterKey')) throw new DomainError('Choose a supplier and a service.', 'costs.supplier_required');
+      await addCostModelComponent(db, {
+        meterId,
+        providerKey: value(form, 'providerKey'),
+        costMeterKey: value(form, 'costMeterKey'),
+        quantity: Number(value(form, 'quantity') || '1'),
+        region: value(form, 'region') || null,
+        direction: direction === 'inbound' || direction === 'outbound' ? direction : null,
+        resourceType: value(form, 'resourceType') || null,
+      });
+      saved = 'Cost added.';
+    } else if (intent === 'supplier') {
+      await changeCostModelSupplier(db, { meterId, key, providerKey: value(form, 'providerKey') });
+      saved = 'Supplier changed.';
+    } else if (intent === 'remove') {
+      await removeCostModelComponent(db, { meterId, key });
+      saved = 'Cost removed.';
+    } else {
+      throw new DomainError('That change is not available.', 'costs.change_unknown');
+    }
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message, saved: null };
+    throw error;
+  }
+  revalidatePath(`/organizations/${organizationId}/finance/costs`);
+  return { error: null, saved };
+}

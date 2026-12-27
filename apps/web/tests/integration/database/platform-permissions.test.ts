@@ -187,7 +187,8 @@ const FINANCE_DOORS: Record<string, string> = {
   "record_provider_rate": "cost.manage",
   "record_usage_reconciliation": "cost.manage",
   "save_commercial_draft_scenario": "cost.manage",
-  "set_meter_cost_model_component": "cost.manage"
+  "set_meter_cost_model_component": "cost.manage",
+  "remove_meter_cost_model_component": "cost.manage"
 };
 
 describe('granular platform authority at the database boundary', () => {
