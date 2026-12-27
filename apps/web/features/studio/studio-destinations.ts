@@ -26,6 +26,7 @@ export function studioBookingDestination(organizationId: string, booking: Studio
 /** Where a Needs attention or Suggestions item is resolved. */
 export function studioAttentionHref(organizationId: string, key: string, booking: StudioBooking, capabilities: readonly string[]): string | undefined {
   const base = `/organizations/${organizationId}`;
+  if (key.startsWith('website-client:')) return `${base}/studio/website?site=${key.slice('website-client:'.length)}`;
   if (key.startsWith('website')) return `${base}/studio/website${key === 'website-stale-draft' ? '?panel=history' : ''}`;
   if (key.startsWith('form')) return `${base}/studio/forms`;
   if (key.startsWith('booking')) return studioBookingDestination(organizationId, booking, capabilities).href;

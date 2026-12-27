@@ -473,7 +473,7 @@ export const AREAS: readonly Area[] = [
   // never repeated as a child. Editor-internal concepts (structure, canvas, inspector) stay out of
   // the sidebar; Pages, Navigation or Theme join only once the Website composition work decides
   // whether each is a route or a view inside the editor.
-  { segment: 'studio-website', label: 'Website', group: 'workspaces', workspace: 'studio', route: 'studio/website', relevantCapabilities: ['organization.manage'] },
+  { segment: 'studio-website', label: 'Website', group: 'workspaces', workspace: 'studio', route: 'studio/website', relevantCapabilities: ['organization.manage', 'website.edit'] },
   { segment: 'studio-portal', label: 'Customer portal', group: 'workspaces', workspace: 'studio', route: 'studio/portal', relevantCapabilities: ['organization.manage'] },
   { segment: 'studio-forms', label: 'Forms', group: 'workspaces', workspace: 'studio', route: 'studio/forms', relevantCapabilities: ['organization.manage'] },
   { segment: 'studio-templates', label: 'Templates', group: 'workspaces', workspace: 'studio', route: 'studio/templates', relevantCapabilities: ['organization.manage'] },
@@ -554,7 +554,7 @@ export const CONFIG_TARGETS: readonly ConfigTarget[] = [
   { key: 'terminology', scope: 'organization', path: 'settings/terminology', permission: ['organization.manage'] },
   { key: 'resources', treatment: 'operating', scope: 'organization', workspace: 'field', path: 'resources', entitledBy: 'resources', permission: ['resource.create', 'resource.update'] },
   { key: 'locations', treatment: 'operating', scope: 'organization', workspace: 'field', path: 'locations', entitledBy: 'locations', permission: ['location.create'] },
-  { key: 'website', treatment: 'operating', scope: 'organization', workspace: 'studio', path: 'studio/website', permission: ['organization.manage'] },
+  { key: 'website', treatment: 'operating', scope: 'organization', workspace: 'studio', path: 'studio/website', permission: ['organization.manage', 'website.edit'] },
   { key: 'automation-rules', treatment: 'operating', scope: 'organization', workspace: 'automations', path: 'automations/workflows', entitledBy: 'automations', permission: ['automation.manage'] },
   // An operating destination of AI (ADR-064): the target keeps the Settings directory's link and the route's gate.
   { key: 'ai-agents', treatment: 'operating', scope: 'organization', workspace: 'ai', path: 'ai/agents', featureKeys: ['ask_gold'], permission: ['organization.manage'] },

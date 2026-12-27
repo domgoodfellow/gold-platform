@@ -1,15 +1,15 @@
 'use server';
 
 import { updateTag, revalidatePath } from 'next/cache';
-import { WebsiteContentSchema } from '@/lib/domain/public-site/schema';
+import { WebsiteContentSchema, type WebsiteContent } from '@/lib/domain/public-site/schema';
 import { getDb } from '@/lib/db/server';
 import { requireOrganization } from '@/lib/route/organization';
 import { DomainError } from '@/lib/domain/errors';
 import { GOLD_HOMEPAGE_CACHE_TAG } from '@/lib/domain/public-site/cached';
-import { compositionTemplateDocument, createSiteDraft, createWebsite, discardSiteDraft, listCompositionTemplates, publishSiteRevision, saveCompositionTemplate, submitSiteRevision, updateSiteDraft, type CompositionTemplate } from '@/lib/domain/public-site/public-site';
+import { compositionTemplateDocument, createShare, createSiteDraft, createWebsite, handOverWebsite, listClientWebsites, listCompositionTemplates, nameSiteVersion, pointShare, publishSiteRevision, revokeShare, saveClientDetails, saveCompositionTemplate, submitSiteRevision, updateSiteDraft, type CompositionTemplate } from '@/lib/domain/public-site/public-site';
 import { readVisualDocument, type TemplateSource, type VisualDocument } from '@/lib/domain/public-site/visual-document';
 
-export type WebsiteActionState = { error: string | null; success?: string; /** The refusal was a stale revision: offer to replace the newer one. */ stale?: boolean };
+export type WebsiteActionState = { error: string | null; success?: string; /** The version the saved content is in. */ versionId?: string; /** The client website just created. */ siteId?: string; /** The refusal was a stale revision: offer to replace the newer one. */ stale?: boolean };
 
 function ids(formData: FormData) {
   return { organizationId: String(formData.get('organizationId') ?? ''), revisionId: String(formData.get('revisionId') ?? '') };
@@ -22,18 +22,25 @@ function failure(error: unknown): WebsiteActionState {
 
 const refresh = (organizationId: string) => revalidatePath(`/organizations/${organizationId}/studio/website`);
 
-/** The business creating its own website, blank or from a starter. No hostname is involved. */
+/** The business creating its own website, or one for a customer, blank or from a starter. No hostname is involved. */
 export async function createWebsiteAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
   const { organizationId } = ids(formData);
   await requireOrganization(organizationId);
   const templateKey = String(formData.get('templateKey') ?? '').trim() || null;
-  try { await createWebsite(await getDb(), { organizationId, templateKey }); }
+  const customerId = String(formData.get('customerId') ?? '').trim() || null;
+  let siteId: string | undefined;
+  try {
+    const db = await getDb();
+    await createWebsite(db, { organizationId, templateKey, customerId });
+    if (customerId) siteId = (await listClientWebsites(db, organizationId)).find((site) => site.customerId === customerId)?.siteId;
+  }
   catch (error) { return failure(error); }
   refresh(organizationId);
+  if (siteId) return { error: null, siteId };
   return { error: null, success: 'Website created.' };
 }
 
-/** A working draft from the published website, or — with `fromRevisionId` — from an earlier revision. */
+/** The newest version made from the live website, or — with `fromRevisionId` — from an earlier version, which stays where it is. */
 export async function createDraftAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
   const { organizationId } = ids(formData);
   await requireOrganization(organizationId);
@@ -41,19 +48,37 @@ export async function createDraftAction(_state: WebsiteActionState, formData: Fo
   try { await createSiteDraft(await getDb(), { organizationId, fromRevisionId }); }
   catch (error) { return failure(error); }
   refresh(organizationId);
-  return { error: null, success: fromRevisionId ? 'Restored as a new draft.' : 'Draft ready.' };
+  return { error: null, success: fromRevisionId ? 'Opened as the newest version.' : 'Ready to edit.' };
 }
 
+/** The website's content as the form carries it, or why it cannot be saved. */
+function readContent(formData: FormData): { content: WebsiteContent } | { error: string } {
+  const parsed = WebsiteContentSchema.safeParse(JSON.parse(String(formData.get('content') ?? 'null')));
+  return parsed.success ? { content: parsed.data } : { error: parsed.error.issues[0]?.message ?? 'The website could not be saved.' };
+}
+
+/** Every save is a new version; the one before it stays in history. */
 export async function saveDraftAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
   const identity = ids(formData);
   await requireOrganization(identity.organizationId);
+  let versionId: string;
   try {
-    const parsed = WebsiteContentSchema.safeParse(JSON.parse(String(formData.get('content') ?? 'null')));
-    if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'The website could not be saved.' };
-    await updateSiteDraft(await getDb(), { ...identity, content: parsed.data });
+    const read = readContent(formData);
+    if ('error' in read) return read;
+    versionId = await updateSiteDraft(await getDb(), { ...identity, content: read.content });
   } catch (error) { return failure(error); }
   refresh(identity.organizationId);
-  return { error: null, success: 'Draft saved.' };
+  return { error: null, success: 'Version saved.', versionId };
+}
+
+/** Names a version so it can be found again; an empty name takes it away. */
+export async function nameVersionAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
+  const identity = ids(formData);
+  await requireOrganization(identity.organizationId);
+  try { await nameSiteVersion(await getDb(), { ...identity, name: String(formData.get('name') ?? '') }); }
+  catch (error) { return failure(error); }
+  refresh(identity.organizationId);
+  return { error: null, success: 'Version named.' };
 }
 
 export async function submitRevisionAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
@@ -66,53 +91,72 @@ export async function submitRevisionAction(_state: WebsiteActionState, formData:
 }
 
 /**
- * Publishing a revision started before the current published one is refused unless the person
+ * Publishes the version being looked at. Changes not saved yet come with it (`content`), and are
+ * saved as a version first. A version started before the live one is refused unless the person
  * confirmed replacing that newer content (`replaceNewer`).
  */
 export async function publishRevisionAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
   const identity = ids(formData);
   await requireOrganization(identity.organizationId);
   const replaceNewer = formData.get('replaceNewer') === 'true';
-  try { await publishSiteRevision(await getDb(), identity.organizationId, identity.revisionId, { replaceNewer }); }
-  catch (error) {
-    if (error instanceof DomainError && error.code === 'public_site.stale') return { error: error.message, stale: true };
-    return failure(error);
+  let versionId = identity.revisionId;
+  try {
+    const db = await getDb();
+    if (formData.has('content')) {
+      const read = readContent(formData);
+      if ('error' in read) return read;
+      versionId = await updateSiteDraft(db, { ...identity, content: read.content });
+    }
+    await publishSiteRevision(db, identity.organizationId, versionId, { replaceNewer });
+  } catch (error) {
+    // The changes may already be saved as a version: the page is told which.
+    refresh(identity.organizationId);
+    const stale = error instanceof DomainError && error.code === 'public_site.stale';
+    return { ...failure(error), ...(stale ? { stale } : {}), ...(versionId !== identity.revisionId ? { versionId } : {}) };
   }
-  // Draft saves and review transitions never touch public output. This is deliberately the only
+  // Saves and review transitions never touch public output. This is deliberately the only
   // website action that expires the anonymous projection.
   updateTag(GOLD_HOMEPAGE_CACHE_TAG);
   refresh(identity.organizationId);
-  return { error: null, success: 'Published.' };
+  return { error: null, success: 'Published.', versionId };
 }
 
-/**
- * A stale draft set aside for the published website: the working revision is discarded (it stays in
- * history and can be restored) and a new draft starts from the published revision, so it is not
- * stale. Should the second step fail, no draft is open and the editor offers to create one.
- */
-export async function restartFromPublishedAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
-  const identity = ids(formData);
-  await requireOrganization(identity.organizationId);
-  const db = await getDb();
-  try {
-    await discardSiteDraft(db, identity.organizationId, identity.revisionId);
-    await createSiteDraft(db, { organizationId: identity.organizationId, fromRevisionId: null });
-  } catch (error) {
-    refresh(identity.organizationId);
-    return failure(error);
-  }
-  refresh(identity.organizationId);
-  return { error: null, success: 'New draft started from the published website.' };
-}
+const DETAILS = ['displayName', 'tagline', 'intro', 'contactEmail', 'contactPhone', 'address', 'accent'] as const;
 
-/** Ends the working draft unpublished; it stays in history, read-only. Public output is untouched. */
-export async function discardDraftAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
-  const identity = ids(formData);
-  await requireOrganization(identity.organizationId);
-  try { await discardSiteDraft(await getDb(), identity.organizationId, identity.revisionId); }
+export async function saveClientDetailsAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
+  const { organizationId } = ids(formData);
+  await requireOrganization(organizationId);
+  const details = Object.fromEntries(DETAILS.map((key) => [key, String(formData.get(key) ?? '')])) as Record<(typeof DETAILS)[number], string>;
+  try { await saveClientDetails(await getDb(), { organizationId, siteId: String(formData.get('siteId') ?? ''), details }); }
   catch (error) { return failure(error); }
+  refresh(organizationId);
+  return { error: null, success: 'Details saved.' };
+}
+
+export async function handOverWebsiteAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
+  const identity = ids(formData);
+  await requireOrganization(identity.organizationId);
+  const toOrganizationId = String(formData.get('toOrganizationId') ?? '');
+  try { await handOverWebsite(await getDb(), { ...identity, toOrganizationId, withoutApproval: formData.get('withoutApproval') === 'true' }); }
+  catch (error) { return failure(error); }
+  refresh(toOrganizationId);
+  return { error: null, success: 'It is the newest version in their account now.' };
+}
+
+/** Private links: a new one, the same one on another version, or one turned off. */
+export async function shareAction(_state: WebsiteActionState, formData: FormData): Promise<WebsiteActionState> {
+  const identity = ids(formData);
+  await requireOrganization(identity.organizationId);
+  const shareId = String(formData.get('shareId') ?? '');
+  const operation = String(formData.get('operation') ?? '');
+  try {
+    const db = await getDb();
+    if (operation === 'revoke') await revokeShare(db, { organizationId: identity.organizationId, shareId });
+    else if (operation === 'point') await pointShare(db, { ...identity, shareId });
+    else await createShare(db, { ...identity, recipient: String(formData.get('recipient') ?? '') });
+  } catch (error) { return failure(error); }
   refresh(identity.organizationId);
-  return { error: null, success: 'Draft discarded.' };
+  return { error: null, success: operation === 'revoke' ? 'Link turned off.' : operation === 'point' ? 'The link shows this version now.' : 'Link created.' };
 }
 
 export type CompositionTemplateResult =

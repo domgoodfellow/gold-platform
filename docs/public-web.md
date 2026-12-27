@@ -219,17 +219,27 @@ AI may assist with draft content.
 
 AI does not bypass the publish decision.
 
-A site has at most one working revision (a draft, or a revision in review). Starting one records its **base**, the revision published at that moment, and the revision whose content it copied (ADR-058). A working revision is **stale** once the published pointer has moved from its base, for example when a migration publishes a newer homepage; drafts started before bases were recorded are stale when anything was published after they were opened. Studio names the working and published revisions apart, says when a draft is stale, and distinguishes unsaved edits in the browser from the saved draft.
+Studio calls revisions **versions**. Every save that changes something is a new one (ADR-075): the version before it becomes `saved`, read-only and still openable. A version nobody has saved into yet is written into instead. A site has at most one working revision, its newest version (`draft`, or `in_review` once sent). It records its **base**, the revision published when that work began, and the revision whose content it copied (ADR-058), and is **stale** once the published pointer has moved from its base, for example when a migration publishes a newer homepage; drafts started before bases were recorded are stale when anything was published after they were opened. With nothing newer than the published revision, that one is what the editor opens, and the first save makes a version of it.
 
-Publishing a stale revision is refused unless the person confirms replacing the newer published revision by number; the publish event records that it did. A working revision can be **discarded**: it stays in history, read-only, with who discarded it and when, an event records it, and the published revision is untouched.
+Editing, saving, naming, previewing, sharing and sending for review need `website.edit` or `organization.manage`. Publishing needs `organization.manage` and takes the newest version, sent for review or not. A save after sending is a new version that is no longer in review.
+
+Publishing a stale revision is refused unless the person confirms replacing the newer published revision by number; the publish event records that it did.
 
 Opening the editor, history or a preview, and changing a preview's width, never create a revision.
 
 ### Restore
 
-Restoring an older site state copies it forward into a new draft, based on the revision published at that moment, so it is not stale. Any revision other than the working and published ones can be restored, including a discarded draft. Restoring while a draft is open is refused: discard or publish it first.
+Opening an older version copies it forward as the newest one, based on the revision published at that moment, so it is not stale. Any version can be opened at any time, including one discarded before versions were kept; what was being worked on stays in history. Going back to the published version makes no copy.
 
 Historical revisions are not rewritten.
+
+### Private links
+
+`public_site_shares` holds links to one version for somebody with no account (ADR-075). `/shared/{token}/{page}` draws that version through `ExperienceView` as the private preview does: not indexed, not cached, no referrer, forms that send nothing. Whoever holds the link can approve the version or ask for changes with a note; each answer is kept. Moving the link to another version clears the current answer and extends it to at least 30 days. A link that was turned off, has ended or never existed is the same not-found. The token is stored readable, like a portal invitation, and returned only to people who may edit the website.
+
+### Client websites
+
+A row of `public_sites` with a `customer_id` is a website a business is building for that contact: one for each contact, beside the business's own (ADR-075). It has the same versions, preview and links. Its header and footer use `identity` (name, tagline, introduction, email, phone, address, colour) instead of the business's public profile and Branding, and it is always the `organization_website` experience. A check keeps `current_published_revision_id` null, so no hostname, sitemap, campaign, assistant or knowledge source can read it. `hand_over_client_website` puts one version into the client's own organization as its newest, where it is published.
 
 ---
 

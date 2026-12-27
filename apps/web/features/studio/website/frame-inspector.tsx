@@ -187,7 +187,9 @@ export function ColoursInspector({ look, onLook, theme, onChange }: { look: Site
  * The header every page shares: the logo and name come from Branding and the public profile;
  * the links are the draft's navigation on a business's website, and its frame on GildOps' own.
  */
-export function HeaderInspector({ organizationId, experience, profile, navigation, content, onChange }: {
+export function HeaderInspector({ clientDetails, organizationId, experience, profile, navigation, content, onChange }: {
+  /** On a client's website, what opens the details its header and footer show. */
+  clientDetails?: ReactNode;
   organizationId: string;
   experience: SiteExperience;
   profile: Profile;
@@ -203,7 +205,7 @@ export function HeaderInspector({ organizationId, experience, profile, navigatio
       <div className="grid gap-3">
         <Facts rows={[{ label: 'Name', value: profile.displayName }]} />
         <div className="flex flex-wrap gap-2">
-          <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/settings/branding`}>Edit logo and colours</ButtonLink>
+          {clientDetails ?? <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/settings/branding`}>Edit logo and colours</ButtonLink>}
         </div>
       </div>
       <div className="grid gap-3 border-t border-border pt-4">
@@ -220,7 +222,9 @@ export function HeaderInspector({ organizationId, experience, profile, navigatio
  * The footer every page shares. Its contact details are the business's public profile, not part of
  * the draft, so they are shown here and changed in Settings → Public profile.
  */
-export function FooterInspector({ organizationId, experience, profile, content, onChange }: {
+export function FooterInspector({ clientDetails, organizationId, experience, profile, content, onChange }: {
+  /** On a client's website, what opens the details its header and footer show. */
+  clientDetails?: ReactNode;
   organizationId: string;
   experience: SiteExperience;
   profile: Profile;
@@ -237,9 +241,9 @@ export function FooterInspector({ organizationId, experience, profile, content, 
       <Facts rows={rows} />
       <div className="grid gap-2">
         <div>
-          <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/settings/public-profile`}>Edit public profile</ButtonLink>
+          {clientDetails ?? <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/settings/public-profile`}>Edit public profile</ButtonLink>}
         </div>
-        <Hint className="text-xs">{LIVE_AT_ONCE}</Hint>
+        {clientDetails ? null : <Hint className="text-xs">{LIVE_AT_ONCE}</Hint>}
       </div>
       {experience === 'gildops_marketing' && content !== undefined ? <FooterContent content={content} onChange={onChange} /> : null}
     </div>

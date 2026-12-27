@@ -78,11 +78,9 @@ const structure = (page: Page) => page.getByRole('navigation', { name: 'Website 
 
 async function publishDraft(page: Page) {
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Draft saved.')).toBeVisible();
-  await page.getByRole('button', { name: 'Send for review' }).click();
-  await expect(page.getByText('Sent for review.')).toBeVisible();
+  await expect(page.getByText('Version saved.')).toBeVisible();
   await page.getByRole('button', { name: 'Publish' }).click();
-  await expect(page.getByRole('button', { name: /Create draft from published website/ })).toBeVisible();
+  await expect(page.locator('[data-working-revision]')).toContainText('Live');
 }
 
 test('Studio keeps Home, Website, Forms and Templates in one workspace', async ({ page }) => {
@@ -134,8 +132,7 @@ test('journey A: create a blank website, compose a page, preview it privately, p
   expect(await order()).toEqual(['Hero', 'Form', 'Closing action']);
   await expect(page.getByText('Unsaved changes')).toBeVisible();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Draft saved.')).toBeVisible();
-  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(page.getByText('Version saved.')).toBeVisible();
   await shot(page, '03-website-editor-desktop');
 
   // Nothing is public until it is published; the address shows the neutral 404 meanwhile.
@@ -145,16 +142,14 @@ test('journey A: create a blank website, compose a page, preview it privately, p
   await expect(stranger.page.getByText('This page is not available.')).toBeVisible();
 
   // The private preview shows the draft through the same renderer.
-  const previewHref = (await page.getByRole('link', { name: /^Preview/ }).getAttribute('href'))!;
+  const previewHref = (await page.getByRole('link', { name: /^Open the saved version/ }).getAttribute('href'))!;
   await page.goto(previewHref);
   await expect(page.getByText('Private preview')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'We fix boilers' })).toBeVisible();
   await page.goBack();
 
-  await page.getByRole('button', { name: 'Send for review' }).click();
-  await expect(page.getByText('Sent for review.')).toBeVisible();
   await page.getByRole('button', { name: 'Publish' }).click();
-  await expect(page.getByRole('button', { name: /Create draft from published website/ })).toBeVisible();
+  await expect(page.locator('[data-working-revision]')).toContainText('Live');
 
   const visitor = stranger.page;
   await visitor.goto(site());
@@ -177,7 +172,6 @@ test('journey A: create a blank website, compose a page, preview it privately, p
 
 test('journey C: add a page from a template, link it in the navigation, and it is served at its own path', async ({ page, browser }) => {
   await page.goto(`${studio()}/website`);
-  await page.getByRole('button', { name: /Create draft from published website/ }).click();
   await expect(structure(page)).toBeVisible();
 
   await structure(page).getByRole('button', { name: 'Add page' }).click();
@@ -229,7 +223,6 @@ test('journey F and G: edits stay private until publish, every page switches tog
   await expect(visitor.getByRole('heading', { name: 'What we do' })).toBeVisible();
 
   await page.goto(`${studio()}/website`);
-  await page.getByRole('button', { name: /Create draft from published website/ }).click();
   await expect(structure(page)).toBeVisible();
   await pageRow(page, 'Home').click();
   await structure(page).getByRole('button', { name: /^Hero/ }).click();
@@ -237,7 +230,7 @@ test('journey F and G: edits stay private until publish, every page switches tog
   await pageRow(page, 'Services').click();
   await pageRow(page, 'Services').first().click();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Draft saved.')).toBeVisible();
+  await expect(page.getByText('Version saved.')).toBeVisible();
 
   // The public website is still the previous revision, on every page.
   await visitor.goto(site());
@@ -247,28 +240,26 @@ test('journey F and G: edits stay private until publish, every page switches tog
   await expect(visitor.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Services' })).toBeVisible();
 
   // The preview moves between the draft's own pages.
-  const href = (await page.getByRole('link', { name: /^Preview/ }).getAttribute('href'))!.replace(/\/services$/, '');
+  const href = (await page.getByRole('link', { name: /^Open the saved version/ }).getAttribute('href'))!.replace(/\/services$/, '');
   await page.goto(href);
   await expect(page.getByRole('heading', { level: 1, name: 'Second edition home' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Services' }).click();
   await expect(page).toHaveURL(/\/preview\/.+\/services$/);
   await page.goBack(); await page.goBack();
 
-  await page.getByRole('button', { name: 'Send for review' }).click();
-  await expect(page.getByText('Sent for review.')).toBeVisible();
   await page.getByRole('button', { name: 'Publish' }).click();
-  await expect(page.getByRole('button', { name: /Create draft from published website/ })).toBeVisible();
+  await expect(page.locator('[data-working-revision]')).toContainText('Live');
 
   await visitor.goto(site());
   await expect(visitor.getByRole('heading', { level: 1, name: 'Second edition home' })).toBeVisible();
   await expect(visitor.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Our services' }).or(visitor.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Services' }))).toBeVisible();
 
-  // Restore the first revision: it comes back whole, as a new draft that is published like any other.
-  await page.getByRole('button', { name: 'History' }).click();
-  await page.getByRole('button', { name: /Restore revision 1 as a draft/ }).click();
-  await expect(structure(page)).toBeVisible();
-  await pageRow(page, 'Home').click();
-  await publishDraft(page);
+  // Open the first version: it comes back whole, as the newest one, and is published like any other.
+  await page.locator('[data-working-revision]').click();
+  await page.getByRole('button', { name: 'Open version 1', exact: true }).click();
+  await expect(page.locator('[data-working-revision]')).not.toContainText('Live');
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.locator('[data-working-revision]')).toContainText('Live');
   await visitor.goto(site());
   await expect(visitor.getByRole('heading', { level: 1, name: 'We fix boilers' })).toBeVisible();
   await visitor.goto(site('/services'));

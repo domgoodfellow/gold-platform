@@ -17,14 +17,14 @@ const actions = vi.hoisted(() => {
   const action = <T,>(result: T) => vi.fn(async (...args: [unknown, FormData]) => { void args; return result; });
   const idle = { error: null };
   return {
-    createWebsiteAction: action(idle), createDraftAction: action(idle), saveDraftAction: action({ error: null, success: 'Draft saved.' }),
-    submitRevisionAction: action(idle), publishRevisionAction: action(idle), discardDraftAction: action(idle),
-    restartFromPublishedAction: action(idle),
+    createWebsiteAction: action(idle), createDraftAction: action(idle), saveDraftAction: action({ error: null, success: 'Version saved.', versionId: 'r2' }),
+    submitRevisionAction: action(idle), publishRevisionAction: action(idle), nameVersionAction: action(idle), shareAction: action(idle), saveClientDetailsAction: action(idle), handOverWebsiteAction: action(idle),
     saveCompositionTemplateAction: vi.fn(async () => ({ error: 'not in this test' })),
     compositionTemplateDocumentAction: vi.fn(async () => ({ error: 'not in this test' })),
   };
 });
 vi.mock('@/features/studio/website/actions', () => actions);
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const FORM = { id: '11111111-1111-4111-8111-111111111111', name: 'Quote', published: true };
 const FRAME: WebsiteFrame = {
@@ -43,11 +43,11 @@ function revision(sections: WebsiteSection[] = [], overrides: Partial<EditorRevi
   };
 }
 
-function renderWorkbench(working: EditorRevision | null, extra: { hasWebsite?: boolean; templates?: SiteTemplate[]; published?: EditorRevision | null; history?: RevisionHistoryEntry[]; panel?: 'history'; frame?: WebsiteFrame } = {}) {
+function renderWorkbench(working: EditorRevision | null, extra: { hasWebsite?: boolean; templates?: SiteTemplate[]; published?: EditorRevision | null; history?: RevisionHistoryEntry[]; panel?: 'history'; frame?: WebsiteFrame; mayPublish?: boolean } = {}) {
   return render(
     <WorkspaceRailProvider>
       <WebsiteWorkbench
-        organizationId="o1" timezone="America/Toronto" hasWebsite={extra.hasWebsite ?? true} frame={extra.frame ?? FRAME} working={working} published={extra.published ?? null}
+        organizationId="o1" timezone="America/Toronto" hasWebsite={extra.hasWebsite ?? true} frame={extra.frame ?? FRAME} working={working} published={extra.published ?? null} mayPublish={extra.mayPublish}
         history={extra.history ?? []} forms={[FORM]} initialPanel={extra.panel ?? null}
         siteTemplates={extra.templates ?? []} pageTemplates={[]} sectionPatterns={[]}
       />
@@ -95,7 +95,7 @@ describe('composing a page', () => {
   it('adds a page, selects it, and marks the draft unsaved', async () => {
     const user = userEvent.setup();
     renderWorkbench(revision());
-    expect(screen.getByText(/^Draft created/)).toBeTruthy();
+    expect(screen.getByText(/^Saved Dec 31/)).toBeTruthy();
     await user.click(within(structure()).getByRole('button', { name: 'Add page' }));
     await user.type(screen.getByLabelText('Page name'), 'About us');
     await user.click(within(structure()).getByRole('button', { name: 'Add page' }));
@@ -186,11 +186,23 @@ describe('composing a page', () => {
     expect(within(structure()).queryByText('/new-page')).toBeNull();
   });
 
-  it('is read-only while in review and offers publishing', () => {
-    renderWorkbench(revision([], { status: 'in_review' }));
-    expect(screen.getByText('Read-only while in review')).toBeTruthy();
+  it('offers publishing to who may publish, and review to who may not', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWorkbench(revision());
     expect(screen.getByRole('button', { name: 'Publish' })).toBeTruthy();
-    expect((within(structure()).getByRole('button', { name: 'Add page' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Send for review' })).toBeNull();
+    unmount();
+    renderWorkbench(revision(), { mayPublish: false });
+    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Send for review' }));
+    expect(actions.submitRevisionAction.mock.calls[0]![1].get('revisionId')).toBe('r1');
+  });
+
+  it('keeps a version editable while it is in review', () => {
+    renderWorkbench(revision([], { status: 'in_review' }), { mayPublish: false });
+    expect(screen.getByText('Version 1 · In review')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'In review' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(structure()).getByRole('button', { name: 'Add page' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
@@ -229,8 +241,11 @@ describe('the header and footer every page shares', () => {
     const user = userEvent.setup();
     renderWorkbench(revision([], { frame: null }), { frame: { ...FRAME, experience: 'gildops_marketing' } });
     const saved = async () => {
-      await user.click(screen.getByRole('button', { name: 'Save' }));
-      const content = JSON.parse(String(actions.saveDraftAction.mock.calls.at(-1)![1].get('content'))) as WebsiteContent;
+      const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
+      const sent = save.form!.querySelector<HTMLInputElement>('input[name=content]')!.value;
+      // Nothing to save while nothing has changed.
+      if (!save.disabled) { await user.click(save); expect(actions.saveDraftAction.mock.calls.at(-1)![1].get('content')).toBe(sent); }
+      const content = JSON.parse(sent) as WebsiteContent;
       expect(WebsiteContentSchema.safeParse(content).success).toBe(true);
       return content.pages.find((page) => page.slug === 'sales');
     };
@@ -259,8 +274,11 @@ describe('the header and footer every page shares', () => {
     const user = userEvent.setup();
     renderWorkbench(revision([], { frame: null }), { frame: { ...FRAME, experience: 'gildops_marketing' } });
     const saved = async () => {
-      await user.click(screen.getByRole('button', { name: 'Save' }));
-      return JSON.parse(String(actions.saveDraftAction.mock.calls.at(-1)![1].get('content'))) as WebsiteContent;
+      const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
+      const sent = save.form!.querySelector<HTMLInputElement>('input[name=content]')!.value;
+      // Nothing to save while nothing has changed.
+      if (!save.disabled) { await user.click(save); expect(actions.saveDraftAction.mock.calls.at(-1)![1].get('content')).toBe(sent); }
+      return JSON.parse(sent) as WebsiteContent;
     };
     const before = await saved();
     const choose = async (name: string) => {
@@ -281,8 +299,11 @@ describe('the header and footer every page shares', () => {
     const user = userEvent.setup();
     renderWorkbench(revision([], { frame: null }), { frame: { ...FRAME, experience: 'gildops_marketing' } });
     const saved = async () => {
-      await user.click(screen.getByRole('button', { name: 'Save' }));
-      return JSON.parse(String(actions.saveDraftAction.mock.calls.at(-1)![1].get('content'))) as WebsiteContent;
+      const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
+      const sent = save.form!.querySelector<HTMLInputElement>('input[name=content]')!.value;
+      // Nothing to save while nothing has changed.
+      if (!save.disabled) { await user.click(save); expect(actions.saveDraftAction.mock.calls.at(-1)![1].get('content')).toBe(sent); }
+      return JSON.parse(sent) as WebsiteContent;
     };
     const before = await saved();
     const undo = screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement;
@@ -335,8 +356,11 @@ describe('the header and footer every page shares', () => {
     const user = userEvent.setup();
     renderWorkbench(revision([], { frame: null }), { frame: { ...FRAME, experience: 'gildops_marketing' } });
     const saved = async () => {
-      await user.click(screen.getByRole('button', { name: 'Save' }));
-      const content = JSON.parse(String(actions.saveDraftAction.mock.calls.at(-1)![1].get('content'))) as WebsiteContent;
+      const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
+      const sent = save.form!.querySelector<HTMLInputElement>('input[name=content]')!.value;
+      // Nothing to save while nothing has changed.
+      if (!save.disabled) { await user.click(save); expect(actions.saveDraftAction.mock.calls.at(-1)![1].get('content')).toBe(sent); }
+      const content = JSON.parse(sent) as WebsiteContent;
       expect(WebsiteContentSchema.safeParse(content).success).toBe(true);
       return content.frame;
     };
@@ -394,86 +418,84 @@ describe('editing a section', () => {
   });
 });
 
-describe('the revision lifecycle', () => {
+describe('the versions of a website', () => {
   const published = revision([], { id: 'r7', number: 7, status: 'published', createdSource: 'migration', publishedAt: '2026-11-09T12:00:00Z' });
   const archived = revision([], { id: 'r3', number: 3, status: 'archived', publishedAt: '2026-09-01T12:00:00Z' });
   const stale = revision([], { id: 'r4', number: 4, createdAt: '2026-09-30T14:00:00Z', stale: true });
   const history = [entry(published), entry(stale), entry(archived, { archivedAt: '2026-11-08T12:00:00Z' })];
 
-  it('names the working and published revisions apart and warns about a stale draft', () => {
+  it('names the version on screen and the live one apart, and warns when the live one is newer', () => {
     renderWorkbench(stale, { published, history });
-    expect(screen.getByText('Revision 4 · Draft')).toBeTruthy();
-    expect(screen.getByText('Revision 7 is published (by a GildOps release)')).toBeTruthy();
-    expect(screen.getByText(/^Draft created/)).toBeTruthy();
-    expect(screen.getByText('Draft is based on an older revision.')).toBeTruthy();
-    expect(screen.getByText('Publishing this draft would replace revision 7.')).toBeTruthy();
+    expect(screen.getByText('Version 4')).toBeTruthy();
+    expect(screen.getByText('Version 7 is live')).toBeTruthy();
+    expect(screen.getByText('The live website is newer than this version.')).toBeTruthy();
   });
 
-  it('sets a stale draft aside for a new one from the published revision, only after confirming', async () => {
+  it('goes back to the live version only after confirming', async () => {
     const user = userEvent.setup();
     renderWorkbench(stale, { published, history });
-    await user.click(screen.getByRole('button', { name: 'Edit revision 7 instead' }));
-    expect(actions.restartFromPublishedAction).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Edit version 7 instead' }));
+    expect(actions.createDraftAction).not.toHaveBeenCalled();
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText(/Revision 4 will be discarded; it stays in history and can be restored/)).toBeTruthy();
-    await user.click(within(dialog).getByRole('button', { name: 'Start from revision 7' }));
-    const data = actions.restartFromPublishedAction.mock.calls[0]![1];
-    expect(data.get('revisionId')).toBe('r4');
-    expect(data.get('organizationId')).toBe('o1');
+    expect(within(dialog).getByText(/Version 4 stays in history and can be opened again/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Open version 7' }));
+    expect(actions.createDraftAction.mock.calls[0]![1].get('fromRevisionId')).toBe('r7');
   });
 
-  it('does not warn about a draft that is current', () => {
+  it('opens on the live version when nothing is newer, with nothing to publish until it changes', async () => {
+    const user = userEvent.setup();
+    renderWorkbench(null, { published, history });
+    expect(screen.getByText('Version 7 · Live')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Publish' }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(within(structure()).getByRole('button', { name: 'Add page' }));
+    await user.click(within(structure()).getByRole('button', { name: 'Add page' }));
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    // What is on screen goes with it, to be saved as a version first.
+    const data = actions.publishRevisionAction.mock.calls[0]![1];
+    expect(data.get('revisionId')).toBe('r7');
+    expect((JSON.parse(String(data.get('content'))) as WebsiteContent).pages).toHaveLength(2);
+    expect(data.get('replaceNewer')).toBeNull();
+  });
+
+  it('does not warn about a version that is current', () => {
     renderWorkbench(revision([], { id: 'r8', number: 8, baseRevisionId: 'r7', baseRevisionNumber: 7 }), { published, history });
-    expect(screen.queryByText('Draft is based on an older revision.')).toBeNull();
+    expect(screen.queryByText('The live website is newer than this version.')).toBeNull();
   });
 
-  it('discards the persisted draft only after confirming, naming it', async () => {
+  it('publishes over a newer live version only after confirming it replaces it', async () => {
     const user = userEvent.setup();
     renderWorkbench(stale, { published, history });
-    await user.click(screen.getByRole('button', { name: 'Discard draft' }));
-    expect(actions.discardDraftAction).not.toHaveBeenCalled();
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText(/stays in history and can be restored. The published website does not change/)).toBeTruthy();
-    await user.click(within(dialog).getByRole('button', { name: 'Discard revision 4' }));
-    const data = actions.discardDraftAction.mock.calls[0]![1];
-    expect(data.get('revisionId')).toBe('r4');
-    expect(data.get('organizationId')).toBe('o1');
-  });
-
-  it('publishes a stale revision in review only after confirming it replaces the newer one', async () => {
-    const user = userEvent.setup();
-    renderWorkbench({ ...stale, status: 'in_review' }, { published, history });
     await user.click(screen.getByRole('button', { name: 'Publish' }));
     expect(actions.publishRevisionAction).not.toHaveBeenCalled();
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Replace revision 7' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Replace version 7' }));
     const data = actions.publishRevisionAction.mock.calls[0]![1];
     expect(data.get('replaceNewer')).toBe('true');
     expect(data.get('revisionId')).toBe('r4');
   });
 
-  it('publishes a current revision in review directly, without replacing anything', async () => {
+  it('lists every version from a link, and opens one whatever is being worked on', async () => {
     const user = userEvent.setup();
-    renderWorkbench(revision([], { id: 'r8', number: 8, status: 'in_review', baseRevisionId: 'r7' }), { published, history });
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
-    expect(actions.publishRevisionAction.mock.calls[0]![1].get('replaceNewer')).toBeNull();
-  });
-
-  it('opens history from a link, labels the published and working revisions, and blocks restoring while a draft is open', () => {
-    renderWorkbench(stale, { published, history, panel: 'history' });
-    const list = screen.getByRole('list', { name: 'Revisions' });
+    renderWorkbench(stale, { published, history: [...history, entry({ ...stale, id: 'r2', number: 2, status: 'saved' }, { name: 'Spring', savedBy: 'Edie' })], panel: 'history' });
+    const list = screen.getByRole('list', { name: 'Versions' });
     expect(within(list).getByText('Live')).toBeTruthy();
-    expect(within(list).getByText('Working')).toBeTruthy();
-    expect(screen.getByText('Discard or publish the working draft to restore an earlier revision.')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Restore revision 3 as a draft' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(list).getByText('On screen')).toBeTruthy();
+    expect(within(list).getByText('Spring')).toBeTruthy();
+    expect(within(list).getByText(/^Saved by Edie, /)).toBeTruthy();
+    expect(within(list).queryByRole('button', { name: 'Open version 4' })).toBeNull();
+    await user.click(within(list).getByRole('button', { name: 'Open version 3' }));
+    expect(actions.createDraftAction.mock.calls[0]![1].get('fromRevisionId')).toBe('r3');
   });
 
-  it('restores an earlier revision once no draft is open', async () => {
+  it('names a version, and can list only the named and live ones', async () => {
     const user = userEvent.setup();
-    renderWorkbench(null, { published, history: [entry(published), entry({ ...stale, status: 'discarded' }, { discardedAt: '2026-11-24T12:00:00Z' }), entry(archived)], panel: 'history' });
-    expect(screen.getByText(/^Discarded Nov/)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Restore revision 3 as a draft' }));
-    expect(actions.createDraftAction.mock.calls[0]![1].get('fromRevisionId')).toBe('r3');
-    // The discarded draft can come back the same way.
-    expect((screen.getByRole('button', { name: 'Restore revision 4 as a draft' }) as HTMLButtonElement).disabled).toBe(false);
+    renderWorkbench(stale, { published, history: [...history, entry({ ...stale, id: 'r2', number: 2, status: 'saved' })], panel: 'history' });
+    await user.click(screen.getByRole('button', { name: 'Name version 2' }));
+    await user.type(screen.getByRole('textbox', { name: 'Name for version 2' }), 'Before the move');
+    await user.click(screen.getByRole('button', { name: 'Save name' }));
+    const data = actions.nameVersionAction.mock.calls[0]![1];
+    expect([data.get('revisionId'), data.get('name')]).toEqual(['r2', 'Before the move']);
+    await user.click(screen.getByRole('checkbox', { name: 'Only named and live versions' }));
+    expect(screen.queryByText('Version 2')).toBeNull();
+    expect(screen.getAllByText('Version 7').length).toBeGreaterThan(0);
   });
 });

@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  compositionTemplateDocument, createSiteDraft, createWebsite, discardSiteDraft, listCompositionTemplates, publishedGoldHomepage, publishedGoldPage, publishSiteRevision,
+  compositionTemplateDocument, createSiteDraft, createWebsite, listCompositionTemplates, publishedGoldHomepage, publishedGoldPage, publishSiteRevision,
   saveCompositionTemplate, siteEditorState, submitSiteRevision, updateSiteDraft,
 } from '@/lib/domain/public-site/public-site';
 import { removePage } from '@/lib/domain/public-site/composition';
@@ -73,8 +73,7 @@ async function working(t: Tenant) {
 async function saveHome(t: Tenant, sections: WebsiteSection[]) {
   const draft = await working(t);
   const pages: WebsitePage[] = draft.pages.map((page) => (page.isHome ? { ...page, sections: [...sections, ...page.sections.filter((entry) => entry.kind !== 'hero')] } : page));
-  await updateSiteDraft(t.db, { organizationId: t.organizationId, revisionId: draft.id, content: { pages, navigation: draft.navigation } });
-  return draft.id;
+  return updateSiteDraft(t.db, { organizationId: t.organizationId, revisionId: draft.id, content: { pages, navigation: draft.navigation } });
 }
 
 /** Makes (or replaces) the working draft's page at `slug` with exactly `sections`. */
@@ -83,8 +82,7 @@ async function savePage(t: Tenant, slug: string, sections: WebsiteSection[]) {
   const existing = draft.pages.find((page) => page.slug === slug);
   const page: WebsitePage = { id: existing?.id ?? randomUUID(), name: slug, slug, isHome: false, seoTitle: `${slug} · GildOps`, seoDescription: `The ${slug} page.`, sections };
   const pages = existing ? draft.pages.map((entry) => (entry.id === page.id ? page : entry)) : [...draft.pages, page];
-  await updateSiteDraft(t.db, { organizationId: t.organizationId, revisionId: draft.id, content: { pages, navigation: draft.navigation } });
-  return draft.id;
+  return updateSiteDraft(t.db, { organizationId: t.organizationId, revisionId: draft.id, content: { pages, navigation: draft.navigation } });
 }
 
 async function publish(t: Tenant, revisionId: string) {
@@ -272,12 +270,12 @@ describe('compositions are authored data in website revisions', () => {
 
     // Restoring the first revision drops it; restoring the composition's revision brings it back exactly.
     await createSiteDraft(gold.db, { organizationId: gold.organizationId, fromRevisionId: firstRevisionId });
-    let restored = (await siteEditorState(gold.db, gold.organizationId))!.working!;
+    const restored = (await siteEditorState(gold.db, gold.organizationId))!.working!;
     expect(homeOf(restored).sections.some((entry) => entry.kind === 'composition')).toBe(false);
-    await discardSiteDraft(gold.db, gold.organizationId, restored.id);
     await createSiteDraft(gold.db, { organizationId: gold.organizationId, fromRevisionId: draftId });
-    restored = (await siteEditorState(gold.db, gold.organizationId))!.working!;
-    expect(homeOf(restored).sections.find((entry) => entry.kind === 'composition')).toEqual(added);
+    const back = (await siteEditorState(gold.db, gold.organizationId))!;
+    expect(back.working).toBeNull();
+    expect(homeOf(back.published!).sections.find((entry) => entry.kind === 'composition')).toEqual(added);
   });
 
   it('keeps GildOps\' header, footer and colours with the revision, and to GildOps\' site (20261225130000)', async () => {
@@ -286,8 +284,7 @@ describe('compositions are authored data in website revisions', () => {
     await makeGildOps(gold);
     const save = async (t: Tenant, frame: SiteFrame | null | undefined) => {
       const draft = await working(t);
-      await updateSiteDraft(t.db, { organizationId: t.organizationId, revisionId: draft.id, content: { pages: draft.pages, navigation: draft.navigation, frame } });
-      return draft.id;
+      return updateSiteDraft(t.db, { organizationId: t.organizationId, revisionId: draft.id, content: { pages: draft.pages, navigation: draft.navigation, frame } });
     };
     // An unchanged website says it has a frame to change, and the public projection does not mention one.
     const firstId = (await working(gold)).id;
@@ -309,7 +306,7 @@ describe('compositions are authored data in website revisions', () => {
     expect((await working(gold)).frame).toEqual(frame);
     const clearedId = await save(gold, null);
     expect((await working(gold)).frame).toBeNull();
-    await discardSiteDraft(gold.db, gold.organizationId, clearedId);
+    expect(clearedId).not.toBe(changedId);
     await createSiteDraft(gold.db, { organizationId: gold.organizationId, fromRevisionId: changedId });
     expect((await working(gold)).frame).toEqual(frame);
 

@@ -26,7 +26,7 @@ async function route(request: NextRequest) {
     proposal: request.nextUrl.pathname === '/proposal' || request.nextUrl.pathname.startsWith('/proposal/'),
   });
   const { pathname } = request.nextUrl;
-  if (pathname === '/portal' || pathname.startsWith('/portal/')) {
+  if (pathname === '/portal' || pathname.startsWith('/portal/') || pathname.startsWith('/shared/')) {
     response.headers.set('Cache-Control', 'private, no-store');
     response.headers.set('Referrer-Policy', 'no-referrer');
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');

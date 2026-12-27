@@ -13,15 +13,15 @@ import { sourceRevision, sourceRevisionLabel } from '@/lib/source-revision';
 export const dynamic = 'force-dynamic';
 
 const STATUS: Record<RevisionContext['status'], string> = {
-  draft: 'Draft', in_review: 'In review', published: 'Published', archived: 'Archived', discarded: 'Discarded',
+  draft: 'Newest', in_review: 'In review', saved: 'Saved', published: 'Live', archived: 'Was live', discarded: 'Discarded',
 };
 
 /** Where this revision stands against the published one, in a few words. */
 function standing(context: RevisionContext): string {
-  const parts = [`Revision ${context.number}`, STATUS[context.status]];
-  if (context.status !== 'published' && context.publishedRevisionNumber !== null) parts.push(`Revision ${context.publishedRevisionNumber} is published`);
-  if (context.status !== 'published' && context.publishedRevisionNumber === null) parts.push('Nothing is published');
-  if (context.stale) parts.push(`Started before revision ${context.publishedRevisionNumber}`);
+  const parts = [`Version ${context.number}`, STATUS[context.status]];
+  if (context.status !== 'published' && context.publishedRevisionNumber !== null) parts.push(`Version ${context.publishedRevisionNumber} is live`);
+  if (context.status !== 'published' && context.publishedRevisionNumber === null) parts.push('Nothing is live yet');
+  if (context.stale) parts.push(`Started before version ${context.publishedRevisionNumber}`);
   return parts.join(' · ');
 }
 
@@ -37,7 +37,7 @@ function standing(context: RevisionContext): string {
 export default async function WebsitePreview({ params }: PageProps<'/preview/[organizationId]/[revisionId]/[[...page]]'>) {
   const { organizationId, revisionId, page: segments } = await params;
   const { db, organization } = await requireOrganization(organizationId);
-  if (!organization.capabilities.includes('organization.manage')) notFound();
+  if (!organization.capabilities.some((capability) => capability === 'organization.manage' || capability === 'website.edit')) notFound();
   if (segments && segments.length > 1) notFound();
 
   const [site, context] = await Promise.all([
@@ -63,14 +63,14 @@ export default async function WebsitePreview({ params }: PageProps<'/preview/[or
       banner={(
         <div data-preview-banner className="border-b border-border bg-surface px-4 py-2 text-center text-sm text-foreground">
           <strong>Private preview</strong>{' · '}{standing(context)}{' '}
-          <Link className="underline underline-offset-4" href={`/organizations/${organizationId}/studio/website`}>Back to Website</Link>
+          <Link className="underline underline-offset-4" href={`/organizations/${organizationId}/studio/website?site=${site.siteId}`}>Back to Website</Link>
           {marketing ? (
             <p className="mt-1 text-xs text-muted">
               {sourceRevisionLabel(sourceRevision())}
               {page.isHome ? '' : servedFromWebsite(page) ? ` · Served at /${page.slug}` : ' · Not served at the GildOps root'}
             </p>
           ) : null}
-          <nav aria-label="Pages in this revision" className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted">
+          <nav aria-label="Pages in this version" className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted">
             {site.pages.map((entry) => (
               <Link key={entry.id} href={pageHref(entry, linkBase)} aria-current={entry.id === page.id ? 'page' : undefined} className="underline-offset-4 hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-foreground">
                 {entry.name}

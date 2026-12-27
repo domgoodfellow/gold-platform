@@ -5,7 +5,8 @@ import { getManagedHostname } from '@/lib/domain/domains/domains';
 import { organizationPortalInviteCount } from '@/lib/domain/portal/portal';
 import { listForms, studioResponses, type FormListEntry } from '@/lib/domain/forms/forms';
 import { listUsableModules } from '@/lib/domain/tenancy/modules';
-import { siteEditorState, sitePreview, type PublicWebsiteSnapshot, type SiteExperience } from '@/lib/domain/public-site/public-site';
+import type { ClientWebsite } from '@/lib/domain/public-site/schema';
+import { listClientWebsites, siteEditorState, sitePreview, type PublicWebsiteSnapshot, type SiteExperience } from '@/lib/domain/public-site/public-site';
 import { publicProfile } from '@/lib/domain/tenancy/profile';
 
 /**
@@ -21,7 +22,7 @@ export type StudioWebsiteSummary = {
   state: StudioWebsiteState;
   revisionNumber: number | null;
   publishedAt: string | null;
-  /** The revision the dashboard shows: the published one, or the working draft when nothing is published. */
+  /** The revision the dashboard shows: the live one, or the newest when nothing is live. */
   preview: { id: string; number: number; status: string } | null;
   working: { id: string; number: number; status: string; stale: boolean } | null;
 };
@@ -63,6 +64,8 @@ export type StudioFormsSummary = {
 export type StudioOverview = {
   /** Null when this member's role cannot see website state (the same gate `studio/website` uses). */
   website: StudioWebsiteSummary | null;
+  /** Websites being built for customers, newest work first; empty without permission to edit websites. */
+  clientWebsites: ClientWebsite[];
   /** Null without a website revision to show, or without permission to see one. */
   thumbnail: StudioWebsiteThumbnail | null;
   /** Null when this member's role cannot manage forms. */
@@ -103,10 +106,12 @@ function summarizeWebsite(state: Awaited<ReturnType<typeof siteEditorState>>): S
 
 export async function studioOverview(
   db: Db,
-  input: { organizationId: string; slug: string | null; organizationName: string; mayManageWebsite: boolean },
+  input: { organizationId: string; slug: string | null; organizationName: string; mayManageWebsite: boolean; mayEditWebsite?: boolean },
 ): Promise<StudioOverview> {
-  const [siteState, forms, brand, bookableTypes, portal, managedAddress, profile, modules] = await Promise.all([
-    input.mayManageWebsite ? siteEditorState(db, input.organizationId) : Promise.resolve(null),
+  const mayEditWebsite = input.mayManageWebsite || (input.mayEditWebsite ?? false);
+  const [clientWebsites, siteState, forms, brand, bookableTypes, portal, managedAddress, profile, modules] = await Promise.all([
+    mayEditWebsite ? listClientWebsites(db, input.organizationId) : [],
+    mayEditWebsite ? siteEditorState(db, input.organizationId) : Promise.resolve(null),
     input.mayManageWebsite ? listForms(db, input.organizationId) : Promise.resolve(null),
     getBrand(db, { organizationId: input.organizationId }),
     listBookableTypes(db, { organizationId: input.organizationId }),
@@ -117,7 +122,7 @@ export async function studioOverview(
   ]);
   const responses = forms ? await studioResponses(db, input.organizationId, forms) : null;
 
-  const website = input.mayManageWebsite ? summarizeWebsite(siteState) : null;
+  const website = mayEditWebsite ? summarizeWebsite(siteState) : null;
   const shown = website?.preview ? await sitePreview(db, { organizationId: input.organizationId, revisionId: website.preview.id }) : null;
   const thumbnail: StudioWebsiteThumbnail | null = shown && siteState ? {
     experience: siteState.experience,
@@ -128,11 +133,14 @@ export async function studioOverview(
   const attention: StudioAttentionItem[] = [];
   if (website?.state === 'not_configured') attention.push({ key: 'website-not-published', label: 'No homepage has been published.' });
   if (siteState?.working?.stale) {
-    const label = siteState.published ? `Website draft was started before revision ${siteState.published.number} was published.` : 'Website draft was started before the current website was published.';
+    const label = siteState.published ? `A newer website version was started before version ${siteState.published.number} went live.` : 'A website version was started before the current website went live.';
     attention.push({ key: 'website-stale-draft', label });
   }
-  else if (siteState?.working?.status === 'draft') attention.push({ key: 'website-draft', label: 'Website has an unpublished draft.' });
-  if (siteState?.working?.status === 'in_review') attention.push({ key: 'website-in-review', label: 'A website revision is waiting for review.' });
+  else if (siteState?.working?.status === 'draft') attention.push({ key: 'website-draft', label: 'The website has a version that is not live yet.' });
+  if (siteState?.working?.status === 'in_review') attention.push({ key: 'website-in-review', label: 'A website version is waiting for review.' });
+  for (const site of clientWebsites) {
+    if (site.response === 'changes_requested' && site.answeredVersionNumber === site.versionNumber) attention.push({ key: `website-client:${site.siteId}`, label: `${site.name} asked for changes to version ${site.versionNumber}.` });
+  }
   const liveForms = (forms ?? []).filter((form) => !form.archived);
   const formsSummary: StudioFormsSummary | null = forms
     ? {
@@ -154,6 +162,7 @@ export async function studioOverview(
 
   return {
     website,
+    clientWebsites,
     thumbnail,
     suggestions,
     forms: formsSummary,

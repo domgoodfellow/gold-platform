@@ -108,7 +108,7 @@ test('capture Studio with a website draft', async ({ page }) => {
     const picture = page.getByRole('region', { name: 'Website' }).locator('[data-slot=preview-frame]').first();
     const box = await picture.boundingBox();
     expect(box && box.width).toBeLessThanOrEqual(417);
-    await expect(page.getByRole('region', { name: 'Website' }).getByText('Working draft')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Website' }).getByText('Newer version')).toBeVisible();
   }
 });
 

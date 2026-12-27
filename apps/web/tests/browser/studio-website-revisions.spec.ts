@@ -52,7 +52,7 @@ test.describe.serial(`Studio stabilization (${PHASE})`, () => {
       await shot(page, `dashboard-${name}`);
 
       await page.goto(`${base}/website`);
-      await expect(page.getByText(new RegExp(`Revision ${fixture.draftNumber}`)).first()).toBeVisible();
+      await expect(page.getByText(new RegExp(`Version ${fixture.draftNumber}`)).first()).toBeVisible();
       await page.waitForTimeout(800);
       await shot(page, `workbench-${name}`);
 
@@ -100,7 +100,7 @@ test.describe.serial(`Studio stabilization (${PHASE})`, () => {
     const thumbnail = page.frameLocator('iframe[title^="Revision"]');
     await expect(home(thumbnail)).toBeVisible();
     expect(await home(thumbnail).innerText()).toBe(liveText);
-    await expect(page.getByText(`Revision ${fixture.publishedNumber}`, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(`Version ${fixture.publishedNumber}`, { exact: true }).first()).toBeVisible();
     // A picture: nothing inside is reachable, and the full preview is one action away.
     await expect(page.locator('iframe[title^="Revision"]')).toHaveAttribute('tabindex', '-1');
     await expect(page.getByRole('link', { name: 'Open preview' })).toHaveAttribute('href', `/preview/${fixture.organizationId}/${fixture.publishedId}`);
@@ -112,13 +112,13 @@ test.describe.serial(`Studio stabilization (${PHASE})`, () => {
     const before = await revisionCount(CONNECTION(), fixture.organizationId);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/organizations/${fixture.organizationId}/studio`);
-    await page.getByRole('link', { name: 'Publishing & history' }).click();
+    await page.getByRole('link', { name: 'Versions', exact: true }).click();
     await expect(page).toHaveURL(/studio\/website\?panel=history/);
-    const list = page.getByRole('list', { name: 'Revisions' });
+    const list = page.getByRole('list', { name: 'Versions' });
     await expect(list).toBeVisible();
     await expect(list.getByText('Live')).toBeVisible();
-    await expect(list.getByText('Working')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Restore revision 1 as a draft' })).toBeDisabled();
+    await expect(list.getByText('On screen')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open version 1', exact: true })).toBeEnabled();
     await shot(page, 'history-from-dashboard');
     await page.keyboard.press('Escape');
     await expect(list).toBeHidden();
@@ -225,36 +225,31 @@ test.describe.serial(`Studio stabilization (${PHASE})`, () => {
     try {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/organizations/${fixture.organizationId}/studio/website`);
-      await expect(page.getByText('Draft is based on an older revision.')).toBeVisible();
-      await expect(page.getByText(`Publishing this draft would replace revision ${fixture.publishedNumber}.`)).toBeVisible();
-      await page.getByRole('button', { name: 'Send for review' }).click();
-      await expect(page.getByText('Read-only while in review', { exact: true })).toBeVisible();
+      const stale = page.getByText('The live website is newer than this version.');
+      await expect(stale).toBeVisible();
 
-      // Publishing asks first, naming the revision it would replace; cancelling publishes nothing.
+      // Publishing asks first, naming the version it would replace; cancelling publishes nothing.
       await page.getByRole('button', { name: 'Publish' }).click();
       const confirm = page.getByRole('dialog');
-      await expect(confirm.getByRole('button', { name: `Replace revision ${fixture.publishedNumber}` })).toBeVisible();
+      await expect(confirm.getByRole('button', { name: `Replace version ${fixture.publishedNumber}` })).toBeVisible();
       await shot(page, 'stale-publish-confirmation');
       await confirm.getByRole('button', { name: 'Cancel' }).click();
       expect(await pointer()).toBe(fixture.publishedId);
 
-      // Discarding the persisted draft keeps the published revision and the draft's record.
+      // Going back to the live version keeps the older one, and makes no copy.
       const before = await revisionCount(CONNECTION(), fixture.organizationId);
-      await page.getByRole('button', { name: 'Discard draft' }).click();
-      await shot(page, 'discard-confirmation');
-      await page.getByRole('dialog').getByRole('button', { name: `Discard revision ${fixture.draftNumber}` }).click();
-      await expect(page.getByText(`Revision ${fixture.publishedNumber} · Published`)).toBeVisible();
-      expect(await status(fixture.draftId)).toBe('discarded');
+      await page.getByRole('button', { name: `Edit version ${fixture.publishedNumber} instead` }).click();
+      await page.getByRole('dialog').getByRole('button', { name: `Open version ${fixture.publishedNumber}` }).click();
+      await expect(page.locator('[data-working-revision]')).toHaveText(`Version ${fixture.publishedNumber} · Live`);
+      expect(await status(fixture.draftId)).toBe('saved');
       expect(await pointer()).toBe(fixture.publishedId);
       expect(await revisionCount(CONNECTION(), fixture.organizationId)).toBe(before);
-      const audit = (await pg.query(`select payload from public.events where organization_id = $1 and entity_id = $2 and action = 'public_site.draft_discarded'`, [fixture.organizationId, fixture.draftId])).rows[0];
-      expect(audit.payload).toMatchObject({ was_stale: true, previous_status: 'in_review' });
 
-      // Restoring it copies it forward as a new draft based on the published revision: no longer stale.
-      await page.getByRole('button', { name: 'History' }).click();
-      await page.getByRole('button', { name: `Restore revision ${fixture.draftNumber} as a draft` }).click();
-      await expect(page.getByText(`Revision ${fixture.publishedNumber + 1} · Draft`)).toBeVisible();
-      await expect(page.getByText('Draft is based on an older revision.')).toBeHidden();
+      // Opening it again copies it forward as the newest version, started from the live one: no longer stale.
+      await page.locator('[data-working-revision]').click();
+      await page.getByRole('button', { name: `Open version ${fixture.draftNumber}`, exact: true }).click();
+      await expect(page.locator('[data-working-revision]')).toHaveText(`Version ${fixture.publishedNumber + 1}`);
+      await expect(stale).toBeHidden();
       await expect(page.frameLocator('iframe[title^="Canvas"]').getByRole('heading', { name: STALE_DRAFT_HEADING })).toBeVisible();
       expect(await revisionCount(CONNECTION(), fixture.organizationId)).toBe(before + 1);
       expect(await pointer()).toBe(fixture.publishedId);

@@ -35,6 +35,8 @@ import { RelatedFollowUps } from '@/features/crm/follow-ups/related-follow-ups';
 import { ClientTenantSection } from '@/features/crm/customers/client-tenant-section';
 import { getClientTenantRelationships, listExistingTenantOptions } from '@/lib/domain/customers/client-tenants';
 import { ServiceEngagementSection } from '@/features/crm/customers/service-engagement-section';
+import { ContactWebsite } from '@/features/crm/customers/contact-website';
+import { listClientWebsites } from '@/lib/domain/public-site/public-site';
 import { listServiceEngagements } from '@/lib/domain/customers/service-engagements';
 import { callListAvailable } from '@/lib/application/communications/call-list';
 import { openCallCustomerIds } from '@/lib/domain/tasks/tasks';
@@ -94,6 +96,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
 
   const mayHandoff = await isPlatformStaff(db);
   const [relationships, engagements] = await Promise.all([getClientTenantRelationships(db, organizationId, customerId), listServiceEngagements(db, organizationId, customerId)]);
+  const mayEditWebsites = organization.capabilities.some((capability) => capability === 'organization.manage' || capability === 'website.edit');
   const mayManageServices = organization.capabilities.includes('customer.update');
   const tenantOptions = mayHandoff && mayManageServices ? await listExistingTenantOptions(db, organizationId, customerId) : [];
   const mayLink = mayHandoff && mayManageServices && tenantOptions.length > 0;
@@ -130,7 +133,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<'
         customer={customer}
         affiliations={<ContactAffiliations db={db} organizationId={organizationId} contact={customer} mayEdit={organization.capabilities.includes('customer.update')}/>}
         accessibleTenantIds={relationships.filter(r => r.may_open).map(r => r.tenant_organization_id)}
-        services={<div className="mb-6 space-y-6"><ClientTenantSection organizationId={organizationId} customerId={customerId} timezone={organization.timezone} relationships={relationships} tenants={tenantOptions} mayManage={mayManageServices} mayLink={mayLink}/><ServiceEngagementSection organizationId={organizationId} customerId={customerId} relationships={relationships} items={engagements.items} total={engagements.total} mayManage={mayManageServices} opportunities={opportunities} proposals={commercialProposals} work={work}/></div>}
+        services={<div className="mb-6 space-y-6"><ClientTenantSection organizationId={organizationId} customerId={customerId} timezone={organization.timezone} relationships={relationships} tenants={tenantOptions} mayManage={mayManageServices} mayLink={mayLink}/><ServiceEngagementSection organizationId={organizationId} customerId={customerId} relationships={relationships} items={engagements.items} total={engagements.total} mayManage={mayManageServices} opportunities={opportunities} proposals={commercialProposals} work={work}/>{mayEditWebsites ? <ContactWebsite organizationId={organizationId} customerId={customerId} timezone={organization.timezone} website={(await listClientWebsites(db, organizationId)).find((site) => site.customerId === customerId) ?? null}/> : null}</div>}
         support={<RelatedSupport organizationId={organizationId} kind="customer" recordId={customerId} customerName={customer.name}/>}
         followUps={followUps ? <RelatedFollowUps organizationId={organizationId} timezone={organization.timezone} members={members} mayManage={organization.capabilities.includes('follow_up.manage')} mayRemoveFromCallList={organization.capabilities.includes('call_list.remove')} customer={customer} {...followUps}/> : undefined}
         opportunities={<CustomerOpportunities organizationId={organizationId} customer={customer} items={opportunities} total={opportunities.total} stages={opportunityStages} members={members} defaultCurrency={organization.currency ?? ''} mayCreate={organization.capabilities.includes('opportunity.create')} />}

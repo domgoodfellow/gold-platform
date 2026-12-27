@@ -107,6 +107,12 @@ const EMBED_PREFIX = '/embed/';
  */
 const ACCEPT_INVITE_PREFIX = '/organizations/accept-invite/';
 
+/**
+ * A private link to one version of a website. The token in the path is checked by
+ * `shared_public_site` against a row; a stranger with an invented one gets a 404 from the page.
+ */
+const SHARED_PREFIX = '/shared/';
+
 export function isPublic(pathname: string): boolean {
   return (
     (process.env.NODE_ENV === 'development' && ['/dev/design-system', '/dev/sidebar', '/dev/compositions', '/dev/compositions/preview', '/dev/compositions/network', '/dev/compositions/network/preview'].includes(pathname)) ||
@@ -120,7 +126,8 @@ export function isPublic(pathname: string): boolean {
     pathname.startsWith(PROPOSAL_PREFIX) ||
     pathname.startsWith(FORMS_PREFIX) ||
     pathname.startsWith(EMBED_PREFIX) ||
-    pathname.startsWith(ACCEPT_INVITE_PREFIX)
+    pathname.startsWith(ACCEPT_INVITE_PREFIX) ||
+    pathname.startsWith(SHARED_PREFIX)
   );
 }
 

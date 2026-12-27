@@ -103,11 +103,12 @@ describe('a business\'s own website: pages, sections and one coherent publicatio
     next = addSection(next, homeId, SECTION_REGISTRY.cta.create(newId()));
     const services = { ...blankPage(next, 'Services'), slug: 'services', sections: [SECTION_REGISTRY.content.create(newId())] };
     next = addNavigationPage(addPage(next, services), services.id);
-    await updateSiteDraft(tenant.db, { organizationId: tenant.organizationId, revisionId, content: next });
+    // The first save writes into the website just created; nothing was saved in it before.
+    expect(await updateSiteDraft(tenant.db, { organizationId: tenant.organizationId, revisionId, content: next })).toBe(revisionId);
     expect((await hostSite(tenant)).site).toBeNull();
 
     await submitSiteRevision(tenant.db, tenant.organizationId, revisionId);
-    await expect(submitSiteRevision(tenant.db, tenant.organizationId, revisionId)).rejects.toThrow(/only a draft/i);
+    await expect(submitSiteRevision(tenant.db, tenant.organizationId, revisionId)).rejects.toThrow(/only the newest version/i);
     expect((await hostSite(tenant)).site).toBeNull();
     await publishSiteRevision(tenant.db, tenant.organizationId, revisionId);
 
@@ -258,7 +259,7 @@ describe('a business\'s own website: pages, sections and one coherent publicatio
     await expect(updateSiteDraft(other.db, { organizationId: tenant.organizationId, revisionId: theirs, content: (await workingContent(tenant)).content })).rejects.toThrow(/insufficient privilege/i);
     await expect(publishSiteRevision(other.db, tenant.organizationId, theirs)).rejects.toThrow(/insufficient privilege/i);
     // Naming B's own organization with A's revision id finds nothing to change.
-    await expect(submitSiteRevision(other.db, other.organizationId, theirs)).rejects.toThrow(/only a draft/i);
+    await expect(submitSiteRevision(other.db, other.organizationId, theirs)).rejects.toThrow(/only the newest version/i);
     expect((await other.db.from('public_site_revisions').select('*')).error?.code).toBe('42501');
     expect((await anon().from('public_site_revisions').select('*')).error?.code).toBe('42501');
     expect((await anon().from('public_site_templates').select('*')).error?.code).toBe('42501');

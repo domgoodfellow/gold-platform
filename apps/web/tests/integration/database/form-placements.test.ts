@@ -115,8 +115,8 @@ describe('website placement', () => {
     const form = await publishedForm(a, 'Website form');
     const draft = await draftContent(a);
 
-    await updateSiteDraft(a.db, { organizationId: a.organizationId, revisionId: draft.revisionId, content: withForm(draft.content, form.formId) });
-    const stored = (await pg.query('select pages from public.public_site_revisions where id = $1', [draft.revisionId])).rows[0].pages;
+    const saved = await updateSiteDraft(a.db, { organizationId: a.organizationId, revisionId: draft.revisionId, content: withForm(draft.content, form.formId) });
+    const stored = (await pg.query('select pages from public.public_site_revisions where id = $1', [saved])).rows[0].pages;
     const section = stored.find((page: { isHome: boolean }) => page.isHome).sections.at(-1);
     expect(section).toMatchObject({ kind: 'form', heading: 'Ask us', body: 'We reply fast.', formId: form.formId });
     expect(JSON.stringify(stored)).not.toContain('Your name');
@@ -144,9 +144,9 @@ describe('website placement', () => {
   it("serves the form through the website from the form's published revision, and only once it is published", async () => {
     const unpublished = await publishedForm(a, 'Not yet', false);
     const draft = await draftContent(a);
-    await updateSiteDraft(a.db, { organizationId: a.organizationId, revisionId: draft.revisionId, content: withForm(draft.content, unpublished.formId) });
-    await submitSiteRevision(a.db, a.organizationId, draft.revisionId);
-    await publishSiteRevision(a.db, a.organizationId, draft.revisionId);
+    const revisionId = await updateSiteDraft(a.db, { organizationId: a.organizationId, revisionId: draft.revisionId, content: withForm(draft.content, unpublished.formId) });
+    await submitSiteRevision(a.db, a.organizationId, revisionId);
+    await publishSiteRevision(a.db, a.organizationId, revisionId);
 
     const host = `${a.slug}.${ZONE}`;
     const read = async () => (await client().rpc('published_hostname_site', { p_hostname: host })).data as unknown as { site: { forms: Record<string, { definition: { title: string }; revisionNumber: number }>; pages: { isHome: boolean; sections: unknown[] }[] } };
@@ -166,7 +166,7 @@ describe('website placement', () => {
     await publishFormRevision(a.db, { organizationId: a.organizationId, revisionId: draftForm });
     const changed = await read();
     expect(changed.site.forms[unpublished.formId].definition.title).toBe('Get a price');
-    const pagesNow = (await pg.query('select pages from public.public_site_revisions where id = $1', [draft.revisionId])).rows[0].pages;
+    const pagesNow = (await pg.query('select pages from public.public_site_revisions where id = $1', [revisionId])).rows[0].pages;
     expect(JSON.stringify(pagesNow)).not.toContain('Get a price');
   });
 

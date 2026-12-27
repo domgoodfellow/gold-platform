@@ -12,7 +12,7 @@ import { ExperienceView } from '@/features/public-site/experience-view';
 import { NewFormDrawer } from './forms/new-form-drawer';
 import { studioAttentionHref, studioBookingDestination } from './studio-destinations';
 
-const REVISION_STATUS: Record<string, string> = { draft: 'Draft', in_review: 'In review', published: 'Published', archived: 'Archived', discarded: 'Discarded' };
+const VERSION_STATUS: Record<string, string> = { draft: 'Not live yet', in_review: 'In review', saved: 'Saved', published: 'Live', archived: 'Was live', discarded: 'Discarded' };
 
 /**
  * The dashboard's picture of the website: the shown revision's home page, drawn by its experience's
@@ -38,20 +38,20 @@ function WebsiteThumbnail({ thumbnail, title }: { thumbnail: StudioWebsiteThumbn
  */
 export function StudioHome({ organizationId, timezone, capabilities, overview: data, configure }: { organizationId: string; timezone: string; capabilities: readonly string[]; overview: StudioOverview; configure?: ReactNode }) {
   const may = (capability: string) => capabilities.includes(capability);
-  const mayManage = may('organization.manage');
+  const mayManage = may('organization.manage'), mayEditWebsite = mayManage || may('website.edit');
   const base = `/organizations/${organizationId}`, studio = `${base}/studio`;
   const website = `${studio}/website`, forms = `${studio}/forms`, templates = `${studio}/templates`;
   const preview = data.website?.preview;
   const working = data.website?.working;
   const formatDate = (value: string) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
-  const websiteLabel = !data.website ? 'Restricted' : data.website.state === 'not_configured' ? 'Not created' : data.website.state === 'in_review' ? 'In review' : data.website.state === 'published' ? 'Published' : 'Draft';
+  const websiteLabel = !data.website ? 'Restricted' : data.website.state === 'not_configured' ? 'Not created' : data.website.state === 'in_review' ? 'In review' : data.website.state === 'published' ? 'Live' : 'Not live yet';
   const booking = studioBookingDestination(organizationId, data.booking, capabilities);
   const settingsHref = (path: string) => mayManage ? `${base}/settings/${path}` : undefined;
 
   const panelActions = data.website && preview ? <>
     <ButtonLink tone="secondary" size="small" href={`/preview/${organizationId}/${preview.id}`} target="_blank">Open preview</ButtonLink>
     {data.publicUrl ? <ButtonLink tone="secondary" size="small" href={data.publicUrl} target="_blank" rel="noreferrer">View site <ArrowUpRight aria-hidden className="size-4" /></ButtonLink> : null}
-    {mayManage ? <ButtonLink size="small" href={website}>Open editor</ButtonLink> : null}
+    {mayEditWebsite ? <ButtonLink size="small" href={website}>Open editor</ButtonLink> : null}
   </> : undefined;
 
   const publicSurfaces = [
@@ -64,7 +64,7 @@ export function StudioHome({ organizationId, timezone, capabilities, overview: d
   return <WorkspaceHome dashboard location={{}} actions={<>{mayManage ? <NewFormDrawer organizationId={organizationId} /> : null}{configure}</>}>
     <section aria-label="Studio summary" className="@container min-w-0">
       <div className="grid grid-cols-2 gap-3 @min-[64rem]:grid-cols-4">
-        <MetricTile label="Website" icon={Globe} value={websiteLabel} detail={preview ? `Revision ${preview.number}` : undefined} href={data.website ? website : undefined} />
+        <MetricTile label="Website" icon={Globe} value={websiteLabel} detail={preview ? `Version ${preview.number}` : undefined} href={data.website ? website : undefined} />
         <MetricTile label="Forms" icon={FileText} value={data.forms ? `${data.forms.total} active` : 'Restricted'} detail={data.forms ? `${data.forms.published} published · ${data.forms.withDraft} with drafts` : undefined} href={data.forms ? forms : undefined} />
         <MetricTile label="Responses" icon={ClipboardList} value={data.forms ? String(data.forms.responses) : 'Restricted'} href={data.forms ? `${forms}?sort=responses` : undefined} />
         <MetricTile label="Booking" icon={CalendarCheck} value={booking.value} detail={data.booking.publicPath ?? undefined} href={booking.href} />
@@ -75,21 +75,28 @@ export function StudioHome({ organizationId, timezone, capabilities, overview: d
       <div className="grid items-start gap-3 @min-[60rem]:grid-cols-[minmax(0,2.5fr)_minmax(16rem,1fr)]">
         <div className="grid min-w-0 gap-3">
           <OperationalPanel title="Website" action={panelActions}>
-            {!data.website ? <PanelState kind="restricted">An organization manager can author and preview the website.</PanelState>
+            {!data.website ? <PanelState kind="restricted">Your role cannot open the website.</PanelState>
               : preview && data.thumbnail ? <div className="@container/website">
                 <div className="grid items-start gap-4 @min-[40rem]/website:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-                  <div className="w-full max-w-[26rem]"><WebsiteThumbnail thumbnail={data.thumbnail} title={`Revision ${preview.number} home page`} /></div>
+                  <div className="w-full max-w-[26rem]"><WebsiteThumbnail thumbnail={data.thumbnail} title={`Version ${preview.number} home page`} /></div>
                   <div className="flex min-w-0 flex-col gap-3">
                     <DefinitionList>
-                      <Detail label="Published">{data.website.publishedAt ? formatDate(data.website.publishedAt) : 'Not yet'}</Detail>
-                      <Detail label="Working draft">{working ? `Revision ${working.number}${working.status === 'in_review' ? ' · In review' : ''}` : 'None'}</Detail>
+                      <Detail label="Went live">{data.website.publishedAt ? formatDate(data.website.publishedAt) : 'Not yet'}</Detail>
+                      <Detail label="Newer version">{working ? `Version ${working.number}${working.status === 'in_review' ? ' · In review' : ''}` : 'None'}</Detail>
                     </DefinitionList>
-                    <ButtonLink tone="text" size="small" className="w-fit" href={`${website}?panel=history`}>Publishing & history</ButtonLink>
+                    <ButtonLink tone="text" size="small" className="w-fit" href={`${website}?panel=history`}>Versions</ButtonLink>
                   </div>
                 </div>
               </div>
               : <PanelState kind="not-configured" action={mayManage ? <ButtonLink size="small" href={website}>Create website</ButtonLink> : undefined}>No website yet.</PanelState>}
           </OperationalPanel>
+
+          {data.clientWebsites.length ? <OperationalPanel title="Client websites" count={data.clientWebsites.length}>
+            <ul className="divide-y divide-border">{data.clientWebsites.map((site) => <li key={site.siteId}><Link href={`${website}?site=${site.siteId}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm hover:text-accent-text">
+              <span className="font-medium">{site.name}</span>
+              <span className="text-xs text-muted">Version {site.versionNumber}{site.response && site.answeredVersionNumber === site.versionNumber ? site.response === 'approved' ? ', approved' : ', changes asked for' : site.status === 'in_review' ? ', in review' : ''}</span>
+            </Link></li>)}</ul>
+          </OperationalPanel> : null}
 
           <div className="@container min-w-0">
             <div className="grid items-start gap-3 @min-[48rem]:grid-cols-2">
@@ -132,7 +139,7 @@ export function StudioHome({ organizationId, timezone, capabilities, overview: d
             </DefinitionList>
           </OperationalPanel>
           <OperationalPanel title="Recent activity">
-            {data.recentPublishing.length ? <ul className="divide-y divide-border">{data.recentPublishing.map((revision) => <li key={revision.id}><Link href={`/preview/${organizationId}/${revision.id}`} target="_blank" className="flex items-center justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0 hover:text-accent-text"><span>Website revision {revision.number}</span><Badge>{REVISION_STATUS[revision.status] ?? 'Draft'}</Badge></Link></li>)}</ul>
+            {data.recentPublishing.length ? <ul className="divide-y divide-border">{data.recentPublishing.map((revision) => <li key={revision.id}><Link href={`/preview/${organizationId}/${revision.id}`} target="_blank" className="flex items-center justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0 hover:text-accent-text"><span>Website version {revision.number}</span><Badge>{VERSION_STATUS[revision.status] ?? 'Draft'}</Badge></Link></li>)}</ul>
               : <CompactEmptyState>No website revisions yet.</CompactEmptyState>}
           </OperationalPanel>
         </aside>

@@ -1040,6 +1040,8 @@ Externally presented identifiers should be:
 
 A token that identifies a portal/proposal session should cease granting access when revoked/expired according to its domain lifecycle.
 
+A website preview link (`/shared/{token}`, ADR-075) opens one version of one website and carries no session. `shared_public_site` and `answer_public_site_share` are its only readers for a signed-out caller; both refuse a link that was turned off or has ended, and the answer must name the version the link shows. The proxy sends it uncached, unindexed and without a referrer.
+
 ---
 
 ### Anonymous sessions

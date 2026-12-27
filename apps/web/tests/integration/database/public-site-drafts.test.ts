@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addMember } from '@/lib/domain/tenancy/members';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import {
-  createSiteDraft, createWebsite, discardSiteDraft, publishSiteRevision, siteEditorState, sitePreview,
+  createSiteDraft, createWebsite, discardSiteDraft, nameSiteVersion, publishSiteRevision, siteEditorState, sitePreview,
   siteRevisionContext, submitSiteRevision, updateSiteDraft,
 } from '@/lib/domain/public-site/public-site';
 import { DomainError } from '@/lib/domain/errors';
@@ -148,7 +148,7 @@ describe('website drafts know their base, can be discarded, and cannot silently 
     const refusal = await publishSiteRevision(t.db, t.organizationId, draftId).catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(DomainError);
     expect((refusal as DomainError).code).toBe('public_site.stale');
-    expect((refusal as DomainError).message).toMatch(/revision \d+ was started before revision 3 was published/);
+    expect((refusal as DomainError).message).toMatch(/version \d+ was started before version 3 was published/);
     let state = (await siteEditorState(t.db, t.organizationId))!;
     expect(homeHeading(state.published!.pages)).toBe('Newer');
 
@@ -189,7 +189,6 @@ describe('website drafts know their base, can be discarded, and cannot silently 
     // The discarded draft is a fixed record: not editable, not deletable, not discarded twice.
     await expect(pgQuery(`update public.public_site_revisions set status = 'draft', discarded_at = null, discarded_by = null where id = $1`, [draftId])).rejects.toThrow(/fixed record|lifecycle/i);
     await expect(pgQuery('delete from public.public_site_revisions where id = $1', [draftId])).rejects.toThrow(/immutable/i);
-    await expect(updateSiteDraft(t.db, { organizationId: t.organizationId, revisionId: draftId, content: { pages: published.pages, navigation: published.navigation } })).rejects.toThrow(/only a draft/i);
     await expect(discardSiteDraft(t.db, t.organizationId, draftId)).rejects.toThrow(/only a working draft/i);
     // The published revision cannot be discarded.
     await expect(discardSiteDraft(t.db, t.organizationId, published.id)).rejects.toThrow(/only a working draft/i);
@@ -219,13 +218,72 @@ describe('website drafts know their base, can be discarded, and cannot silently 
     const event = (await pgQuery(`select payload from public.events where organization_id = $1 and entity_id = $2 and action = 'public_site.restored'`, [t.organizationId, restored])).rows[0];
     expect(event.payload.copied_from).toBe(archivedId);
 
-    // With a draft open, restoring is refused rather than silently returning the open draft.
-    await expect(createSiteDraft(t.db, { organizationId: t.organizationId, fromRevisionId: discardedId })).rejects.toThrow(/discard it before restoring/i);
-
-    await discardSiteDraft(t.db, t.organizationId, restored);
-    await createSiteDraft(t.db, { organizationId: t.organizationId, fromRevisionId: discardedId });
+    // Another one opened over a copy nobody saved into takes its place, so looking around leaves no copies behind.
+    const before = await revisionCount(t);
+    expect(await createSiteDraft(t.db, { organizationId: t.organizationId, fromRevisionId: discardedId })).toBe(restored);
+    expect(await revisionCount(t)).toBe(before);
     state = (await siteEditorState(t.db, t.organizationId))!;
     expect(state.working!.pages).toEqual(discardedPages);
+  });
+
+  it('keeps every save as a version of its own, and opens any of them without losing the newest (20261226210000)', async () => {
+    const t = await publishedSite('versions-save', 'Live');
+    const live = (await siteEditorState(t.db, t.organizationId))!.published!;
+    const save = (from: string, heading: string) => updateSiteDraft(t.db, {
+      organizationId: t.organizationId, revisionId: from,
+      content: { navigation: live.navigation, pages: live.pages.map((page) => (page.isHome ? { ...page, sections: page.sections.map((section, index) => (index === 0 ? { ...section, heading } : section)) } : page)) },
+    });
+    // The live version is what is edited while nothing is newer; saving it unchanged is not a version.
+    expect(await save(live.id, 'Live')).toBe(live.id);
+    const first = await save(live.id, 'One');
+    const second = await save(first, 'Two');
+    expect(await save(second, 'Two')).toBe(second);
+    let state = (await siteEditorState(t.db, t.organizationId))!;
+    expect(state.history.map((entry) => [entry.number, entry.status])).toEqual([[3, 'draft'], [2, 'saved'], [1, 'published']]);
+    expect(state.history[0]!.savedBy).toBe('Owner');
+    expect(state.working).toMatchObject({ id: second, copiedFromRevisionId: first, baseRevisionId: live.id, stale: false });
+    expect(homeHeading((await sitePreview(t.db, { organizationId: t.organizationId, revisionId: first })).pages)).toBe('One');
+    await expect(pgQuery(`update public.public_site_revisions set navigation = '[]', frame = '{}', pages = pages || pages where id = $1`, [first])).rejects.toThrow();
+
+    // Saved from an older version somebody still had open: both are kept.
+    const third = await save(first, 'Also from one');
+    state = (await siteEditorState(t.db, t.organizationId))!;
+    expect(state.history.map((entry) => entry.status)).toEqual(['draft', 'saved', 'saved', 'published']);
+
+    await nameSiteVersion(t.db, { organizationId: t.organizationId, revisionId: first, name: '  Spring  ' });
+    const reopened = await createSiteDraft(t.db, { organizationId: t.organizationId, fromRevisionId: first });
+    state = (await siteEditorState(t.db, t.organizationId))!;
+    expect(homeHeading(state.working!.pages)).toBe('One');
+    expect(state.history.find((entry) => entry.id === third)!.status).toBe('saved');
+    expect(state.history.find((entry) => entry.id === first)!.name).toBe('Spring');
+
+    // Back to the live one: no copy of it is made.
+    const count = await revisionCount(t);
+    expect(await createSiteDraft(t.db, { organizationId: t.organizationId, fromRevisionId: live.id })).toBe(live.id);
+    state = (await siteEditorState(t.db, t.organizationId))!;
+    expect([state.working, await revisionCount(t)]).toEqual([null, count]);
+    expect(state.history.find((entry) => entry.id === reopened)!.status).toBe('saved');
+  });
+
+  it('lets a website editor save and send for review, and only a manager publish, reviewed or not (20261226210000)', async () => {
+    const t = await publishedSite('versions-review', 'Live');
+    const live = (await siteEditorState(t.db, t.organizationId))!.published!;
+    const editor = await signUp('versions-editor');
+    const roleId = await createRole(t.db, { organizationId: t.organizationId, name: 'Website editor', capabilities: ['website.edit'] });
+    await addMember(t.db, { organizationId: t.organizationId, email: editor.email, displayName: 'Edie', roleId });
+    const content = (heading: string) => ({ navigation: live.navigation, pages: live.pages.map((page) => (page.isHome ? { ...page, sections: page.sections.map((section, index) => (index === 0 ? { ...section, heading } : section)) } : page)) });
+
+    const theirs = await updateSiteDraft(editor.db, { organizationId: t.organizationId, revisionId: live.id, content: content('Edited') });
+    await submitSiteRevision(editor.db, t.organizationId, theirs);
+    await expect(publishSiteRevision(editor.db, t.organizationId, theirs)).rejects.toThrow(/insufficient privilege/i);
+    expect((await siteEditorState(editor.db, t.organizationId))!.history[0]).toMatchObject({ status: 'in_review', savedBy: 'Edie' });
+
+    // A save after sending is a new version, no longer in review; the manager publishes it without one.
+    const newer = await updateSiteDraft(editor.db, { organizationId: t.organizationId, revisionId: theirs, content: content('Edited again') });
+    await publishSiteRevision(t.db, t.organizationId, newer);
+    const state = (await siteEditorState(t.db, t.organizationId))!;
+    expect(state.published!.id).toBe(newer);
+    expect(state.history.map((entry) => entry.status)).toEqual(['published', 'saved', 'archived']);
   });
 
   it('keeps discarding, restoring and reading revision standing to the business and its managers', async () => {

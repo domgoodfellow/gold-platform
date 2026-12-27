@@ -122,24 +122,20 @@ const structure = (page: Page) => page.getByRole('navigation', { name: 'Website 
 const inspector = (page: Page) => page.locator('[data-part="composition"]');
 const canvas = (page: Page) => page.locator('iframe[title^="Canvas"]').first().contentFrame();
 
-/** A current draft to work in: a stale one is discarded first, and one is created if none is open. */
+/** The live version to work from: a newer or older one on screen gives way to it, and stays in history. */
 async function freshDraft(page: Page, studio: string) {
   await page.goto(studio);
-  const stale = page.getByText('Draft is based on an older revision.');
-  const create = page.getByRole('button', { name: /^Create draft/ });
-  await expect(stale.or(create).or(structure(page).getByRole('button', { name: 'Add section' })).first()).toBeVisible();
-  if (await stale.isVisible()) {
-    await discard(page);
-    await expect(create).toBeVisible();
-  }
-  if (await create.isVisible()) await create.click();
+  const name = page.locator('[data-working-revision]');
+  await expect(name).toBeVisible();
+  if (!(await name.innerText()).includes('Live')) await discard(page);
   await expect(structure(page).getByRole('button', { name: 'Add section' })).toBeVisible();
 }
 
 async function discard(page: Page) {
-  await page.getByRole('button', { name: 'Discard draft' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: /^Discard revision/ }).click();
-  await expect(page.getByRole('button', { name: /^Create draft/ })).toBeVisible();
+  const name = page.locator('[data-working-revision]');
+  await name.click();
+  await page.getByRole('list', { name: 'Versions' }).getByRole('listitem').filter({ hasText: 'Live' }).getByRole('button', { name: /^Open version/ }).click();
+  await expect(name).toContainText('Live');
 }
 
 async function openPage(page: Page, name: string) {
@@ -167,13 +163,12 @@ async function selectComposition(page: Page) {
 
 async function save(page: Page) {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('span[role="status"]', { hasText: /^Draft saved/ })).toBeVisible();
+  await expect(page.locator('span[role="status"]', { hasText: /^Saved/ })).toBeVisible();
 }
 
 async function publish(page: Page) {
-  await page.getByRole('button', { name: 'Send for review' }).click();
   await page.getByRole('button', { name: 'Publish' }).click();
-  await expect(page.getByRole('button', { name: /^Create draft/ })).toBeVisible();
+  await expect(page.locator('[data-working-revision]')).toContainText('Live');
 }
 
 /** A visitor's own look at a public page: a browser with nobody signed in. */
@@ -252,7 +247,6 @@ test.describe.serial('Studio visual compositions', () => {
     await live.close();
 
     // B: another piece's shape and the motion, published over A.
-    await page.getByRole('button', { name: /^Create draft/ }).click();
     await openPage(page, 'Home');
     await selectComposition(page);
     await inspector(page).getByRole('button', { name: 'AI and automation', exact: true }).click();
@@ -270,9 +264,9 @@ test.describe.serial('Studio visual compositions', () => {
     expect(markupB).not.toBe(markupA);
     await live.close();
 
-    // Restore A as a draft: the public site keeps B until it is published.
-    await page.getByRole('button', { name: 'History' }).click();
-    await page.getByRole('button', { name: `Restore revision ${revisionA.number} as a draft` }).click();
+    // Open A again: the public site keeps B until it is published.
+    await page.locator('[data-working-revision]').click();
+    await page.getByRole('button', { name: `Open version ${revisionA.number}`, exact: true }).click();
     await expect(structure(page).getByRole('button', { name: 'Add section' })).toBeVisible();
     const restored = await workingRevision(fixture.organizationId);
     expect(restored).not.toBe(revisionA.id);
@@ -344,7 +338,6 @@ test.describe.serial('Studio visual compositions', () => {
     await live.close();
 
     // Edited and published alone: the Dialer changes, the homepage does not.
-    await page.getByRole('button', { name: /^Create draft/ }).click();
     await openPage(page, 'Dialer');
     await selectComposition(page);
     await setRange(inspector(page).getByLabel('Separation', { exact: true }), 0.5);
@@ -443,7 +436,6 @@ test.describe.serial('Studio visual compositions', () => {
     await publish(page);
     const published = await publishedRevision(fixture.organizationId);
     const before = await pagesOf(published.id);
-    await page.getByRole('button', { name: /^Create draft/ }).click();
     await openPage(page, 'Three');
     await selectComposition(page);
     await setRange(inspector(page).getByLabel('Glow', { exact: true }), 0.9);

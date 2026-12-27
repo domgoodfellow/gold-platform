@@ -12646,6 +12646,7 @@ export type Database = {
           discarded_by: string | null
           frame: Json | null
           id: string
+          name: string | null
           navigation: Json
           organization_id: string
           pages: Json
@@ -12669,6 +12670,7 @@ export type Database = {
           discarded_by?: string | null
           frame?: Json | null
           id?: string
+          name?: string | null
           navigation?: Json
           organization_id: string
           pages: Json
@@ -12692,6 +12694,7 @@ export type Database = {
           discarded_by?: string | null
           frame?: Json | null
           id?: string
+          name?: string | null
           navigation?: Json
           organization_id?: string
           pages?: Json
@@ -12725,6 +12728,85 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "public_sites"
             referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      public_site_shares: {
+        Row: {
+          answers: Json
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          last_viewed_at: string | null
+          organization_id: string
+          recipient: string | null
+          responded_at: string | null
+          responded_name: string | null
+          response: string | null
+          response_note: string | null
+          revision_id: string
+          revoked_at: string | null
+          site_id: string
+          token: string
+        }
+        Insert: {
+          answers?: Json
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          last_viewed_at?: string | null
+          organization_id: string
+          recipient?: string | null
+          responded_at?: string | null
+          responded_name?: string | null
+          response?: string | null
+          response_note?: string | null
+          revision_id: string
+          revoked_at?: string | null
+          site_id: string
+          token: string
+        }
+        Update: {
+          answers?: Json
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          last_viewed_at?: string | null
+          organization_id?: string
+          recipient?: string | null
+          responded_at?: string | null
+          responded_name?: string | null
+          response?: string | null
+          response_note?: string | null
+          revision_id?: string
+          revoked_at?: string | null
+          site_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_site_shares_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_site_shares_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_site_shares_revision_in_site"
+            columns: ["organization_id", "site_id", "revision_id"]
+            isOneToOne: false
+            referencedRelation: "public_site_revisions"
+            referencedColumns: ["organization_id", "site_id", "id"]
           },
         ]
       }
@@ -12769,38 +12851,51 @@ export type Database = {
           created_at: string
           created_by: string | null
           current_published_revision_id: string | null
+          customer_id: string | null
           default_locale: string
           id: string
+          identity: Json | null
           organization_id: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
           current_published_revision_id?: string | null
+          customer_id?: string | null
           default_locale?: string
           id?: string
+          identity?: Json | null
           organization_id: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
           current_published_revision_id?: string | null
+          customer_id?: string | null
           default_locale?: string
           id?: string
+          identity?: Json | null
           organization_id?: string
         }
         Relationships: [
           {
+            foreignKeyName: "public_sites_customer_same_org"
+            columns: ["organization_id", "customer_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
             foreignKeyName: "public_sites_organization_id_fkey"
             columns: ["organization_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "public_sites_organization_id_fkey"
             columns: ["organization_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "platform_tenants"
             referencedColumns: ["id"]
           },
@@ -17417,6 +17512,16 @@ export type Database = {
           window_starts_at: string
         }[]
       }
+      answer_public_site_share: {
+        Args: {
+          p_name: string
+          p_note?: string
+          p_response: string
+          p_revision_id: string
+          p_token: string
+        }
+        Returns: undefined
+      }
       apply_contact_import_run: {
         Args: { p_organization_id: string; p_run_id: string }
         Returns: undefined
@@ -17986,6 +18091,10 @@ export type Database = {
           tenant_organization_id: string
         }[]
       }
+      client_websites: {
+        Args: { p_organization_id: string }
+        Returns: Json
+      }
       commit_integration_resource_sync: {
         Args: {
           p_complete: boolean
@@ -18300,11 +18409,20 @@ export type Database = {
         Returns: string
       }
       create_public_site: {
-        Args: { p_organization_id: string; p_template_key?: string }
+        Args: { p_customer_id?: string; p_organization_id: string; p_template_key?: string }
         Returns: string
       }
       create_public_site_draft: {
         Args: { p_from_revision_id?: string; p_organization_id: string }
+        Returns: string
+      }
+      create_public_site_share: {
+        Args: {
+          p_days?: number
+          p_organization_id: string
+          p_recipient?: string
+          p_revision_id: string
+        }
         Returns: string
       }
       create_recurring_price_book_item: {
@@ -18906,6 +19024,15 @@ export type Database = {
         Args: { p_proposal_id: string }
         Returns: string
       }
+      hand_over_client_website: {
+        Args: {
+          p_organization_id: string
+          p_revision_id: string
+          p_to_organization_id: string
+          p_without_approval?: boolean
+        }
+        Returns: string
+      }
       handle_website_conversation: {
         Args: {
           p_action: string
@@ -19219,6 +19346,14 @@ export type Database = {
           period_end: string
           wanted: boolean
         }[]
+      }
+      name_public_site_version: {
+        Args: {
+          p_name: string
+          p_organization_id: string
+          p_revision_id: string
+        }
+        Returns: undefined
       }
       open_call: {
         Args: {
@@ -19688,6 +19823,14 @@ export type Database = {
           usage_event_id: string
         }[]
       }
+      point_public_site_share: {
+        Args: {
+          p_organization_id: string
+          p_revision_id: string
+          p_share_id: string
+        }
+        Returns: undefined
+      }
       portal_context: {
         Args: never
         Returns: {
@@ -19803,7 +19946,7 @@ export type Database = {
         }[]
       }
       public_site_editor_state: {
-        Args: { p_organization_id: string }
+        Args: { p_organization_id: string; p_site_id?: string }
         Returns: Json
       }
       public_site_preview: {
@@ -20934,6 +21077,10 @@ export type Database = {
         Args: { p_delegation_id: string; p_organization_id: string }
         Returns: undefined
       }
+      revoke_public_site_share: {
+        Args: { p_organization_id: string; p_share_id: string }
+        Returns: undefined
+      }
       rotate_secret_reference: {
         Args: {
           p_label?: string
@@ -20997,6 +21144,10 @@ export type Database = {
           p_workspace: string
         }
         Returns: string
+      }
+      save_client_website_details: {
+        Args: { p_details: Json; p_organization_id: string; p_site_id: string }
+        Returns: undefined
       }
       save_commercial_draft_scenario: {
         Args: {
@@ -21593,6 +21744,10 @@ export type Database = {
         }
         Returns: string
       }
+      shared_public_site: {
+        Args: { p_token: string }
+        Returns: Json
+      }
       skip_undecided_import_rows: {
         Args: { p_organization_id: string; p_run_id: string }
         Returns: number
@@ -21911,7 +22066,7 @@ export type Database = {
           p_pages: Json
           p_revision_id: string
         }
-        Returns: undefined
+        Returns: string
       }
       update_resource_availability_exception: {
         Args: {

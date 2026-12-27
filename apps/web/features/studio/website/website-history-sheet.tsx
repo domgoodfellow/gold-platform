@@ -1,10 +1,14 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
+import { cx, FOCUS_RING } from '@/components/class-names';
 import { Button, ButtonLink } from '@/components/controls/button';
-import { ErrorText, Hint } from '@/components/controls/inputs';
-import { DividedList, EmptyState } from '@/components/surfaces/section';
+import { ConfirmSubmit } from '@/components/controls/confirm-submit';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ErrorText, TextInput } from '@/components/controls/inputs';
+import { DividedList } from '@/components/surfaces/section';
 import { StatePill } from '@/components/operational/primitives';
 import {
   PageDrawer,
@@ -14,7 +18,7 @@ import {
   PageDrawerTrigger,
 } from '@/components/panels/page-drawer';
 import type { RevisionHistoryEntry } from '@/lib/domain/public-site/public-site';
-import { createDraftAction, type WebsiteActionState } from '@/features/studio/website/actions';
+import { createDraftAction, nameVersionAction, type WebsiteActionState } from '@/features/studio/website/actions';
 
 /** In the business's own time zone, so the server and the browser write the same words. */
 const formatWhen = (value: string, timeZone: string) =>
@@ -22,76 +26,97 @@ const formatWhen = (value: string, timeZone: string) =>
 
 const INITIAL: WebsiteActionState = { error: null };
 
-const STATUS: Record<RevisionHistoryEntry['status'], string> = {
-  draft: 'Draft', in_review: 'In review', published: 'Published', archived: 'Archived', discarded: 'Discarded',
-};
+/** What each version is now, for someone reading the list. The newest and the live one say so themselves. */
+const STANDING: Partial<Record<RevisionHistoryEntry['status'], string>> = { in_review: 'In review', archived: 'Was live', discarded: 'Discarded' };
 
+function Version({ organizationId, timezone, version, current, live, dirty, openAction, opening }: {
+  organizationId: string; timezone: string; version: RevisionHistoryEntry; current: boolean; live: boolean; dirty: boolean;
+  openAction: (formData: FormData) => void; opening: boolean;
+}) {
+  const [naming, setNaming] = useState(false);
+  const [nameState, nameAction, savingName] = useActionState(nameVersionAction, INITIAL);
+  const [processed, setProcessed] = useState(nameState);
+  if (nameState !== processed) { setProcessed(nameState); if (nameState.success) setNaming(false); }
+  const formId = `open-version-${version.id}`;
+  return (
+    <li className="grid gap-1 py-3" aria-current={current ? 'true' : undefined}>
+      <div className="flex justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2 font-medium"><span className="truncate">{version.name ?? `Version ${version.number}`}</span>{live ? <StatePill tone="success">Live</StatePill> : null}{current ? <StatePill tone="neutral">On screen</StatePill> : null}</span>
+        <span className="shrink-0 text-muted">{version.name ? `Version ${version.number}` : ''}{version.name && STANDING[version.status] ? ' · ' : ''}{STANDING[version.status] ?? ''}</span>
+      </div>
+      <span className="text-xs text-subtle">
+        {version.createdSource === 'migration' ? 'Saved by a GildOps release' : version.savedBy ? `Saved by ${version.savedBy}` : 'Saved in Studio'}, {formatWhen(version.updatedAt ?? version.createdAt, timezone)}
+      </span>
+      {version.publishedAt ? <span className="text-xs text-subtle">Went live {formatWhen(version.publishedAt, timezone)}{version.archivedAt ? `, replaced ${formatWhen(version.archivedAt, timezone)}` : ''}</span> : null}
+      {naming ? (
+        <form action={nameAction} className="flex items-center gap-2 pt-1">
+          <input type="hidden" name="organizationId" value={organizationId} />
+          <input type="hidden" name="revisionId" value={version.id} />
+          <TextInput name="name" defaultValue={version.name ?? ''} maxLength={80} autoFocus aria-label={`Name for version ${version.number}`} />
+          <Button size="small" disabled={savingName}>Save name</Button>
+          <Button type="button" tone="text" size="small" onClick={() => setNaming(false)}>Cancel</Button>
+        </form>
+      ) : (
+        <div className="flex flex-wrap gap-2 pt-1">
+          {current ? null : (
+            <>
+              <form id={formId} action={openAction}>
+                <input type="hidden" name="organizationId" value={organizationId} />
+                <input type="hidden" name="fromRevisionId" value={version.id} />
+                {dirty ? null : <Button tone="secondary" size="small" disabled={opening} aria-label={`Open version ${version.number}`}>Open</Button>}
+              </form>
+              {dirty ? <ConfirmSubmit formId={formId} label="Open" ariaLabel={`Open version ${version.number}`} confirmLabel={`Open version ${version.number}`} description="Your unsaved changes will be lost. Save first to keep them as a version." tone="secondary" size="small" pending={opening} /> : null}
+            </>
+          )}
+          <ButtonLink tone="secondary" size="small" href={`/preview/${organizationId}/${version.id}`} target="_blank" aria-label={`View version ${version.number}`}>View</ButtonLink>
+          <Button type="button" tone="text" size="small" onClick={() => setNaming(true)} aria-label={`${version.name ? 'Rename' : 'Name'} version ${version.number}`}>{version.name ? 'Rename' : 'Name'}</Button>
+        </div>
+      )}
+      <ErrorText>{nameState.error}</ErrorText>
+    </li>
+  );
+}
 
 /**
- * Revision history: every content revision of the whole website, newest first, with the published
- * one and the working one named. Restoring copies a revision forward into a new draft — history is
- * never rewritten — so it needs no draft to be open; with one open, the blocker says what to do.
- * Opening history, or a revision's preview from it, changes nothing.
+ * Every version of the whole website, newest first, with the live one and the one on screen named.
+ * Opening one makes a copy of it the newest version, so nothing already saved is rewritten or lost.
+ * Opening history, or a version's preview from it, changes nothing.
  *
  * `open`/`onOpenChange` let the workbench open it from a link (`?panel=history`).
  */
-export function WebsiteHistorySheet({ organizationId, timezone, history, workingId, publishedId, open, onOpenChange }: {
+export function WebsiteHistorySheet({ organizationId, timezone, history, currentId, publishedId, dirty, open, onOpenChange, children }: {
   organizationId: string;
   timezone: string;
   history: RevisionHistoryEntry[];
-  workingId: string | null;
+  currentId: string;
   publishedId: string | null;
+  /** Unsaved changes on screen, which opening another version would lose. */
+  dirty: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The version on screen, in words: what opens the list. */
+  children: ReactNode;
 }) {
   const [state, action, pending] = useActionState(createDraftAction, INITIAL);
+  const [notable, setNotable] = useState(false);
   useEffect(() => { if (state.success) toast.success(state.success); }, [state]);
-  const canRestore = workingId === null;
+  const shown = notable ? history.filter((version) => version.name || version.publishedAt || version.id === currentId) : history;
   return (
     <PageDrawer widthKey="studio.website.revision-history" open={open} onOpenChange={onOpenChange}>
       <PageDrawerTrigger asChild>
-        <Button tone="text" size="small">History</Button>
+        <button type="button" title="All versions" className={cx('-mx-1.5 flex min-w-0 items-center gap-1 rounded-md px-1.5 text-left text-sm font-medium hover:bg-hover', FOCUS_RING)}>{children}<ChevronDown aria-hidden className="size-4 shrink-0 text-muted" /></button>
       </PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader>
-          <PageDrawerTitle>Revision history</PageDrawerTitle>
+          <PageDrawerTitle>Versions</PageDrawerTitle>
         </PageDrawerHeader>
         <ErrorText>{state.error}</ErrorText>
-        {!canRestore ? <Hint>Discard or publish the working draft to restore an earlier revision.</Hint> : null}
-        {history.length === 0 ? (
-          <EmptyState>No revisions yet.</EmptyState>
-        ) : (
-          <DividedList className="text-sm" aria-label="Revisions">
-            {history.map((revision) => {
-              const role = revision.id === publishedId ? { label: 'Live', tone: 'success' as const } : revision.id === workingId ? { label: 'Working', tone: 'neutral' as const } : null;
-              return (
-                <li key={revision.id} className="grid gap-1 py-3" aria-current={revision.id === workingId ? 'true' : undefined}>
-                  <div className="flex justify-between gap-3">
-                    <span className="flex items-center gap-2 font-medium">Revision {revision.number}{role ? <StatePill tone={role.tone}>{role.label}</StatePill> : null}</span>
-                    <span className="text-muted">{STATUS[revision.status]}</span>
-                  </div>
-                  <span className="text-xs text-subtle">
-                    {revision.createdSource === 'migration' ? 'Written by a GildOps release' : 'Created in Studio'} {formatWhen(revision.createdAt, timezone)}
-                    {revision.copiedFromRevisionNumber !== null ? ` · from revision ${revision.copiedFromRevisionNumber}` : ''}
-                  </span>
-                  {revision.publishedAt ? <span className="text-xs text-subtle">Published {formatWhen(revision.publishedAt, timezone)}</span> : null}
-                  {revision.archivedAt ? <span className="text-xs text-subtle">Replaced {formatWhen(revision.archivedAt, timezone)}</span> : null}
-                  {revision.discardedAt ? <span className="text-xs text-subtle">Discarded {formatWhen(revision.discardedAt, timezone)}</span> : null}
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    <ButtonLink tone="secondary" size="small" href={`/preview/${organizationId}/${revision.id}`} target="_blank" aria-label={`View revision ${revision.number}`}>View</ButtonLink>
-                    {revision.id !== workingId && revision.id !== publishedId ? (
-                      <form action={action}>
-                        <input type="hidden" name="organizationId" value={organizationId} />
-                        <input type="hidden" name="fromRevisionId" value={revision.id} />
-                        <Button tone="secondary" size="small" disabled={pending || !canRestore} aria-label={`Restore revision ${revision.number} as a draft`}>Restore as draft</Button>
-                      </form>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </DividedList>
-        )}
+        <label className="flex items-center gap-2 text-sm"><Checkbox checked={notable} onCheckedChange={(checked) => setNotable(checked === true)} />Only named and live versions</label>
+        <DividedList className="text-sm" aria-label="Versions">
+          {shown.map((version) => (
+            <Version key={version.id} organizationId={organizationId} timezone={timezone} version={version} current={version.id === currentId} live={version.id === publishedId} dirty={dirty} openAction={action} opening={pending} />
+          ))}
+        </DividedList>
       </PageDrawerContent>
     </PageDrawer>
   );

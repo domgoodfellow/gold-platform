@@ -386,7 +386,7 @@ export const PublicWebsiteSnapshotSchema = z.object({
   organizationId: z.string().uuid(),
   revisionId: z.string().uuid(),
   revisionNumber: z.number().int().positive(),
-  status: z.enum(['draft', 'in_review', 'published', 'archived', 'discarded']),
+  status: z.enum(['draft', 'in_review', 'saved', 'published', 'archived', 'discarded']),
   pages: z.array(WebsitePageSchema),
   navigation: z.array(NavigationItemSchema),
   /** Present only when GildOps' website has changed its frame. */
@@ -467,7 +467,7 @@ export const SectionPatternsSchema = z.array(SectionPatternSchema);
 export const SiteExperienceSchema = z.enum(['gildops_marketing', 'organization_website']);
 export type SiteExperience = z.infer<typeof SiteExperienceSchema>;
 
-export const RevisionStatusSchema = z.enum(['draft', 'in_review', 'published', 'archived', 'discarded']);
+export const RevisionStatusSchema = z.enum(['draft', 'in_review', 'saved', 'published', 'archived', 'discarded']);
 
 const RevisionSchema = z.object({
   id: z.string().uuid(), number: z.number().int(), status: RevisionStatusSchema,
@@ -487,10 +487,48 @@ const RevisionSchema = z.object({
   stale: z.boolean().default(false),
 });
 
-/** What the editor reads: the published revision, the one working revision, and the history. */
+/** Who a client's website speaks for, while it is built in somebody else's account. */
+export const ClientIdentitySchema = z.object({
+  customerId: z.string().uuid(),
+  displayName: z.string(), tagline: z.string().nullable().default(null), intro: z.string().nullable().default(null),
+  contactEmail: z.string().nullable().default(null), contactPhone: z.string().nullable().default(null),
+  address: z.string().nullable().default(null), accent: z.string().nullable().default(null),
+});
+export type ClientIdentity = z.infer<typeof ClientIdentitySchema>;
+
+export const ShareResponseSchema = z.enum(['approved', 'changes_requested']);
+
+/** A private link to one version, and what whoever holds it answered. */
+const ShareSchema = z.object({
+  id: z.string().uuid(), token: z.string(), revisionId: z.string().uuid(), number: z.number().int(),
+  recipient: z.string().nullable(), createdAt: z.string(), expiresAt: z.string(), viewedAt: z.string().nullable(),
+  response: ShareResponseSchema.nullable(), note: z.string().nullable(), respondedName: z.string().nullable(), respondedAt: z.string().nullable(),
+  answers: z.array(z.object({ number: z.number().int(), response: ShareResponseSchema, note: z.string().nullable(), name: z.string(), at: z.string() })),
+}).transform((share) => ({ ...share, ended: Date.parse(share.expiresAt) <= Date.now() }));
+export type SiteShare = z.infer<typeof ShareSchema>;
+
+/** One website a business is building for a customer, as a list shows it. */
+export const ClientWebsitesSchema = z.array(z.object({
+  siteId: z.string().uuid(), customerId: z.string().uuid(), name: z.string(),
+  versionId: z.string().uuid(), versionNumber: z.number().int(), status: RevisionStatusSchema, savedAt: z.string(),
+  response: ShareResponseSchema.nullable(), respondedAt: z.string().nullable(), answeredVersionNumber: z.number().int().nullable(),
+}));
+export type ClientWebsite = z.infer<typeof ClientWebsitesSchema>[number];
+
+/** What a private link opens: one version, who sent it, and the answer so far. */
+export const SharedSiteSchema = z.object({
+  site: PublicWebsiteSnapshotSchema, experience: SiteExperienceSchema, from: z.string(), recipient: z.string().nullable(),
+  response: ShareResponseSchema.nullable(), note: z.string().nullable(), respondedName: z.string().nullable(), respondedAt: z.string().nullable(),
+});
+export type SharedSite = z.infer<typeof SharedSiteSchema>;
+
+/** What the editor reads: the published revision, the one working revision, the history and the links. */
 export const WebsiteEditorStateSchema = z.object({
   siteId: z.string().uuid(),
   experience: SiteExperienceSchema.default('organization_website'),
+  /** The customer it is for; null for the business's own website. */
+  client: ClientIdentitySchema.nullable().default(null),
+  shares: z.array(ShareSchema).default([]),
   published: RevisionSchema.nullable(),
   working: RevisionSchema.nullable(),
   history: z.array(z.object({
@@ -498,6 +536,9 @@ export const WebsiteEditorStateSchema = z.object({
     createdSource: z.enum(['migration', 'account']).default('account'),
     publishedAt: z.string().nullable(), archivedAt: z.string().nullable(),
     discardedAt: z.string().nullable().default(null),
+    updatedAt: z.string().nullable().default(null),
+    name: z.string().nullable().default(null),
+    savedBy: z.string().nullable().default(null),
     copiedFromRevisionNumber: z.number().int().nullable().default(null),
   })),
 });

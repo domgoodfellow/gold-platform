@@ -98,9 +98,9 @@ describe('Home attention classification', () => {
     const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
     const summary = { workingTotal: 2, draftTotal: 3, working: [{ id: id(1), status: 'draft', revision_number: 5, created_at: NOW }, { id: id(2), status: 'in_review', revision_number: 4, created_at: NOW }], drafts: [{ id: id(3), form_id: id(4), name: 'Intake form', created_at: NOW }], published: [] };
     const studio = await readStudioHome(context({ rpc: async () => ({ data: summary, error: null }) }));
-    expect(studio.attention.map(row => [row.title, row.kind, row.status])).toEqual([['Website revision 4', 'review', 'In review']]);
+    expect(studio.attention.map(row => [row.title, row.kind, row.status])).toEqual([['Website version 4', 'review', 'In review']]);
     expect(studio.attention.some(row => row.category === 'form-draft')).toBe(false);
-    expect(studio.categories).toEqual([expect.objectContaining({ key: 'website-revision', label: 'Website revision awaiting review', total: 1 })]);
+    expect(studio.categories).toEqual([expect.objectContaining({ key: 'website-revision', label: 'Website version awaiting review', total: 1 })]);
     // Beyond the bounded preview the number awaiting review is unknown, so no total is claimed.
     const bounded = await readStudioHome(context({ rpc: async () => ({ data: { ...summary, workingTotal: 9 }, error: null }) }));
     expect(bounded.categories).toEqual([]);

@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import type { PageTemplate, SectionPattern, SiteTemplate, WebsiteContent, WebsiteSection } from '@/lib/domain/public-site/schema';
+import type { ClientIdentity, PageTemplate, SectionPattern, SiteShare, SiteTemplate, WebsiteContent, WebsiteSection } from '@/lib/domain/public-site/schema';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { ConfirmSubmit } from '@/components/controls/confirm-submit';
@@ -17,9 +17,7 @@ import {
 import type { CompositionTemplate, EditorRevision, PublicWebsiteSnapshot, RevisionHistoryEntry, SiteExperience } from '@/lib/domain/public-site/public-site';
 import {
   createDraftAction,
-  discardDraftAction,
   publishRevisionAction,
-  restartFromPublishedAction,
   saveDraftAction,
   compositionTemplateDocumentAction,
   saveCompositionTemplateAction,
@@ -40,10 +38,11 @@ import { NavigationEditor } from './navigation-editor';
 import { ColoursInspector, FooterInspector, HeaderInspector } from './frame-inspector';
 import { CreateWebsite } from './create-website';
 import { WebsiteHistorySheet } from './website-history-sheet';
+import { ShareSheet } from './share-sheet';
+import { ClientDetails, HandOver, type AccountChoice } from './client-websites';
 import { HOME_STARTER_OVERVIEW, homeStarter } from '@/features/marketing-site/home-starter';
 import { builtInPage, builtInRest, BUILT_IN_PAGES, isServedPath, pageOffering, SERVED_PATHS, servedFromWebsite } from '@/lib/marketing/pages';
 import { isSection, type FormOption, type Selection } from './types';
-import { Card } from '@/components/surfaces/card';
 
 type Mode = 'map' | 'edit' | 'preview';
 const MODES: { value: Mode; label: string }[] = [{ value: 'map', label: 'Map' }, { value: 'edit', label: 'Edit' }, { value: 'preview', label: 'Preview' }];
@@ -83,74 +82,58 @@ function useHistoryPanel(initiallyOpen: boolean) {
   return { open, onOpenChange };
 }
 
-/** No working revision: the website is published and nothing is being changed. */
-function NoDraftState({ organizationId, timezone, published, history, historyOpen }: { organizationId: string; timezone: string; published: EditorRevision | null; history: RevisionHistoryEntry[]; historyOpen: boolean }) {
-  const [createState, createAction, creating] = useActionState(createDraftAction, INITIAL);
-  useActionFeedback(createState);
-  const panel = useHistoryPanel(historyOpen);
-  return (
-    <div className="grid min-w-0 gap-4">
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-3 flex-row">
-        <span className="text-sm font-medium">{published ? `Revision ${published.number} · Published` : 'Nothing published'}</span>
-        <div className="flex flex-wrap items-center gap-2">
-          <WebsiteHistorySheet organizationId={organizationId} timezone={timezone} history={history} workingId={null} publishedId={published?.id ?? null} {...panel} />
-          {published ? <ButtonLink tone="secondary" size="small" href={`/preview/${organizationId}/${published.id}`} target="_blank">View published</ButtonLink> : null}
-          <form action={createAction}>
-            <input type="hidden" name="organizationId" value={organizationId} />
-            <Button size="small" disabled={creating}>{published ? 'Create draft from published website' : 'Create draft'}</Button>
-          </form>
-        </div>
-      </Card>
-      <ErrorText>{createState.error}</ErrorText>
-    </div>
-  );
-}
-
-/**
- * The working revision's standing against the published one. Only a stale draft — started before
- * the revision visitors now see — gets a persistent alert: publishing it would replace newer content.
- * It offers both ways forward: look at the published revision, or set this draft aside and edit a
- * new one started from it (ADR-058: never merged automatically).
- */
-function StaleAlert({ organizationId, working, published, dirty }: { organizationId: string; working: EditorRevision; published: EditorRevision | null; dirty: boolean }) {
-  const [restartState, restartAction, restarting] = useActionState(restartFromPublishedAction, INITIAL);
-  useActionFeedback(restartState);
-  if (!working.stale || !published) return null;
-  const formId = `restart-${working.id}`;
+/** The website went live from another version after this one was started: publishing would replace it. */
+function StaleAlert({ organizationId, version, published, dirty }: { organizationId: string; version: EditorRevision; published: EditorRevision | null; dirty: boolean }) {
+  const [openState, openAction, opening] = useActionState(createDraftAction, INITIAL);
+  useActionFeedback(openState);
+  if (!version.stale || !published) return null;
+  const formId = `open-live-${version.id}`;
   return (
     <Alert variant="warning" data-stale-draft>
-      <AlertTitle>Draft is based on an older revision.</AlertTitle>
+      <AlertTitle>The live website is newer than this version.</AlertTitle>
       <AlertDescription>
-        <p>Publishing this draft would replace revision {published.number}.</p>
-        <form id={formId} action={restartAction}>
+        <p>Version {published.number} went live after this one was started. Publishing this one would replace it.</p>
+        <form id={formId} action={openAction}>
           <input type="hidden" name="organizationId" value={organizationId} />
-          <input type="hidden" name="revisionId" value={working.id} />
+          <input type="hidden" name="fromRevisionId" value={published.id} />
         </form>
         <div className="mt-2 flex flex-wrap gap-2">
           <ConfirmSubmit
             formId={formId}
-            label={`Edit revision ${published.number} instead`}
-            confirmLabel={`Start from revision ${published.number}`}
-            description={`Revision ${working.number}${dirty ? ' and your unsaved changes' : ''} will be discarded; it stays in history and can be restored. A new draft starts from revision ${published.number}, the published website.`}
+            label={`Edit version ${published.number} instead`}
+            confirmLabel={`Open version ${published.number}`}
+            description={dirty ? `Your unsaved changes will be lost. Save first to keep them as a version.` : `Version ${version.number} stays in history and can be opened again.`}
             tone="secondary"
             size="small"
-            pending={restarting}
+            pending={opening}
           />
-          <ButtonLink tone="secondary" size="small" href={`/preview/${organizationId}/${published.id}`} target="_blank">View revision {published.number}</ButtonLink>
+          <ButtonLink tone="secondary" size="small" href={`/preview/${organizationId}/${published.id}`} target="_blank">View version {published.number}</ButtonLink>
         </div>
-        <ErrorText>{restartState.error}</ErrorText>
+        <ErrorText>{openState.error}</ErrorText>
       </AlertDescription>
     </Alert>
   );
 }
 
-function Editor({ organizationId, timezone, frame, working, published, history, forms, pageTemplates, sectionPatterns, historyOpen, compositionTemplates }: {
+/** A website being built for a customer: who for, and where it can be handed over. */
+export type ClientProject = { siteId: string; client: ClientIdentity; accounts: readonly AccountChoice[] };
+
+const contentOf = (version: EditorRevision): WebsiteContent => ({ pages: version.pages, navigation: version.navigation, ...(version.frame === undefined ? {} : { frame: version.frame }) });
+
+function Editor({ organizationId, timezone, frame, version, mayPublish, published, project, shares, origin, history, forms, pageTemplates, sectionPatterns, historyOpen, compositionTemplates }: {
   organizationId: string;
   /** The business's composition templates where compositions are offered (GildOps' own site); null elsewhere. */
   compositionTemplates: CompositionTemplate[] | null;
   timezone: string;
   frame: WebsiteFrame;
-  working: EditorRevision;
+  /** The newest version, or the live one while nothing newer exists. */
+  version: EditorRevision;
+  /** Without it, a version is sent for review instead. */
+  mayPublish: boolean;
+  project: ClientProject | null;
+  shares: readonly SiteShare[];
+  /** This deployment's address, for the links it hands out. */
+  origin: string;
   published: EditorRevision | null;
   history: RevisionHistoryEntry[];
   forms: FormOption[];
@@ -158,12 +141,14 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   sectionPatterns: SectionPattern[];
   historyOpen: boolean;
 }) {
-  const start: WebsiteContent = { pages: working.pages, navigation: working.navigation, ...(working.frame === undefined ? {} : { frame: working.frame }) };
+  const start = contentOf(version);
   const [content, setContent] = useState<WebsiteContent>(start);
   const [submittedSnapshot, setSubmittedSnapshot] = useState(() => JSON.stringify(start));
   const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(start));
-  const [savedAt, setSavedAt] = useState<string | null>(working.updatedAt ?? null);
-  const [pageId, setPageId] = useState(() => (working.pages.find((page) => page.isHome) ?? working.pages[0]!).id);
+  // A copy opened from history keeps its id when another version is opened over it untouched.
+  const opened = `${version.id}:${version.copiedFromRevisionId ?? ''}`;
+  const [shown, setShown] = useState(opened);
+  const [pageId, setPageId] = useState(() => (version.pages.find((page) => page.isHome) ?? version.pages[0]!).id);
   const [selected, setSelected] = useState<Selection>('page');
   const [viewport, setViewport] = useState<Viewport>('desktop');
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -191,26 +176,32 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const [saveState, saveAction, saving] = useActionState(saveDraftAction, INITIAL);
   const [submitState, submitAction, submitting] = useActionState(submitRevisionAction, INITIAL);
   const [publishState, publishAction, publishing] = useActionState(publishRevisionAction, INITIAL);
-  const [discardState, discardAction, discarding] = useActionState(discardDraftAction, INITIAL);
   useActionFeedback(saveState);
   useActionFeedback(submitState);
   useActionFeedback(publishState);
-  useActionFeedback(discardState);
 
-  // A successful save is what makes the just-saved content "the saved draft" — the snapshot Send
-  // for review and the exact /preview route both read from here on. Adjusted during render (the
-  // "previous props" pattern) rather than an effect, since `saveState` changing IS the render.
-  const [processedSaveState, setProcessedSaveState] = useState(saveState);
-  if (saveState !== processedSaveState) {
-    setProcessedSaveState(saveState);
-    if (saveState.success) { setSavedSnapshot(submittedSnapshot); setSavedAt(new Date().toISOString()); }
+  // What was just saved is a version of its own now. Adjusted during render (the "previous props"
+  // pattern) rather than in an effect, since the action's result changing IS the render.
+  const [processed, setProcessed] = useState({ saveState, publishState });
+  if (saveState !== processed.saveState || publishState !== processed.publishState) {
+    const latest = saveState !== processed.saveState ? saveState : publishState;
+    setProcessed({ saveState, publishState });
+    if (latest.versionId) { setSavedSnapshot(submittedSnapshot); }
+  }
+  // A version opened from history, or saved by somebody else, takes the place of what is on screen;
+  // this editor's own save does not, so the page, the selection and undo stay where they are.
+  if (opened !== shown) {
+    setShown(opened);
+    if (version.id !== saveState.versionId && version.id !== publishState.versionId) {
+      setContent(start); setSavedSnapshot(JSON.stringify(start)); setPast([]); setFuture([]); setSelected('page'); setPiece(null);
+      if (!version.pages.some((entry) => entry.id === pageId)) setPageId((version.pages.find((entry) => entry.isHome) ?? version.pages[0]!).id);
+    }
   }
 
   const dirty = JSON.stringify(content) !== savedSnapshot;
 
   useUnsavedChanges(dirty);
 
-  const isDraft = working.status === 'draft';
   const home = content.pages.find((page) => page.isHome) ?? content.pages[0]!;
   const page = content.pages.find((entry) => entry.id === pageId) ?? home;
   const section = isSection(selected) ? page.sections.find((entry) => entry.id === selected.sectionId) ?? null : null;
@@ -220,7 +211,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const builtIn = own ? SERVED_PATHS.filter((slug) => !content.pages.some((entry) => entry.slug === slug)).map((slug) => ({ slug, name: BUILT_IN_PAGES[slug].name })) : [];
 
   const change = (next: WebsiteContent) => {
-    if (!isDraft || next === content) return;
+    if (next === content) return;
     const now = Date.now();
     if (now - changed.current > ONE_STEP) setPast([...past, content].slice(-STEPS));
     changed.current = now;
@@ -253,14 +244,14 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   const identityFields = (
     <>
       <input type="hidden" name="organizationId" value={organizationId} />
-      <input type="hidden" name="revisionId" value={working.id} />
+      <input type="hidden" name="revisionId" value={version.id} />
     </>
   );
-  const previewBase = `/preview/${organizationId}/${working.id}`;
+  const details = project ? <ClientDetails organizationId={organizationId} siteId={project.siteId} client={project.client} /> : undefined;
+  const previewBase = `/preview/${organizationId}/${version.id}`;
   const previewHref = page.isHome ? previewBase : `${previewBase}/${page.slug}`;
   const formNames = Object.fromEntries(forms.map((form) => [form.id, form.name]));
-  const discardFormId = `discard-${working.id}`;
-  const replaceFormId = `replace-${working.id}`;
+  const replaceFormId = `replace-${version.id}`;
 
   const onAddSection = (added: WebsiteSection) => {
     change(addSection(content, page.id, added));
@@ -270,7 +261,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
 
   const structure = (
     <SiteStructure
-      content={content} pageId={page.id} selected={selected} disabled={!isDraft} pageTemplates={pageTemplates} builtIn={builtIn}
+      content={content} pageId={page.id} selected={selected} disabled={false} pageTemplates={pageTemplates} builtIn={builtIn}
       onEditBuiltIn={(slug) => {
         if (!isServedPath(slug)) return;
         const created = builtInPage(slug, newId);
@@ -303,7 +294,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
 
   const navigation = (
     <NavigationEditor
-      content={content} disabled={!isDraft}
+      content={content} disabled={false}
       onAddPage={(id) => change(addNavigationPage(content, id))}
       onAddExternal={() => change(addNavigationExternal(content))}
       onChange={(item) => change(updateNavigationItem(content, item))}
@@ -313,11 +304,11 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
   );
 
   const inspector = (
-    <fieldset ref={inspectorRef} disabled={!isDraft} className="contents">
+    <fieldset ref={inspectorRef} className="contents">
       {selected === 'header' ? (
-        <HeaderInspector organizationId={organizationId} experience={frame.experience} profile={frame.profile} navigation={navigation} content={content.frame} onChange={(header) => change(updateFrame(content, 'header', header))} />
+        <HeaderInspector clientDetails={details} organizationId={organizationId} experience={frame.experience} profile={frame.profile} navigation={navigation} content={content.frame} onChange={(header) => change(updateFrame(content, 'header', header))} />
       ) : selected === 'footer' ? (
-        <FooterInspector organizationId={organizationId} experience={frame.experience} profile={frame.profile} content={content.frame} onChange={(footer) => change(updateFrame(content, 'footer', footer))} />
+        <FooterInspector clientDetails={details} organizationId={organizationId} experience={frame.experience} profile={frame.profile} content={content.frame} onChange={(footer) => change(updateFrame(content, 'footer', footer))} />
       ) : selected === 'colours' ? (
         <ColoursInspector look={content.frame?.look ?? null} onLook={(look) => change(withLook(content, look))} theme={content.frame?.theme} onChange={(theme) => change(updateFrame(content, 'theme', theme))} />
       ) : section ? (
@@ -357,78 +348,67 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
     </fieldset>
   );
 
-  // The persisted draft and the browser's unsaved edits are different things, said separately.
-  const saveStatus = !isDraft
-    ? 'Read-only while in review'
-    : dirty ? 'Unsaved changes' : savedAt ? `Draft saved ${formatWhen(savedAt, timezone)}` : `Draft created ${formatWhen(working.createdAt, timezone)}`;
-  const standing = published
-    ? (published.createdSource === 'migration' ? `Revision ${published.number} is published (by a GildOps release)` : `Revision ${published.number} is published`)
-    : 'Nothing published';
-
+  const live = version.id === published?.id;
+  const approved = shares.some((share) => share.revisionId === version.id && share.response === 'approved');
+  const submitted = version.status === 'in_review';
   const toolbarStart = (
     <div className="grid min-w-0 gap-0.5">
-      <span className="truncate text-sm font-medium" data-working-revision={working.number}>Revision {working.number} · {isDraft ? 'Draft' : 'In review'}</span>
+      <WebsiteHistorySheet organizationId={organizationId} timezone={timezone} history={history} currentId={version.id} publishedId={published?.id ?? null} dirty={dirty} {...panel}>
+        <span data-working-revision={version.number} className="truncate">Version {version.number}{version.name ? ` · ${version.name}` : ''}{live ? ' · Live' : submitted ? ' · In review' : ''}{approved ? ' · Client approved' : ''}</span>
+      </WebsiteHistorySheet>
       <span className="flex min-w-0 flex-wrap gap-x-3 text-xs">
-        <span className={cx(dirty ? 'font-medium text-foreground' : 'text-muted')} role="status">{saveStatus}</span>
-        <span className="text-muted" data-published-revision={published?.number}>{standing}</span>
+        <span className={cx(dirty ? 'font-medium text-foreground' : 'text-muted')} role="status">{dirty ? 'Unsaved changes' : `Saved ${formatWhen(version.updatedAt ?? version.createdAt, timezone)}`}</span>
+        {live || project ? null : <span className="text-muted" data-published-revision={published?.number}>{published ? `Version ${published.number} is live` : 'Nothing is live yet'}</span>}
       </span>
     </div>
   );
 
+  // Publishing takes what is on screen: changes not saved yet are sent along and saved first.
+  const onSend = () => setSubmittedSnapshot(JSON.stringify(content));
+  const unsaved = dirty ? <input type="hidden" name="content" value={JSON.stringify(content)} /> : null;
   const toolbarEnd = (
     <>
       <span className="flex">
         <button type="button" aria-label="Undo" title="Undo" disabled={!past.length} onClick={undo} className={cx('grid size-8 place-items-center rounded-md hover:bg-hover disabled:opacity-30', FOCUS_RING)}><Undo2 aria-hidden className="size-4" /></button>
         <button type="button" aria-label="Redo" title="Redo" disabled={!future.length} onClick={redo} className={cx('grid size-8 place-items-center rounded-md hover:bg-hover disabled:opacity-30', FOCUS_RING)}><Redo2 aria-hidden className="size-4" /></button>
       </span>
-      <WebsiteHistorySheet organizationId={organizationId} timezone={timezone} history={history} workingId={working.id} publishedId={published?.id ?? null} {...panel} />
-      <ButtonLink tone="secondary" size="small" href={previewHref} target="_blank" aria-label="Open the last saved draft in a tab" title="Open the last saved draft in a tab">
+      <ShareSheet organizationId={organizationId} timezone={timezone} versionId={version.id} versionNumber={version.number} shares={shares} clientName={project?.client.displayName ?? null} origin={origin} dirty={dirty} />
+      <ButtonLink tone="secondary" size="small" href={previewHref} target="_blank" aria-label="Open the saved version in a tab" title="Open the saved version in a tab">
         <ExternalLink aria-hidden className="size-4" />
       </ButtonLink>
-      <form id={discardFormId} action={discardAction}>{identityFields}</form>
-      <ConfirmSubmit
-        formId={discardFormId}
-        label="Discard draft"
-        confirmLabel={`Discard revision ${working.number}`}
-        description={`Revision ${working.number}${dirty ? ' and your unsaved changes' : ''} will no longer be edited or published. It stays in history and can be restored. The published website does not change.`}
-        tone="secondary"
-        size="small"
-        pending={discarding}
-      />
-      {isDraft ? (
+      <form action={saveAction} onSubmit={onSend}>
+        {identityFields}
+        <input type="hidden" name="content" value={JSON.stringify(content)} />
+        <Button size="small" tone={mayPublish ? 'secondary' : 'primary'} disabled={saving || !dirty}>{saving ? 'Saving…' : 'Save'}</Button>
+      </form>
+      {project ? <HandOver organizationId={organizationId} versionId={version.id} versionNumber={version.number} approved={approved} accounts={project.accounts} disabled={dirty} /> : null}
+      {!mayPublish ? (
+        <form action={submitAction}>
+          {identityFields}
+          <Button tone="secondary" size="small" disabled={submitting || dirty || live || submitted} title={dirty ? 'Save your changes before sending them for review.' : undefined}>{submitted ? 'In review' : 'Send for review'}</Button>
+        </form>
+      ) : project ? null : version.stale && published ? (
         <>
-          <form action={saveAction} onSubmit={() => setSubmittedSnapshot(JSON.stringify(content))}>
+          <form id={replaceFormId} action={publishAction} onSubmit={onSend}>
             {identityFields}
-            <input type="hidden" name="content" value={JSON.stringify(content)} />
-            <Button size="small" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
-          </form>
-          <form action={submitAction}>
-            {identityFields}
-            <Button tone="secondary" size="small" disabled={submitting || dirty} title={dirty ? 'Save your changes before sending for review.' : undefined}>
-              Send for review
-            </Button>
-          </form>
-        </>
-      ) : working.stale && published ? (
-        <>
-          <form id={replaceFormId} action={publishAction}>
-            {identityFields}
+            {unsaved}
             <input type="hidden" name="replaceNewer" value="true" />
           </form>
           <ConfirmSubmit
             formId={replaceFormId}
             label="Publish"
-            confirmLabel={`Replace revision ${published.number}`}
-            description={`Revision ${published.number} was published after this draft was started. Publishing revision ${working.number} replaces it on the public website, with every page and the navigation.`}
+            confirmLabel={`Replace version ${published.number}`}
+            description={`Version ${published.number} went live after this one was started. Publishing replaces it on the public website, with every page and the navigation.`}
             tone="primary"
             size="small"
             pending={publishing}
           />
         </>
       ) : (
-        <form action={publishAction}>
+        <form action={publishAction} onSubmit={onSend}>
           {identityFields}
-          <Button size="small" disabled={publishing}>{publishing ? 'Publishing…' : 'Publish'}</Button>
+          {unsaved}
+          <Button size="small" disabled={publishing || (live && !dirty)}>{publishing ? 'Publishing…' : 'Publish'}</Button>
         </form>
       )}
     </>
@@ -436,8 +416,8 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
 
   return (
     <div className="grid min-w-0 gap-3">
-      <StaleAlert organizationId={organizationId} working={working} published={published} dirty={dirty} />
-      {[saveState, submitState, publishState, discardState].map((state, index) => <ErrorText key={index}>{state.error}</ErrorText>)}
+      <StaleAlert organizationId={organizationId} version={version} published={published} dirty={dirty} />
+      {[saveState, submitState, publishState].map((state, index) => <ErrorText key={index}>{state.error}</ErrorText>)}
 
       <EditorLayout
         id="website"
@@ -448,7 +428,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
         joined
         solo={mode === 'preview'}
         dock={mode === 'edit' && own ? (
-          <Arrivals page={page} playhead={playhead} onPlayhead={setPlayhead} selected={isSection(selected) ? selected.sectionId : null} piece={piece} onPiece={openPiece} onSection={isDraft ? (next) => change(updateSection(content, page.id, next)) : undefined} />
+          <Arrivals page={page} playhead={playhead} onPlayhead={setPlayhead} selected={isSection(selected) ? selected.sectionId : null} piece={piece} onPiece={openPiece} onSection={(next) => change(updateSection(content, page.id, next))} />
         ) : null}
         canvasTools={(
           <>
@@ -482,7 +462,7 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
           viewport={viewport}
           formNames={formNames}
           compositionProgress={scrub}
-          onSection={isDraft ? (next) => change(updateSection(content, page.id, next)) : undefined}
+          onSection={(next) => change(updateSection(content, page.id, next))}
           piece={piece}
           onPiece={setPiece}
         />}
@@ -497,12 +477,12 @@ function Editor({ organizationId, timezone, frame, working, published, history, 
 }
 
 /**
- * Studio's Website workbench: Structure, Canvas and Inspector over one whole website, a toolbar that
- * names the working and published revisions apart, and the review → publish path. With no website
- * at all it offers to create one; with a published website and no draft, to start one. Opening it,
- * its history or a preview, and changing the canvas width, never creates a revision.
+ * Studio's Website workbench: Structure, Canvas and Inspector over one whole website, and a toolbar
+ * that names the version on screen and the live one apart. It opens on the newest version, or the
+ * live one when nothing is newer; the first save makes a version of it. With no website at all it
+ * offers to create one. Opening it, its history or a preview never creates a version.
  */
-export function WebsiteWorkbench({ organizationId, timezone = 'UTC', hasWebsite, frame, working, published, history, forms, siteTemplates, pageTemplates, sectionPatterns, initialPanel = null, compositionTemplates = null }: {
+export function WebsiteWorkbench({ organizationId, timezone = 'UTC', hasWebsite, frame, working, published, mayPublish = true, project = null, shares = [], origin = '', history, forms, siteTemplates, pageTemplates, sectionPatterns, initialPanel = null, compositionTemplates = null }: {
   organizationId: string;
   /** The business's time zone, for every date shown. */
   timezone?: string;
@@ -511,6 +491,11 @@ export function WebsiteWorkbench({ organizationId, timezone = 'UTC', hasWebsite,
   forms: FormOption[];
   working: EditorRevision | null;
   published: EditorRevision | null;
+  /** Whether this person may put a version live; otherwise they send it for review. */
+  mayPublish?: boolean;
+  project?: ClientProject | null;
+  shares?: readonly SiteShare[];
+  origin?: string;
   history: RevisionHistoryEntry[];
   siteTemplates: SiteTemplate[];
   pageTemplates: PageTemplate[];
@@ -521,13 +506,12 @@ export function WebsiteWorkbench({ organizationId, timezone = 'UTC', hasWebsite,
   compositionTemplates?: CompositionTemplate[] | null;
 }) {
   if (!hasWebsite || !frame) return <CreateWebsite organizationId={organizationId} templates={siteTemplates} />;
-  if (!working) return <NoDraftState organizationId={organizationId} timezone={timezone} published={published} history={history} historyOpen={initialPanel === 'history'} />;
+  const version = working ?? published;
+  if (!version) return <CreateWebsite organizationId={organizationId} templates={siteTemplates} />;
   return (
     <Editor
-      // Local editing state is only meant to initialize once per revision; keying on the revision
-      // id forces a fresh mount when a draft appears, is replaced, or moves to a different id.
-      key={working.id}
-      organizationId={organizationId} timezone={timezone} frame={frame} working={working} published={published} history={history} forms={forms}
+      key={project?.siteId ?? 'own'}
+      organizationId={organizationId} timezone={timezone} frame={frame} version={version} mayPublish={mayPublish} published={published} project={project} shares={shares} origin={origin} history={history} forms={forms}
       pageTemplates={pageTemplates} sectionPatterns={sectionPatterns} historyOpen={initialPanel === 'history'}
       compositionTemplates={compositionTemplates}
     />

@@ -24,7 +24,7 @@ export const ROLE_PRESETS: readonly RolePreset[] = [
       'invoice.issue', 'payment.record', 'subscription.read', 'subscription.manage', 'cost.read', 'cost.manage', 'automation.manage', 'configuration.propose', 'assistant.ask',
       'report.read', 'report.manage', 'call.place', 'call.dial_manual', 'call_list.remove', 'message.send', 'integration.manage', 'feature.manage', 'billing.manage', 'secret.manage',
       'calendar.read', 'calendar.event.create', 'calendar.event.manage', 'calendar.event.assign', 'calendar.configure',
-      'knowledge.read', 'knowledge.edit', 'knowledge.publish',
+      'knowledge.read', 'knowledge.edit', 'knowledge.publish', 'website.edit',
     ],
   },
   {
