@@ -383,7 +383,7 @@ describe('the operator shell navigation', () => {
       'finance', 'finance-catalog', 'finance-subscriptions', 'finance-quotes', 'finance-invoices', 'finance-payments', 'finance-expenses', 'finance-costs', 'finance-economics', 'finance-reports', 'finance-planning',
       'automations', 'automation-rules', 'automation-messages', 'automation-activity',
       'field', 'work', 'schedule', 'resources', 'locations', 'assets',
-      'studio', 'studio-website', 'studio-portal', 'studio-forms', 'studio-templates',
+      'studio', 'studio-website', 'studio-app', 'studio-portal', 'studio-forms', 'studio-templates',
       'settings',
     ]);
     for (const segment of ['fields', 'roles', 'integrations', 'setup']) {

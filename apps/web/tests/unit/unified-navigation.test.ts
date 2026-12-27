@@ -128,7 +128,7 @@ describe('Studio, the creation context', () => {
   it('links the existing editors without moving their routes', () => {
     const items = unifiedNavigation(project(), `${base}/studio/forms/123`).context!.sections[0].items;
     expect(items[0]).toMatchObject({ label: 'Overview', href: `${base}/studio` });
-    expect(group([{ key: 'creation', label: null, items }], 'studio-experiences')!.children!.map((child) => child.href)).toEqual(['studio/website', 'studio/portal', 'studio/forms', 'studio/templates'].map((path) => `${base}/${path}`));
+    expect(group([{ key: 'creation', label: null, items }], 'studio-experiences')!.children!.map((child) => child.href)).toEqual(['studio/website', 'studio/app', 'studio/portal', 'studio/forms', 'studio/templates'].map((path) => `${base}/${path}`));
   });
 
   it.each([

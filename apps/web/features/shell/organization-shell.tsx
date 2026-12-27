@@ -40,7 +40,7 @@ export async function OrganizationShell({
   const locked = !access.permitted;
   // A locked business runs none of the workspace reads below — no feature resolution and no
   // Agent transcript — because none of it is drawn.
-  const { brand, businessProfile, email, switchable, sections, utilities, configGate, headerConnections, platformPermissions } = await loadOrganizationShellModel(db, {
+  const { brand, appStyle, businessProfile, email, switchable, sections, utilities, configGate, headerConnections, platformPermissions } = await loadOrganizationShellModel(db, {
     organizationId,
     capabilities: organization.capabilities,
     locked,
@@ -118,7 +118,7 @@ export async function OrganizationShell({
 
   return (
     // `data-brand` sits here rather than on `<html>` — a brand belongs to one business, and this shell is the only thing that knows which.
-    <AccountAppearance brand={brand} selection={preferences?.appearance}>
+    <AccountAppearance brand={brand} defaults={appStyle} selection={preferences?.appearance}>
       <ShellLayoutProvider value={{ ...shellLayout, preferenceScope: preferences ? accountPreferenceScope(preferences.accountId) : null }}>
       <BusinessVocabulary profile={businessProfile}>
       <OrganizationFrame organizationActivity={<OrganizationActivity organizationId={organizationId} timezone={organization.timezone}/>}

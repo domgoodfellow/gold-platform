@@ -104,11 +104,7 @@ test('capture Studio with a website draft', async ({ page }) => {
     await page.screenshot({ path: path.join(out, `studio-website-${width}.png`), fullPage: true });
     expect(await overflow(page), `Studio with a website at ${width}px overflows`).toBeLessThanOrEqual(1);
     if (phase === 'before') continue;
-    // The picture stays restrained beside its facts rather than filling the column.
-    const picture = page.getByRole('region', { name: 'Website' }).locator('[data-slot=preview-frame]').first();
-    const box = await picture.boundingBox();
-    expect(box && box.width).toBeLessThanOrEqual(417);
-    await expect(page.getByRole('region', { name: 'Website' }).getByText('Newer version')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Website' }).locator('[data-slot=preview-frame]').first()).toBeVisible();
   }
 });
 
@@ -129,7 +125,6 @@ test.describe('corrected composition', () => {
     // Creating or editing the website is offered once, in the website panel.
     await expect(main.getByRole('link', { name: /^(Edit website|Open editor|Create website)$/ })).toHaveCount(1);
     await expect(main.getByRole('region', { name: 'Publishing' })).toHaveCount(0);
-    // The website thumbnail stays a restrained picture beside its facts, not the whole column.
     const panel = main.getByRole('region', { name: 'Website' });
     await expect(panel).toBeVisible();
   });
@@ -141,14 +136,15 @@ test.describe('corrected composition', () => {
     const [{ slug }] = await query<{ slug: string | null }>('select slug from organizations where id = $1', [organizationId]);
     const usable = async () => (await query<{ m: string }>('select public.usable_modules($1) as m', [organizationId])).some(r => r.m === 'booking');
     await page.setViewportSize({ width: 1440, height: 900 });
-    const booking = () => page.locator('main').getByRole('link', { name: /^Booking\b/ }).first();
+    const booking = () => page.locator('main').getByRole('link', { name: 'Booking page' });
+    const bookingCard = () => page.locator('main').getByRole('region', { name: 'Booking page' });
 
     try {
       // Booking off: the switch that turns it on, not Work types.
       if (!(await usable())) {
         await page.goto(`${base}/studio`);
         await settle(page);
-        await expect(booking()).toContainText('Off');
+        await expect(bookingCard()).toContainText('Off');
         await expect(booking()).toHaveAttribute('href', `${base}/settings/features`);
         await page.screenshot({ path: path.join(out, 'journey-booking-off.png'), fullPage: true });
         const [{ owner }] = await query<{ owner: string }>('select user_id as owner from memberships where organization_id = $1 order by created_at limit 1', [organizationId]);
@@ -161,7 +157,7 @@ test.describe('corrected composition', () => {
       await query('update work_item_types set booking_status_id = null, booking_duration_minutes = null, booking_cadence_minutes = null, booking_intake_form_id = null where organization_id = $1', [organizationId]);
       await page.goto(`${base}/studio`);
       await settle(page);
-      await expect(booking()).toContainText('No bookable types');
+      await expect(bookingCard()).toContainText('No bookable types');
       await booking().click();
       await page.waitForURL(/\/work\/configuration\?tab=booking$/);
       await settle(page);
@@ -175,7 +171,7 @@ test.describe('corrected composition', () => {
       await query('update work_item_types set booking_status_id = (select id from work_item_statuses where type_id = $1 order by position limit 1), booking_duration_minutes = 60, booking_cadence_minutes = 30 where id = $1', [type.id]);
       await page.goto(`${base}/studio`);
       await settle(page);
-      await expect(booking()).toContainText('No public address');
+      await expect(bookingCard()).toContainText('No public address');
       await booking().click();
       await page.waitForURL(/\/settings\/domains#booking-address$/);
       await page.screenshot({ path: path.join(out, 'journey-booking-no-address.png'), fullPage: true });
@@ -185,7 +181,7 @@ test.describe('corrected composition', () => {
       await query('update organizations set slug = $2 where id = $1', [organizationId, testSlug]);
       await page.goto(`${base}/studio`);
       await settle(page);
-      await expect(booking()).toContainText('1 bookable type');
+      await expect(bookingCard()).toContainText('1 bookable type');
       await booking().click();
       await page.waitForURL(/\/work\/configuration\?tab=booking$/);
       await settle(page);

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { getBrand, setBrand, DEFAULT_BRAND } from '@/lib/domain/branding/brand';
+import { getAppStyle, getBrand, setAppStyle, setBrand, DEFAULT_BRAND } from '@/lib/domain/branding/brand';
 import {
   AA_TEXT,
   PAGE_DARK,
@@ -306,5 +306,27 @@ describe('what a business chose', () => {
     expect((await getBrand(fitter, { organizationId: shop.organizationId })).headingFont).toBe(
       'sans',
     );
+
+    // Where the app starts is the same decision: read by every member, set by whoever manages.
+    await setAppStyle(shop.db, { organizationId: shop.organizationId, style: { preset: 'expressive', shape: 'soft' } });
+    expect(await getAppStyle(fitter, { organizationId: shop.organizationId })).toEqual({ preset: 'expressive', shape: 'soft' });
+    await expect(setAppStyle(fitter, { organizationId: shop.organizationId, style: {} })).rejects.toMatchObject({ code: 'brand.forbidden' });
+    expect(await getAppStyle(shop.db, { organizationId: shop.organizationId })).toEqual({ preset: 'expressive', shape: 'soft' });
+  });
+
+  it('starts its app from its own style, and from nobody else’s', async () => {
+    const other = await newBusiness('style-rival');
+    expect(await getAppStyle(other.db, { organizationId: other.organizationId })).toEqual({});
+    await setAppStyle(other.db, { organizationId: other.organizationId, style: { density: 'compact', background: 'grid' } });
+
+    expect(await getAppStyle(shop.db, { organizationId: other.organizationId })).toEqual({});
+    await expect(setAppStyle(shop.db, { organizationId: other.organizationId, style: {} })).rejects.toMatchObject({ code: 'brand.forbidden' });
+    expect(await getAppStyle(other.db, { organizationId: other.organizationId })).toEqual({ density: 'compact', background: 'grid' });
+    expect((await anonClient().from('app_style_settings').select('organization_id')).data ?? []).toEqual([]);
+
+    // The column refuses a style that does not exist even from a direct call, and an empty one clears.
+    expect((await other.db.rpc('set_app_style', { p_organization_id: other.organizationId, p_preset: 'loud', p_density: '', p_shape: '', p_background: '' })).error).not.toBeNull();
+    await setAppStyle(other.db, { organizationId: other.organizationId, style: {} });
+    expect(await getAppStyle(other.db, { organizationId: other.organizationId })).toEqual({});
   });
 });

@@ -65,6 +65,17 @@ describe('BrandEditor', () => {
     expect(previewAccent()).toBe('#2563eb');
   });
 
+  it('sets where the app starts beside the brand, shows it, and leaves theme and motion to each person', async () => {
+    mount();
+    expect(screen.queryByLabelText('Theme')).toBeNull();
+    expect(screen.queryByLabelText('Motion')).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: 'Expressive' }));
+    expect(screen.getByTestId('brand-preview').querySelector('[data-visual-preset="expressive"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Save appearance' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(screen.getByTestId('brand-preview').querySelector('[data-visual-preset]')).toBeNull();
+  });
+
   it('is read-only without the capability', () => {
     mount({}, true);
     expect(screen.queryByRole('button', { name: 'Save appearance' })).toBeNull();

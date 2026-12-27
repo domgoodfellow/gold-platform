@@ -33,8 +33,8 @@ export type DesignSelection = {
   motion?: MotionPreference;
 };
 export type PersonalAppearancePreferences = DesignSelection & { appearance?: Appearance; background?: BackgroundTreatment };
-/** Future organization-owned operational defaults; not brand_settings persistence. */
-export type OrganizationDesignDefaults = DesignSelection;
+/** Where a business's own app starts (`app_style_settings`); a member's own appearance comes first. */
+export type OrganizationDesignDefaults = Omit<DesignSelection, 'motion'> & { background?: BackgroundTreatment };
 /** Future Studio-owned, publication-snapshotted website design. Never shell configuration. */
 export type StudioWebsiteDesignOverrides = DesignSelection & {
   appearance?: Exclude<Appearance, 'system'>;

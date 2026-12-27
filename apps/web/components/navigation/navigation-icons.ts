@@ -37,6 +37,7 @@ import {
   Package,
   PanelLeft,
   PanelTop,
+  Palette,
   PanelsTopLeft,
   Phone,
   Plug,
@@ -134,6 +135,7 @@ export const AREA_ICONS: Record<string, LucideIcon> = {
   // Studio
   studio: Globe,
   'studio-website': PanelTop,
+  'studio-app': Palette,
   'studio-portal': PanelsTopLeft,
   'studio-forms': FormInput,
   'studio-templates': LayoutTemplate,

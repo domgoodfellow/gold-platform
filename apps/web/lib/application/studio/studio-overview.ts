@@ -1,6 +1,10 @@
 import type { Db } from '@/lib/db/types';
 import { listBookableTypes } from '@/lib/domain/booking/booking';
-import { getBrand, logoUrl } from '@/lib/domain/branding/brand';
+import { getAppStyle, getBrand, logoUrl, type Brand } from '@/lib/domain/branding/brand';
+import type { OrganizationDesignDefaults } from '@/lib/design-system';
+import { siteUrl } from '@/lib/seo/site';
+import { portalEditorState } from '@/lib/domain/portal/definitions';
+import { DEFAULT_PORTAL_CONTENT, parsePortalContent, type PortalContent } from '@/lib/domain/portal/composition';
 import { getManagedHostname } from '@/lib/domain/domains/domains';
 import { organizationPortalInviteCount } from '@/lib/domain/portal/portal';
 import { listForms, studioResponses, type FormListEntry } from '@/lib/domain/forms/forms';
@@ -74,10 +78,13 @@ export type StudioOverview = {
   recentResponses: Awaited<ReturnType<typeof studioResponses>>['recent'];
   recentPublishing: Array<{ id: string; number: number; status: string }>;
   suggestions: Array<{ key: string; label: string }>;
-  brand: { logoConfigured: boolean; accentConfigured: boolean };
+  brand: Brand;
+  logoSrc: string | null;
+  appStyle: OrganizationDesignDefaults;
   booking: StudioBooking;
-  portal: { activeInviteCount: number };
-  /** The GildOps-managed address this business's slug resolves to, or null until it has a slug or the deployment offers none. */
+  /** What a customer opens: the published pages, or the ones everybody starts with. */
+  portal: { activeInviteCount: number; published: boolean; content: PortalContent };
+  /** Where the live website is read: GildOps' own site on its own domain, any other at its managed address. Null until there is one. */
   publicUrl: string | null;
   hostname: string | null;
   attention: StudioAttentionItem[];
@@ -109,7 +116,7 @@ export async function studioOverview(
   input: { organizationId: string; slug: string | null; organizationName: string; mayManageWebsite: boolean; mayEditWebsite?: boolean },
 ): Promise<StudioOverview> {
   const mayEditWebsite = input.mayManageWebsite || (input.mayEditWebsite ?? false);
-  const [clientWebsites, siteState, forms, brand, bookableTypes, portal, managedAddress, profile, modules] = await Promise.all([
+  const [clientWebsites, siteState, forms, brand, bookableTypes, portal, managedAddress, profile, modules, appStyle, portalState] = await Promise.all([
     mayEditWebsite ? listClientWebsites(db, input.organizationId) : [],
     mayEditWebsite ? siteEditorState(db, input.organizationId) : Promise.resolve(null),
     input.mayManageWebsite ? listForms(db, input.organizationId) : Promise.resolve(null),
@@ -119,6 +126,8 @@ export async function studioOverview(
     getManagedHostname(db, { slug: input.slug }),
     publicProfile(db, { organizationId: input.organizationId, fallbackName: input.organizationName }),
     listUsableModules(db, { organizationId: input.organizationId }),
+    getAppStyle(db, { organizationId: input.organizationId }),
+    input.mayManageWebsite ? portalEditorState(db, input.organizationId) : null,
   ]);
   const responses = forms ? await studioResponses(db, input.organizationId, forms) : null;
 
@@ -129,6 +138,9 @@ export async function studioOverview(
     site: { pages: shown.pages, navigation: shown.navigation, profile: shown.profile, brand: shown.brand, frame: shown.frame, forms: shown.forms },
     logoSrc: shown.brand.logoPath ? logoUrl(db, shown.brand.logoPath) : null,
   } : null;
+
+  const publishedPortal = portalState?.definition?.published_revision_id ? portalState.history.find((revision) => revision.id === portalState.definition!.published_revision_id) : undefined;
+  const publicUrl = !siteState?.published ? null : siteState.experience === 'gildops_marketing' ? siteUrl().origin : managedAddress.state === 'ready' ? `https://${managedAddress.hostname}` : null;
 
   const attention: StudioAttentionItem[] = [];
   if (website?.state === 'not_configured') attention.push({ key: 'website-not-published', label: 'No homepage has been published.' });
@@ -173,11 +185,13 @@ export async function studioOverview(
       number: revision.number,
       status: revision.status,
     })),
-    brand: { logoConfigured: Boolean(brand.logoPath), accentConfigured: Boolean(brand.accent) },
+    brand,
+    logoSrc: brand.logoPath ? logoUrl(db, brand.logoPath) : null,
+    appStyle,
     booking,
-    portal: { activeInviteCount: portal.active },
-    publicUrl: managedAddress.state === 'ready' && siteState?.published ? `https://${managedAddress.hostname}` : null,
-    hostname: managedAddress.state === 'ready' ? managedAddress.hostname : null,
+    portal: { activeInviteCount: portal.active, published: Boolean(publishedPortal), content: publishedPortal ? parsePortalContent(publishedPortal.content) : DEFAULT_PORTAL_CONTENT },
+    publicUrl,
+    hostname: publicUrl ? new URL(publicUrl).host : managedAddress.state === 'ready' ? managedAddress.hostname : null,
     attention,
   };
 }

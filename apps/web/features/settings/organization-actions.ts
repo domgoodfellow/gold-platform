@@ -8,7 +8,7 @@ import {
   disableOrganizationFeature,
   enableOrganizationFeature,
 } from '@/lib/domain/catalogue/organization-plans';
-import { removeLogo, setBrand, uploadLogo } from '@/lib/domain/branding/brand';
+import { removeLogo, setAppStyle, setBrand, uploadLogo } from '@/lib/domain/branding/brand';
 import { updateOrganization } from '@/lib/domain/tenancy/organizations';
 import { isBusinessServes, setBusinessServes, setOrganizationIdentity } from '@/lib/domain/tenancy/identity';
 import { setPublicProfile } from '@/lib/domain/tenancy/profile';
@@ -218,6 +218,8 @@ export async function updateBrandAction(
         ? { secondary: String(formData.get('secondary') ?? ''), highlight: String(formData.get('highlight') ?? '') }
         : {}),
     });
+    // The app's own style is saved with the brand, by an editor that shows it.
+    if (formData.has('style')) await setAppStyle(db, { organizationId, style: JSON.parse(String(formData.get('style'))) });
   } catch (error) {
     if (error instanceof DomainError) return { error: error.message };
     throw error;

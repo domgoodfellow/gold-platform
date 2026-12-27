@@ -1,5 +1,7 @@
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
+import { validateAppearance } from '@/lib/domain/identity/appearance';
+import type { OrganizationDesignDefaults } from '@/lib/design-system';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 import { LOGO_MAX_BYTES, LOGO_TYPES } from './logo-rules';
 import { FONT_KEYS, isFontKey, normaliseBrandColour, type FontKey } from './palette';
@@ -223,4 +225,24 @@ export async function removeLogo(db: Db, input: { organizationId: string }): Pro
 /** Public, not signed — see `uploadLogo`. Goes through the client so there is one answer to where storage lives. */
 export function logoUrl(db: Db, logoPath: string): string {
   return db.storage.from('brand').getPublicUrl(logoPath).data.publicUrl;
+}
+
+/**
+ * Where the look of this business's own app starts. A member's Appearance comes first
+ * (`resolveDesignSelection`). A style that cannot be read is the platform's: how an app looks is
+ * never a reason for it not to open.
+ */
+export async function getAppStyle(db: Db, input: { organizationId: string }): Promise<OrganizationDesignDefaults> {
+  const { data, error } = await db.from('app_style_settings').select('preset, density, shape, background').eq('organization_id', input.organizationId).maybeSingle();
+  return error || !data ? {} : validateAppearance(data);
+}
+
+/** `organization.manage`, like the brand; the database decides. */
+export async function setAppStyle(db: Db, input: { organizationId: string; style: OrganizationDesignDefaults }): Promise<void> {
+  await requireActor(db);
+  const { preset, density, shape, background } = validateAppearance(input.style);
+  const { error } = await db.rpc('set_app_style', { p_organization_id: input.organizationId, p_preset: preset ?? '', p_density: density ?? '', p_shape: shape ?? '', p_background: background ?? '' });
+  if (!error) return;
+  if (error.code === '42501') throw new DomainError('You cannot change how this business looks.', 'brand.forbidden');
+  throw fromDatabaseError(error, 'brand.app_style_write_failed');
 }

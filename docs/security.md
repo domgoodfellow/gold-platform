@@ -448,6 +448,9 @@ reassigned to another account. Domain actions derive the account from verified `
 no caller-supplied user ID, and use the session client rather than service authority. Appearance
 never decides membership, permissions, billing, branding or published website design.
 
+Where a business's app starts (`app_style_settings`) is the Organization's: members read it,
+`organization.manage` writes it, RLS is forced and `anon` has no privileges.
+
 Personal display-name/profile metadata is cosmetic.
 
 It may improve UI presentation.

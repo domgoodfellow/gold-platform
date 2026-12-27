@@ -54,9 +54,12 @@ Personal appearance is an account-owned exception to organization-owned operatin
 it has no organization column and is not part of `account_profiles` or `brand_settings`.
 Migration `20261012000002_account_appearance_preferences.sql` adds closed text checks for
 appearance, preset, density, shape and motion, plus `updated_at`. Nullable overrides inherit;
-absence is the established platform default. Reads never manufacture rows, Save upserts the
-verified account, and Reset clears its appearance overrides. Organization defaults and Studio design
-remain typed future contracts without persistence changes in Slice B.
+absence is the business's own style, then the platform default. Reads never manufacture rows, Save upserts the
+verified account, and Reset clears its appearance overrides. A business's own starting style is
+`app_style_settings` (one row per Organization: preset, density, shape, background; migration
+`20261227120000_a_business_sets_how_its_app_looks.sql`), written only through `set_app_style`,
+which records `organization.app_style_updated`. It is separate from `brand_settings` because no
+public page reads it.
 Migration `20261025010000_brand_palette_and_background.sql` adds a nullable, checked
 `background` (none, gradient, grid, ambient3d) to the same table; null keeps the neutral surface.
 Migration `20261211120000_personal_navigation_and_first_run.sql` (ADR-063) adds a nullable,

@@ -90,7 +90,7 @@ test('branding page has no horizontal overflow on a phone and tablet, and previe
     await page.goto(`/organizations/${ctx.organizationId}/settings/branding`);
     await page.getByRole('button', { name: 'Violet', exact: true }).click();
     await page.getByRole('button', { name: 'Dark', exact: true }).click();
-    await page.getByRole('button', { name: 'Customer page' }).click();
+    await page.getByRole('button', { name: 'Booking page' }).click();
     await shot(page, `${label}-dark-customer`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, `${label} overflows horizontally`).toBeLessThanOrEqual(0);

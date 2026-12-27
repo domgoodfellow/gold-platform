@@ -48,10 +48,10 @@ export function brandTokens(input: { accent: string | null; secondary?: string |
   };
 }
 
-/** The roles as inline properties, for one named scheme — the previews' scope. */
+/** The roles as inline properties, the previews' scope. */
 export function brandStyleProperties(
   input: { accent: string | null; secondary?: string | null; highlight?: string | null; headingFont: FontKey; bodyFont: FontKey },
-  scheme: 'light' | 'dark',
+  scheme: Scheme,
 ): CSSProperties {
   const tokens = brandTokens(input, scheme);
   const properties: Record<string, string> = {

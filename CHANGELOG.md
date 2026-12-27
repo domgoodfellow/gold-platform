@@ -34,6 +34,8 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-26
 
+- **Studio opens on pictures of what you publish.** The website, the app, the customer portal and the booking page are shown as they look, each with its state and one way in, beside one list of what to do.
+- **App & brand in Studio.** A business sets how its own app looks (style, corners, spacing, background) beside its logo, colours and typefaces, and sees them on the app, the portal and the booking page. Each person's Appearance starts from it and changes only their own app. Database update `20261227120000`.
 - **Costs shows what is missing.** Finance → Costs → Coverage lists every kind of usage with its suppliers, its cost per unit and which rates are missing. A missing rate is added in place, other suppliers of the same service are compared, and a cost can be added or removed. Rates are typed as ordinary prices. Database update `20261227090000`.
 - **The mended website stops for its pieces.** The page holds still while they come into place and the gold is laid, then scrolls on. The consultation form arrives as the last piece. On phones and tablets each piece comes in as it is reached.
 - **Pieces on their way throw a soft shadow.** The hard grey edge and the double line around an open place are gone, and what an open place says is gone before its piece reaches it.

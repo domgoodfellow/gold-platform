@@ -19,10 +19,13 @@ import {
   organizationPalette,
   type FontKey,
 } from '@/lib/domain/branding/palette';
+import { AppearanceControls } from '@/features/appearance/appearance-editor';
+import type { OrganizationDesignDefaults } from '@/lib/design-system';
 import { BrandPreview } from './brand-preview';
 import { LogoControls } from './logo-controls';
 
 const INITIAL: BrandState = { error: null };
+const STYLE_KEYS = ['preset', 'density', 'shape', 'background'] as const;
 type RoleKey = 'accent' | 'secondary' | 'highlight';
 
 /**
@@ -40,17 +43,21 @@ export function BrandEditor({
   logoUrl,
   name,
   readOnly,
+  appStyle = {},
 }: {
   organizationId: string;
   brand: Brand;
   logoUrl: string | null;
   name: string;
   readOnly: boolean;
+  /** How this business's own app looks before a member changes it for themselves. */
+  appStyle?: OrganizationDesignDefaults;
 }) {
   const [state, formAction, pending] = useActionState(updateBrandAction, INITIAL);
   const [colours, setColours] = useState<Record<RoleKey, string>>({ accent: brand.accent ?? '', secondary: brand.secondary ?? '', highlight: brand.highlight ?? '' });
   const [headingFont, setHeadingFont] = useState<FontKey>(brand.headingFont);
   const [bodyFont, setBodyFont] = useState<FontKey>(brand.bodyFont);
+  const [style, setStyle] = useState(appStyle);
   const set = (key: RoleKey, value: string) => setColours(current => ({ ...current, [key]: value }));
 
   const normalised = Object.fromEntries((Object.keys(colours) as RoleKey[]).map(key => [key, colours[key].trim() === '' ? '' : normaliseBrandColour(colours[key])])) as Record<RoleKey, string | null>;
@@ -62,12 +69,13 @@ export function BrandEditor({
   const dirty =
     (Object.keys(colours) as RoleKey[]).some(key => (normalised[key] ?? colours[key]) !== (saved[key] ?? '')) ||
     headingFont !== brand.headingFont ||
-    bodyFont !== brand.bodyFont;
-  const isDefault = Object.values(colours).every(value => value === '') && headingFont === 'sans' && bodyFont === 'sans';
+    bodyFont !== brand.bodyFont ||
+    STYLE_KEYS.some(key => style[key] !== appStyle[key]);
+  const isDefault = STYLE_KEYS.every(key => style[key] === undefined) && Object.values(colours).every(value => value === '') && headingFont === 'sans' && bodyFont === 'sans';
   const link = preview('accent') ? organizationPalette({ primary: preview('accent') }).primary.textLight : null;
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
       <div className="flex flex-col gap-6">
         <LogoControls organizationId={organizationId} logoUrl={logoUrl} name={name} readOnly={readOnly} />
 
@@ -78,6 +86,15 @@ export function BrandEditor({
           <input type="hidden" name="highlight" value={normalised.highlight ?? colours.highlight} />
           <input type="hidden" name="headingFont" value={headingFont} />
           <input type="hidden" name="bodyFont" value={bodyFont} />
+          <input type="hidden" name="style" value={JSON.stringify(style)} />
+
+          <Card>
+          <fieldset disabled={readOnly} className="flex flex-col gap-4">
+            <legend className="mb-2 text-sm font-medium">App style</legend>
+            <Hint>Where everyone’s app starts. Each person can still change their own under Appearance.</Hint>
+            <AppearanceControls business idPrefix="app-style" draft={style} change={(key, value) => setStyle(current => ({ ...current, [key]: value }))} />
+          </fieldset>
+          </Card>
 
           <Card className="gap-6">
           <fieldset disabled={readOnly} className="flex flex-col gap-3">
@@ -153,38 +170,40 @@ export function BrandEditor({
           {readOnly ? (
             <Hint>Your role cannot change how this business looks.</Hint>
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className="sticky bottom-3 z-10 rounded-lg border border-border bg-surface p-3 shadow-md">
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="submit" disabled={pending || invalid || !dirty}>
+                <Button type="submit" size="small" disabled={pending || invalid || !dirty}>
                   {pending ? 'Saving…' : 'Save appearance'}
                 </Button>
                 <Button
                   type="button"
+                  size="small"
                   tone="secondary"
                   disabled={pending || !dirty}
                   onClick={() => {
                     setColours({ accent: brand.accent ?? '', secondary: brand.secondary ?? '', highlight: brand.highlight ?? '' });
                     setHeadingFont(brand.headingFont);
                     setBodyFont(brand.bodyFont);
+                    setStyle(appStyle);
                   }}
                 >
                   Discard changes
                 </Button>
                 <Button
                   type="button"
+                  size="small"
                   tone="text"
                   disabled={pending || isDefault}
                   onClick={() => {
                     setColours({ accent: '', secondary: '', highlight: '' });
                     setHeadingFont('sans');
                     setBodyFont('sans');
+                    setStyle({});
                   }}
                 >
                   Use platform default
                 </Button>
-              </div>
-              <div role="status" aria-live="polite" className="text-sm">
-                {state.saved && !dirty ? <span className="text-success">Saved.</span> : null}
+                <span role="status" aria-live="polite" className="text-sm">{state.saved && !dirty ? <span className="text-success">Saved.</span> : null}</span>
               </div>
               <ErrorText role="alert">{state.error}</ErrorText>
             </div>
@@ -202,6 +221,7 @@ export function BrandEditor({
           bodyFont={bodyFont}
           logoUrl={logoUrl}
           name={name}
+          appStyle={style}
         />
       </Card>
     </div>

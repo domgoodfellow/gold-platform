@@ -1,6 +1,6 @@
 import { loadPlatformContext } from './platform-context';
 import type { Db } from '@/lib/db/types';
-import { getBrand } from '@/lib/domain/branding/brand';
+import { getAppStyle, getBrand } from '@/lib/domain/branding/brand';
 import { listMyOrganizations } from '@/lib/domain/tenancy/organizations';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
@@ -12,11 +12,11 @@ import { loadHeaderConnections } from './connection-menu';
 
 export async function loadOrganizationShellModel(db: Db, input: { organizationId: string; capabilities: readonly Capability[]; locked: boolean }) {
   const { organizationId, locked } = input;
-  const [featureStates, schedulableWork, myOrganizations, { data: userData }, brand, platform] = await Promise.all([
+  const [featureStates, schedulableWork, myOrganizations, { data: userData }, brand, appStyle, platform] = await Promise.all([
     locked ? Promise.resolve([]) : organizationResolvedFeatureStates(db, { organizationId }),
     // The one answer about the business's shape of work; a locked organization draws no workspaces at all, so it is not asked.
     locked ? Promise.resolve(undefined) : hasSchedulableWork(db, { organizationId }),
-    listMyOrganizations(db), db.auth.getUser(), getBrand(db, { organizationId }),
+    listMyOrganizations(db), db.auth.getUser(), getBrand(db, { organizationId }), getAppStyle(db, { organizationId }),
     loadPlatformContext(db, organizationId),
   ]);
   const enabledModules = activeModuleKeys(featureStates);
@@ -29,7 +29,7 @@ export async function loadOrganizationShellModel(db: Db, input: { organizationId
   const configGate = { enabledModules, featureAvailability, capabilities, schedulableWork };
   const headerConnections = locked ? null : await loadHeaderConnections(db, { organizationId, gate: configGate });
   return {
-    brand,
+    brand, appStyle,
     businessProfile,
     email: userData.user?.email ?? '',
     switchable: myOrganizations.map((organization) => ({

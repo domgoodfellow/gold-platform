@@ -47,7 +47,7 @@ test.describe.serial(`Studio stabilization (${PHASE})`, () => {
       await page.setViewportSize({ width, height });
 
       await page.goto(base);
-      await expect(page.getByRole('link', { name: 'Open editor' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Edit website' })).toBeVisible();
       await page.waitForTimeout(1500);
       await shot(page, `dashboard-${name}`);
 

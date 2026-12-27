@@ -30,7 +30,7 @@ export function studioAttentionHref(organizationId: string, key: string, booking
   if (key.startsWith('website')) return `${base}/studio/website${key === 'website-stale-draft' ? '?panel=history' : ''}`;
   if (key.startsWith('form')) return `${base}/studio/forms`;
   if (key.startsWith('booking')) return studioBookingDestination(organizationId, booking, capabilities).href;
-  if (key === 'brand-logo') return `${base}/settings/branding`;
+  if (key === 'brand-logo') return `${base}/studio/app`;
   if (key === 'profile-incomplete') return `${base}/settings/public-profile`;
   return undefined;
 }

@@ -205,7 +205,7 @@ export function HeaderInspector({ clientDetails, organizationId, experience, pro
       <div className="grid gap-3">
         <Facts rows={[{ label: 'Name', value: profile.displayName }]} />
         <div className="flex flex-wrap gap-2">
-          {clientDetails ?? <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/settings/branding`}>Edit logo and colours</ButtonLink>}
+          {clientDetails ?? <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/studio/app`}>Edit logo and colours</ButtonLink>}
         </div>
       </div>
       <div className="grid gap-3 border-t border-border pt-4">

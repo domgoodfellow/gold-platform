@@ -72,6 +72,15 @@ it('resolves the preview through the shared design tokens, including overrides',
   expect(token('--visual-radius')).toBe(resolved({ preset: 'minimal' })['--visual-radius']);
 });
 
+it('starts from the business’s own style, names it, and lets the person differ', async () => {
+  render(<AppearanceEditor saved={{}} business={{ name: 'North Shop', style: { preset: 'expressive' } }} />);
+  expect(screen.queryByRole('radio', { name: 'Platform default' })).toBeNull();
+  expect(screen.getByRole('radio', { name: 'Same as business' })).toBeChecked();
+  expect(preview()).toHaveAttribute('data-visual-preset', 'expressive');
+  await userEvent.click(screen.getByRole('radio', { name: 'Minimal' }));
+  expect(preview()).toHaveAttribute('data-visual-preset', 'minimal');
+});
+
 it('previews drafts without saving, discards, and keeps the preview scheme independent', async () => {
   const user = userEvent.setup(); render(<AppearanceEditor saved={{}} />);
   await user.click(screen.getByRole('radio', { name: 'Expressive' }));

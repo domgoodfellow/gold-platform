@@ -255,8 +255,9 @@ Configuration contracts:
 - `PersonalAppearancePreferences`: Account/person-owned appearance, preset, density, shape,
   motion. Account Appearance persists this contract as described below.
 - `OrganizationDesignDefaults`: Organization-owned operational preset, density, shape,
-  motion defaults. Future authorized configuration must have one domain owner; it is not a
-  second brand_settings authority. No migration, write action or persisted defaults yet.
+  background. Stored in `app_style_settings`, read by `getAppStyle` and written by `setAppStyle`
+  (`organization.manage`), edited beside the brand in Studio → App & brand and Settings →
+  Branding. Theme and motion are each person's alone, so a business has no default for them.
 - `StudioWebsiteDesignOverrides`: Studio-owned public website design and section overrides,
   scoped to section IDs. Future values must be validated, revisioned and snapshotted by the
   existing publication boundary. No public schema, renderer or publisher changes in Slice A.
@@ -376,6 +377,7 @@ brand_settings → getBrand → organizationPalette → brandTokens → BrandSty
 - `brandTokens` is the one place a palette becomes custom properties; the shell and both previews use it. Token map: `--accent` / `--on-accent` / `--accent-text` / `--accent-indicator` (primary: primary actions, selected states, links); `--brand-secondary` / `--on-brand-secondary` / `--brand-secondary-text` (supporting decoration); `--brand-highlight` / `--on-brand-highlight` / `--brand-highlight-indicator` (non-semantic emphasis).
 - `BrandStyle` writes those tokens (theme-dependent values through `light-dark()`) with `--font-heading` and `--font-body` on `[data-brand]`, which the Organization shell and public pages set. Switching Organization renders the other Organization's style; nothing carries over. An Organization that has chosen nothing writes nothing and renders the platform's neutral look. A font choice applies without a colour.
 - `[data-brand]` also sets `font-family: var(--font-body)`. Body text inherits from the `<body>` element, which sits above the brand scope, so the scope must apply the font itself.
+- The brand editor also previews the three places a brand appears (App, Customer portal, Booking page) at `brandStyleProperties`' draft values; Studio Home uses the same pictures with the saved ones.
 - The Branding preview renders the shared `Button` and `TextInput`, the three palette roles with their foregrounds, a selected row and a decorated workspace canvas inside its own `[data-brand]` scope whose properties come from `brandStyleProperties`, the same derivation the shell uses. `[data-appearance="light|dark"]` forces a scheme for the preview; a role that is an alias must be declared again inside that selector.
 
 Role ownership:

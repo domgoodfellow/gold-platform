@@ -654,7 +654,7 @@ describe('entered-workspace destinations by role', () => {
   it('keeps detail routes on their destination for Finance and Support, and Studio pages for managers only', () => {
     expect(activeItemKey(workspaceNavigation(project(), `${base}/finance/invoices/invoice-1`)!.sections, `${base}/finance/invoices/invoice-1`)).toBe('finance-invoices');
     expect(activeItemKey(workspaceNavigation(project(), `${base}/support/cases/case-1`)!.sections, `${base}/support/cases/case-1`)).toBe('support-cases');
-    expect(destinations(ALL_CAPABILITIES, 'studio')).toEqual(['workspace-dashboard', 'studio-website', 'studio-portal', 'studio-forms', 'studio-templates']);
+    expect(destinations(ALL_CAPABILITIES, 'studio')).toEqual(['workspace-dashboard', 'studio-website', 'studio-app', 'studio-portal', 'studio-forms', 'studio-templates']);
     expect(destinations([], 'studio')).toEqual(['workspace-dashboard']);
   });
 });

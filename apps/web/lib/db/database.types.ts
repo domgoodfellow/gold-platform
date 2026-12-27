@@ -606,6 +606,51 @@ export type Database = {
           },
         ]
       }
+      app_style_settings: {
+        Row: {
+          background: string | null
+          density: string | null
+          organization_id: string
+          preset: string | null
+          shape: string | null
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          background?: string | null
+          density?: string | null
+          organization_id: string
+          preset?: string | null
+          shape?: string | null
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          background?: string | null
+          density?: string | null
+          organization_id?: string
+          preset?: string | null
+          shape?: string | null
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_style_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "app_style_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "platform_tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       asset_readings: {
         Row: {
           asset_id: string
@@ -21344,6 +21389,16 @@ export type Database = {
           p_enabled: boolean
           p_organization_id: string
           p_site_id: string
+        }
+        Returns: undefined
+      }
+      set_app_style: {
+        Args: {
+          p_background: string
+          p_density: string
+          p_organization_id: string
+          p_preset: string
+          p_shape: string
         }
         Returns: undefined
       }

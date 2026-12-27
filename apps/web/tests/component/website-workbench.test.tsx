@@ -215,7 +215,7 @@ describe('the header and footer every page shares', () => {
     const navigation = screen.getByRole('group', { name: 'Navigation' });
     await user.click(within(navigation).getByRole('button', { name: 'Add external link' }));
     expect(screen.getByText('Unsaved changes')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Edit logo and colours' }).getAttribute('href')).toBe('/organizations/o1/settings/branding');
+    expect(screen.getByRole('link', { name: 'Edit logo and colours' }).getAttribute('href')).toBe('/organizations/o1/studio/app');
   });
 
   it('shows the footer\'s contact details and where they are changed', async () => {

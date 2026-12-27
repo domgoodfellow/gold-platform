@@ -1,16 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Button } from '@/components/controls/button';
 import { TextInput } from '@/components/controls/inputs';
 import { Card } from '@/components/surfaces/card';
 import { cx } from '@/components/class-names';
 import type { FontKey } from '@/lib/domain/branding/palette';
-import { DecorativeBackground } from '@/components/display/background-treatment';
+import { VisualScope } from '@/components/ui/visual-scope';
+import type { OrganizationDesignDefaults } from '@/lib/design-system';
+import { ApplicationPreview } from '@/features/appearance/appearance-editor';
+import { PortalTemplatePreview } from '@/features/studio/portal/portal-template-preview';
+import { DEFAULT_PORTAL_CONTENT, type PortalContent } from '@/lib/domain/portal/composition';
 import { brandStyleProperties } from './brand-style';
 
 type Scheme = 'light' | 'dark';
-type Surface = 'workspace' | 'customer';
+type Surface = 'app' | 'portal' | 'booking';
 type Width = 'wide' | 'narrow';
 
 /**
@@ -27,6 +31,7 @@ export function BrandPreview({
   bodyFont,
   logoUrl,
   name,
+  appStyle = {},
 }: {
   /** A valid, normalised accent, or null for the platform's own look. */
   accent: string | null;
@@ -37,24 +42,16 @@ export function BrandPreview({
   bodyFont: FontKey;
   logoUrl: string | null;
   name: string;
+  /** How the business's own app looks; the pages its customers see never take it. */
+  appStyle?: OrganizationDesignDefaults;
 }) {
   const [scheme, setScheme] = useState<Scheme>('light');
-  const [surface, setSurface] = useState<Surface>('workspace');
+  const [surface, setSurface] = useState<Surface>('app');
   const [width, setWidth] = useState<Width>('wide');
 
   const style = brandStyleProperties({ accent, secondary, highlight, headingFont, bodyFont }, scheme);
 
-  const mark = logoUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={logoUrl} alt="" className="h-7 w-7 shrink-0 rounded object-contain" />
-  ) : (
-    <span
-      aria-hidden
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-foreground text-sm font-semibold text-background"
-    >
-      {name.charAt(0).toUpperCase()}
-    </span>
-  );
+  const mark = <BrandMark logoUrl={logoUrl} name={name} />;
 
   return (
     <div className="flex flex-col gap-3">
@@ -64,8 +61,9 @@ export function BrandPreview({
           value={surface}
           onChange={setSurface}
           options={[
-            ['workspace', 'Your workspace'],
-            ['customer', 'Customer page'],
+            ['app', 'App'],
+            ['portal', 'Customer portal'],
+            ['booking', 'Booking page'],
           ]}
         />
         <div className="flex flex-wrap gap-2">
@@ -101,53 +99,68 @@ export function BrandPreview({
             width === 'narrow' ? 'max-w-[22rem]' : 'max-w-none',
           )}
         >
-          <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-            {mark}
-            <span className="min-w-0 truncate text-sm font-medium">{name}</span>
-          </div>
-
-          {surface === 'workspace' ? (
-            <div className="relative isolate flex flex-col gap-4 p-4">
-              <DecorativeBackground treatment="gradient" clear="start" />
-              <div>
-                <h3 className="text-lg font-semibold">Today&rsquo;s schedule</h3>
-                <p className="text-sm text-muted">Three visits, one waiting for confirmation.</p>
-              </div>
-              <PaletteRoles />
-              <ul className="flex flex-col gap-1 text-sm" aria-label="Sample list">
-                <li className="rounded-md border-l-2 border-(--accent-indicator) bg-selected px-3 py-2">Boiler service · 09:00 (selected)</li>
-                <li className="rounded-md px-3 py-2 hover:bg-hover">Quote follow-up · 11:30</li>
-              </ul>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button type="button">Add visit</Button>
-                <Button type="button" tone="secondary">Filter</Button>
-                <Button type="button" tone="danger">Cancel visit</Button>
-                <Button type="button" tone="text">View all</Button>
-              </div>
-              <TextInput aria-label="Sample field" placeholder="A field, focus it to see the ring" />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4 p-4">
-              <div>
-                <h3 className="text-lg font-semibold">Book a visit</h3>
-                <p className="text-sm text-muted">Choose a time that suits you.</p>
-              </div>
-              <Card>
-                <p className="text-sm font-medium">Upcoming appointment</p>
-                <p className="mt-1 text-sm text-muted">Thursday 12 October · 10:00</p>
-                <Button type="button" className="mt-3 w-full">Confirm booking</Button>
-              </Card>
-              <p className="text-sm">
-                Need to change it?{' '}
-                <Button type="button" tone="text" size="tiny" className="h-auto p-0 align-baseline">
-                  Reschedule
-                </Button>
-              </p>
-            </div>
-          )}
+          {surface === 'app' ? <AppPicture name={name} mark={mark} style={appStyle} brand={style} scheme={scheme} /> : surface === 'portal' ? <PortalPicture name={name} mark={mark} /> : <BookingPicture name={name} mark={mark} roles />}
         </div>
       </div>
     </div>
+  );
+}
+
+/** The business's logo, or its initial where it has none. */
+export function BrandMark({ logoUrl, name }: { logoUrl: string | null; name: string }) {
+  return logoUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={logoUrl} alt="" className="h-7 w-7 shrink-0 rounded object-contain" />
+  ) : (
+    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-foreground text-sm font-semibold text-background">
+      {name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+/** The business's own app, in its style and its brand. The pictures below are drawn here and on Studio Home. */
+export function AppPicture({ name, mark, style, brand, scheme }: { name: string; mark: ReactNode; style: OrganizationDesignDefaults; brand: CSSProperties; scheme?: Scheme }) {
+  return (
+    <VisualScope selection={{ ...style, appearance: scheme }} brand={brand} data-brand="" className="overflow-hidden rounded-[inherit]">
+      <ApplicationPreview name={name} mark={mark} />
+    </VisualScope>
+  );
+}
+
+function PictureHeader({ name, mark }: { name: string; mark: ReactNode }) {
+  return <div className="flex items-center gap-2 border-b border-border px-4 py-3">{mark}<span className="min-w-0 truncate text-sm font-medium">{name}</span></div>;
+}
+
+export function PortalPicture({ name, mark, content = DEFAULT_PORTAL_CONTENT }: { name: string; mark: ReactNode; content?: PortalContent }) {
+  return <><PictureHeader name={name} mark={mark} /><PortalTemplatePreview content={content} /></>;
+}
+
+export function BookingPicture({ name, mark, roles = false }: { name: string; mark: ReactNode; /** Beside it, each brand colour as it is used. */ roles?: boolean }) {
+  return (
+    <>
+      <PictureHeader name={name} mark={mark} />
+      <div className="flex flex-col gap-4 p-4">
+        <div>
+          <h3 className="text-lg font-semibold">Book a visit</h3>
+          <p className="text-sm text-muted">Choose a time that suits you.</p>
+        </div>
+        <Card>
+          <p className="text-sm font-medium">Boiler service</p>
+          <p className="mt-1 text-sm text-muted">Thursday 12 October</p>
+          <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Sample times">
+            <Button type="button">10:00</Button><Button type="button" tone="secondary">11:30</Button><Button type="button" tone="secondary">14:00</Button>
+          </div>
+        </Card>
+        {roles ? <PaletteRoles /> : null}
+        <TextInput aria-label="Sample field" placeholder="A field, focus it to see the ring" />
+        <p className="text-sm">
+          Need to change it?{' '}
+          <Button type="button" tone="text" size="tiny" className="h-auto p-0 align-baseline">
+            Reschedule
+          </Button>
+        </p>
+      </div>
+    </>
   );
 }
 

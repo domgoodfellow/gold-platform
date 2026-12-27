@@ -1,9 +1,9 @@
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useId, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Home, PanelLeft, Users } from 'lucide-react';
-import { VISUAL_PRESETS, type BackgroundTreatment, type PersonalAppearancePreferences, type VisualPreset } from '@/lib/design-system';
+import { resolveDesignSelection, VISUAL_PRESETS, type OrganizationDesignDefaults, type BackgroundTreatment, type PersonalAppearancePreferences, type VisualPreset } from '@/lib/design-system';
 import { ApplicationCanvasBackground } from '@/components/display/background-treatment';
 import { VisualScope } from '@/components/ui/visual-scope';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -23,17 +23,14 @@ import { updateAppearanceAction } from '@/features/account/actions';
 import { SelectField } from '@/components/controls/select-field';
 import { APPLICATION_PREVIEW_FRAME, HEADER_HEIGHT_STYLE, SIDEBAR_HEADER_HEIGHT } from '@/components/layout/workspace-geometry';
 
-const PRESET_CHOICES: { value?: VisualPreset; label: string }[] = [
-  { label: 'Platform default' },
-  ...(Object.keys(VISUAL_PRESETS) as VisualPreset[]).map(value => ({ value, label: VISUAL_PRESETS[value].label })),
-];
+const PRESET_CHOICES = (Object.keys(VISUAL_PRESETS) as VisualPreset[]).map(value => ({ value, label: VISUAL_PRESETS[value].label }));
 
 function equal(a: PersonalAppearancePreferences, b: PersonalAppearancePreferences) {
   return (['appearance', 'preset', 'density', 'shape', 'motion', 'background'] as const).every(key => a[key] === b[key]);
 }
 export { equal as sameAppearance };
 
-export function AppearanceEditor({ saved }: { saved: PersonalAppearancePreferences }) {
+export function AppearanceEditor({ saved, business }: { saved: PersonalAppearancePreferences; /** The business this person is in, and how its app looks before anybody changes it. */ business?: { name: string; style: OrganizationDesignDefaults } }) {
   const [baseline, setBaseline] = useState(saved);
   const [draft, setDraft] = useState(saved);
   const [previewScheme, setPreviewScheme] = useState<'light' | 'dark'>('light');
@@ -65,15 +62,15 @@ export function AppearanceEditor({ saved }: { saved: PersonalAppearancePreferenc
     });
   }
   return <div className="space-y-8 pb-6">
-    <p className="max-w-prose text-sm text-muted">Your appearance follows your account across businesses. It changes your own interface; organization branding and published websites keep their own design.</p>
+    <p className="max-w-prose text-sm text-muted">{business ? `Your own version of the app. Whatever you leave alone follows ${business.name}, and what you change is only for you.` : 'Your own version of the app, in every business you work in.'}</p>
     <fieldset disabled={pending} className="min-w-0">
       <legend className="sr-only">Personal appearance settings</legend>
-      <AppearanceControls draft={draft} change={change} />
+      <AppearanceControls draft={draft} change={change} inheritLabel={business ? 'Same as business' : undefined} />
     </fieldset>
     <section aria-label="Appearance preview" className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="text-lg font-semibold">Preview</h2><div className="w-40"><FormField id="appearance-preview-scheme" label="Preview theme">{props => <SelectField {...props} value={previewScheme} onValueChange={(next) => setPreviewScheme(next as 'light' | 'dark')} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</FormField></div></div>
-      <VisualScope id="appearance-preview" selection={{ ...draft, appearance: previewScheme }} data-brand="" data-testid="appearance-preview" className="rounded-xl border border-border">
-        <ApplicationPreview />
+      <VisualScope id="appearance-preview" selection={{ ...resolveDesignSelection(business?.style, draft), appearance: previewScheme }} data-brand="" data-testid="appearance-preview" className="rounded-xl border border-border">
+        <ApplicationPreview name={business?.name} />
       </VisualScope>
     </section>
     <div className="space-y-3 border-t border-border pt-4">
@@ -88,26 +85,30 @@ export function AppearanceEditor({ saved }: { saved: PersonalAppearancePreferenc
 
 /**
  * The personal appearance choices, as one set of controls: the Appearance page and the first-run
- * personal setup draw these same ones, so a choice means the same thing in both.
+ * personal setup draw these same ones, so a choice means the same thing in both. Studio draws them for
+ * the business (`business`), without what is only ever a person's: their theme and their motion.
  */
-export function AppearanceControls({ draft, change, idPrefix = 'appearance' }: { idPrefix?: string; draft: PersonalAppearancePreferences; change: <K extends keyof PersonalAppearancePreferences>(key: K, value: PersonalAppearancePreferences[K]) => void }) {
+export function AppearanceControls({ draft, change, idPrefix = 'appearance', inheritLabel, business = false }: { idPrefix?: string; /** What leaving a choice alone follows, where that is not the platform. */ inheritLabel?: string; business?: boolean; draft: PersonalAppearancePreferences; change: <K extends keyof PersonalAppearancePreferences>(key: K, value: PersonalAppearancePreferences[K]) => void }) {
   const name = useId();
+  const inherit = inheritLabel ?? 'Platform default';
+  // Nothing drawn is a choice of its own only where there is something else to follow.
+  const follows = Boolean(inheritLabel);
   return <>
       {/* Only the controls are a size container: containment on a preview ancestor would become its popover's containing block. */}
       <div className="@container space-y-6">
         <fieldset className="min-w-0"><legend className="mb-2 text-sm font-medium">Visual style</legend>
           <div className="grid gap-2 @xs:grid-cols-2 @2xl:grid-cols-4">
-            {PRESET_CHOICES.map(({ value, label }) => (
+            {[{ value: undefined, label: inherit }, ...PRESET_CHOICES].map(({ value, label }) => (
               <RadioCard key={label} name={name} value={value ?? ''} checked={draft.preset === value} onChange={() => change('preset', value)} label={label} data-preset-choice={value ?? 'default'} className="min-h-11 justify-center" />
             ))}
           </div>
         </fieldset>
         <div className="grid gap-4 @md:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5">
-          <FormField id={`${idPrefix}-theme`} label="Theme">{props => <SelectField {...props} value={draft.appearance ?? 'system'} onValueChange={(next) => change('appearance', next as PersonalAppearancePreferences['appearance'])} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</FormField>
-          <FormField id={`${idPrefix}-density`} label="Density">{props => <SelectField {...props} value={draft.density ?? ''} onValueChange={(next) => change('density', (next || undefined) as PersonalAppearancePreferences['density'])} options={[{ value: '', label: 'Platform default' }, { value: 'compact', label: 'Compact' }, { value: 'comfortable', label: 'Comfortable' }]} />}</FormField>
-          <FormField id={`${idPrefix}-shape`} label="Shape">{props => <SelectField {...props} value={draft.shape ?? ''} onValueChange={(next) => change('shape', (next || undefined) as PersonalAppearancePreferences['shape'])} options={[{ value: '', label: 'Same as style' }, { value: 'square', label: 'Square' }, { value: 'rounded', label: 'Rounded' }, { value: 'soft', label: 'Soft' }]} />}</FormField>
-          <FormField id={`${idPrefix}-motion`} label="Motion">{props => <SelectField {...props} value={draft.motion ?? 'system'} onValueChange={(next) => change('motion', next as PersonalAppearancePreferences['motion'])} options={[{ value: 'system', label: 'System' }, { value: 'reduced', label: 'Reduced' }]} />}</FormField>
-          <FormField id={`${idPrefix}-background`} label="Background">{props => <SelectField {...props} value={draft.background ?? 'none'} onValueChange={(next) => change('background', next === 'none' ? undefined : next as BackgroundTreatment)} options={[{ value: 'none', label: 'None' }, { value: 'gradient', label: 'Ambient gradient' }, { value: 'grid', label: 'Fine grid' }, { value: 'ambient3d', label: 'Ambient 3D' }]} />}</FormField>
+          {business ? null : <FormField id={`${idPrefix}-theme`} label="Theme">{props => <SelectField {...props} value={draft.appearance ?? 'system'} onValueChange={(next) => change('appearance', next as PersonalAppearancePreferences['appearance'])} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</FormField>}
+          <FormField id={`${idPrefix}-density`} label="Density">{props => <SelectField {...props} value={draft.density ?? ''} onValueChange={(next) => change('density', (next || undefined) as PersonalAppearancePreferences['density'])} options={[{ value: '', label: inherit }, { value: 'compact', label: 'Compact' }, { value: 'comfortable', label: 'Comfortable' }]} />}</FormField>
+          <FormField id={`${idPrefix}-shape`} label="Shape">{props => <SelectField {...props} value={draft.shape ?? ''} onValueChange={(next) => change('shape', (next || undefined) as PersonalAppearancePreferences['shape'])} options={[{ value: '', label: inheritLabel ?? 'Same as style' }, { value: 'square', label: 'Square' }, { value: 'rounded', label: 'Rounded' }, { value: 'soft', label: 'Soft' }]} />}</FormField>
+          {business ? null : <FormField id={`${idPrefix}-motion`} label="Motion">{props => <SelectField {...props} value={draft.motion ?? 'system'} onValueChange={(next) => change('motion', next as PersonalAppearancePreferences['motion'])} options={[{ value: 'system', label: 'System' }, { value: 'reduced', label: 'Reduced' }]} />}</FormField>}
+          <FormField id={`${idPrefix}-background`} label="Background">{props => <SelectField {...props} value={draft.background ?? (follows ? '' : 'none')} onValueChange={(next) => change('background', next === '' || (next === 'none' && !follows) ? undefined : next as BackgroundTreatment)} options={[...(follows ? [{ value: '', label: inherit }] : []), { value: 'none', label: 'None' }, { value: 'gradient', label: 'Ambient gradient' }, { value: 'grid', label: 'Fine grid' }, { value: 'ambient3d', label: 'Ambient 3D' }]} />}</FormField>
         </div>
       </div>
   </>;
@@ -115,12 +116,12 @@ export function AppearanceControls({ draft, change, idPrefix = 'appearance' }: {
 
 /** A bounded application composition, not another shell or preference owner. Portal content
  * stays outside the clipped frame but inside the draft VisualScope. */
-function ApplicationPreview() {
+export function ApplicationPreview({ name = 'GildOps', mark }: { name?: string; mark?: ReactNode }) {
   const [filter, setFilter] = useState('All');
   const [lifecycle, setLifecycle] = useState('customer');
   return <div className={APPLICATION_PREVIEW_FRAME} style={HEADER_HEIGHT_STYLE}>
     <aside aria-label="Preview sidebar" className="w-12 shrink-0 border-r border-border bg-sidebar p-1 sm:w-36 sm:p-2">
-      <div className="flex h-10 items-center justify-center text-sm font-semibold sm:justify-start sm:px-3"><span className="sm:hidden">G</span><span className="hidden sm:inline">GildOps</span></div>
+      <div className="flex h-10 items-center justify-center text-sm font-semibold sm:justify-start sm:px-3"><span className="sm:hidden">{mark ?? name.charAt(0).toUpperCase()}</span><span className="hidden min-w-0 items-center gap-2 sm:flex">{mark}<span className="truncate">{name}</span></span></div>
       <div className="hidden sm:block"><NavigationList label="Preview navigation" density="compact" items={[
         { key: 'home', title: 'Home', icon: <Home />, href: '#appearance-preview' },
         { key: 'crm', title: 'CRM', icon: <Users />, current: true, href: '#appearance-preview' },

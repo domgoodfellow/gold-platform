@@ -463,10 +463,9 @@ export const AREAS: readonly Area[] = [
   { segment: 'resources', label: 'Resources', group: 'workspaces', workspace: 'field', needsSchedulableWork: true },
   { segment: 'locations', label: 'Locations', group: 'workspaces', workspace: 'field', needsSchedulableWork: true },
   { segment: 'assets', label: 'Equipment & Assets', group: 'workspaces', workspace: 'field', module: 'assets', featureKeys: ['assets'] },
-  // Studio: what is public for this business, and what needs attention. Home is a real page —
-  // kernel, like Sales and Field's own Home, so a member sees it regardless of role. Website, Forms
-  // and Templates have each earned an operating page, listed beneath it; Brand and Portal remain
-  // configuration reached from Settings (`CONFIG_TARGETS`) until each earns an operating page.
+  // Studio: everything this business makes for people to look at, and what needs attention. Home is a
+  // real page — kernel, like Sales and Field's own Home, so a member sees it regardless of role.
+  // Settings → Branding opens the same editor as App & brand, for whoever looks for it there.
   { segment: 'studio', label: 'Studio', group: 'workspaces', workspace: 'studio' },
   // Website, Forms and Templates are Studio's mature operating pages: children of the one Studio
   // workspace, shown under its expandable row like Automations' own. Studio's row is Home and is
@@ -474,6 +473,7 @@ export const AREAS: readonly Area[] = [
   // the sidebar; Pages, Navigation or Theme join only once the Website composition work decides
   // whether each is a route or a view inside the editor.
   { segment: 'studio-website', label: 'Website', group: 'workspaces', workspace: 'studio', route: 'studio/website', relevantCapabilities: ['organization.manage', 'website.edit'] },
+  { segment: 'studio-app', label: 'App & brand', group: 'workspaces', workspace: 'studio', route: 'studio/app', relevantCapabilities: ['organization.manage'] },
   { segment: 'studio-portal', label: 'Customer portal', group: 'workspaces', workspace: 'studio', route: 'studio/portal', relevantCapabilities: ['organization.manage'] },
   { segment: 'studio-forms', label: 'Forms', group: 'workspaces', workspace: 'studio', route: 'studio/forms', relevantCapabilities: ['organization.manage'] },
   { segment: 'studio-templates', label: 'Templates', group: 'workspaces', workspace: 'studio', route: 'studio/templates', relevantCapabilities: ['organization.manage'] },
