@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseCsv } from '@/lib/domain/files/parsers/csv';
 import { importValue, normalizeImportRow, suggestMapping } from '@/lib/domain/integrations/mappings';
+import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import { sourceRowsForImport } from '@/lib/domain/integrations/import-runs';
 
 describe('prospect source intake', () => {
@@ -40,6 +41,23 @@ describe('contact classification intake', () => {
     expect(normalizeImportRow(mapping, [], {name:'Lead',lifecycle:'Prospect',temperature:'HOT'})).toMatchObject({normalized:{lifecycle:'prospect',lead_temperature:'hot'},validationErrors:[]});
     expect(normalizeImportRow(mapping, [], {name:'Invalid',lifecycle:'won',temperature:'urgent'}).validationErrors).toHaveLength(2);
     expect(normalizeImportRow(suggestMapping(['name'],[]), [], {name:'No classification'}).normalized).not.toHaveProperty('lifecycle');
+  });
+  it('reads a written yes or no as the answer it gives, and leaves an unanswered one alone', () => {
+    const field = (key: string, kind: string) => ({ id: key, key, label: key, kind, entity: 'customer', options: [], required: false, position: 0 }) as unknown as FieldDefinition;
+    const definitions = [field('do_not_call', 'boolean'), field('province', 'text')];
+    const mapping = suggestMapping(['name', 'do_not_call'], definitions);
+    expect(mapping.some(entry => entry.target.kind === 'custom')).toBe(true);
+    const custom = (value: string) => normalizeImportRow(mapping, definitions, { name: 'Business', do_not_call: value });
+    for (const no of ['false', 'FALSE', 'no', 'N', '0']) expect(custom(no)).toMatchObject({ normalized: { custom: { do_not_call: false } }, validationErrors: [] });
+    for (const yes of ['true', 'TRUE', 'yes', 'Y', '1']) expect(custom(yes)).toMatchObject({ normalized: { custom: { do_not_call: true } }, validationErrors: [] });
+    expect(custom('').normalized.custom).not.toHaveProperty('do_not_call');
+    expect(custom('maybe').validationErrors).toEqual([expect.stringContaining('isn’t a yes or no')]);
+    // Another file without the column says nothing about it, so it cannot clear a contact's own answer.
+    expect(normalizeImportRow(suggestMapping(['name'], definitions), definitions, { name: 'Business' }).normalized.custom).not.toHaveProperty('do_not_call');
+  });
+  it('keeps a province on the contact when the row has no address or city to make a place from', () => {
+    const definitions = [{ id: 'province', key: 'province', label: 'Province', kind: 'text', entity: 'customer', options: [], required: false, position: 0 } as unknown as FieldDefinition];
+    expect(normalizeImportRow(suggestMapping(['name', 'province'], definitions), definitions, { name: 'Business', province: 'ON' }).normalized.custom).toMatchObject({ province: 'ON' });
   });
   it('uses provider identity even when mapped contact values change', () => {
     const old = sourceRowsForImport([{__source_record_id:'row-42', name:'Before'}], 'resource-1');

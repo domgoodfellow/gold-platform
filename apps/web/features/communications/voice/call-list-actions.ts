@@ -19,10 +19,10 @@ import { listCallPage } from '@/lib/domain/reception/calls';
 import { recentCallRows, type RecentCallRow } from '@/features/communications/voice/format';
 import type { Db } from '@/lib/db/types';
 
-export type AddToCallListResult = { error: string | null; added: number; alreadyOnList: number; noPhone: number; conflicts: number; outcomes: Record<string, CallListOutcome> };
-export type CallListPreview = { error: string | null; matching: number; toAdd: number; alreadyOnList: number; noPhone: number };
+export type AddToCallListResult = { error: string | null; added: number; alreadyOnList: number; doNotCall: number; noPhone: number; conflicts: number; outcomes: Record<string, CallListOutcome> };
+export type CallListPreview = { error: string | null; matching: number; toAdd: number; alreadyOnList: number; doNotCall: number; noPhone: number };
 
-const NOTHING_ADDED = { added: 0, alreadyOnList: 0, noPhone: 0, conflicts: 0, outcomes: {} };
+const NOTHING_ADDED = { added: 0, alreadyOnList: 0, doNotCall: 0, noPhone: 0, conflicts: 0, outcomes: {} };
 
 /** The business's timezone, the present moment in it and its members: what a due date and an owner are chosen from. */
 async function taskOptions(db: Db, organization: { id: string; timezone: string }) {
@@ -85,9 +85,9 @@ export async function previewAddToCallList(organizationId: string, target: CallL
     const { db, organization } = await requireOrganization(organizationId);
     await assertCallListAccess(db, organization);
     const plan = await planCallListAdd(db, { organizationId, target });
-    return { error: null, matching: plan.matching, toAdd: plan.toAdd.length, alreadyOnList: plan.alreadyOnList.length, noPhone: plan.noPhone.length };
+    return { error: null, matching: plan.matching, toAdd: plan.toAdd.length, alreadyOnList: plan.alreadyOnList.length, doNotCall: plan.doNotCall.length, noPhone: plan.noPhone.length };
   } catch (error) {
-    if (error instanceof DomainError) return { error: error.message, matching: 0, toAdd: 0, alreadyOnList: 0, noPhone: 0 };
+    if (error instanceof DomainError) return { error: error.message, matching: 0, toAdd: 0, alreadyOnList: 0, doNotCall: 0, noPhone: 0 };
     throw error;
   }
 }

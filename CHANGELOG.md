@@ -34,6 +34,8 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-28
 
+- **Do not call is respected.** A contact marked Do not call is skipped when adding to the call list, and the Dialer refuses its number. A call it made to you can still be returned. Database update `20261228130000`; apply it before deploying.
+- **An import reads yes and no as written.** "False" in a Do not call column was saved as yes. Contacts imported before this keep the wrong mark until they are repaired. A province is now kept when the row has no address or city.
 - **A call floats beside your work.** Away from the Dialer, a live call is a small card in the corner. It minimizes to the name, the clock, mute and End call, and opens out to the contact's details and a note, which is saved even if the call ends first.
 - **An incoming call says who it is.** It shows the contact's name, or the number, and goes away when the caller hangs up before you answer.
 

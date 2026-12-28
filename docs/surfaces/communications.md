@@ -68,7 +68,9 @@ The order is fixed; a business shapes the outcome through assignments, defaults,
 
 Which number may be rung is a separate rule, also in the database (`open_call`). Placing calls (`call.place`) reaches a contact on the call list, a contact the member may view (`customer.read`), at their recorded number, and a real number the business received a call from (Call back; never a withheld caller or a carrier's stand-in for one). Any other number needs `call.dial_manual` (Dial any phone number), which only unrestricted administrators received when it was introduced; other roles are granted it explicitly, for example to let an administrator test a line by calling their own mobile. It is for business calls: every call records who placed it, from which number and to which, and GildOps never guesses from a number whether a call is personal.
 
-Calling hours, do-not-call lists and consent are not checked by GildOps: contacts record no consent or do-not-call status and numbers record no location, so the call list neither blocks nor allows a call on those grounds. The business is responsible for them until such a rule exists.
+A contact marked Do not call is never rung. The mark is its Do not call field, or an imported lead status that means the same (`app.contact_do_not_call`, and `isDoNotCall` for the screens). Add to call list skips it and says how many it skipped, a Call task for it is refused, and `open_call` refuses its number whoever dials it. Returning a call the contact made stays allowed. An import reads a written yes or no as that answer, refuses anything else, and never clears the mark because a file has no such column.
+
+Calling hours, national do-not-call lists and consent are not checked by GildOps: numbers record no location and contacts no consent, so the call list neither blocks nor allows a call on those grounds. The business is responsible for them until such a rule exists.
 
 Outbound numbers decide nothing about incoming calls. Which members, number or receptionist answer a number is routing (Calling & routing), read by its own resolver.
 

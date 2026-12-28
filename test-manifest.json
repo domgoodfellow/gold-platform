@@ -2301,6 +2301,15 @@
       ],
       "note": "Offerings (20261223100000, ADR-074): the shared offering calculation cases through the database's calculation, component validation, a save refused when its figures differ from those reviewed, immutable revisions, conflicts, repeated requests, catalog evidence and a pricing scenario revision's cost (and, when chosen, its suggested price) kept as saved and refused across businesses or currencies, revisions saved before the allowance basis read as shared, no catalog price changed, and every right (cost.read to read, price.manage with cost.read to save, report.read and price.manage alone, suspended members, another business, no pricing Feature, anon)."
     },
+    "apps/web/tests/integration/database/do-not-call.test.ts": {
+      "category": "database-integration",
+      "concerns": [
+        "communications",
+        "crm",
+        "security"
+      ],
+      "note": "Do not call (20261228130000) held by the database: skipped by the call list, a Call task refused however it is made, dialling refused by contact or by number, a call they made still returnable, and the source status read the same way. One transaction, rolled back."
+    },
     "apps/web/tests/integration/database/pricing-forecasts.test.ts": {
       "category": "database-integration",
       "concerns": [

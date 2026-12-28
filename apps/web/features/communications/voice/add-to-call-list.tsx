@@ -145,7 +145,7 @@ function AddToCallListSteps({ organizationId, mayCreateContacts, onDone }: { org
     router.refresh();
     const skippedAtReview = review?.filter(entry => entry.standing !== 'ready') ?? [];
     const outcomes: Record<string, CallListOutcome> = { ...added.outcomes };
-    for (const entry of skippedAtReview) outcomes[entry.id] = entry.standing === 'on-list' ? 'on-list' : 'no-phone';
+    for (const entry of skippedAtReview) outcomes[entry.id] = entry.standing === 'ready' ? 'conflict' : entry.standing;
     // Everyone chosen was added: nothing more to say than the toast. Otherwise show who was skipped.
     if (Object.values(outcomes).every(outcome => outcome === 'added')) { onDone(); return; }
     setResult({ outcomes, names: new Map((review ?? []).map(entry => [entry.id, entry.name])) });
@@ -232,6 +232,7 @@ function AddToCallListSteps({ organizationId, mayCreateContacts, onDone }: { org
 const GROUPS: { standing: CallListReviewEntry['standing']; label: (count: number) => string }[] = [
   { standing: 'ready', label: count => `Will be added (${count})` },
   { standing: 'on-list', label: count => `Already on the list (${count})` },
+  { standing: 'do-not-call', label: count => `Do not call (${count})` },
   { standing: 'no-phone', label: count => `No phone number (${count})` },
 ];
 
@@ -259,6 +260,7 @@ const OUTCOME_LABEL: Record<CallListOutcome, string> = {
   added: 'Added',
   'on-list': 'Already on the list',
   conflict: 'Added by someone else just now',
+  'do-not-call': 'Do not call',
   'no-phone': 'No phone number',
 };
 

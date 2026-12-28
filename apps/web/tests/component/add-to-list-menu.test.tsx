@@ -90,6 +90,7 @@ describe('Add to…', () => {
   it('words the toast for every mix of added and skipped', () => {
     expect(callListAddedMessage({ added: 1, alreadyOnList: 0, noPhone: 0 })).toBe('Added 1 contact to the call list.');
     expect(callListAddedMessage({ added: 0, alreadyOnList: 2, noPhone: 1 })).toBe('No one added: 2 contacts already on it, 1 contact with no phone number.');
+    expect(callListAddedMessage({ added: 1, alreadyOnList: 0, doNotCall: 2, noPhone: 0 })).toContain('2 contacts marked Do not call');
     expect(callListAddedMessage({ added: 2, alreadyOnList: 0, noPhone: 0, conflicts: 1 })).toBe('Added 2 contacts to the call list. Skipped 1 contact added by someone else just now.');
   });
 });

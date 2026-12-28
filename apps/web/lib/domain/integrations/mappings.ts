@@ -1,3 +1,4 @@
+import { isFalseWord, isTrueWord } from '@/lib/domain/integrations/translation/normalize';
 import { normalizePhoneNumber, PHONE_INPUT_ERROR } from '@/lib/phone';
 import { CONTACT_LIFECYCLES, LEAD_TEMPERATURES } from '@/lib/domain/customers/classification';
 import type { Db } from '@/lib/db/types';
@@ -28,7 +29,7 @@ export async function prepareImportFields(db: Db, organizationId: string, header
     ['team_size_band', 'Team size band', 'text'], ['do_not_call', 'Do not call', 'boolean'],
     ['lead_status', 'Source lead status', 'text'],
     ['estimated_revenue', 'Estimated revenue', 'number'], ['estimated_employees', 'Estimated employees', 'number'],
-    ['postal_code', 'Postal code', 'text'],
+    ['postal_code', 'Postal code', 'text'], ['province', 'Province', 'text'],
   ] as const;
   for (const [key, label, kind] of fields) {
     if (!(headers.includes(key) || keys.includes(key)) || definitions.some((definition) => definition.key === key)) continue;
@@ -399,8 +400,16 @@ export function normalizeImportRow(
       }
     } else if (field.target.kind === 'location') {
       location[field.target.field] = value || null;
+      // A province is also a fact about the contact: a place is only made when the row has an address or a city.
+      if (field.target.field === 'province' && value && definitions.some((definition) => definition.key === 'province')) customInput.province = value;
     } else if (value.length > 0) {
-      customInput[field.target.key] = value;
+      const key = field.target.key;
+      const definition = definitions.find((candidate) => candidate.key === key);
+      if (definition?.kind !== 'boolean') customInput[key] = value;
+      // `parseCustom` reads a form, where a ticked box sends any text at all. A file writes the answer out.
+      else if (isTrueWord(value)) customInput[key] = 'true';
+      else if (isFalseWord(value)) customInput[key] = '';
+      else errors.push(`“${field.sourceColumn}”: “${value}” isn’t a yes or no.`);
     }
   }
 
@@ -414,6 +423,8 @@ export function normalizeImportRow(
   let custom: CustomValues = {};
   try {
     custom = parseCustom(definitions, customInput);
+    // A yes or no the source never gave is not a no: applying one would clear a contact's own answer.
+    for (const definition of definitions) if (definition.kind === 'boolean' && !(definition.key in customInput)) delete custom[definition.key];
   } catch (error) {
     if (error instanceof DomainError) {
       errors.push(error.message);

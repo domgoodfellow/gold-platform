@@ -1,3 +1,4 @@
+import { isDoNotCallWord, isTrueWord } from '@/lib/domain/integrations/translation/normalize';
 import { requirePhoneNumber } from '@/lib/phone';
 import type { Db } from '@/lib/db/types';
 import {
@@ -209,19 +210,28 @@ export async function listContactPage(
 export async function listContactPhonesMatching(
   db: Db,
   input: { organizationId: string; filter: ContactDirectoryFilter; limit: number },
-): Promise<Counted<{ id: string; phone: string | null }>> {
+): Promise<Counted<{ id: string; phone: string | null; doNotCall: boolean }>> {
   const affiliatedIds = await affiliatedPeople(db, input.organizationId, input.filter);
   const { data, error, count } = await applyDirectoryFilter(db
     .from('contact_directory')
-    .select('id, phone', { count: 'exact' })
+    .select('id, phone, custom', { count: 'exact' })
     .eq('organization_id', input.organizationId), input.filter, affiliatedIds)
     .order('id')
     .range(0, Math.max(0, input.limit - 1));
   if (error) throw fromDatabaseError(error, 'customers.list_failed');
-  return counted((data ?? []).map((row) => ({ id: row.id!, phone: row.phone })), count);
+  return counted((data ?? []).map((row) => ({ id: row.id!, phone: row.phone, doNotCall: isDoNotCall(row.custom) })), count);
 }
 
-export type ContactSummary = { id: string; name: string; email: string | null; phone: string | null };
+/**
+ * Whether a contact's own fields say not to call it: the Do not call field, or a source lead status
+ * that means the same. The database asks the same question (`app.contact_do_not_call`).
+ */
+export function isDoNotCall(custom: unknown): boolean {
+  const fields = (custom ?? {}) as Record<string, unknown>;
+  return isTrueWord(fields.do_not_call) || isDoNotCallWord(fields.lead_status);
+}
+
+export type ContactSummary = { id: string; name: string; email: string | null; phone: string | null; doNotCall?: boolean };
 
 /** Name, email and recorded phone of each of these contacts in this organization; an id not found is absent. */
 export async function listContactSummaries(db: Db, input: { organizationId: string; ids: readonly string[] }): Promise<Map<string, ContactSummary>> {
@@ -229,15 +239,15 @@ export async function listContactSummaries(db: Db, input: { organizationId: stri
   const found = new Map<string, ContactSummary>();
   // Bounded requests: a long list of ids is read in parts rather than one oversized query.
   for (let offset = 0; offset < ids.length; offset += 100) {
-    const { data, error } = await db.from('contacts').select('id, name, email, phone').eq('organization_id', input.organizationId).in('id', ids.slice(offset, offset + 100));
+    const { data, error } = await db.from('contacts').select('id, name, email, phone, custom').eq('organization_id', input.organizationId).in('id', ids.slice(offset, offset + 100));
     if (error) throw fromDatabaseError(error, 'customers.list_failed');
-    for (const row of data ?? []) found.set(row.id, { id: row.id, name: row.name, email: row.email, phone: row.phone });
+    for (const row of data ?? []) found.set(row.id, { id: row.id, name: row.name, email: row.email, phone: row.phone, doNotCall: isDoNotCall(row.custom) });
   }
   return found;
 }
 
 /** The values an import can change on a contact, as they stand now: what an import review compares against. */
-export type ContactCurrentValues = ContactSummary & {
+export type ContactCurrentValues = Omit<ContactSummary, 'doNotCall'> & {
   lifecycle: ContactLifecycle | null; leadTemperature: LeadTemperature; contactType: ContactType; custom: CustomValues;
 };
 

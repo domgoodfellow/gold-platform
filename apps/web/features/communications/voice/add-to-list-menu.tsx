@@ -17,10 +17,11 @@ import { CallListTaskFields } from './call-list-task-fields';
 const people = (count: number) => `${count} ${count === 1 ? 'contact' : 'contacts'}`;
 
 /** The toast after an add: who was added, and who was skipped and why. */
-export function callListAddedMessage({ added, alreadyOnList, noPhone, conflicts = 0 }: Pick<AddToCallListResult, 'added' | 'alreadyOnList' | 'noPhone'> & { conflicts?: number }): string {
+export function callListAddedMessage({ added, alreadyOnList, doNotCall = 0, noPhone, conflicts = 0 }: Pick<AddToCallListResult, 'added' | 'alreadyOnList' | 'noPhone'> & { conflicts?: number; doNotCall?: number }): string {
   const skipped = [
     alreadyOnList ? `${people(alreadyOnList)} already on it` : '',
     conflicts ? `${people(conflicts)} added by someone else just now` : '',
+    doNotCall ? `${people(doNotCall)} marked Do not call` : '',
     noPhone ? `${people(noPhone)} with no phone number` : '',
   ].filter(Boolean).join(', ');
   if (!added) return skipped ? `No one added: ${skipped}.` : 'No one added.';
@@ -46,7 +47,7 @@ export function AddToListMenu({ organizationId, target, standing, size, onAdded 
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
-  const note = standing === 'on-list' ? 'On the list' : standing === 'no-phone' ? 'No phone number' : null;
+  const note = standing === 'on-list' ? 'On the list' : standing === 'do-not-call' ? 'Do not call' : standing === 'no-phone' ? 'No phone number' : null;
   return <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -96,6 +97,7 @@ function ConfirmAdd({ organizationId, target: given, onAdded }: { organizationId
   const toAdd = preview && !preview.error ? preview.toAdd : 0;
   const skipped = preview && !preview.error ? [
     preview.alreadyOnList ? `${people(preview.alreadyOnList)} already on the list` : '',
+    preview.doNotCall ? `${people(preview.doNotCall)} marked Do not call` : '',
     preview.noPhone ? `${people(preview.noPhone)} with no phone number` : '',
   ].filter(Boolean) : [];
 

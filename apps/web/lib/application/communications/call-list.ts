@@ -1,6 +1,6 @@
 import type { Db } from '@/lib/db/types';
 import { DomainError } from '@/lib/domain/errors';
-import { listContactPhonesMatching, listContactSummaries, listContacts } from '@/lib/domain/contacts/contacts';
+import { isDoNotCall, listContactPhonesMatching, listContactSummaries, listContacts } from '@/lib/domain/contacts/contacts';
 import { createCallTasks, openCallCustomerIds, removeFromCallList as cancelCallTask } from '@/lib/domain/tasks/tasks';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import type { Organization } from '@/lib/domain/tenancy/organizations';
@@ -16,15 +16,15 @@ export const CALL_LIST_MATCHING_LIMIT = 500;
 /** The longest reason for calling a Call task can hold. */
 export const CALL_REASON_MAX = 200;
 
-export type CallListCandidate = { id: string; name: string; phone: string | null; onList: boolean };
+export type CallListCandidate = { id: string; name: string; phone: string | null; onList: boolean; doNotCall?: boolean };
 /** Who an add is for: contacts chosen by id, or every contact matching a Contacts directory view. */
 export type CallListTarget = { customerIds: readonly string[] } | { view: ContactDirectoryQuery };
-/** Where one contact stands before an add: can be added, already on the list, or has no phone number. */
-export type CallListStanding = 'ready' | 'on-list' | 'no-phone';
-export type CallListPlan = { matching: number; toAdd: string[]; alreadyOnList: string[]; noPhone: string[] };
+/** Where one contact stands before an add: can be added, already on the list, marked Do not call, or has no phone number. */
+export type CallListStanding = 'ready' | 'on-list' | 'do-not-call' | 'no-phone';
+export type CallListPlan = { matching: number; toAdd: string[]; alreadyOnList: string[]; doNotCall: string[]; noPhone: string[] };
 /** What an add actually did for each contact named. `conflict`: someone else added them in the meantime. */
-export type CallListOutcome = 'added' | 'on-list' | 'no-phone' | 'conflict';
-export type CallListAddResult = { added: number; alreadyOnList: number; noPhone: number; conflicts: number; outcomes: Record<string, CallListOutcome> };
+export type CallListOutcome = 'added' | 'on-list' | 'do-not-call' | 'no-phone' | 'conflict';
+export type CallListAddResult = { added: number; alreadyOnList: number; doNotCall: number; noPhone: number; conflicts: number; outcomes: Record<string, CallListOutcome> };
 export type CallListReviewEntry = CallListCandidate & { standing: CallListStanding };
 export type CallListTaskDraft = { dueAt: string; ownerMembershipId: string; notes: string };
 
@@ -89,7 +89,7 @@ export async function removeFromCallList(db: Db, organization: Pick<Organization
 export async function findCallListCandidates(db: Db, input: { organizationId: string; search?: string }): Promise<CallListCandidate[]> {
   const contacts = await listContacts(db, { organizationId: input.organizationId, search: input.search, limit: CALL_LIST_SEARCH_LIMIT });
   const onList = await openCallCustomerIds(db, { organizationId: input.organizationId, customerIds: contacts.map(contact => contact.id) });
-  return contacts.map(({ id, name, phone }) => ({ id, name, phone, onList: onList.has(id) }));
+  return contacts.map(({ id, name, phone, custom }) => ({ id, name, phone, onList: onList.has(id), doNotCall: isDoNotCall(custom) }));
 }
 
 /** A reason a person would recognise later, or a refusal: the call list never invents one. */
@@ -112,26 +112,27 @@ function chosenIds(customerIds: readonly string[]): string[] {
  * number. Read under the caller's own access, so a contact of another business is simply absent.
  */
 export async function planCallListAdd(db: Db, input: { organizationId: string; target: CallListTarget; matchingLimit?: number }): Promise<CallListPlan> {
-  let phones: Map<string, string | null>;
+  let found: Map<string, { phone: string | null; doNotCall?: boolean }>;
   if ('view' in input.target) {
     const limit = input.matchingLimit ?? CALL_LIST_MATCHING_LIMIT;
     const matching = await listContactPhonesMatching(db, { organizationId: input.organizationId, filter: directoryFilter(input.target.view), limit });
     if (matching.total > limit) throw new DomainError(`More than ${limit} contacts match. Narrow the search or filters first.`, 'call_list.too_many');
-    phones = new Map(matching.map(row => [row.id, row.phone]));
+    found = new Map(matching.map(row => [row.id, row]));
   } else {
     const ids = chosenIds(input.target.customerIds);
-    const found = await listContactSummaries(db, { organizationId: input.organizationId, ids });
+    found = await listContactSummaries(db, { organizationId: input.organizationId, ids });
     if (found.size !== ids.length) throw new DomainError('One or more of these contacts is no longer available.', 'call_list.unknown_contact');
-    phones = new Map(ids.map(id => [id, found.get(id)!.phone]));
   }
-  const ids = [...phones.keys()];
+  const ids = [...found.keys()];
   const onList = await openCallCustomerIds(db, { organizationId: input.organizationId, customerIds: ids });
-  const hasPhone = (id: string) => Boolean(phones.get(id)?.trim());
+  const hasPhone = (id: string) => Boolean(found.get(id)?.phone?.trim());
+  const barred = (id: string) => Boolean(found.get(id)?.doNotCall);
   return {
     matching: ids.length,
-    toAdd: ids.filter(id => hasPhone(id) && !onList.has(id)),
+    toAdd: ids.filter(id => hasPhone(id) && !onList.has(id) && !barred(id)),
     alreadyOnList: ids.filter(id => onList.has(id)),
-    noPhone: ids.filter(id => !onList.has(id) && !hasPhone(id)),
+    doNotCall: ids.filter(id => !onList.has(id) && barred(id)),
+    noPhone: ids.filter(id => !onList.has(id) && !barred(id) && !hasPhone(id)),
   };
 }
 
@@ -147,15 +148,15 @@ export async function reviewCallListAdd(db: Db, input: { organizationId: string;
   ]);
   if (found.size !== ids.length) throw new DomainError('One or more of these contacts is no longer available.', 'call_list.unknown_contact');
   return ids.map(id => {
-    const { name, phone } = found.get(id)!;
-    const standing: CallListStanding = onList.has(id) ? 'on-list' : phone?.trim() ? 'ready' : 'no-phone';
+    const { name, phone, doNotCall } = found.get(id)!;
+    const standing: CallListStanding = onList.has(id) ? 'on-list' : doNotCall ? 'do-not-call' : phone?.trim() ? 'ready' : 'no-phone';
     return { id, name, phone, onList: onList.has(id), standing };
   });
 }
 
 /**
  * Puts contacts on the Dialer's call list: one open Call task each, with the reason given, due when
- * asked (now by default). Anyone already on the list, or with no phone number, is skipped and
+ * asked (now by default). Anyone already on the list, marked Do not call, or with no phone number, is skipped and
  * counted, never added twice; someone another person added in the meantime counts as a conflict.
  * All eligible contacts are added in one statement or none is. The caller has already checked
  * `assertCallListAccess`; the database checks task permission again.
@@ -172,7 +173,8 @@ export async function addToCallList(db: Db, input: { organizationId: string; tar
   }));
   const outcomes: Record<string, CallListOutcome> = {};
   for (const id of plan.alreadyOnList) outcomes[id] = 'on-list';
+  for (const id of plan.doNotCall) outcomes[id] = 'do-not-call';
   for (const id of plan.noPhone) outcomes[id] = 'no-phone';
   for (const id of plan.toAdd) outcomes[id] = added.has(id) ? 'added' : 'conflict';
-  return { added: added.size, alreadyOnList: plan.alreadyOnList.length, noPhone: plan.noPhone.length, conflicts: plan.toAdd.length - added.size, outcomes };
+  return { added: added.size, alreadyOnList: plan.alreadyOnList.length, doNotCall: plan.doNotCall.length, noPhone: plan.noPhone.length, conflicts: plan.toAdd.length - added.size, outcomes };
 }

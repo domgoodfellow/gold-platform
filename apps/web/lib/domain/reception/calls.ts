@@ -554,6 +554,7 @@ export async function placeCall(
     if (error.code === '42501' && /^(You cannot call from that number|Outbound calls from that number are paused|That number is not used for)/.test(error.message)) {
       throw new DomainError(`${error.message} Choose another number.`, 'calls.number_not_for_this_call');
     }
+    if (error.details === 'do_not_call') throw new DomainError(error.message, 'calls.do_not_call');
     // `open_call` checks `call.place` itself, as the policy on `calls` did.
     // A member who may place calls but not dial any number is told which rule refused them.
     if (error.code === '42501' && error.message.includes('manual dialing')) {

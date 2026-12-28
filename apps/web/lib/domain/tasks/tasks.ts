@@ -28,6 +28,7 @@ function writeFailure(error: { code?: string; message: string }): never {
   const dialer = dialerRefusal(error);
   if (dialer) throw dialer;
   if (error.code === '23505' && error.message.includes('crm_tasks_one_open_call_per_contact')) throw new DomainError('This contact is already on the call list.', 'call_list.already_listed');
+  if (error.message === 'This contact is marked Do not call.') throw new DomainError(error.message, 'call_list.do_not_call');
   if (error.code === '42501' && error.message.includes('call list')) throw new DomainError('Your role cannot remove contacts from the call list.', 'call_list.remove_forbidden');
   failure(error.message);
 }

@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { foundBusiness } from '@/tests/support/founding';
 import { createContact, getContact } from '@/lib/domain/contacts/contacts';
 import { createRole } from '@/lib/domain/tenancy/roles';
+import { createFieldDefinition } from '@/lib/domain/fields/field-definitions';
 import { addMember } from '@/lib/domain/tenancy/members';
 import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { dialerContactCandidates } from '@/lib/domain/reception/calls';
@@ -83,7 +84,7 @@ describe('Dialer call list under real PostgreSQL RLS', () => {
     expect(aliceCall).toMatchObject({ kind: 'call', status: 'open', title: 'Spring offer', ownerMembershipId: null });
     expect(Math.abs(Date.parse(aliceCall.dueAt) - now.getTime())).toBeLessThan(1000);
     expect(await addToCallList(owner.db, { organizationId, target: ids(alice, bob, cara, noPhone), reason: 'Renewal' })).toEqual({
-      added: 1, alreadyOnList: 2, noPhone: 1, conflicts: 0, outcomes: { [alice]: 'on-list', [bob]: 'on-list', [cara]: 'added', [noPhone]: 'no-phone' },
+      added: 1, alreadyOnList: 2, doNotCall: 0, noPhone: 1, conflicts: 0, outcomes: { [alice]: 'on-list', [bob]: 'on-list', [cara]: 'added', [noPhone]: 'no-phone' },
     });
     expect((await openCalls(cara))[0].title).toBe('Renewal');
     expect(await openCalls(alice)).toHaveLength(1);
@@ -115,6 +116,16 @@ describe('Dialer call list under real PostgreSQL RLS', () => {
     expect(await addToCallList(owner.db, { organizationId, target: { view: { search: `Private ${tag}` } }, reason: 'Spring offer' })).toMatchObject({ added: 0, alreadyOnList: 0, noPhone: 0 });
     await expect(planCallListAdd(owner.db, { organizationId, target: { view: { search: tag } }, matchingLimit: 4 })).rejects.toThrow('More than 4 contacts match. Narrow the search or filters first.');
     expect(await openCalls(noPhone)).toEqual([]);
+  });
+
+  it('skips a contact marked Do not call and says so', async () => {
+    await createFieldDefinition(owner.db, { organizationId, entityType: 'customer', label: 'Do not call', key: 'do_not_call', kind: 'boolean', required: false });
+    const barred = await createContact(owner.db, { organizationId, name: `Barred ${tag}`, phone: '+14165550130', custom: { do_not_call: 'true' } });
+    const allowed = await createContact(owner.db, { organizationId, name: `Allowed ${tag}`, phone: '+14165550132', custom: { do_not_call: '' } });
+    expect((await reviewCallListAdd(owner.db, { organizationId, customerIds: [barred, allowed] })).map(entry => entry.standing)).toEqual(['do-not-call', 'ready']);
+    expect(await addToCallList(owner.db, { organizationId, target: ids(barred, allowed), reason: 'Spring offer' })).toMatchObject({ added: 1, doNotCall: 1, outcomes: { [barred]: 'do-not-call', [allowed]: 'added' } });
+    await expect(createTask(owner.db, { organizationId, customerId: barred, kind: 'call', title: 'By hand', dueAt: new Date().toISOString() })).rejects.toThrow('This contact is marked Do not call.');
+    expect(await openCalls(barred)).toEqual([]);
   });
 
   it('marks who is already on the list; a completed call or another kind of task does not count', async () => {

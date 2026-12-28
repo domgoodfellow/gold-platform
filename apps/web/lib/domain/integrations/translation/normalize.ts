@@ -140,6 +140,10 @@ export function isTrueWord(value: unknown): boolean {
   return ['1', 'true', 't', 'yes', 'y'].includes(plain(value).toLowerCase());
 }
 
+export function isFalseWord(value: unknown): boolean {
+  return ['0', 'false', 'f', 'no', 'n'].includes(plain(value).toLowerCase());
+}
+
 const BUSINESS_WORDS = new RegExp('\\b(' + [
   'inc', 'ltd', 'ltée', 'llc', 'corp', 'co', 'company', 'limited', 'incorporated', 'enterprises?', 'services?', 'group', 'solutions', 'consulting',
   'consultants', 'contracting', 'contractors?', 'construction', 'plumbing', 'plumbers', 'electric', 'electrical', 'electricians', 'roofing', 'roofers',
