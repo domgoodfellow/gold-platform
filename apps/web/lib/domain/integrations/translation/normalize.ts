@@ -136,6 +136,20 @@ export function isDoNotCallWord(value: unknown): boolean {
   return ['DNC', 'DONOTCALL', 'NOCALL', 'OPTOUT'].includes(compact);
 }
 
+/**
+ * What a source's own lead status says about a contact the import creates. Someone to work is a lead,
+ * warm when they were interested and cold when they were not. Bad data is left unclassified, which is
+ * how a contact is held under Needs review. A status GildOps does not know says nothing (`null`).
+ */
+export function leadStatusDefaults(value: unknown): { lifecycle: 'lead' | null; temperature: 'warm' | 'cold' | null } | null {
+  const compact = plain(value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (['INTERESTED', 'WARM'].includes(compact)) return { lifecycle: 'lead', temperature: 'warm' };
+  if (['UNINTERESTED', 'NOTINTERESTED'].includes(compact)) return { lifecycle: 'lead', temperature: 'cold' };
+  if (['ACTIVE', 'FOLLOWUP', 'NEW', 'OPEN'].includes(compact) || isDoNotCallWord(value)) return { lifecycle: 'lead', temperature: null };
+  if (['BADDATA', 'INVALID'].includes(compact)) return { lifecycle: null, temperature: null };
+  return null;
+}
+
 export function isTrueWord(value: unknown): boolean {
   return ['1', 'true', 't', 'yes', 'y'].includes(plain(value).toLowerCase());
 }

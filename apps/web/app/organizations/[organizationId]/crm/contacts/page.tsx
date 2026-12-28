@@ -36,7 +36,7 @@ import { requireOrganization } from '@/lib/route/organization';
 import { directoryFilter, directoryFiltered } from '@/lib/application/crm/contact-directory';
 import { callListAvailable } from '@/lib/application/communications/call-list';
 import { AddToListMenu } from '@/features/communications/voice/add-to-list-menu';
-import { ContactSelection, ContactSelectionBar } from '@/features/crm/customers/contact-selection';
+import { ClassifyContacts, ContactSelection, ContactSelectionBar } from '@/features/crm/customers/contact-selection';
 import { Card } from '@/components/surfaces/card';
 import { ContactInspector, ContactInspectorFocusReturn } from '@/features/crm/customers/contact-inspector';
 import { loadInspectedContact } from '@/lib/application/crm/contact-inspector';
@@ -94,6 +94,8 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
     stage: single(query.stage),
     industry: single(query.industry),
     website: single(query.website),
+    province: single(query.province),
+    sourceStatus: single(query.sourceStatus),
     added: single(query.added) === '30d' ? '30d' : undefined,
     review: single(query.review) === '1' ? '1' : undefined,
     archived: single(query.archived) === '1' ? '1' : undefined,
@@ -118,6 +120,8 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
   // Add to (the Dialer's call list) is offered only where the business has the Dialer and this member may manage
   // tasks, and never over archived contacts.
   const mayAddToList = !emptyCollection && !view.archived && customers.total > 0 && await callListAvailable(db, organization);
+  // Mark as is offered to whoever may change contacts, and never over archived ones.
+  const mayClassify = !view.archived && customers.total > 0 && organization.capabilities.includes('customer.update');
   // The view as the URL states it, without the display-only column choice, so Add to reaches exactly who the filters match.
   const directoryView = { ...view, optional: undefined };
 
@@ -136,6 +140,7 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
           actions={<> <ConfigureMenu items={configureItems} label="Contact settings" compact />{!emptyCollection ? (
             <>
               {relationshipBoardAvailable ? <ButtonLink tone="secondary" href={`/organizations/${organizationId}/crm/contacts/stages`}>Relationship stages</ButtonLink> : null}
+              {mayClassify && filtered ? <ClassifyContacts organizationId={organizationId} target={{ view: directoryView }} count={customers.total} /> : null}
               {mayAddToList ? <AddToListMenu organizationId={organizationId} target={{ view: directoryView }} /> : null}
               {mayIntake ? <AddContactsTrigger /> : null}
             </>
@@ -184,14 +189,15 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
               organizationId={organizationId}
               stages={visibleStages}
               industries={industryDefinition?.options ?? []}
+              fields={definitions.map((definition) => definition.key)}
               choices={choices}
               view={view}
               companies={companies}
             />
           </div>
           <div>
-          <ContactSelection pageIds={mayAddToList ? customers.map((customer) => customer.id) : []}>
-          {mayAddToList ? <ContactSelectionBar organizationId={organizationId} /> : null}
+          <ContactSelection pageIds={mayAddToList || mayClassify ? customers.map((customer) => customer.id) : []}>
+          {mayAddToList || mayClassify ? <ContactSelectionBar organizationId={organizationId} mayClassify={mayClassify} mayAddToList={mayAddToList} /> : null}
           <CustomerTable
             organizationId={organizationId}
             customers={customers}
@@ -204,7 +210,7 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
               timezone={organization.timezone}
             optional={view.optional}
             empty={filtered ? 'No contacts match these filters.' : 'No contacts yet.'}
-            selectable={mayAddToList}
+            selectable={mayAddToList || mayClassify}
             previewHref={previewHref}
           />
           </ContactSelection>

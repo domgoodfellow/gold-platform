@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { DomainError } from '@/lib/domain/errors';
 import { parseCustom, type CustomInput, type CustomValues, type FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import type { NormalizedCustomerRow } from '@/lib/domain/integrations/mappings';
+import { leadStatusDefaults } from './normalize';
 import type { TranslationPlan } from './plan';
 import { translateSource, type BusinessGroup, type Evidence, type Issue, type TranslatedRecord, type TranslationResult } from './translate';
 
@@ -83,6 +84,13 @@ export function stagingRowsForTranslation(
   const namespace = createHash('sha256').update(input.sourceName).digest('hex');
   const businessKeys = new Map<BusinessGroup, string>();
   const businesses: TranslatedStagingRow[] = [];
+  // The lifecycle chosen for the file decides, except that Lead gives way to what the source says of the business.
+  const defaultsFor = (legacyStatus: string) => {
+    const chosen = input.plan.defaultLifecycle;
+    const status = !chosen || chosen === 'lead' ? leadStatusDefaults(legacyStatus) : null;
+    const lifecycle = status ? status.lifecycle : chosen;
+    return { ...(lifecycle ? { default_lifecycle: lifecycle } : {}), ...(status?.temperature ? { default_lead_temperature: status.temperature } : {}) };
+  };
   for (const group of result.businesses) {
     const first = result.records[group.recordIndexes[0]];
     const key = `${namespace}:id:business:${createHash('sha256').update(group.identityKey).digest('hex').slice(0, 32)}`;
@@ -108,7 +116,7 @@ export function stagingRowsForTranslation(
       normalized: {
         name: group.candidate.name, email: null, phone: group.phone?.e164 ?? null, custom,
         location: { address: group.address?.street || null, city: group.address?.city || null, province: group.address?.province || null },
-        contact_type: 'company', ...(input.plan.defaultLifecycle ? { default_lifecycle: input.plan.defaultLifecycle } : {}), translation,
+        contact_type: 'company', ...defaultsFor(group.restrictions.legacyStatus), translation,
       },
     });
   }

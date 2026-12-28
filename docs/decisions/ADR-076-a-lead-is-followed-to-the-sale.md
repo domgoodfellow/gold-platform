@@ -11,7 +11,7 @@ The workspaces shared contacts, and money followed a job from price to payment, 
 ## Decision
 
 1. **Every enquiry form makes leads.** A public response becomes a lead in CRM, with or without a campaign. A form says whether it does; new forms do, and a form started from the customer feedback template does not. A response through a campaign's link always does. Portal and booking responses never do.
-2. **CRM works leads.** Leads is a CRM destination. Marketing owns which campaign gets the credit, and Studio keeps the response. The one lead record stays `marketing_inquiries`; there is no second one.
+2. **CRM works leads.** Leads is a CRM destination. Marketing owns which campaign gets the credit, and Studio keeps the response. The one lead record stays `marketing_inquiries`; there is no second one. *Amended 2026-12-28:* the record is an enquiry. A lead is any contact whose lifecycle is Lead, as the domain model has always said, and Leads lists those with waiting enquiries above them.
 3. **Three links, by reference.** An opportunity may name its lead. A job may name its opportunity or its lead, never both. A subscription may name its opportunity. Invoices and payments follow the job or subscription and gain nothing.
 4. **An origin is a fact.** It is for the same contact, which the database holds, and is never changed. It is always optional: walk-ins and manual entries have none.
 5. **The lead that started the deal gets the credit.** Other campaigns the contact came through may be listed without a share. Repeat work is not credited to the first campaign.

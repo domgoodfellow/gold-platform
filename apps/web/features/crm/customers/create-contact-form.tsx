@@ -35,10 +35,12 @@ export function IdentityChoice({ value, checked, onChange, label, description, I
  * them (or into the inline company step and back) never loses a typed value. Saving is possible
  * from either stage; the canonical `createCustomerAction` returns the new contact's id.
  */
-export function CreateContactForm({ organizationId, definitions, initialType = '', onCreated, phone = '', linkCallId }: {
+export function CreateContactForm({ organizationId, definitions, initialType = '', onCreated, phone = '', linkCallId, lifecycle }: {
   organizationId: string; definitions: FieldDefinition[]; initialType?: Identity; onCreated: (created: CreateCustomerState) => void;
   /** A number to start the Phone field with, for the member to keep or change. */
   phone?: string;
+  /** The lifecycle to start with, for the member to keep or change. */
+  lifecycle?: string;
   /** Create and link: the call the new contact is linked to when it is saved, in the same transaction. */
   linkCallId?: string;
 }) {
@@ -94,7 +96,7 @@ export function CreateContactForm({ organizationId, definitions, initialType = '
           <div hidden={stage !== 'details'} className="flex flex-col gap-5">
             <section aria-labelledby={`${formId}-classification`} className="flex flex-col gap-3">
               <h3 id={`${formId}-classification`} className="text-sm font-medium">Relationship</h3>
-              <ContactClassificationFields id={formId} />
+              <ContactClassificationFields id={formId} lifecycle={lifecycle} />
             </section>
             {additional.length ? <section aria-labelledby={`${formId}-fields`} className="flex flex-col gap-3">
               <h3 id={`${formId}-fields`} className="text-sm font-medium">Details this business records</h3>

@@ -5,7 +5,7 @@ import type { ContactPageFilter, ContactType } from '@/lib/domain/contacts/conta
 export type ContactDirectoryQuery = {
   search?: string; contactType?: string; companyId?: string; sort?: string; group?: string;
   lifecycle?: string; temperature?: string; stage?: string; industry?: string; website?: string;
-  added?: string; review?: string;
+  added?: string; review?: string; province?: string; sourceStatus?: string;
   /** `1`: archived contacts instead of active ones. */
   archived?: string;
 };
@@ -28,6 +28,8 @@ export function directoryFilter(view: ContactDirectoryQuery, now: Date = new Dat
     temperature: LEAD_TEMPERATURES.includes(view.temperature as LeadTemperature) ? view.temperature as LeadTemperature : undefined,
     stageId: view.stage === 'unstaged' ? null : view.stage || undefined,
     industry: view.industry || undefined,
+    province: view.province || undefined,
+    sourceStatus: view.sourceStatus || undefined,
     website: view.website === 'with' || view.website === 'without' ? view.website : undefined,
     addedSince: view.added === '30d' ? thirtyDaysAgo(now) : undefined,
     needsReview: view.review === '1',
@@ -37,5 +39,5 @@ export function directoryFilter(view: ContactDirectoryQuery, now: Date = new Dat
 
 /** Whether a view narrows the directory at all; an unfiltered view means every contact. */
 export function directoryFiltered(view: ContactDirectoryQuery): boolean {
-  return Boolean(view.contactType || view.companyId || view.lifecycle || view.temperature || view.search || view.stage || view.industry || view.website || view.added || view.review || view.archived);
+  return Boolean(view.contactType || view.companyId || view.lifecycle || view.temperature || view.search || view.stage || view.industry || view.website || view.province || view.sourceStatus || view.added || view.review || view.archived);
 }

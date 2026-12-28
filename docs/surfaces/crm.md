@@ -10,7 +10,13 @@ CRM Home launches Customers, Opportunities and the Opportunity pipeline; the fea
 
 ## Leads
 
-Leads (`/crm/leads`) lists everybody who answered a form that makes leads, newest first: who they are, how to reach them, the form, the campaign if any, status and when. Search reads the person and the contact; Status offers Waiting (New and In review), New, In review, Qualified and Disqualified. Links from Marketing and Home carry their campaign and dates in the URL, kept until Clear. It is offered with `customer.read`, `marketing.read` or `marketing.manage`; working a lead takes `customer.update` or `marketing.manage`.
+Leads (`/crm/leads`) lists every contact whose lifecycle is Lead, whether imported, added by hand or qualified from an enquiry. It uses the Contacts table, toolbar and selection with that one condition fixed. Up to five waiting enquiries are listed above, with View all. Add leads opens the ordinary Add contacts dialog, with a contact made by hand starting as Lead. Filters add Industry, Province and Source status when the business has those fields.
+
+Mark as… (Contacts and Leads, `customer.update`) gives one lifecycle or temperature to the ticked contacts, or, once the list is filtered, to everyone in the view on every page (`classifyContacts`, up to 20,000; more is refused). Each change is in the contact's history.
+
+An import gives a contact it creates a lifecycle from the source's own lead status, unless the row has one or the file was given one other than Lead: Active and Follow up make a Lead, Interested a warm Lead, Uninterested a cold Lead. Bad data stays Unclassified, under Needs review. Contacts already here keep theirs.
+
+Enquiries (`/crm/leads?view=enquiries`, and any link with an enquiry filter) is what a member without `customer.read` sees. It lists everybody who answered a form that makes leads, newest first: who they are, how to reach them, the form, the campaign if any, status and when. Search reads the person and the contact; Status offers Waiting (New and In review), New, In review, Qualified and Disqualified. Links from Marketing and Home carry their campaign and dates in the URL, kept until Clear. It is offered with `customer.read`, `marketing.read` or `marketing.manage`; working a lead takes `customer.update` or `marketing.manage`.
 
 A lead's page (`/crm/leads/{lead}`) shows the answers, Came from (campaign, source, received) and, once it has a contact, Became (contact, opportunities, jobs). Its actions while waiting are Start review, Disqualify (confirmed, final) and Qualify: a dialog with the person's name, email and phone filled in, which says when a contact already matches and offers Existing contact. A qualified lead offers Create job and Create opportunity. An opportunity offers Create job and Create subscription, and says Came from Lead when it did. A job's Overview says Came from with a link, and its contact is fixed.
 

@@ -55,6 +55,22 @@ describe('contact classification intake', () => {
     // Another file without the column says nothing about it, so it cannot clear a contact's own answer.
     expect(normalizeImportRow(suggestMapping(['name'], definitions), definitions, { name: 'Business' }).normalized.custom).not.toHaveProperty('do_not_call');
   });
+  it('starts a new contact from what its source lead status says, unless the row or the file says otherwise', () => {
+    const definitions = [{ id: 'lead_status', key: 'lead_status', label: 'Source lead status', kind: 'text', entity: 'customer', options: [], required: false, position: 0 } as unknown as FieldDefinition];
+    const mapping = suggestMapping(['name', 'lead_status', 'lifecycle'], definitions);
+    const read = (status: string, over: Record<string, string> = {}, fileWide?: string) => normalizeImportRow(
+      [...mapping, ...(fileWide ? [{ sourceColumn: '__default_lifecycle', fixedValue: fileWide, target: { kind: 'core' as const, field: 'default_lifecycle' as const }, transform: 'none' as const }] : [])],
+      definitions, { name: 'Business', lead_status: status, ...over }).normalized;
+    expect(read('ACTIVE').default_lifecycle).toBe('lead');
+    expect(read('Follow up').default_lifecycle).toBe('lead');
+    expect(read('INTERESTED')).toMatchObject({ default_lifecycle: 'lead', default_lead_temperature: 'warm' });
+    expect(read('UNINTERESTED')).toMatchObject({ default_lifecycle: 'lead', default_lead_temperature: 'cold' });
+    // Bad data stays unclassified, which is what Needs review lists, even when the file is said to be leads.
+    expect(read('BAD_DATA', {}, 'lead')).not.toHaveProperty('default_lifecycle');
+    expect(read('ACTIVE', {}, 'customer').default_lifecycle).toBe('customer');
+    expect(read('ACTIVE', { lifecycle: 'prospect' }).lifecycle).toBe('prospect');
+    expect(read('something else')).not.toHaveProperty('default_lifecycle');
+  });
   it('keeps a province on the contact when the row has no address or city to make a place from', () => {
     const definitions = [{ id: 'province', key: 'province', label: 'Province', kind: 'text', entity: 'customer', options: [], required: false, position: 0 } as unknown as FieldDefinition];
     expect(normalizeImportRow(suggestMapping(['name', 'province'], definitions), definitions, { name: 'Business', province: 'ON' }).normalized.custom).toMatchObject({ province: 'ON' });

@@ -17616,6 +17616,15 @@ export type Database = {
         }
         Returns: string[]
       }
+      classify_contacts: {
+        Args: {
+          p_customer_ids: string[]
+          p_lead_temperature?: string
+          p_lifecycle?: string
+          p_organization_id: string
+        }
+        Returns: number
+      }
       add_call_participant: {
         Args: {
           p_call_id: string

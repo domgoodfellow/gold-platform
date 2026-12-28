@@ -1,4 +1,4 @@
-import { isFalseWord, isTrueWord } from '@/lib/domain/integrations/translation/normalize';
+import { isFalseWord, isTrueWord, leadStatusDefaults } from '@/lib/domain/integrations/translation/normalize';
 import { normalizePhoneNumber, PHONE_INPUT_ERROR } from '@/lib/phone';
 import { CONTACT_LIFECYCLES, LEAD_TEMPERATURES } from '@/lib/domain/customers/classification';
 import type { Db } from '@/lib/db/types';
@@ -311,6 +311,8 @@ export type NormalizedCustomerRow = {
   /** Used only when creating, and only when no valid row-level lifecycle was mapped. */
   default_lifecycle?: string;
   lead_temperature?: string;
+  /** Used only when creating, and only when no temperature was mapped: what the source's lead status suggests. */
+  default_lead_temperature?: string;
   contact_type?: string;
   company_contact_id?: string;
   affiliation_title?: string;
@@ -373,7 +375,7 @@ export function normalizeImportRow(
   raw: Record<string, string>,
 ): { normalized: NormalizedCustomerRow; validationErrors: string[] } {
   const errors: string[] = [];
-  const classification: { lifecycle?: string; default_lifecycle?: string; lead_temperature?: string; contact_type?: string; company_contact_id?: string; affiliation_title?: string } = {};
+  const classification: { lifecycle?: string; default_lifecycle?: string; lead_temperature?: string; default_lead_temperature?: string; contact_type?: string; company_contact_id?: string; affiliation_title?: string } = {};
   let name = '';
   let email: string | null = null;
   let phone: string | null = null;
@@ -431,6 +433,14 @@ export function normalizeImportRow(
     } else {
       throw error;
     }
+  }
+
+  // A lifecycle chosen for the whole file still decides, except that Lead gives way to what the row says of itself.
+  const status = leadStatusDefaults(custom.lead_status);
+  if (status && (!classification.default_lifecycle || classification.default_lifecycle === 'lead')) {
+    if (status.lifecycle) classification.default_lifecycle = status.lifecycle;
+    else delete classification.default_lifecycle;
+    if (status.temperature) classification.default_lead_temperature = status.temperature;
   }
 
   return {

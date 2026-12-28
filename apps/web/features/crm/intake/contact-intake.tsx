@@ -32,11 +32,13 @@ function Unavailable({ choice }: { choice: Extract<IntakeChoice, { state: 'unava
  * synchronization stay Library's; this only leads there. Manual creation happens inside the dialog,
  * with unsaved-change protection on every way of closing it.
  */
-export function ContactIntakeProvider({ organizationId, definitions, options, children, defaultOpen = false, initialType = '', initialImport = false, initialAccountId, oauthError }: {
+export function ContactIntakeProvider({ organizationId, definitions, options, children, defaultOpen = false, initialType = '', initialImport = false, initialAccountId, oauthError, lifecycle }: {
   organizationId: string; definitions: FieldDefinition[]; options: ContactIntakeOptions; children: ReactNode;
   /** `?create=1` opens straight into manual creation, with `?type=` preselecting the identity. */
   defaultOpen?: boolean; initialType?: Identity;
   initialImport?: boolean; initialAccountId?: string; oauthError?: string;
+  /** The lifecycle a contact added here starts with: Lead, from CRM → Leads. */
+  lifecycle?: string;
 }) {
   const startManual = defaultOpen && options.manual.state === 'available';
   const [open, setOpen] = useState(startManual || initialImport && options.import.state === 'available');
@@ -79,7 +81,7 @@ export function ContactIntakeProvider({ organizationId, definitions, options, ch
             </ul>
           </DialogBody>
         </> : view === 'import' ? <><StepHeader title="Import contacts" /><DialogBody><ContactImport organizationId={organizationId} initialAccountId={initialAccountId} oauthError={oauthError} /></DialogBody></>
-        : view === 'manual' ? <CreateContactForm key={formKey} organizationId={organizationId} definitions={definitions} initialType={identity} onCreated={onCreated} />
+        : view === 'manual' ? <CreateContactForm key={formKey} organizationId={organizationId} definitions={definitions} initialType={identity} lifecycle={lifecycle} onCreated={onCreated} />
         : <>
           <StepHeader title="Contact added" description={<><span className="font-medium text-foreground">{created?.name}</span> was added as a {created?.contactType === 'company' ? 'company' : 'person'}.</>} />
           <DialogFooterBar>

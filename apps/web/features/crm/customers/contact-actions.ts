@@ -3,9 +3,10 @@ import { CONTACT_LIFECYCLES, LEAD_TEMPERATURES, type ContactLifecycle, type Lead
 
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db/server';
-import { createContact, listCompanies } from '@/lib/domain/contacts/contacts';
+import { classifyContacts, createContact, listCompanies } from '@/lib/domain/contacts/contacts';
 import { DomainError } from '@/lib/domain/errors';
 import { customValuesFromFormData } from '@/lib/custom-fields';
+import { directoryFilter, type ContactDirectoryQuery } from '@/lib/application/crm/contact-directory';
 import { requireOrganization } from '@/lib/route/organization';
 
 /** `id` is the new contact's, from the canonical creation command, so the caller can open it. */
@@ -54,6 +55,22 @@ export async function createCustomerAction(
   // A linked call moves its callbacks: the call, the call list, history and Home all read it again.
   if (formData.get('linkCallId')) revalidatePath(`/organizations/${organizationId}`, 'layout');
   return { error: null, created: true, id, contactType, name: String(formData.get('name') ?? '').trim() };
+}
+
+/** Marks chosen contacts, or everyone in a directory view, with one lifecycle or temperature. */
+export async function classifyContactsAction(organizationId: string, target: { customerIds: string[] } | { view: ContactDirectoryQuery }, to: { lifecycle?: string; temperature?: string }): Promise<{ error: string | null; matching: number; changed: number }> {
+  const { db } = await requireOrganization(organizationId);
+  try {
+    const result = await classifyContacts(db, {
+      organizationId, target: 'view' in target ? { filter: directoryFilter(target.view) } : { customerIds: target.customerIds },
+      lifecycle: CONTACT_LIFECYCLES.find(value => value === to.lifecycle), leadTemperature: LEAD_TEMPERATURES.find(value => value === to.temperature),
+    });
+    revalidatePath(`/organizations/${organizationId}/crm`, 'layout');
+    return { error: null, ...result };
+  } catch (error) {
+    if (error instanceof DomainError) return { error: error.message, matching: 0, changed: 0 };
+    throw error;
+  }
 }
 
 export async function companyOptionsAction(organizationId:string) {

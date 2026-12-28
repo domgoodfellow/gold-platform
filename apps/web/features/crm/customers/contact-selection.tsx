@@ -1,15 +1,25 @@
 'use client';
 
-import { createContext, useCallback, useContext, useId, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useId, useMemo, useState, useTransition, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { Tags } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Button } from '@/components/controls/button';
+import { Button, type ButtonSize } from '@/components/controls/button';
+import { FormError, FormField } from '@/components/controls/form';
+import { SelectField } from '@/components/controls/select-field';
+import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
+import { GuardedDialog, useGuardedDialogClose } from '@/components/panels/guarded-dialog';
+import type { ContactDirectoryQuery } from '@/lib/application/crm/contact-directory';
+import { CONTACT_LIFECYCLES, LEAD_TEMPERATURES, classificationLabel } from '@/lib/domain/customers/classification';
+import { classifyContactsAction } from './contact-actions';
 import { AddToListMenu } from '@/features/communications/voice/add-to-list-menu';
 
 type Selection = { selected: ReadonlySet<string>; set: (ids: readonly string[], on: boolean) => void; clear: () => void };
 const SelectionContext = createContext<Selection | null>(null);
 
 /**
- * Which contacts on the shown page are ticked, for Add to. A selection belongs to the rows on
+ * Which contacts on the shown page are ticked, for Mark as and Add to. A selection belongs to the rows on
  * screen: when the page, search or filters change, ticks for rows no longer shown are dropped, so
  * an action never reaches someone the person cannot see.
  */
@@ -54,14 +64,62 @@ export function SelectAllContacts({ ids, labelled = false }: { ids: readonly str
   return labelled ? <span className="inline-flex items-center gap-2">{box}<label htmlFor={id} className="text-sm">Select all</label></span> : box;
 }
 
-/** Shown while anything is ticked: how many, Add to, and Clear. */
-export function ContactSelectionBar({ organizationId }: { organizationId: string }) {
+type ClassifyTarget = { customerIds: string[] } | { view: ContactDirectoryQuery };
+const people = (count: number) => `${count.toLocaleString('en-CA')} ${count === 1 ? 'contact' : 'contacts'}`;
+
+/** Mark as…: one lifecycle or temperature for the ticked contacts, or for everyone in the current view. */
+export function ClassifyContacts({ organizationId, target, count, size, onDone }: { organizationId: string; target: ClassifyTarget; count: number; size?: ButtonSize; onDone?: () => void }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <Button type="button" tone="secondary" size={size} onClick={() => setOpen(true)}><Tags aria-hidden /> Mark as…</Button>
+    <GuardedDialog open={open} onOpenChange={setOpen} size="compact" discardDescription="No contact has been changed yet.">
+      {open ? <ConfirmClassify organizationId={organizationId} target={target} count={count} onDone={() => { setOpen(false); onDone?.(); }} /> : null}
+    </GuardedDialog>
+  </>;
+}
+
+function ConfirmClassify({ organizationId, target, count, onDone }: { organizationId: string; target: ClassifyTarget; count: number; onDone: () => void }) {
+  const id = useId();
+  const router = useRouter();
+  const close = useGuardedDialogClose();
+  const [lifecycle, setLifecycle] = useState('');
+  const [temperature, setTemperature] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const save = () => startTransition(async () => {
+    setError(null);
+    const result = await classifyContactsAction(organizationId, target, { lifecycle, temperature });
+    if (result.error) { setError(result.error); return; }
+    toast.success(result.changed ? `Changed ${people(result.changed)}.` : 'Nothing to change: they were already marked so.');
+    onDone();
+    router.refresh();
+  });
+  const keep = { value: '', label: 'Leave as is' };
+  return <>
+    <StepHeader title={`Mark ${people(count)}`} description={'view' in target ? 'Everyone in the current search and filters, on every page.' : undefined} />
+    <DialogBody>
+      <div className="space-y-4">
+        <FormField id={`${id}-lifecycle`} label="Lifecycle">{field => <SelectField {...field} value={lifecycle} onValueChange={setLifecycle} options={[keep, ...CONTACT_LIFECYCLES.map(value => ({ value, label: classificationLabel(value) }))]} />}</FormField>
+        <FormField id={`${id}-temperature`} label="Lead temperature">{field => <SelectField {...field} value={temperature} onValueChange={setTemperature} options={[keep, ...LEAD_TEMPERATURES.map(value => ({ value, label: classificationLabel(value) }))]} />}</FormField>
+        <FormError>{error}</FormError>
+      </div>
+    </DialogBody>
+    <DialogFooterBar>
+      <Button type="button" disabled={pending || (!lifecycle && !temperature)} onClick={save}>{pending ? 'Saving…' : 'Save'}</Button>
+      <Button type="button" tone="secondary" onClick={close}>Cancel</Button>
+    </DialogFooterBar>
+  </>;
+}
+
+/** Shown while anything is ticked: how many, what can be done with them, and Clear. */
+export function ContactSelectionBar({ organizationId, mayClassify = false, mayAddToList = true }: { organizationId: string; mayClassify?: boolean; mayAddToList?: boolean }) {
   const { selected, clear } = useSelection();
   const customerIds = useMemo(() => [...selected], [selected]);
   if (!selected.size) return null;
   return <div role="region" aria-label="Selected contacts" className="mb-3 flex flex-wrap items-center gap-2">
     <span className="text-sm font-medium tabular-nums">{selected.size} selected</span>
-    <AddToListMenu organizationId={organizationId} target={{ customerIds }} size="small" onAdded={clear} />
+    {mayClassify ? <ClassifyContacts organizationId={organizationId} target={{ customerIds }} count={customerIds.length} size="small" onDone={clear} /> : null}
+    {mayAddToList ? <AddToListMenu organizationId={organizationId} target={{ customerIds }} size="small" onAdded={clear} /> : null}
     <Button type="button" tone="text" size="small" onClick={clear}>Clear</Button>
   </div>;
 }

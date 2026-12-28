@@ -34,6 +34,10 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-28
 
+- **Leads shows every lead.** CRM → Leads lists every contact marked Lead, however they arrived, with new website enquiries above them. Add or import leads there. Past enquiries are under Enquiries.
+- **Mark many contacts at once.** Tick contacts, or filter Contacts or Leads, and use Mark as… to set a lifecycle or temperature for all of them. Database update `20261228140000`; apply it before deploying.
+- **Filter by industry, province and source status.** Each is offered when the business has that field.
+- **An imported lead status means something.** Active or Follow up makes a new contact a Lead, Interested a warm Lead and Uninterested a cold Lead. Bad data goes to Needs review. Contacts already here are not changed.
 - **Do not call is respected.** A contact marked Do not call is skipped when adding to the call list, and the Dialer refuses its number. A call it made to you can still be returned. Database update `20261228130000`; apply it before deploying.
 - **An import reads yes and no as written.** "False" in a Do not call column was saved as yes. Contacts imported before this keep the wrong mark until they are repaired. A province is now kept when the row has no address or city.
 - **A call floats beside your work.** Away from the Dialer, a live call is a small card in the corner. It minimizes to the name, the clock, mute and End call, and opens out to the contact's details and a note, which is saved even if the call ends first.

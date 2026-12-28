@@ -107,8 +107,11 @@ export type ContactPageFilter = {
   temperature?: LeadTemperature;
   /** `null` selects customers with no stage; `undefined` selects every stage. */
   stageId?: string | null;
-  /** Exact match on the `industry` custom value. */
+  /** Part of the `industry` custom value, ignoring case. */
   industry?: string;
+  /** Part of the `province` and `lead_status` custom values, ignoring case. */
+  province?: string;
+  sourceStatus?: string;
   website?: 'with' | 'without';
   /** Created at or after this instant; the Dashboard's New contacts uses now minus 30 days. */
   addedSince?: string;
@@ -140,7 +143,7 @@ async function affiliatedPeople(db: Db, organizationId: string, filter: ContactD
 
 /** Every directory filter, applied in the database. One definition for the page and for anything acting on "all matching". */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the builder's generic type differs per select list; only filter methods are used.
-function applyDirectoryFilter<Q extends { or: any; eq: any; in: any; is: any; not: any; gte: any }>(query: Q, filter: ContactDirectoryFilter, affiliatedIds: string[] | undefined): Q {
+function applyDirectoryFilter<Q extends { or: any; eq: any; ilike: any; in: any; is: any; not: any; gte: any }>(query: Q, filter: ContactDirectoryFilter, affiliatedIds: string[] | undefined): Q {
   const search = filter.search?.trim().replace(/[%_,()]/g, ' ');
   if (search) {
     query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
@@ -152,7 +155,10 @@ function applyDirectoryFilter<Q extends { or: any; eq: any; in: any; is: any; no
   if (filter.lifecycle === 'unclassified') query = query.is('lifecycle', null);
   else if (filter.lifecycle) query = query.eq('lifecycle', filter.lifecycle);
   if (filter.temperature) query = query.eq('lead_temperature', filter.temperature);
-  if (filter.industry) query = query.eq('custom->>industry', filter.industry);
+  for (const [key, value] of [['industry', filter.industry], ['province', filter.province], ['lead_status', filter.sourceStatus]] as const) {
+    const part = value?.trim().replace(/[%_\\]/g, ' ');
+    if (part) query = query.ilike(`custom->>${key}`, `%${part}%`);
+  }
   if (filter.website === 'with') query = query.not('custom->>website', 'is', null).neq('custom->>website', '');
   if (filter.website === 'without') query = query.or('custom->>website.is.null,custom->>website.eq.');
   if (filter.addedSince) query = query.gte('created_at', filter.addedSince);
@@ -220,6 +226,44 @@ export async function listContactPhonesMatching(
     .range(0, Math.max(0, input.limit - 1));
   if (error) throw fromDatabaseError(error, 'customers.list_failed');
   return counted((data ?? []).map((row) => ({ id: row.id!, phone: row.phone, doNotCall: isDoNotCall(row.custom) })), count);
+}
+
+/** The most contacts one classification reaches. More than this is refused, never cut short. */
+export const CLASSIFY_LIMIT = 20_000;
+const CLASSIFY_BATCH = 1000;
+
+/**
+ * Gives many contacts one lifecycle or temperature: the ones chosen, or everyone in a directory view.
+ * The whole view is read before anything changes, because changing a lifecycle can move a contact out
+ * of the view. Returns how many matched and how many actually changed.
+ */
+export async function classifyContacts(db: Db, input: {
+  organizationId: string; target: { customerIds: readonly string[] } | { filter: ContactDirectoryFilter };
+  lifecycle?: ContactLifecycle; leadTemperature?: LeadTemperature;
+}): Promise<{ matching: number; changed: number }> {
+  if (!input.lifecycle && !input.leadTemperature) throw new DomainError('Choose a lifecycle or a temperature.', 'contacts.classify_nothing');
+  const ids: string[] = [];
+  if ('customerIds' in input.target) ids.push(...new Set(input.target.customerIds));
+  else {
+    const affiliatedIds = await affiliatedPeople(db, input.organizationId, input.target.filter);
+    for (let after = '';;) {
+      const query = applyDirectoryFilter(db.from('contact_directory').select('id').eq('organization_id', input.organizationId), input.target.filter, affiliatedIds);
+      const { data, error } = await (after ? query.gt('id', after) : query).order('id').limit(CLASSIFY_BATCH);
+      if (error) throw fromDatabaseError(error, 'customers.list_failed');
+      ids.push(...data.map(row => row.id!));
+      if (ids.length > CLASSIFY_LIMIT) throw new DomainError(`More than ${CLASSIFY_LIMIT.toLocaleString('en-CA')} contacts match. Narrow the search or filters first.`, 'contacts.classify_too_many');
+      // An API row limit below the batch size still ends here only on an empty page.
+      if (!data.length) break;
+      after = data[data.length - 1].id!;
+    }
+  }
+  let changed = 0;
+  for (let at = 0; at < ids.length; at += CLASSIFY_BATCH) {
+    const { data, error } = await db.rpc('classify_contacts', { p_organization_id: input.organizationId, p_customer_ids: ids.slice(at, at + CLASSIFY_BATCH), p_lifecycle: input.lifecycle, p_lead_temperature: input.leadTemperature });
+    if (error) throw error.code === '42501' ? new DomainError('Your role cannot change contacts.', 'contacts.classify_forbidden') : fromDatabaseError(error, 'contacts.classify_failed');
+    changed += data;
+  }
+  return { matching: ids.length, changed };
 }
 
 /**
