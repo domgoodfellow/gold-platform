@@ -6,6 +6,8 @@ import { Card } from '@/components/surfaces/card';
 import { PlanningViews } from '@/features/finance/planning/planning-views';
 import { PricingScenarioWorkspace } from '@/features/finance/planning/pricing-scenarios';
 import { OfferingWorkspace, type CatalogOption } from '@/features/finance/planning/offerings';
+import { ForecastWorkspace, type ForecastLinks } from '@/features/finance/planning/forecasts';
+import type { OpenedForecast } from '@/features/finance/planning/forecast-actions';
 import type { OpenedOffering } from '@/features/finance/planning/offering-actions';
 import type { OpenedScenario } from '@/features/finance/planning/scenario-actions';
 import { PackageSimulator } from '@/features/finance/economics/package-simulator';
@@ -19,7 +21,9 @@ import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
 import { currentItemPrices, listItemPrices, listRecurringItems } from '@/lib/domain/pricing/recurring-items';
 import { listItemExpectedCosts } from '@/lib/domain/pricing/expected-costs';
 import { getOffering, getOfferingRevision } from '@/lib/domain/pricing/offerings';
+import { getForecast, getForecastRevision } from '@/lib/domain/pricing/forecasts';
 import { getPricingScenario, getScenarioRevision } from '@/lib/domain/pricing/scenarios';
+import { areaAvailable, areaHref } from '@/lib/navigation/workspaces';
 import { requireOperatingArea } from '@/lib/route/workspace-configuration';
 import type { Db } from '@/lib/db/types';
 
@@ -42,6 +46,8 @@ const SIMULATED_METERS = ['voice_minutes', 'sms_segment', 'mms_messages', 'rcs_m
  * Offerings (ADR-074) compose catalog items and planning components into one simulated offering,
  * under Product pricing's rule; saved offerings (`offering`, `offeringRevision`) and the catalog's
  * expected costs are read only for `cost.read`.
+ * Forecast (ADR-077) follows one set of assumptions for twelve months, under the Package simulator's
+ * rule; `forecast` and `forecastRevision` in the address open a saved one.
  * Nothing here changes a price, a quote or an invoice.
  */
 export default async function PlanningPage({ params, searchParams }: PageProps<'/organizations/[organizationId]/finance/planning'> & { searchParams: Search }) {
@@ -53,13 +59,18 @@ export default async function PlanningPage({ params, searchParams }: PageProps<'
   if (!initial) notFound();
 
   const mayReadCosts = organization.capabilities.includes('cost.read');
-  const [pricing, offerings, packages] = await Promise.all([
+  const [pricing, offerings, packages, forecast] = await Promise.all([
     offered.includes('pricing') ? loadPricing(db, organizationId, query, mayReadCosts) : null,
     offered.includes('offerings') ? loadOfferings(db, organizationId, query, mayReadCosts) : null,
     offered.includes('packages') ? loadPackages(db, query) : null,
+    offered.includes('forecast') ? loadForecast(db, organizationId, query) : null,
   ]);
   const mayManageCosts = organization.capabilities.includes('cost.manage');
   const currency = organization.currency || 'CAD';
+  // Each forecast panel opens the workspace its real records live in, when this member may open it.
+  const links: ForecastLinks = Object.fromEntries(([['sales', 'crm-leads', 'Leads'], ['work', 'schedule', 'Schedule'], ['costs', 'finance-costs', 'Costs'], ['profit', 'finance', 'Finance']] as const)
+    .filter(([, segment]) => areaAvailable(segment, { enabled: gate.enabledModules, ...gate }))
+    .map(([key, segment, label]) => [key, { href: areaHref(organizationId, segment), label }]));
 
   return (
     <AppPage>
@@ -107,6 +118,19 @@ export default async function PlanningPage({ params, searchParams }: PageProps<'
                 initial={packages.initial}
               />
             ) : <Card><EmptyState>No plan is offered yet. Plans are created in Catalog &amp; Pricing.</EmptyState></Card>,
+          } : {}),
+          ...(forecast ? {
+            forecast: (
+              <ForecastWorkspace
+                key={`${organizationId}:${forecast.opened?.forecast.id ?? ''}:${forecast.opened?.revision.revision ?? ''}`}
+                organizationId={organizationId}
+                currency={organization.currency}
+                links={links}
+                mayUseOfferings={offered.includes('offerings') && mayReadCosts}
+                mayManage={organization.capabilities.includes('price.manage')}
+                initial={forecast.opened}
+              />
+            ),
           } : {}),
         }}
         actions={packages && mayManageCosts && packages.basePlans.length ? {
@@ -190,6 +214,19 @@ async function loadOfferings(db: Db, organizationId: string, query: Record<strin
     opened = { offering, revision };
   }
   return { catalog, opened };
+}
+
+/** The saved forecast a link opens, at its current revision or at `forecastRevision`; read only when the view is offered. */
+async function loadForecast(db: Db, organizationId: string, query: Record<string, string | string[] | undefined>): Promise<{ opened: OpenedForecast | null }> {
+  const forecastId = one(query.forecast);
+  const revisionText = one(query.forecastRevision);
+  if (!forecastId && !revisionText) return { opened: null };
+  if (!UUID.test(forecastId) || (revisionText && !/^[1-9][0-9]{0,8}$/.test(revisionText))) notFound();
+  const forecast = await getForecast(db, { organizationId, forecastId });
+  if (!forecast) notFound();
+  const revision = await getForecastRevision(db, { organizationId, forecastId, revision: revisionText ? Number(revisionText) : forecast.currentRevision });
+  if (!revision) notFound();
+  return { opened: { forecast, revision } };
 }
 
 /** Everything the Package simulator opens with; read only when the view is offered. A link's `source`, `id` and `basis` open that simulation. */

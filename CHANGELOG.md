@@ -32,6 +32,10 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-27
+
+- **Forecast in Finance → Planning.** One set of assumptions (price, leads, share won, share who leave, hours, costs) drives sales, work, cost and profit figures for twelve months. Prices can start from a saved offering, competitor prices keep their source, and each save is kept as a revision. GildOps only for now. Database update `20261227130000`.
+
 ## 2026-12-26
 
 - **Every enquiry becomes a lead in CRM.** Anyone who answers an enquiry form on your website is listed under CRM → Leads, with or without a campaign. Qualify makes a contact from what they wrote, then an opportunity or a job. A form can be set not to make leads; feedback forms start that way. Marketing's Leads page moved here. Database update `20261227110000`; apply it before deploying.

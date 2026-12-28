@@ -75,9 +75,9 @@ describe('the Planning views a member is offered', () => {
     expect(views(['price_book'], ['work_item.price', 'customer.read'])).toEqual([]);
   });
 
-  it('offers the Package simulator only with the operator Feature and cost.read', () => {
-    expect(views(['price_book', 'package_economics'], ['price.manage', 'cost.read'])).toEqual(['pricing', 'offerings', 'packages']);
-    expect(views(['package_economics'], ['cost.read'])).toEqual(['packages']);
+  it('offers the Package simulator and Forecast only with the operator Feature and cost.read', () => {
+    expect(views(['price_book', 'package_economics'], ['price.manage', 'cost.read'])).toEqual(['pricing', 'offerings', 'packages', 'forecast']);
+    expect(views(['package_economics'], ['cost.read'])).toEqual(['packages', 'forecast']);
     expect(views(['package_economics'], ['price.manage'])).toEqual([]);
     expect(views(['price_book'], ['cost.read'])).toEqual(['pricing', 'offerings']);
   });

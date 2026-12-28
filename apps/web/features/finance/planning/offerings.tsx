@@ -702,7 +702,7 @@ function SaveDialog({ organizationId, opened, draft, results, requestId, onClose
 type OfferingPage = { rows: OfferingSummary[]; total: number; page: number; pageSize: number };
 
 /** Saved offerings a page at a time, most recently updated first, searched by name across every offering this member may read. */
-function OfferingList({ organizationId, onChoose }: { organizationId: string; onChoose: (row: OfferingSummary) => Promise<string | null> }) {
+export function OfferingList({ organizationId, onChoose }: { organizationId: string; onChoose: (row: OfferingSummary) => Promise<string | null> }) {
   const [state, setState] = useState({ q: '', page: 1 });
   const [list, setList] = useState<OfferingPage | null>(null);
   const [error, setError] = useState<string | null>(null);

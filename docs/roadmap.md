@@ -184,21 +184,21 @@ Owner-approved order (2026-12-22). Finance's commercial enforcement and pricing 
 | 2.1.5 | Finance presentation, commercial access, dashboard consistency and financial planning UI | DONE locally — needs hosted migration and acceptance |
 | 2.1.6A | Saved Product pricing scenarios with immutable revisions (ADR-073) | DONE locally — needs hosted migration and acceptance |
 | 2.1.6B | Offering Builder: catalog items and planning components priced together, with usage, optional components and saved revisions (ADR-074) | DONE locally — needs hosted migration and acceptance |
-| 2.1.6C | Supplier costs, rate coverage and alternatives | DONE locally — needs hosted migration `20261227090000` and the missing supplier rates recorded |
-| 2.1.6D | Commercial positioning, market assumptions and niche comparison | PROPOSED — awaits owner approval |
-| 2.1.7 | Multi-period forecasts, growth simulation, profitability and scenario comparison | PLANNED |
+| 2.1.6C | Supplier costs, rate coverage and alternatives | DONE — `20261227090000` is applied; needs hosted acceptance |
+| 2.1.6D | Commercial positioning, market assumptions and niche comparison | Taken into 2.1.7, step 2 |
+| 2.1.7 | Forecast: one set of assumptions followed for twelve months (ADR-077). Step 1, typed assumptions with saved revisions; step 2, research that suggests assumptions with sources, and two forecasts side by side (takes in 2.1.6D); step 3, recorded figures beside each assumption (takes in 2.1.10's actual versus forecast); step 4, starting work from a forecast | Step 1 DONE locally — needs hosted migration `20261227130000` and acceptance; the rest PLANNED |
 | 2.1.8 | Remaining commercial enforcement across Booking, Portals, Automations and related operations | PLANNED |
 | 2.1.9 | Commercial catalogue alignment, subscription lifecycle, cancellation and service continuity | PLANNED |
-| 2.1.10 | Market segmentation, commercial positioning, acquisition economics and actual versus forecast | PLANNED |
+| 2.1.10 | Market segmentation, commercial positioning, acquisition economics and actual versus forecast | PLANNED — actual versus forecast is 2.1.7, step 3 |
 | 2.2 | Library access boundaries, spaces and privacy | PLANNED |
 | 2.3 | Unified Agent context and product Help discovery | PLANNED |
 | 2.4 | Authorized record-reading Agent tools | PLANNED |
-| 2.5 | Cross-workspace relationships. Slice 1, a lead followed to the sale (ADR-076), was moved ahead of 2.1.7 by the owner | Slice 1 DONE locally — needs hosted migration `20261227110000` and acceptance; the rest PLANNED |
+| 2.5 | Cross-workspace relationships. Slice 1, a lead followed to the sale (ADR-076), was moved ahead of 2.1.7 by the owner | Slice 1 DONE — `20261227110000` is applied; needs hosted acceptance; the rest PLANNED |
 | 2.6 | Approved Knowledge retrieval and citations | PLANNED |
 | 2.7 | Studio documentation editing and publication | PLANNED |
 | 2.8 | Public documentation and customer Help centers | PLANNED |
 
-How forecasting builds on 2.1.5 (ADR-072): Planning holds single-unit estimates and the Package simulator one month at a plan's usage; neither projects time. 2.1.6A keeps Product pricing estimates as saved scenarios with immutable revisions (ADR-073); 2.1.6B adds offerings as their own records (ADR-074), one month at expected usage with one-time amounts apart, each component independent. 2.1.7 projects months forward from recorded subscriptions, read as monthly equivalents with cash timing kept apart, and from recorded expenses, so a forecast starts from the same figures the Dashboard shows. Estimates, forecasts and recorded results stay distinguishable on every surface; 2.1.10 compares actual with forecast.
+How forecasting builds on 2.1.5 (ADR-072): Planning holds single-unit estimates and the Package simulator one month at a plan's usage; neither projects time. 2.1.6A keeps Product pricing estimates as saved scenarios with immutable revisions (ADR-073); 2.1.6B adds offerings as their own records (ADR-074), one month at expected usage with one-time amounts apart, each component independent. 2.1.7 follows typed assumptions for twelve months, read as monthly equivalents (ADR-077), so it is useful before there is history; its third step sets recorded figures beside each assumption. Estimates, forecasts and recorded results stay distinguishable on every surface.
 
 ## Later
 
