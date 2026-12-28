@@ -129,6 +129,7 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   // Automations, AI, Studio
   { id: 'create:workflow', scope: 'organization', kind: 'create', pattern: 'automations/workflows/new', parent: 'area:automation-rules', label: 'New workflow' },
   { id: 'record:rule', scope: 'organization', kind: 'record', pattern: 'automations/workflows/[ruleId]', parent: 'area:automation-rules', record: 'ruleId' },
+  { id: 'record:managed-workflow', scope: 'organization', kind: 'record', pattern: 'automations/workflows/managed/[key]', parent: 'area:automation-rules', record: 'key' },
   { id: 'record:agent', scope: 'organization', kind: 'record', pattern: 'ai/agents/[agentId]', parent: 'area:ai-agents', record: 'agentId' },
   { id: 'record:form', scope: 'organization', kind: 'record', pattern: 'studio/forms/[formId]', parent: 'area:studio-forms', record: 'formId' },
   { id: 'view:form-responses', scope: 'organization', kind: 'view', pattern: 'studio/forms/[formId]/submissions', parent: 'record:form', label: 'Responses' },
@@ -179,6 +180,7 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   { id: 'view:platform-twilio-configure', scope: 'platform', kind: 'view', pattern: 'providers/twilio/configure', parent: 'view:platform-twilio', label: 'Edit' },
   { id: 'view:platform-twilio-duplicates', scope: 'platform', kind: 'view', pattern: 'providers/twilio/subaccounts/resolve', parent: 'view:platform-twilio', label: 'Duplicates' },
   { id: 'record:platform-twilio-subaccount', scope: 'platform', kind: 'record', pattern: 'providers/twilio/subaccounts/[subaccountSid]', parent: 'view:platform-twilio', record: 'subaccountSid' },
+  { id: 'record:platform-workflow', scope: 'platform', kind: 'record', pattern: 'workflows/[key]', parent: 'platform:workflows', record: 'key' },
 ];
 
 const areaRoute = (segment: string) => {

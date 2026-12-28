@@ -12,8 +12,10 @@ import { CLOCK_LIMIT, createMendedRenderer, MOVING_LIMIT, type MendedLook, type 
 const WIDE = 1000;
 /** Window heights of scrolling a composition's landing takes: more when its pieces come in turn. */
 const HOLD = { together: 1.05, inTurn: 1.7 };
-/** How quickly the page follows the wheel, per second. */
-const FOLLOW = 8.5;
+/** How quickly the page follows the wheel, per second: enough to smooth a wheel's steps, not so little that it trails the hand. */
+const FOLLOW = 16;
+/** A machine that cannot keep up while the page moves (milliseconds a frame) is given a coarser drawing, in steps, down to the least. */
+const SLOW = { frame: 25, frames: 24, step: 0.8, least: 0.6 };
 
 /** How much taller than the window the drawing is, on each side, as a share of the window. */
 const OVERSCAN = 0.25;
@@ -56,8 +58,12 @@ export const CRACKS_EVENT = 'mended-surface:cracks';
 export interface SurfaceCracks { width: number; height: number; cracks: LaidCrack[]; pieces: { name: string; outline: Pt[] }[] }
 export type SurfacePage = HTMLElement & { surfaceCracks?: SurfaceCracks };
 
-interface Arrival { piece: number; surface: HTMLElement; stage: Stage; drawn: string }
-interface Stage { element: HTMLElement; clock: number; progress: number; laid: number; /** Whether its pieces land one after another. */ turns: boolean; /** On a narrow screen, one piece of its own: what carries it, and between which scroll positions it comes. */ own?: Own }
+interface Arrival { piece: number; surface: HTMLElement; stage: Stage; path?: Path }
+/** The way one piece comes: where it sets off, and the share of its stage it spends on the way. */
+interface Path { x: number; y: number; turn: number; start: number; rate: number; even: boolean }
+/** What is seen to move: a piece's words, a section that arrives whole, or what an open place says. */
+interface Mover { element: HTMLElement; path: Path; says: 'moves' | 'whole' | 'gap'; drawn: number }
+interface Stage { element: HTMLElement; clock: number; progress: number; laid: number; /** Whether its pieces land one after another. */ turns: boolean; /** How far the page's camera says it has come. */ goal: number; /** What this file moves itself, when it drives the stage. */ movers: Mover[]; /** On a narrow screen, one piece of its own: what carries it, and between which scroll positions it comes. */ own?: Own }
 interface Own { parts: HTMLElement[]; from: number; to: number; start: number; span: number }
 
 /**
@@ -121,7 +127,7 @@ function survey(page: HTMLElement, reduced: boolean, each: boolean) {
       const right = x0 + x1 > origin.width * 1.1 || (x1 - x0 > origin.width * 0.6 && stages.length % 2 === 0);
       for (const part of parts) for (const [name, value] of [['--vc-dx', `${Math.round((right ? 1 : -1) * origin.width * 0.86)}px`], ['--vc-dy', '28px'], ['--vc-rot', right ? '6deg' : '-6deg']] as const) part.style.setProperty(name, value);
     }
-    const stage: Stage = { element, clock: stages.length, progress: -1, laid: 0, turns: false, own: { parts, from, to: from + tall * LANDS.over, start, span } };
+    const stage: Stage = { element, clock: stages.length, progress: -1, laid: 0, turns: false, goal: 0, movers: [], own: { parts, from, to: from + tall * LANDS.over, start, span } };
     stages.push(stage);
     return stage;
   };
@@ -151,12 +157,12 @@ function survey(page: HTMLElement, reduced: boolean, each: boolean) {
       if (moves && mover && arrivals.length < MOVING_LIMIT && (stage || stages.length < CLOCK_LIMIT)) {
         const values = view.getComputedStyle(mover);
         if (each) stage = alone(stageElement, fragmentParts(group, mover), [x0, y0, x1, y1], Number(values.getPropertyValue('--vc-start')), 1 / Number(values.getPropertyValue('--vc-rate')));
-        else if (!stage) { stage = { element: stageElement, clock: stages.length, progress: -1, laid: 0, turns: false }; stages.push(stage); }
+        else if (!stage) { stage = { element: stageElement, clock: stages.length, progress: -1, laid: 0, turns: false, goal: 0, movers: [] }; stages.push(stage); }
         const end = Number(values.getPropertyValue('--vc-start')) + 1 / Number(values.getPropertyValue('--vc-rate'));
         if (Number(values.getPropertyValue('--vc-start')) > 0.2) stage.turns = true;
         piece.arrives = { clock: stage.clock, at: each ? CLOCK_END : end * CLOCK_END };
         piece.sheet = each ? sheets.push(1) - 1 : sheets.length;
-        arrivals.push({ piece: pieces.length, surface, stage, drawn: '' });
+        arrivals.push({ piece: pieces.length, surface, stage });
         if (!each) incoming.push({ piece, surface, mover, cell: cut[index]!.cell, start: values.getPropertyValue('--vc-start') });
       }
       pieces.push(piece);
@@ -174,7 +180,7 @@ function survey(page: HTMLElement, reduced: boolean, each: boolean) {
     if (stageElement) slab.style.removeProperty('--vc-away');
     let stage: Stage | null = null;
     if (moves && cells.length && each) stage = alone(stageElement, [...slab.parentElement!.children] as HTMLElement[], [x0, y0, x1, y1], 0, 1);
-    else if (moves && cells.length) { stage = { element: stageElement, clock: stages.length, progress: -1, laid: 0, turns: false }; stages.push(stage); }
+    else if (moves && cells.length) { stage = { element: stageElement, clock: stages.length, progress: -1, laid: 0, turns: false, goal: 0, movers: [] }; stages.push(stage); }
     const name = slab.dataset.slab || `slab-${pieces.length}`;
     const pivot: Pt = [(x0 + x1) / 2, (y0 + y1) / 2];
     for (const [index, outline] of cutPieces(cells, name, origin.width < 600).entries()) {
@@ -182,7 +188,7 @@ function survey(page: HTMLElement, reduced: boolean, each: boolean) {
       if (stage && arrivals.length < MOVING_LIMIT) {
         piece.arrives = { clock: stage.clock, at: CLOCK_END };
         piece.sheet = sheets.length;
-        arrivals.push({ piece: pieces.length, surface: slab, stage, drawn: '' });
+        arrivals.push({ piece: pieces.length, surface: slab, stage });
       }
       pieces.push(piece);
     }
@@ -245,6 +251,53 @@ function asOne(view: Window, group: HTMLElement, sheet: readonly Incoming[]) {
       element.style.setProperty('--vc-dy', `${(drop + rx * sin + ry * cos).toFixed(2)}px`);
     }
   });
+}
+
+/**
+ * Reads the way each piece comes from the stylesheet, once, so that a frame of scrolling writes only
+ * where the moving elements are. Progress as an inherited property would restyle everything inside
+ * every piece on every frame, and reading it back would make the browser do so before it can draw.
+ */
+function choreograph(view: Window, stages: readonly Stage[], arrivals: readonly Arrival[]) {
+  const pathOf = (element: HTMLElement, carrier: HTMLElement): Path => {
+    carrier.style.setProperty('--vc-away', '1');
+    const style = view.getComputedStyle(element);
+    const [x = 0, y = 0] = style.translate === 'none' ? [] : style.translate.split(' ').map(parseFloat);
+    const path = { x, y, turn: style.rotate === 'none' ? 0 : parseFloat(style.rotate), start: Number(style.getPropertyValue('--vc-start')) || 0, rate: Number(style.getPropertyValue('--vc-rate')) || 1, even: element.closest(".fg[data-easing='linear']") !== null };
+    carrier.style.removeProperty('--vc-away');
+    return path;
+  };
+  for (const stage of stages) stage.movers = [];
+  for (const arrival of arrivals) {
+    const { surface, stage } = arrival;
+    const carrier = surface.closest<HTMLElement>('[data-vc-fragment]') ?? surface;
+    arrival.path = pathOf(surface, carrier);
+    const add = (element: HTMLElement, says: Mover['says']) => { if (!stage.movers.some((mover) => mover.element === element)) stage.movers.push({ element, path: arrival.path!, says, drawn: -1 }); };
+    const group = surface.closest<HTMLElement>('.fg');
+    if (carrier === surface && surface.matches('[data-slab]')) add(surface, 'whole');
+    else if (group) for (const part of fragmentParts(group, carrier)) for (const words of part.querySelectorAll<HTMLElement>(':scope > .fg-content')) add(words, 'moves');
+    const beside = carrier === surface && surface.matches('[data-slab]') ? surface.parentElement!.querySelectorAll<HTMLElement>(':scope > .fg-gap') : group?.querySelectorAll<HTMLElement>(`.fg-gap[data-vc-fragment="${carrier.dataset.vcFragment}"]`) ?? [];
+    for (const gap of beside) add(gap, 'gap');
+  }
+}
+
+/** How much of a piece's way is left: it leaves gently, comes home gently, and is still for the last of it. Mirrors the stylesheet's own rule. */
+function leftOf({ start, rate, even }: Path, progress: number): number {
+  const t = Math.min(1, Math.max(0, (progress - start) * rate));
+  if (even) return 1 - t;
+  const g = Math.min(1, t * 1.1);
+  return 1 - g * g * (3 - 2 * g);
+}
+
+function move(mover: Mover, progress: number) {
+  const { element: { style }, path, says } = mover;
+  const left = leftOf(path, progress);
+  if (left === mover.drawn) return;
+  mover.drawn = left;
+  if (says === 'gap') { style.opacity = Math.min(1, Math.max(0, (left - 0.74) * 5)).toFixed(3); return; }
+  style.translate = left ? `${(path.x * left).toFixed(2)}px ${(path.y * left).toFixed(2)}px` : 'none';
+  style.rotate = left ? `${(path.turn * left).toFixed(3)}deg` : 'none';
+  if (says === 'whole') style.scale = left ? (1 + 0.02 * left).toFixed(4) : 'none';
 }
 
 /** Everything drawn for one piece: its stone and its words are separate elements. */
@@ -312,17 +365,25 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
   let timer = 0;
   let last = 0;
   let drawnAt = 0;
+  let fineness = 1;
+  let slow = 0;
   let restless = true;
   let gone = false;
 
   const overview = overviewOf(view, page);
   const camera = cameraOf(view, page);
 
+  /** Gives everything that was moved here back to the stylesheet. */
+  const drop = () => {
+    for (const { movers } of laid?.stages ?? []) for (const { element } of movers) for (const name of ['translate', 'rotate', 'scale', 'opacity']) element.style.removeProperty(name);
+  };
+
   const measure = () => {
     if (gone) return;
     // Everything is measured where the page lays it out, so never through the view from further away.
     overview.rest();
     camera.release();
+    drop();
     // A piece on its way is measured where it belongs: outlines come from the group, never the piece.
     const each = page.hasAttribute('data-scrolls') && !reducedMotion.matches && view.innerWidth < WIDE;
     page.toggleAttribute('data-lands', each);
@@ -341,9 +402,10 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
       (page as SurfacePage).surfaceCracks = detail;
       page.dispatchEvent(new view.CustomEvent(CRACKS_EVENT, { detail, bubbles: true }));
     }
+    if (!reducedMotion.matches) camera.take(laid.height, laid.stages);
+    if (camera.taken() || each) choreograph(view, laid.stages, laid.arrivals);
     // What was just written on the pieces is not a change to them.
     changes.takeRecords();
-    if (!reducedMotion.matches) camera.take(laid.height, laid.stages);
     restless = true;
     request();
   };
@@ -351,19 +413,28 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
   /** Reads where the page has each arriving piece now; true while anything moved. */
   const follow = (elapsed: number): boolean => {
     let moving = false;
-    const top = -page.getBoundingClientRect().top;
+    const driven = camera.taken();
+    const top = driven ? 0 : -page.getBoundingClientRect().top;
     for (const stage of laid!.stages) {
       const { own } = stage;
-      const progress = own ? Math.min(1, Math.max(0, (top - own.from) / (own.to - own.from))) : Number(view.getComputedStyle(stage.element).getPropertyValue('--vc-progress')) || 0;
+      const progress = own ? Math.min(1, Math.max(0, (top - own.from) / (own.to - own.from))) : driven ? stage.goal : Number(view.getComputedStyle(stage.element).getPropertyValue('--vc-progress')) || 0;
       const before = stage.laid;
       stage.laid = progress >= 0.999 ? Math.min(LAYING, stage.laid + elapsed / 900) : 0;
       clocks[stage.clock] = progress * CLOCK_END + stage.laid;
       if (progress === stage.progress) { if (before !== stage.laid) moving = true; continue; }
       stage.progress = progress;
       moving = true;
-      if (own) for (const part of own.parts) part.style.setProperty('--vc-progress', (own.start + progress * own.span).toFixed(4));
+      const at = own ? own.start + progress * own.span : progress;
+      for (const mover of stage.movers) move(mover, at);
       for (const arrival of laid!.arrivals) {
         if (arrival.stage !== stage) continue;
+        if (arrival.path) {
+          const { path } = arrival;
+          const left = leftOf(path, at);
+          const [x, y, turn] = [path.x * left, path.y * left, (path.turn * left * Math.PI) / 180];
+          poses.set(arrival.piece, { x, y, turn, lift: Math.min(1, (Math.hypot(x, y) + Math.abs(turn) * 200) / 90) });
+          continue;
+        }
         const style = view.getComputedStyle(arrival.surface);
         const [x = 0, y = 0] = style.translate === 'none' ? [] : style.translate.split(' ').map(parseFloat);
         const turn = style.rotate === 'none' ? 0 : (parseFloat(style.rotate) * Math.PI) / 180;
@@ -382,6 +453,9 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
     last = now;
     const travelling = camera.follow(elapsed);
     const moving = follow(elapsed) || travelling;
+    // Only a page that is moving is timed, and only against itself: at rest it is drawn less often on purpose.
+    slow = moving ? Math.max(0, slow + (elapsed > SLOW.frame ? 1 : -1)) : 0;
+    if (slow > SLOW.frames && fineness > SLOW.least) { fineness = Math.max(SLOW.least, fineness * SLOW.step); slow = 0; }
     const steering = Math.abs(aim[0] - light[0]) + Math.abs(aim[1] - light[1]) > 0.002;
     // In an editor's canvas the window is the whole page: it is drawn when it changes, not for the light alone.
     const calm = reducedMotion.matches || view.innerHeight > WHOLE_PAGE;
@@ -396,7 +470,7 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
       // In a preview as tall as its content the window is the whole page: keep the drawing within reason.
       // A page shown as a picture of itself is drawn near the size it is seen at, or its fine gold breaks into dots.
       const shown = view.frameElement ? view.frameElement.getBoundingClientRect().width / view.innerWidth : 1;
-      const scale = Math.min(view.devicePixelRatio || 1, 1.5, shown < 0.3 ? shown * 2 * (view.devicePixelRatio || 1) : 8, 8000 / height, Math.sqrt(9e6 / (laid.width * height)));
+      const scale = Math.min(view.devicePixelRatio || 1, 1.5, shown < 0.3 ? shown * 2 * (view.devicePixelRatio || 1) : 8, 8000 / height, Math.sqrt(9e6 / (laid.width * height))) * fineness;
       canvas.style.width = `${laid.width}px`;
       canvas.style.height = `${height}px`;
       // With the page driven, the drawing is the window's own and never moves in it.
@@ -407,7 +481,7 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
         window: away ? [...away.centre, view.innerHeight / away.scale] : [laid.width / 2, -top + view.innerHeight / 2, view.innerHeight],
         seconds: now / 1000, shimmer: calm ? 0 : 1,
       }, look, poses);
-      page.setAttribute('data-surface-live', '');
+      if (!page.hasAttribute('data-surface-live')) page.setAttribute('data-surface-live', '');
     }
     if (!calm || moving || steering) request();
   };
@@ -422,7 +496,7 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
     request();
   };
   const later = () => { view.clearTimeout(timer); timer = view.setTimeout(measure, 120); };
-  const onLost = (event: Event) => { event.preventDefault(); overview.rest(); camera.end(); page.removeAttribute('data-surface-live'); gone = true; };
+  const onLost = (event: Event) => { event.preventDefault(); overview.rest(); camera.end(); drop(); page.removeAttribute('data-surface-live'); gone = true; };
 
   const sizes = new view.ResizeObserver(later);
   if (!page.hasAttribute('data-scrolls')) sizes.observe(page);
@@ -458,6 +532,7 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
     canvas.removeEventListener('webglcontextlost', onLost);
     overview.rest();
     camera.end();
+    drop();
     page.removeAttribute('data-surface-live');
     renderer.dispose();
   };
@@ -482,7 +557,7 @@ function cameraOf(view: Window & typeof globalThis, page: HTMLElement) {
   const place = () => {
     const y = plan!.at(drawn);
     for (const { element, top } of places) element.style.translate = `0 ${(top - y).toFixed(2)}px`;
-    stages.forEach((stage, index) => stage.element.style.setProperty('--vc-progress', plan!.progress(index, drawn).toFixed(4)));
+    stages.forEach((stage, index) => { stage.goal = plan!.progress(index, drawn); });
     if (words) {
       const box = words.parentElement!.getBoundingClientRect();
       words.style.translate = `0 ${Math.min(Math.max(0, -box.top), Math.max(0, box.height - words.offsetHeight)).toFixed(2)}px`;
@@ -565,7 +640,8 @@ function cameraOf(view: Window & typeof globalThis, page: HTMLElement) {
       plan = cameraPlan({ height, window: view.innerHeight, header: header?.offsetHeight ?? 0, stops });
       page.style.height = `${plan.length + view.innerHeight}px`;
       page.setAttribute('data-camera', '');
-      for (const stage of stages) stage.element.setAttribute('data-motion-live', '');
+      // Its pieces are moved here from now on (`choreograph`); the stylesheet holds the finished composition.
+      for (const { element } of stages) { element.setAttribute('data-motion-live', ''); element.style.setProperty('--vc-progress', '1'); }
       if (before !== null && Math.abs(view.scrollY - before) > 1) view.scrollTo({ top: before, behavior: 'instant' });
       drawn = view.scrollY;
       known = -1;

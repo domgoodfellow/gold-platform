@@ -125,7 +125,8 @@ describe('Global Home against canonical local data and RLS', () => {
     } });
     const data = await home(failing);
     expect(data.results.find(r => r.source === 'Support')).toEqual({ source: 'Support', state: 'unavailable' });
-    expect(data.results.filter(r => r.state === 'ready').length).toBe(8);
+    // Nine since the Dashboard also reads which connected accounts stopped working.
+    expect(data.results.filter(r => r.state === 'ready').length).toBe(9);
     expect(data.kpis.some(k => k.key === 'cases')).toBe(false);
   });
   it('refreshes scheduling, inquiry handoff, invoice settlement and Form publishing from their owning commands', async () => {

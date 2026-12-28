@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import type { Database, Db } from '@/lib/db/types';
 import { foundBusiness } from '@/tests/support/founding';
+import { recordFixtureTerm } from '@/tests/support/plans';
 import { createCustomer } from '@/lib/domain/customers/customers';
 import { createServiceEngagement, attachEngagementDeliverable, transitionServiceEngagement } from '@/lib/domain/customers/service-engagements';
 import { parseDisclosureContent, saveServiceDisclosure, releaseServiceDisclosure, disclosureEditorState, portalServiceDisclosures, type DisclosureContent } from '@/lib/domain/customers/service-disclosures';
@@ -50,6 +51,7 @@ beforeAll(async () => {
   await setModuleEnabled(operator, { organizationId: org, key: 'portal', enabled: true });
   await setModuleEnabled(foreign, { organizationId: tenant, key: 'portal', enabled: true });
   await pg.query("insert into organization_commercial_terms(organization_id,product_key,period_start,period_end,quantity,price_minor,currency,recorded_by,note) values($1,'module:portal','2020-01-01','9999-12-31',1,0,'CAD',$2,'Local Batch C verification')", [org, actor]);
+  await recordFixtureTerm({ organizationId: tenant, productKey: 'module:portal', periodStart: '2020-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
   portal = client(); otherPortal = client(); tenantPortal = client();
   await exchangePortalLink(portal, { token: await createPortalInvite(operator, { customerId: customer }) });
   await exchangePortalLink(otherPortal, { token: await createPortalInvite(operator, { customerId: otherCustomer }) });
@@ -144,11 +146,12 @@ describe('approved customer service communication boundary', () => {
     const form=await createForm(foreign,{organizationId:tenant,name:'Public intake'});
     await saveFormDraft(foreign,{organizationId:tenant,revisionId:form.revisionId,definition:{title:'Public intake',submitLabel:'Send',confirmation:{title:'Received',message:''},fields:[{id:'note',type:'short_text',label:'Note',required:false}]}});
     await publishFormRevision(foreign,{organizationId:tenant,revisionId:form.revisionId});
-    await pg.query("insert into organization_commercial_terms(organization_id,product_key,period_start,period_end,quantity,price_minor,currency,recorded_by,note) values($1,'module:portal','2020-01-01','9999-12-31',1,0,'CAD',$2,'Local typed Portal fixture')", [tenant,tenantActor]);
     await savePortalDraft(foreign,tenant,0,DEFAULT_PORTAL_CONTENT);await submitPortalDraft(foreign,tenant,(await portalEditorState(foreign,tenant)).definition!.draft_version);await publishPortalDraft(foreign,tenant,(await portalEditorState(foreign,tenant)).definition!.draft_version);
     const portalIdentity=(await portalEditorState(foreign,tenant)).definition!.id;
     const automation=randomUUID();
     await pg.query("insert into organization_modules(organization_id,module_key,enabled_by) values($1,'automations',$2) on conflict do nothing",[tenant,tenantActor]);
+    // The tenant's workflows are shown only while it holds them, not for a module row alone (ADR-079).
+    await recordFixtureTerm({ organizationId: tenant, productKey: 'module:automations', periodStart: '2020-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
     await pg.query("insert into automation_rules(organization_id,id,name,trigger_kind,trigger_event_action,created_by) values($1,$2,'PRIVATE workflow','event','work_item.created',$3)",[tenant,automation,tenantActor]);
     const items=[];
     for(const [kind,id] of [['website',website.siteId],['form',form.formId],['portal',portalIdentity],['automation',automation]] as const) {

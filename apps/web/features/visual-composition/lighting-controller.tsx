@@ -58,6 +58,8 @@ function illuminate(targets: HTMLElement[]): () => void {
     const focal = height * FOCAL_LINE;
     let best: { target: HTMLElement; focus: number } | null = null;
     for (const target of visible) {
+      // The mended surface lights its own stone, and hides what this would light.
+      if (target.closest('[data-surface-live]')) continue;
       const box = target.getBoundingClientRect();
       const distance = focal < box.top ? box.top - focal : focal > box.bottom ? focal - box.bottom : 0;
       const focus = 1 - smooth(Math.min(1, distance / (height * REACH)));
@@ -91,7 +93,7 @@ function illuminate(targets: HTMLElement[]): () => void {
         visible.add(target);
       } else {
         visible.delete(target);
-        target.style.setProperty('--light', '0');
+        if (!target.closest('[data-surface-live]')) target.style.setProperty('--light', '0');
       }
     }
     onScroll();

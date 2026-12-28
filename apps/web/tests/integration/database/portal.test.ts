@@ -19,6 +19,7 @@ import { createWorkItemStatus } from '@/lib/domain/work-items/statuses';
 import { createWorkItemType } from '@/lib/domain/work-items/types';
 import { createWorkItem } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { recordFixtureTerm } from '@/tests/support/plans';
 
 /**
  * The anonymous-session model's second surface, and the claim it exists to test.
@@ -119,6 +120,8 @@ async function newBusiness(label: string): Promise<Business> {
   // A business offering a portal has switched it on. Without that the links it sends are
   // dead, which is what switching it off means — `modules.test.ts` holds the other half.
   await setModuleEnabled(db, { organizationId: orgId, key: 'portal', enabled: true });
+  // Wanted is not enough: the portal is open to a business that holds it (ADR-079).
+  await recordFixtureTerm({ organizationId: orgId, productKey: 'module:portal', periodStart: '2020-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
 
   await addPricedLine(db, { workItemId, priceBookItemId: priceItemId, quantity: 1 });
   const invoiceId = await issueInvoice(db, { workItemId, dueAt: null });

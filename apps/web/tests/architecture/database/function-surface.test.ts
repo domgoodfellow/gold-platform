@@ -124,6 +124,19 @@ describe('SECURITY DEFINER functions in app', () => {
         // insert and `customer_commercial_proposals` update policies call it as the caller; it answers
         // false for any business the caller is not a member of (20261222170000).
         'quoting_allowed',
+        // Whether the caller may see (or work) a business's leads: Marketing's own permission or CRM's, asked
+        // through `has_capability`, so only of the caller's own memberships. Lead policies and readers call it
+        // as the caller (ADR-076).
+        'may_access_leads',
+        // Whether the caller may read forecasts in a business: a member there with `cost.read` and the pricing
+        // Feature. The `pricing_forecasts` and `pricing_forecast_revisions` read policies call it (ADR-077).
+        'pricing_forecasts_readable',
+        // Closes the caller's own waiting Agent suggestion with the job they themselves made from it, in the
+        // same business. It refuses anybody else's run, a settled one, and a job somebody else made.
+        'record_agent_action_result',
+        // Whether the caller's own business may start a card payment. The `payment_requests` insert policy calls
+        // it as the caller; it answers false for any business the caller is not a member of (ADR-079).
+        'card_payments_offered',
       ].sort(),
     );
   });

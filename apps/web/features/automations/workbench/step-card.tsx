@@ -1,13 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AlertTriangle, Filter, Workflow, Zap } from 'lucide-react';
+import { AlertTriangle, CircleDot, Clock, Filter, Split, Workflow, Zap } from 'lucide-react';
 import { SelectableCard } from '@/components/controls/selectable-card';
 import { cx } from '@/components/class-names';
 import type { WorkflowNode } from '@/lib/domain/automation/workflow-graph';
 import { nodeHeading } from './renderer';
 
-const ICONS = { trigger: Zap, condition: Filter, action: Workflow } as const;
+const ICONS = { trigger: Zap, condition: Filter, action: Workflow, decision: Split, wait: Clock, outcome: CircleDot } as const;
 
 /**
  * One step, as both renderers draw it: the shared selectable card, the step's kind as its icon,

@@ -17,12 +17,19 @@ const HUBS = [
   ['studio', 'studio'],
 ] as const;
 
+/** The menu is named Settings, or for its workspace: "Communications settings". */
+const MENU = /^(\w+ )?settings$/i;
+
 async function doors(page: import('@playwright/test').Page): Promise<string[]> {
   const header = page.locator('main h1').first().locator('xpath=ancestor::header[1]');
-  const link = header.getByRole('link', { name: /configure|queues|forms|service levels|resources|rules|agents|website|call setup|numbers/i });
-  const trigger = header.getByRole('button', { name: 'Configure' });
+  const link = header.getByRole('link', { name: /configure|workflows|queues|forms|service levels|resources|rules|agents|website|call setup|numbers/i });
+  const trigger = header.getByRole('button', { name: MENU });
   if (await trigger.count()) {
     await trigger.click();
+    // Support edits its queues and service levels in a panel beside the page, so its doors are links there.
+    const panel = page.getByRole('dialog').or(page.getByRole('complementary')).filter({ has: page.getByRole('heading', { name: 'Settings', exact: true }) });
+    await expect(page.getByRole('menu').or(panel).first()).toBeVisible();
+    if (await panel.count()) return panel.locator('a[href]').evaluateAll((links) => links.map((item) => item.getAttribute('href') ?? '').filter(Boolean));
     const hrefs = await page.getByRole('menuitem').evaluateAll((items) => items.map((item) => item.querySelector('a')?.getAttribute('href') ?? item.getAttribute('href') ?? ''));
     await page.keyboard.press('Escape');
     return hrefs.filter(Boolean);
@@ -70,7 +77,7 @@ test.describe('colleague without configuration permission', () => {
       if ((response?.status() ?? 0) >= 400) continue;
       const header = page.locator('main h1').first().locator('xpath=ancestor::header[1]');
       if (!(await header.count())) continue;
-      await expect(header.getByRole('button', { name: 'Configure' }), segment).toHaveCount(0);
+      await expect(header.getByRole('button', { name: MENU }), segment).toHaveCount(0);
     }
   });
 });

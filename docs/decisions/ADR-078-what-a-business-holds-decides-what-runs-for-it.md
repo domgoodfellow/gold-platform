@@ -3,7 +3,7 @@
 **Date:** 2026-12-27 (Phase W2; part of roadmap 2.1.8)
 **Status:** Accepted
 **Supersedes:** None
-**Superseded by:** None. ADR-055 (one graph drawn from the stored rule) is unchanged.
+**Superseded by:** ADR-079, for which billing environment's subscription counts (decision 2). ADR-079 and ADR-080 also close the open points below on portals, retries and what started a run. ADR-055 (one graph drawn from the stored rule) is unchanged.
 
 ## Context
 

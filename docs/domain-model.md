@@ -1293,6 +1293,14 @@ Triggers should reference canonical domain events or scheduled/external conditio
 
 ---
 
+### Built-in workflow
+
+**Definition:** A description of work the product performs by itself, kept in code. *Managed by GildOps* ones come with a Feature and belong to the workspace that owns the work; *system* ones belong to the platform.
+
+It is not an Automation Rule, has no stored copy and cannot be edited as one (ADR-080).
+
+---
+
 ### Automation Action
 
 **Definition:** An approved operation the automation runtime may invoke.
@@ -1305,7 +1313,7 @@ Actions should call canonical domain operations rather than reproducing business
 
 **Definition:** One execution attempt/history record for an Automation Rule.
 
-The run records what happened.
+The run records what happened: what started it, the revision that ran and what each step did (ADR-080). An outcome is Done, Failed, Skipped (it ran and had nothing to do) or Withheld (the business could not use Automations, so it did not run). A later attempt is its own run and names the first.
 
 It is not the canonical business record changed by the action.
 

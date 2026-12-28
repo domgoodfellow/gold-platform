@@ -1,4 +1,5 @@
 'use client';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DataTable } from '@/components/display/table';
@@ -12,7 +13,10 @@ import {
   PageDrawerTitle,
   PageDrawerDescription,
 } from '@/components/panels/page-drawer';
-import type { AutomationRun } from '@/lib/domain/automation/rules';
+import type { RunEvidence } from '@/lib/domain/automation/evidence';
+import { ACTION_LABELS } from '@/lib/domain/automation/workflow-nodes';
+import { activityLabel } from '@/lib/domain/automation/registry/view';
+import type { ActionKind, AutomationRun } from '@/lib/domain/automation/rules';
 import type { MessageDelivery } from '@/lib/domain/automation/templates';
 import {
   AutomationState,
@@ -37,7 +41,7 @@ export function ActivityView({
   timezone,
   runs,
   deliveries,
-  selectedRun,
+  evidence,
   selectedDelivery,
   filters,
   next,
@@ -47,7 +51,8 @@ export function ActivityView({
   timezone: string;
   runs: AutomationRun[];
   deliveries: MessageDelivery[];
-  selectedRun?: AutomationRun;
+  /** The opened run with what started it and what became of it. */
+  evidence?: RunEvidence | null;
   selectedDelivery?: MessageDelivery;
   filters: ActivityFilters;
   next: boolean;
@@ -65,6 +70,7 @@ export function ActivityView({
     }
     return `${base}/runs?${query}`;
   };
+  const selectedRun = evidence?.run;
   const close = () =>
     router.push(href({ run: '', delivery: '' }), { scroll: false });
   return (
@@ -82,9 +88,9 @@ export function ActivityView({
         <SelectField name="when" aria-label="History period" defaultValue={filters.when} onValueChange={(next) => router.push(href({ when: next, from: '', to: '', page: '1' }))} size="small" options={[{ value: 'today', label: 'Today' }, { value: 'week', label: 'Last 7 days' }, { value: 'month', label: 'Last 30 days' }, { value: 'all', label: 'All history' }]} />
         <SelectField name="stream" aria-label="Activity stream" defaultValue={filters.stream} size="small" options={[{ value: 'runs', label: 'Executions' }, { value: 'deliveries', label: 'Message deliveries' }]} />
         {filters.stream === 'deliveries' ? (
-          <SelectField name="state" aria-label="Delivery" defaultValue={filters.state} size="small" options={[{ value: '', label: 'All deliveries' }, { value: 'queued', label: 'Queued' }, { value: 'sending', label: 'Sending' }, { value: 'sent', label: 'Sent' }, { value: 'failed', label: 'Failed' }, { value: 'uncertain', label: 'Uncertain' }, { value: 'withheld', label: 'Not sent' }]} />
+          <SelectField name="state" aria-label="Delivery" defaultValue={filters.state} size="small" options={[{ value: '', label: 'All deliveries' }, { value: 'queued', label: 'Queued' }, { value: 'sending', label: 'Sending' }, { value: 'sent', label: 'Accepted' }, { value: 'failed', label: 'Failed' }, { value: 'uncertain', label: 'Uncertain' }, { value: 'withheld', label: 'Withheld' }]} />
         ) : (
-          <SelectField name="outcome" aria-label="Run outcome" defaultValue={filters.outcome} size="small" options={[{ value: '', label: 'All outcomes' }, { value: 'done', label: 'Completed' }, { value: 'failed', label: 'Failed' }]} />
+          <SelectField name="outcome" aria-label="Run outcome" defaultValue={filters.outcome} size="small" options={[{ value: '', label: 'All outcomes' }, { value: 'done', label: 'Completed' }, { value: 'failed', label: 'Failed' }, { value: 'skipped', label: 'Nothing to do' }, { value: 'withheld', label: 'Withheld' }]} />
         )}
         {filters.rule && (
           <input type="hidden" name="rule" value={filters.rule} />
@@ -99,16 +105,7 @@ export function ActivityView({
           Clear filters
         </Link>
       </form>
-      {filters.stream === 'deliveries' && filters.q ? (
-        <p className="mb-2 text-xs text-subtle">
-          Name matching is a monitoring filter, not proof of an exact
-          run-to-delivery relationship.
-        </p>
-      ) : null}
-      <p className="mb-3 text-xs text-subtle">
-        {timezone}
-        {filters.stream === 'deliveries' ? null : ' · Completed means the rule ran. Messages it sent are under Deliveries.'}
-      </p>
+      <p className="mb-3 text-xs text-subtle">{timezone}</p>
       {filters.rule && (
         <p className="mb-3 text-xs">
           Filtered to one rule.{' '}
@@ -147,11 +144,11 @@ export function ActivityView({
             {
               key: 'state',
               header: 'Delivery',
-              cell: (d) => <AutomationState value={d.state} />,
+              cell: (d) => <AutomationState value={d.providerState ?? d.state} />,
             },
             {
               key: 'sent',
-              header: 'Sent',
+              header: 'Accepted',
               cell: (d) =>
                 d.sentAt ? automationTime(d.sentAt, timezone) : 'Not recorded',
             },
@@ -244,23 +241,37 @@ export function ActivityView({
               <>
                 <div className="flex items-center gap-1">
                   <AutomationState value={selectedRun.outcome} />
-                  <InfoPopover label="About execution history">
-                    The rule name is as it was when the rule ran. The rule may have changed since.
+                  <InfoPopover label="About runs">
+                    The name and version are as they were when it ran. Completed means its steps finished; a queued message or tool call has its own result below.
                   </InfoPopover>
                 </div>
                 <dl className="space-y-3">
                   <div>
-                    <dt className="text-xs text-subtle">Execution time</dt>
-                    <dd>{automationTime(selectedRun.occurredAt, timezone)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-subtle">Recorded result</dt>
-                    <dd className="mt-1 break-words">
-                      {selectedRun.detail
-                        ? automationDiagnostic(selectedRun.detail)
-                        : 'The rule ran.'}
+                    <dt className="text-xs text-subtle">Started by</dt>
+                    <dd>
+                      {evidence.cause?.kind === 'event' ? `${activityLabel(evidence.cause.action)}, ${automationTime(evidence.cause.at, timezone)}`
+                        : evidence.cause?.kind === 'reading' ? `Reading of ${evidence.cause.label}, ${automationTime(evidence.cause.at, timezone)}`
+                          : selectedRun.triggerKind === 'schedule' ? 'The clock, before a job'
+                            : selectedRun.triggerKind === 'tool' ? 'An earlier run'
+                              : 'Not recorded'}
                     </dd>
                   </div>
+                  <div>
+                    <dt className="text-xs text-subtle">Ran</dt>
+                    <dd>{automationTime(selectedRun.occurredAt, timezone)}{selectedRun.ruleRevision ? ` · version ${selectedRun.ruleRevision}` : ''}{selectedRun.attempt > 1 ? ` · attempt ${selectedRun.attempt}` : ''}</dd>
+                  </div>
+                  {selectedRun.detail ? (
+                    <div>
+                      <dt className="text-xs text-subtle">Result</dt>
+                      <dd className="mt-1 break-words">{automationDiagnostic(selectedRun.detail)}</dd>
+                    </div>
+                  ) : null}
+                  {selectedRun.retryAt ? (
+                    <div>
+                      <dt className="text-xs text-subtle">Tried again</dt>
+                      <dd>After {automationTime(selectedRun.retryAt, timezone)}</dd>
+                    </div>
+                  ) : null}
                   <div>
                     <dt className="text-xs text-subtle">Related record</dt>
                     <dd>
@@ -276,6 +287,32 @@ export function ActivityView({
                     </dd>
                   </div>
                 </dl>
+                {evidence.steps.length ? (
+                  <Evidence title="Steps">
+                    {evidence.steps.map((step) => (
+                      <EvidenceRow key={step.position} label={ACTION_LABELS[step.kind as ActionKind] ?? step.kind} state={step.outcome} detail={step.detail ? automationDiagnostic(step.detail) : null} />
+                    ))}
+                  </Evidence>
+                ) : null}
+                {evidence.changes.length ? (
+                  <Evidence title="Changes">
+                    {evidence.changes.map((change) => (
+                      <EvidenceRow key={change.id} label={<Link className="text-accent-text hover:underline" href={`/organizations/${organizationId}/work/${change.entityId}`}>{activityLabel(change.action)}</Link>} />
+                    ))}
+                  </Evidence>
+                ) : null}
+                {evidence.deliveries.length || evidence.toolResults.length ? (
+                  <Evidence title="What followed">
+                    {evidence.deliveries.map((delivery) => (
+                      <EvidenceRow key={delivery.id} state={delivery.providerState ?? delivery.state} detail={delivery.detail}
+                        label={<Link className="text-accent-text hover:underline" href={href({ stream: 'deliveries', delivery: delivery.id, run: '' })}>{delivery.channel === 'email' ? 'Email' : 'Text message'} to {delivery.recipient}</Link>} />
+                    ))}
+                    {evidence.toolResults.map((result) => (
+                      <EvidenceRow key={result.id} label={<Link className="text-accent-text hover:underline" href={href({ run: result.id })}>Connected tool</Link>} state={result.outcome} detail={result.detail} />
+                    ))}
+                  </Evidence>
+                ) : null}
+                {selectedRun.parentRunId ? <Link className="block text-accent-text" href={href({ run: selectedRun.parentRunId })}>Open the run that asked for this</Link> : null}
                 {presentRuleIds.includes(selectedRun.ruleId) ? (
                   <Link
                     className="block text-accent-text"
@@ -289,26 +326,14 @@ export function ActivityView({
                     recorded.
                   </p>
                 )}
-                <Link
-                  className="block text-accent-text"
-                  href={href({
-                    stream: 'deliveries',
-                    q: selectedRun.ruleName,
-                    rule: '',
-                    run: '',
-                    when: 'all',
-                  })}
-                >
-                  Inspect deliveries with this recorded rule name
-                </Link>
               </>
             )}
             {selectedDelivery && (
               <>
                 <div className="flex items-center gap-1">
-                  <AutomationState value={selectedDelivery.state} />
+                  <AutomationState value={selectedDelivery.providerState ?? selectedDelivery.state} />
                   <InfoPopover label="About delivery states">
-                    The message is kept as it was when queued; later template edits do not change it. Sent means the email service accepted it from this business&apos;s address; a later report says whether it arrived. Uncertain means it may have gone but was never confirmed. It is not sent again, so check with the recipient before sending it yourself.
+                    The message is kept as it was when queued; later template edits do not change it. Accepted means the email service took it from this business&apos;s address; Delivered comes from its later report. Uncertain means it may have gone but was never confirmed. It is not sent again, so check with the recipient before sending it yourself.
                   </InfoPopover>
                 </div>
                 <dl className="space-y-3">
@@ -325,14 +350,21 @@ export function ActivityView({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-subtle">Sent</dt>
+                    <dt className="text-xs text-subtle">Accepted</dt>
                     <dd>
                       {selectedDelivery.sentAt
                         ? automationTime(selectedDelivery.sentAt, timezone)
                         : 'Not recorded'}
                     </dd>
                   </div>
+                  {selectedDelivery.providerStateAt ? (
+                    <div>
+                      <dt className="text-xs text-subtle">Reported by the email service</dt>
+                      <dd>{automationTime(selectedDelivery.providerStateAt, timezone)}</dd>
+                    </div>
+                  ) : null}
                 </dl>
+                {selectedDelivery.runId ? <Link className="block text-accent-text" href={href({ stream: 'runs', state: '', run: selectedDelivery.runId, delivery: '' })}>Open the run that sent this</Link> : null}
                 {selectedDelivery.detail && (
                   <p className="break-words rounded-md border border-border p-3">
                     {selectedDelivery.detail}
@@ -352,5 +384,23 @@ export function ActivityView({
         </PageDrawerContent>
       </PageDrawer>
     </div>
+  );
+}
+
+function Evidence({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1">
+      <h3 className="text-sm font-medium">{title}</h3>
+      <ol className="divide-y divide-border">{children}</ol>
+    </section>
+  );
+}
+
+function EvidenceRow({ label, state, detail }: { label: ReactNode; state?: string; detail?: string | null }) {
+  return (
+    <li className="flex flex-col gap-1 py-2">
+      <span className="flex flex-wrap items-center justify-between gap-2"><span className="min-w-0 break-words">{label}</span>{state ? <AutomationState value={state} /> : null}</span>
+      {detail ? <span className="break-words text-xs text-subtle">{detail}</span> : null}
+    </li>
   );
 }

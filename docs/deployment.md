@@ -973,6 +973,17 @@ Verify:
 4. Run the preflight again: nothing should be left to hold. Check one entitled business end to end with a test job.
 5. To undo, roll the application back and repair forward. Never switch held rules back on in bulk; each needs its owner.
 
+### Portal, payment and agent access release
+
+`20261228100000` (ADR-079), `20261228110000` (ADR-080) and `20261228120000`, after `20261227140000`. The last repairs creating opportunities, which is refused wherever `20261227110000` is applied without it; it stands alone and can go first.
+
+1. Run `supabase/preflight/20261228_portals_payments_and_agents.sql` with `psql -X -v billing=live -f` (`sandbox` where the deployment bills in the sandbox). It is read-only and prints ids and counts only.
+2. Read which portals will open or close, which businesses rely on a sandbox subscription, and which unattended agents will stop. Tell the businesses affected.
+3. Apply the three migrations, then release the API and the web application. The earlier web application works against the new schema; the new one does not work against the old.
+4. **On every deployment that bills in the sandbox**, declare it as the database owner: `update public.platform_settings set billing_environment = 'sandbox';`. Production declares nothing and stays `live`.
+5. Run the preflight again, open one entitled portal as a customer, and check that Reliability → Workflows shows each scheduled task running within half an hour.
+6. To undo, roll the application back and repair forward.
+
 ### Payment/billing release
 
 Verify sandbox/test before Production where possible, then safely inspect real webhook/processing state.

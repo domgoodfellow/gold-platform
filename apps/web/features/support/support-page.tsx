@@ -7,6 +7,8 @@ import {
   SupportWorkspace,
   type SupportView,
 } from "@/features/support/workspace";
+import { ButtonLink } from "@/components/controls/button";
+import { workspaceConfigureDoors } from "@/features/settings/workspace-configure";
 import { SupportConfigurePanel } from "@/features/support/configuration";
 
 export async function SupportPage({
@@ -36,8 +38,12 @@ export async function SupportPage({
   const kinds = (["queue", "policy"] as const).filter((kind) =>
     configTargetOffered(configTarget(kind === "queue" ? "support-queues" : "support-service-levels"), gate),
   );
-  const configure = kinds.length && view !== "detail" ? (
-    <SupportConfigurePanel organizationId={organizationId} data={await readSupportConfiguration(db, organizationId)} kinds={kinds} />
+  const workflows = (await workspaceConfigureDoors(organizationId, "support")).find((door) => door.key === "workflows");
+  const configure = (kinds.length || workflows) && view !== "detail" ? (
+    <>
+      {kinds.length ? <SupportConfigurePanel organizationId={organizationId} data={await readSupportConfiguration(db, organizationId)} kinds={kinds} /> : null}
+      {workflows ? <div className="px-4 pb-4"><ButtonLink tone="secondary" size="small" href={workflows.href}>{workflows.label}</ButtonLink></div> : null}
+    </>
   ) : undefined;
   return (
     <SupportWorkspace

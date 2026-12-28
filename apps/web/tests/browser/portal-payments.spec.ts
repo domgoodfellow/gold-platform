@@ -19,8 +19,11 @@ test.use({ storageState: OWNER_STORAGE_STATE });
 test('shows the customer record\'s own invoices', async ({ page }) => {
   const ctx = loadDemoContext();
   await page.goto(`/organizations/${ctx.organizationId}/crm/contacts/${ctx.customerId}`);
-  // Invoices are a tab of the customer record (4d2430c); the tab is what a person opens.
-  await expect(page.getByRole('tab', { name: 'Invoices' })).toBeVisible();
+  // Invoices are under Sales on the contact's record.
+  const sections = page.getByRole('navigation', { name: 'Contact sections', exact: true });
+  await sections.getByRole('link', { name: 'Sales', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Contact sections: sections' }).getByRole('link', { name: 'Invoices', exact: true }).click();
+  await expect(page).toHaveURL(/invoices/);
 });
 
 test('a customer opening their portal link sees their invoices, with no live Pay action while no processor is configured', async ({
@@ -30,7 +33,7 @@ test('a customer opening their portal link sees their invoices, with no live Pay
   const ctx = loadDemoContext();
   await page.goto(`/organizations/${ctx.organizationId}/crm/contacts/${ctx.customerId}`);
 
-  await page.getByRole('tab', { name: 'Portal' }).click();
+  await page.getByRole('navigation', { name: 'Contact sections', exact: true }).getByRole('link', { name: 'Portal', exact: true }).click();
   await page.getByRole('button', { name: 'Make a portal link' }).click();
   const createdLink = page.getByLabel('Send this to the customer. Anyone holding it is them.');
   await expect(createdLink).toBeVisible();

@@ -4,6 +4,9 @@ import { fromDatabaseError } from '@/lib/domain/errors';
 export type AutomationSummary = {
   runs: number;
   failed: number;
+  /** Applied with nothing to do, and not allowed to run: neither is counted as a run. */
+  skipped: number;
+  withheld: number;
   deliveries: Partial<Record<'queued' | 'sent' | 'failed', number>>;
   days: { day: string; total: number; failed: number }[];
   rules: {

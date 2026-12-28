@@ -140,6 +140,7 @@ describe('nothing signed in can read a credential', () => {
     // Google Calendar write-back (ADR-065) added three, used under a synchronization or push lease:
     // applying a read page, claiming due sends and recording Google's answer
     // (`calendar-sync-and-permissions.test.ts` proves them closed to a signed-in session).
+    // `record_scheduled_task` (ADR-080) notes that this runtime's scheduled task ran; it names no organization.
     expect(routines.rows.map((row) => row.routine_name)).toEqual([
       'authorize_automation_tool_call',
       'claim_calendar_pushes',
@@ -160,6 +161,7 @@ describe('nothing signed in can read a credential', () => {
       'record_integration_health',
       'record_managed_integration_resource',
       'record_mcp_discovery',
+      'record_scheduled_task',
       'replace_integration_resources',
       'store_integration_credential',
       'swap_integration_credential',

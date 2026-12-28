@@ -192,10 +192,10 @@ describe('customer notification consent, queue and evidence', () => {
     expect(await machine('authorize_customer_notification_send', [claim.job_id, claim.lease_id])).toBe(true);
     await machine('finish_customer_notification', [claim.job_id, claim.lease_id, 'accepted', `withdrawal-${f.review}`]);
   });
-  it('the worker has no table grants and only the three notification execution doors', async () => {
+  it('the worker has no table grants and only the three notification execution doors and the note that its task ran', async () => {
     expect((await pg.query("select table_name from information_schema.role_table_grants where grantee='customer_notification_worker'")).rows).toEqual([]);
     const functions = (await pg.query("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('customer_notification_worker',p.oid,'execute') and not has_function_privilege('public',p.oid,'execute') order by p.proname")).rows.map(r => r.proname);
-    expect(functions).toEqual(['authorize_customer_notification_send', 'claim_customer_notification', 'finish_customer_notification']);
+    expect(functions).toEqual(['authorize_customer_notification_send', 'claim_customer_notification', 'finish_customer_notification', 'record_scheduled_task']);
   });
   it('does not suppress the recipient for a synchronous send refusal, but honors provider suppression callbacks', async () => {
     await consent(); const f = await fixture(); const j = await claimReview(f.review);

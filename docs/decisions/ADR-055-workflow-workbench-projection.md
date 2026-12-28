@@ -1,7 +1,7 @@
 # ADR-055 — The workflow workbench draws stored rules; GildOps' own automated work is listed apart
 
 **Recorded:** 2026-11-17
-**Status:** Accepted
+**Status:** Accepted. **Superseded in part by:** ADR-080 (decision 5, and built-in workflows drawn from a description rather than stored rows)
 **Origin:** Owner work order "GildOps Automations: Visual Workflow Workbench and Existing Automation Discovery".
 
 ## Context

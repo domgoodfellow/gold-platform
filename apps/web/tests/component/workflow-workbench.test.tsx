@@ -3,9 +3,9 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkflowWorkbench } from '@/features/automations/workbench/workflow-workbench';
-import { ManagedAutomations } from '@/features/automations/managed/managed-automations';
+import { ManagedWorkflowView } from '@/features/automations/managed/managed-workflow';
 import { projectRule } from '@/lib/domain/automation/workflow-graph';
-import { MANAGED_AUTOMATIONS } from '@/lib/domain/automation/managed';
+import type { ManagedWorkflow } from '@/lib/domain/automation/registry/view';
 import type { AutomationRule, AutomationRun } from '@/lib/domain/automation/rules';
 
 vi.mock('@/features/automations/actions', () => {
@@ -41,7 +41,7 @@ const rule = {
 const statuses = [{ id: 's-1', label: 'Repair — Done' }];
 const graph = projectRule(rule, { references: { statuses, templates: [], types: [], fields: [] } });
 const runs: AutomationRun[] = [
-  { id: 'run-1', ruleId: 'rule-1', ruleName: 'Confirm bookings', subjectType: 'work_item', subjectId: 'w-1', outcome: 'failed', detail: 'boom', occurredAt: '2026-11-16T10:00:00Z' },
+  { id: 'run-1', ruleId: 'rule-1', ruleName: 'Confirm bookings', subjectType: 'work_item', subjectId: 'w-1', outcome: 'failed', detail: 'boom', occurredAt: '2026-11-16T10:00:00Z', triggerKind: 'event', ruleRevision: 1, attempt: 1, retryAt: null, parentRunId: null },
 ];
 
 function renderWorkbench(mayManage = true, shown = graph) {
@@ -148,14 +148,46 @@ describe('WorkflowWorkbench on a wide screen', () => {
   });
 });
 
-describe('ManagedAutomations', () => {
-  it('lists GildOps’ own work apart from workflows and says it cannot be edited', async () => {
+describe('ManagedWorkflowView', () => {
+  const sender = { key: 'email', label: 'Email sending', href: '/organizations/org-1/settings/email' };
+  const workflow: ManagedWorkflow = {
+    key: 'automations.messages', revision: 1, name: 'Workflow message sending', purpose: 'Sends the emails your workflows queue.',
+    workspace: 'automations', workspaceLabel: 'Automations', trigger: { kind: 'clock', label: 'About every 15 minutes' },
+    steps: [
+      { key: 'may', kind: 'decision', label: 'May it still be sent?', next: [{ to: 'send', label: 'Yes' }, { to: 'held', label: 'No' }] },
+      { key: 'send', kind: 'action', label: 'Send from your address', fixed: 'Never sent twice.', setting: sender, next: [] },
+      { key: 'held', kind: 'outcome', label: 'Not sent', next: [] },
+    ],
+    state: 'on', setup: null, includedWith: ['Email action'], settings: [sender], settingsWithheld: false, records: [], related: [], canStart: [], hasActivity: true,
+  };
+  const show = (change: Partial<ManagedWorkflow> = {}, activity: { id: string; action: string; at: string; href?: string }[] | null = []) =>
+    render(<ManagedWorkflowView crumbs={[]} workflow={{ ...workflow, ...change }} activity={activity} timezone="UTC" workflowHref="/w" />);
+
+  it('explains each step and links to the page that owns its setting, with nothing to edit here', async () => {
     const user = userEvent.setup();
-    render(<ManagedAutomations organizationId="org-1" entries={[MANAGED_AUTOMATIONS[0]]} />);
-    expect(screen.getByRole('heading', { name: 'Managed by GildOps' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: `Inspect ${MANAGED_AUTOMATIONS[0].name}` }));
-    const drawer = screen.getByTestId('drawer');
-    expect(within(drawer).getByText(/cannot be edited here/)).toBeInTheDocument();
-    expect(within(drawer).getByRole('link', { name: 'Message templates' })).toHaveAttribute('href', '/organizations/org-1/automations/messages');
+    show();
+    await user.click(screen.getByRole('button', { name: /Step 2: Send from your address/ }));
+    const inspector = screen.getByRole('complementary', { name: 'Inspector' });
+    expect(within(inspector).getByText('May it still be sent? (Yes)')).toBeInTheDocument();
+    expect(within(inspector).getByText('Never sent twice.')).toBeInTheDocument();
+    expect(within(inspector).getByRole('link', { name: 'Email sending' })).toHaveAttribute('href', sender.href);
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add|Remove|Edit|Turn/ })).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('says what is missing instead of looking healthy', () => {
+    show({ state: 'setup', setup: { reason: 'This business has no default sender address.', fix: sender } });
+    expect(screen.getByRole('alert')).toHaveTextContent('This business has no default sender address.');
+  });
+
+  it('shows recorded activity only, and says so when there is none', async () => {
+    const user = userEvent.setup();
+    show({}, []);
+    await user.click(screen.getByRole('button', { name: 'Activity' }));
+    expect(screen.getByText('Nothing recorded yet.')).toBeInTheDocument();
+    cleanup();
+    show({ hasActivity: false }, null);
+    expect(screen.queryByRole('button', { name: 'Activity' })).toBeNull();
   });
 });

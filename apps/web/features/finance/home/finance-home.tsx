@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, Banknote, CircleCheck, ClipboardList, FileText, Receipt, Repeat, Tag, Undo2 } from 'lucide-react';
 import { ButtonLink } from '@/components/controls/button';
@@ -35,7 +36,7 @@ function Amounts({ values, empty }: { values: CurrencyAmount[]; empty: string })
  * amounts appear. An Expenses-only business sees its expenses; a subscription business its recurring
  * revenue; neither sees an invoice tile it has no invoices behind.
  */
-export function FinanceHome({ organizationId, timezone, today, data, capabilities, layout }: { organizationId: string; timezone: string; today: string; data: FinanceOperating; capabilities: readonly string[]; layout: StoredDashboardLayout }) {
+export function FinanceHome({ organizationId, timezone, today, data, capabilities, layout, configure }: { organizationId: string; timezone: string; today: string; data: FinanceOperating; capabilities: readonly string[]; layout: StoredDashboardLayout; configure?: ReactNode }) {
   const base = `/organizations/${organizationId}`, finance = `${base}/finance`;
   const { summary, open, overdue, dueSoon, quotes, period, access } = data;
   const has = (cap: string) => capabilities.includes(cap);
@@ -112,8 +113,8 @@ export function FinanceHome({ organizationId, timezone, today, data, capabilitie
     } : {}),
   };
   return <DashboardEditingProvider available>
-    <WorkspaceHome dashboard location={{}} meta={periodControl ?? undefined} actions={<FinanceHeaderActions organizationId={organizationId} today={today} firstRun={!data.started}
-      mayQuote={mayQuote} mayRecord={may('payment.record') && data.started} mayInvoice={may('invoice.issue') && data.started} mayCreateWork={has('work_item.create')} mayManageCatalog={mayManageCatalog} />}>
+    <WorkspaceHome dashboard location={{}} meta={periodControl ?? undefined} actions={<>{configure}<FinanceHeaderActions organizationId={organizationId} today={today} firstRun={!data.started}
+      mayQuote={mayQuote} mayRecord={may('payment.record') && data.started} mayInvoice={may('invoice.issue') && data.started} mayCreateWork={has('work_item.create')} mayManageCatalog={mayManageCatalog} /></>}>
       <DashboardLayoutGrid label="Finance dashboard" registry={FINANCE_WIDGETS} saved={layout} readable={[...readable]} widgets={widgets}
         onSave={saveFinanceDashboardLayout.bind(null, organizationId)} onReset={resetFinanceDashboardLayout.bind(null, organizationId)} />
     </WorkspaceHome>

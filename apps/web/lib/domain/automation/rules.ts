@@ -178,9 +178,18 @@ export type AutomationRun = {
   ruleName: string;
   subjectType: string;
   subjectId: string;
-  outcome: 'done' | 'failed';
+  /** `skipped`: it applied, and there was nothing to do. `withheld`: the business could not use Automations at the time. */
+  outcome: 'done' | 'failed' | 'skipped' | 'withheld';
   detail: string | null;
   occurredAt: string;
+  /** What started it. `tool` is the result of a connected tool a run asked for (`parentRunId`). */
+  triggerKind: string;
+  /** Which version of the workflow ran; null for runs from before versions were kept. */
+  ruleRevision: number | null;
+  attempt: number;
+  /** When a passing failure will be tried again. */
+  retryAt: string | null;
+  parentRunId: string | null;
 };
 
 const NAME_MAX = 120;
@@ -888,7 +897,7 @@ export async function listAutomationRuns(
   let query = db
     .from('automation_runs')
     .select(
-      'id, rule_id, rule_name, subject_type, subject_id, outcome, detail, occurred_at',
+      'id, rule_id, rule_name, subject_type, subject_id, outcome, detail, occurred_at, trigger_kind, rule_revision, attempt, retry_at, parent_run_id',
     )
     .eq('organization_id', input.organizationId)
     .order('occurred_at', { ascending: false })
@@ -897,7 +906,7 @@ export async function listAutomationRuns(
 
   if (input.since) query = query.gte('occurred_at', input.since);
   if (input.until) query = query.lt('occurred_at', input.until);
-  if (input.outcome === 'done') query = query.eq('outcome', 'done');
+  if (input.outcome && ['done', 'skipped', 'withheld'].includes(input.outcome)) query = query.eq('outcome', input.outcome);
   if (input.search)
     query = query.ilike('rule_name', `%${input.search.replace(/[%_]/g, '')}%`);
   if (input.id) query = query.eq('id', input.id);
@@ -916,9 +925,14 @@ export async function listAutomationRuns(
     ruleName: row.rule_name,
     subjectType: row.subject_type,
     subjectId: row.subject_id,
-    outcome: row.outcome as 'done' | 'failed',
+    outcome: row.outcome as AutomationRun['outcome'],
     detail: row.detail,
     occurredAt: row.occurred_at,
+    triggerKind: row.trigger_kind,
+    ruleRevision: row.rule_revision,
+    attempt: row.attempt,
+    retryAt: row.retry_at,
+    parentRunId: row.parent_run_id,
   }));
 }
 

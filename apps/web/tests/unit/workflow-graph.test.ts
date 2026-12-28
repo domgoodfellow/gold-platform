@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACTION_KINDS, TRIGGER_KINDS, type AutomationRule } from '@/lib/domain/automation/rules';
-import { projectRule } from '@/lib/domain/automation/workflow-graph';
+import { projectManagedWorkflow, projectRule } from '@/lib/domain/automation/workflow-graph';
 import { WORKFLOW_NODE_TYPES, paletteFor } from '@/lib/domain/automation/workflow-nodes';
-import { MANAGED_AUTOMATIONS, managedAutomationsFor } from '@/lib/domain/automation/managed';
 import type { WorkflowReferences } from '@/lib/domain/automation/describe';
 
 const references: WorkflowReferences = {
@@ -42,14 +41,14 @@ function rule(overrides: Partial<AutomationRule> = {}): AutomationRule {
 describe('projectRule', () => {
   it('draws one node per stored row, in reading order, each pointing back at its row', () => {
     const graph = projectRule(rule(), { references });
-    expect(graph.nodes.map((node) => [node.id, node.role, node.record.table, node.step])).toEqual([
+    expect(graph.nodes.map((node) => [node.id, node.role, node.record?.table, node.step])).toEqual([
       ['trigger', 'trigger', 'automation_rules', 1],
       ['c-1', 'condition', 'automation_conditions', 2],
       ['c-2', 'condition', 'automation_conditions', 3],
       ['a-1', 'action', 'automation_actions', 4],
       ['a-2', 'action', 'automation_actions', 5],
     ]);
-    expect(graph.nodes[0].record.id).toBe('rule-1');
+    expect(graph.nodes[0].record?.id).toBe('rule-1');
     expect(graph.source).toEqual({ ownership: 'organization', kind: 'automation_rule', ruleId: 'rule-1' });
   });
 
@@ -174,21 +173,46 @@ describe('workflow node registry', () => {
   });
 });
 
-describe('managed automations', () => {
-  it('lists only what the business holds and the member may see, and never platform machinery', () => {
-    const everything = ['automation.manage', 'integration.manage', 'customer.read'];
-    const shown = (features: string[], capabilities = everything) => managedAutomationsFor({ features: new Set(features), capabilities: new Set(capabilities) });
-    const keys = (...input: Parameters<typeof shown>) => shown(...input).map((entry) => entry.key);
-    expect(keys([])).toEqual(['service-update-emails']);
-    expect(keys(['rule_authoring', 'email_action'])).toEqual(['workflow-messages', 'timed-workflow-checks', 'connected-tool-calls', 'service-update-emails']);
-    expect(keys(['rule_authoring', 'email_action', 'data_mapping'])).toHaveLength(MANAGED_AUTOMATIONS.length);
-    expect(keys(['rule_authoring', 'email_action', 'data_mapping'], ['customer.read'])).toEqual(['service-update-emails']);
-    expect(keys(['rule_authoring', 'email_action', 'data_mapping'], [])).toEqual([]);
-    // Code locations stay on the server: the list is handed to a client component.
-    expect(JSON.stringify(shown(['rule_authoring', 'email_action', 'data_mapping']))).not.toMatch(/"source":|supabase|apps\/api/);
-    for (const entry of MANAGED_AUTOMATIONS) {
-      expect(entry.controls.length).toBeGreaterThan(0);
-      expect(entry.controls.every((control) => !control.path.startsWith('/') && !control.path.startsWith('platform'))).toBe(true);
+describe('projectManagedWorkflow', () => {
+  const step = (key: string, kind: 'action' | 'decision' | 'wait' | 'outcome', next: { to: string; label: string }[]) => ({ key, kind, label: key, next });
+  const workflow = {
+    key: 'x', revision: 3, name: 'X', state: 'on' as const, setup: null, trigger: { kind: 'clock' as const, label: 'Every minute' },
+    steps: [
+      step('may', 'decision', [{ to: 'send', label: 'Yes' }, { to: 'held', label: 'No' }]),
+      step('send', 'action', [{ to: 'done', label: 'Accepted' }, { to: 'retry', label: 'Busy' }]),
+      step('retry', 'wait', [{ to: 'send', label: 'Again' }]),
+      step('done', 'outcome', []),
+      step('held', 'outcome', []),
+    ],
+  };
+  const graph = projectManagedWorkflow(workflow);
+
+  it('draws real paths, with their answers, and marks itself as branching and not stored', () => {
+    expect(graph.semantics.branching).toBe(true);
+    expect(graph.source).toEqual({ ownership: 'gildops', kind: 'managed_workflow', key: 'x', revision: 3 });
+    expect(graph.edges.map((edge) => `${edge.source}>${edge.target}:${edge.label}`)).toEqual(['trigger>may:', 'may>send:Yes', 'may>held:No', 'send>done:Accepted', 'send>retry:Busy', 'retry>send:Again']);
+  });
+
+  it('gives no step a stored row or an operation, so nothing can be edited from it', () => {
+    for (const node of graph.nodes) {
+      expect(node.record).toBeNull();
+      expect(node.operations).toEqual({ edit: false, remove: false });
     }
+  });
+
+  it('places every step apart, and a loop does not push its target down', () => {
+    expect(new Set(graph.nodes.map((node) => `${node.layout.x}:${node.layout.y}`)).size).toBe(graph.nodes.length);
+    const y = Object.fromEntries(graph.nodes.map((node) => [node.id, node.layout.y]));
+    expect(y.send).toBeLessThan(y.retry);
+    expect(y.send).toBe(y.held);
+  });
+
+  it('writes both answers on one line when two lead to the same step', () => {
+    const joined = projectManagedWorkflow({ ...workflow, steps: [step('a', 'decision', [{ to: 'b', label: 'Yes' }, { to: 'b', label: 'No' }]), step('b', 'outcome', [])] });
+    expect(joined.edges.at(-1)).toMatchObject({ source: 'a', target: 'b', label: 'Yes / No' });
+  });
+
+  it('never lets a stored rule claim to branch', () => {
+    expect(projectRule(rule(), { references }).semantics.branching).toBe(false);
   });
 });

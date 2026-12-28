@@ -1002,6 +1002,8 @@ Operationally track:
 
 A scheduler invocation succeeding with zero application work does not prove every automation is healthy.
 
+Administration → Reliability → Workflows shows each scheduled task's last start, last success and failures in a row (`scheduled_task_health`). **Late** means it has not started for two of its intervals and a little more: the clock or the deployment has stopped, not the work. **Not recorded** means no run has been recorded since the migration.
+
 ---
 
 ## Idempotent jobs

@@ -29,7 +29,7 @@ from http.server import BaseHTTPRequestHandler
 from app.channels import Message
 from app.channels.registry import sender_for, unconfigured_reason
 from app.conditions.registry import conditions_provider
-from app.core import db
+from app.core import db, heartbeat
 from app.core.config import load_integration_settings, load_provider_operations_settings, load_runner_settings
 from app.core.runner import (
     QueuedMessage,
@@ -79,6 +79,11 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this name
             self._reply(401, {"error": "rejected"})
             return
 
+        # A count of each, and no tenant's name anywhere. This response goes into a hosting
+        # provider's log, which is outside every boundary this platform draws.
+        self._reply(200, heartbeat.recorded(settings, heartbeat.AUTOMATION_TICK, lambda: self._work(settings)))
+
+    def _work(self, settings) -> dict:
         # **Fetch first, then run.** A reading taken after the rules were evaluated is a
         # reading that waits a whole tick to matter, and the point of a weather rule is
         # that it acts on what has just changed.
@@ -88,12 +93,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this name
         tools = self._tools()
         checks = self._checks()
 
-        # A count of each, and no tenant's name anywhere. This response goes into a hosting
-        # provider's log, which is outside every boundary this platform draws.
-        self._reply(
-            200,
-            {"read": readings, "ran": ran, "sent": sent, "failed": failed, "held": held, "tools": tools, "checks": checks},
-        )
+        return {"read": readings, "ran": ran, "sent": sent, "failed": failed, "held": held, "tools": tools, "checks": checks}
 
     def _fetch(self, settings) -> int:
         """Ask about the places this tenant's rules are watching.

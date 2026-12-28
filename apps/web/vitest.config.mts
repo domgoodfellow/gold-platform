@@ -66,7 +66,7 @@ function projectsFor(categories: string | undefined) {
       extends: true as const,
       // Database suites share one local Postgres and some of its global tables (the operating
       // organization, platform plans). One file at a time is what makes them safe in any order.
-      test: { name: 'database', include: shared, exclude: [...excludeFor(categories), ...(categories ? [] : independentFiles)], fileParallelism: false, maxWorkers: 1, sequence: { groupOrder: 1 } },
+      test: { name: 'database', globalSetup: ['./tests/support/billing-environment.ts'], include: shared, exclude: [...excludeFor(categories), ...(categories ? [] : independentFiles)], fileParallelism: false, maxWorkers: 1, sequence: { groupOrder: 1 } },
     }] : []),
   ];
 }

@@ -1,6 +1,7 @@
 import type { Db } from '@/lib/db/types';
 import { currentPlanAssignment } from '@/lib/domain/catalogue/organization-plans';
 import { getPlanById } from '@/lib/domain/catalogue/plans';
+import { fromDatabaseError } from '@/lib/domain/errors';
 import {
   listSubscriptionsForOrganization,
   type OrganizationSubscription,
@@ -71,11 +72,13 @@ export type ServiceAccess = {
   subscriptionStatus: SubscriptionStatus | null;
 };
 
+export type BillingEnvironment = 'sandbox' | 'live';
+
 export type ServiceAccessFacts = {
   plan: { key: string; billable: boolean } | null;
   subscriptions: readonly Pick<OrganizationSubscription, 'status' | 'environment'>[];
-  /** The environment this deployment bills in; null when billing is unconfigured, in which case every row counts. */
-  environment: 'sandbox' | 'live' | null;
+  /** The environment this deployment bills in. A subscription in the other one is never evidence of payment. */
+  environment: BillingEnvironment;
   /** `organizations.operational_state`. Required: a caller that forgot it would silently choose a policy. */
   operationalState: 'setup' | 'live';
 };
@@ -97,7 +100,7 @@ export function resolveServiceAccess({
     return { permitted: true, code: 'non_billable_plan', planKey: plan.key, subscriptionStatus: null };
   }
 
-  const relevant = environment ? subscriptions.filter((s) => s.environment === environment) : subscriptions;
+  const relevant = subscriptions.filter((s) => s.environment === environment);
   const serviceable = relevant.find((s) => SERVICEABLE_SUBSCRIPTION_STATUS[s.status]);
   if (serviceable) {
     return {
@@ -127,24 +130,37 @@ export function resolveServiceAccess({
   };
 }
 
+/**
+ * The environment this deployment says it bills in (`platform_settings.billing_environment`). Declared
+ * once, in the database, so the doors here and the work done with nobody present count the same rows;
+ * a missing or mistyped provider key cannot change which subscriptions count (ADR-079).
+ */
+export async function declaredBillingEnvironment(db: Db): Promise<BillingEnvironment> {
+  const { data, error } = await db.rpc('platform_billing_environment');
+  if (error) throw fromDatabaseError(error, 'platform_billing.environment_failed');
+  return data === 'sandbox' ? 'sandbox' : 'live';
+}
+
 export async function getOrganizationServiceAccess(
   db: Db,
   input: {
     organizationId: string;
-    environment: 'sandbox' | 'live' | null;
     operationalState: 'setup' | 'live';
   },
 ): Promise<ServiceAccess> {
   const assignment = await currentPlanAssignment(db, { organizationId: input.organizationId });
   const plan = assignment ? await getPlanById(db, assignment.planId) : null;
   // Only a billable Plan consults the subscription cache at all.
-  const subscriptions = plan?.billable
-    ? await listSubscriptionsForOrganization(db, { organizationId: input.organizationId })
-    : [];
+  const [subscriptions, environment] = plan?.billable
+    ? await Promise.all([
+        listSubscriptionsForOrganization(db, { organizationId: input.organizationId }),
+        declaredBillingEnvironment(db),
+      ])
+    : [[], 'live' as const];
   return resolveServiceAccess({
     plan: plan ? { key: plan.key, billable: plan.billable } : null,
     subscriptions,
-    environment: input.environment,
+    environment,
     operationalState: input.operationalState,
   });
 }

@@ -890,10 +890,10 @@ describe('an automation can run a granted tool', () => {
   });
 
   it('queues one call per subject when the rule fires, however often it fires', async () => {
-    const first = await pg.query("select app.run_automation($1, 'asset', $2) as acted", [ruleId, assetId]);
-    expect(first.rows[0].acted).toBe(true);
-    const again = await pg.query("select app.run_automation($1, 'asset', $2) as acted", [ruleId, assetId]);
-    expect(again.rows[0].acted).toBe(false);
+    const first = await pg.query("select app.run_automation($1, 'asset', $2) as outcome", [ruleId, assetId]);
+    expect(first.rows[0].outcome).toBe('done');
+    const again = await pg.query("select app.run_automation($1, 'asset', $2) as outcome", [ruleId, assetId]);
+    expect(again.rows[0].outcome).toBe('skipped');
     const rows = await pg.query('select id, state, attempts, arguments from public.integration_action_queue where rule_id = $1', [ruleId]);
     expect(rows.rows).toHaveLength(1);
     expect(rows.rows[0]).toMatchObject({ state: 'queued', attempts: 0, arguments: { limit: 5 } });

@@ -14,7 +14,6 @@ import { businessIndustry } from '@/lib/domain/configuration/proposals';
 import { currentAddonAssignments, currentPlanAssignment } from '@/lib/domain/catalogue/organization-plans';
 import { listPlans } from '@/lib/domain/catalogue/plans';
 import { customerForTenant } from '@/lib/domain/customers/client-tenants';
-import { platformBillingEnvironment } from '@/lib/adapters/platform-billing';
 import { describeServiceAccess, getOrganizationServiceAccess } from '@/lib/domain/platform-billing/service-access';
 import { platformHref } from '@/lib/navigation/administration';
 import { Card } from '@/components/surfaces/card';
@@ -46,7 +45,7 @@ export default async function AdministrationOrganization({ params }: PageProps<'
     listPlans(db),
     may('customer.read') ? customerForTenant(db, { organizationId: goldId, tenantId: organizationId }) : Promise.resolve(null),
     // The resolver the business's own guard runs — read, never reinterpreted from a billing status.
-    getOrganizationServiceAccess(db, { organizationId, environment: platformBillingEnvironment(), operationalState: tenant.operationalState }),
+    getOrganizationServiceAccess(db, { organizationId, operationalState: tenant.operationalState }),
     may('subscription.read') ? subscriptionsForTenants(db, { organizationId: goldId, tenantIds: [organizationId] }) : Promise.resolve(new Map<string, string>()),
   ]);
   const subscriptionId = subscriptionByTenant.get(organizationId);

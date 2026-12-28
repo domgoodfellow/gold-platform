@@ -632,7 +632,7 @@ describe('the clock', () => {
     }
   });
 
-  it('gives the runner five functions and no table at all', async () => {
+  it('gives the runner its named functions and no table at all', async () => {
     // the no-grant-rather-than-policy rule's shape on a fourth axis, and the reason it is asserted from `information_schema`
     // rather than from the migration: a permissive policy added later still hits a missing
     // privilege, and the difference between a policy declining and a privilege not existing is
@@ -665,6 +665,8 @@ describe('the clock', () => {
       // once, an email with the business's own resolved sender) and an outcome that can return it to
       // the queue. `queued_messages`/`record_message_delivery` remain, for text messages only, until
       // the runtime that calls them is replaced; a later migration removes them.
+      // `record_scheduled_task` (ADR-080) notes that a scheduled task ran and with what counts: it takes
+      // no organization and reaches no business's records.
       expect(functions.map((row) => row.proname)).toEqual([
         'claim_message_deliveries',
         'finish_message_delivery',
@@ -672,6 +674,7 @@ describe('the clock', () => {
         'queued_messages',
         'record_external_readings',
         'record_message_delivery',
+        'record_scheduled_task',
         'run_due_automations',
       ]);
     } finally {

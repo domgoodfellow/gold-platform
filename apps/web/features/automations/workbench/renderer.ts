@@ -20,5 +20,6 @@ export type WorkflowView = 'canvas' | 'list';
 export function nodeHeading(node: WorkflowNode): string {
   if (node.role === 'trigger') return 'Trigger';
   if (node.role === 'condition') return `Condition ${node.index}`;
+  if (node.record === null) return `Step ${node.index}`;
   return `Action ${node.index}`;
 }

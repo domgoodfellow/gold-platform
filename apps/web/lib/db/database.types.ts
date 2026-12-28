@@ -1066,6 +1066,7 @@ export type Database = {
           id: string
           name: string
           organization_id: string
+          revision: number
           trigger_comparison: string | null
           trigger_counter_step: number | null
           trigger_event_action: string | null
@@ -1083,6 +1084,7 @@ export type Database = {
           id?: string
           name: string
           organization_id: string
+          revision?: number
           trigger_comparison?: string | null
           trigger_counter_step?: number | null
           trigger_event_action?: string | null
@@ -1100,6 +1102,7 @@ export type Database = {
           id?: string
           name?: string
           organization_id?: string
+          revision?: number
           trigger_comparison?: string | null
           trigger_counter_step?: number | null
           trigger_event_action?: string | null
@@ -1126,39 +1129,107 @@ export type Database = {
           },
         ]
       }
+      automation_run_steps: {
+        Row: {
+          action_id: string
+          action_kind: string
+          detail: string | null
+          id: string
+          organization_id: string
+          outcome: string
+          position: number
+          record_id: string | null
+          record_type: string | null
+          run_id: string
+        }
+        Insert: {
+          action_id: string
+          action_kind: string
+          detail?: string | null
+          id?: string
+          organization_id: string
+          outcome: string
+          position: number
+          record_id?: string | null
+          record_type?: string | null
+          run_id: string
+        }
+        Update: {
+          action_id?: string
+          action_kind?: string
+          detail?: string | null
+          id?: string
+          organization_id?: string
+          outcome?: string
+          position?: number
+          record_id?: string | null
+          record_type?: string | null
+          run_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_run_steps_organization_id_run_id_fkey"
+            columns: ["organization_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "automation_runs"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       automation_runs: {
         Row: {
+          attempt: number
+          cause_id: string | null
+          cause_kind: string | null
           detail: string | null
           id: string
           occurred_at: string
           organization_id: string
           outcome: string
+          parent_run_id: string | null
+          retry_at: string | null
+          retry_of: string | null
           rule_id: string
           rule_name: string
+          rule_revision: number | null
           subject_id: string
           subject_type: string
           trigger_kind: string
         }
         Insert: {
+          attempt?: number
+          cause_id?: string | null
+          cause_kind?: string | null
           detail?: string | null
           id?: string
           occurred_at?: string
           organization_id: string
           outcome: string
+          parent_run_id?: string | null
+          retry_at?: string | null
+          retry_of?: string | null
           rule_id: string
           rule_name: string
+          rule_revision?: number | null
           subject_id: string
           subject_type: string
           trigger_kind: string
         }
         Update: {
+          attempt?: number
+          cause_id?: string | null
+          cause_kind?: string | null
           detail?: string | null
           id?: string
           occurred_at?: string
           organization_id?: string
           outcome?: string
+          parent_run_id?: string | null
+          retry_at?: string | null
+          retry_of?: string | null
           rule_id?: string
           rule_name?: string
+          rule_revision?: number | null
           subject_id?: string
           subject_type?: string
           trigger_kind?: string
@@ -5506,6 +5577,7 @@ export type Database = {
           organization_id: string
           queued_at: string
           rule_id: string
+          run_id: string | null
           state: string
           subject_id: string
           subject_type: string
@@ -5522,6 +5594,7 @@ export type Database = {
           organization_id: string
           queued_at?: string
           rule_id: string
+          run_id?: string | null
           state?: string
           subject_id: string
           subject_type: string
@@ -5538,6 +5611,7 @@ export type Database = {
           organization_id?: string
           queued_at?: string
           rule_id?: string
+          run_id?: string | null
           state?: string
           subject_id?: string
           subject_type?: string
@@ -7706,6 +7780,7 @@ export type Database = {
           reply_to: string | null
           rule_id: string
           rule_name: string
+          run_id: string | null
           sent_at: string | null
           state: string
           subject_id: string
@@ -7733,6 +7808,7 @@ export type Database = {
           reply_to?: string | null
           rule_id: string
           rule_name: string
+          run_id?: string | null
           sent_at?: string | null
           state?: string
           subject_id: string
@@ -7760,6 +7836,7 @@ export type Database = {
           reply_to?: string | null
           rule_id?: string
           rule_name?: string
+          run_id?: string | null
           sent_at?: string | null
           state?: string
           subject_id?: string
@@ -11532,6 +11609,7 @@ export type Database = {
       }
       platform_settings: {
         Row: {
+          billing_environment: string
           gold_public_organization_id: string | null
           gold_public_site_id: string | null
           operating_organization_id: string | null
@@ -11540,6 +11618,7 @@ export type Database = {
           workflow_review_organization_id: string | null
         }
         Insert: {
+          billing_environment?: string
           gold_public_organization_id?: string | null
           gold_public_site_id?: string | null
           operating_organization_id?: string | null
@@ -11548,6 +11627,7 @@ export type Database = {
           workflow_review_organization_id?: string | null
         }
         Update: {
+          billing_environment?: string
           gold_public_organization_id?: string | null
           gold_public_site_id?: string | null
           operating_organization_id?: string | null
@@ -13609,6 +13689,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      scheduled_task_health: {
+        Row: {
+          consecutive_failures: number
+          last_counts: Json
+          last_finished_at: string | null
+          last_outcome: string | null
+          last_started_at: string | null
+          last_succeeded_at: string | null
+          task: string
+        }
+        Insert: {
+          consecutive_failures?: number
+          last_counts?: Json
+          last_finished_at?: string | null
+          last_outcome?: string | null
+          last_started_at?: string | null
+          last_succeeded_at?: string | null
+          task: string
+        }
+        Update: {
+          consecutive_failures?: number
+          last_counts?: Json
+          last_finished_at?: string | null
+          last_outcome?: string | null
+          last_started_at?: string | null
+          last_succeeded_at?: string | null
+          task?: string
+        }
+        Relationships: []
       }
       secret_references: {
         Row: {
@@ -19958,6 +20068,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      platform_billing_environment: { Args: never; Returns: string }
       platform_connector_usage: {
         Args: never
         Returns: {
@@ -21017,6 +21128,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      record_scheduled_task: {
+        Args: { p_counts?: Json; p_outcome: string; p_task: string }
+        Returns: undefined
       }
       record_sms_send_result: {
         Args: {

@@ -4,7 +4,7 @@ import { getPaymentAccount } from '@/lib/domain/billing/payment-accounts';
 import { readFinanceActivity, readFinanceInvoices, readFinancePayments, readFinanceQuotes, readFinanceSummary, type CurrencyAmount, type FinanceFilter, type FinanceSummary } from '@/lib/domain/billing/finance-reads';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
 import { listInvoicedAndIncurred, totalsByCurrency } from '@/lib/domain/reporting/financials';
-import { listUsableModules } from '@/lib/domain/tenancy/modules';
+import { availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { listExpenses } from '@/lib/domain/finance/expenses';
 import { normalizeBilling } from '@/lib/domain/finance/calculations';
 import { financeActivityActions, type FinanceDashboardAccess } from './dashboard-widgets';
@@ -102,7 +102,7 @@ export async function loadFinanceOperating(db: Db, input: { organizationId: stri
     access.quoting ? readFinanceQuotes(db, organizationId, { status: 'ready-to-invoice', limit: 5 }) : none,
     access.invoices ? readFinancePayments(db, organizationId, { limit: 1 }) : none,
     actions.length ? readFinanceActivity(db, organizationId, 6, actions) : [],
-    listUsableModules(db, { organizationId }),
+    organizationResolvedFeatureStates(db, { organizationId }).then(availableFeatureKeys),
     access.catalog ? listPriceBookItems(db, { organizationId }) : [],
     access.reports ? readFinanceSummary(db, organizationId, period.from, period.to) : null,
     access.reports ? listInvoicedAndIncurred(db, { organizationId, grouping: 'customer', period }) : null,

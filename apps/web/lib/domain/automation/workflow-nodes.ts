@@ -17,6 +17,9 @@ import { ACTION_KINDS, TRIGGER_KINDS, type ActionKind, type TriggerKind } from '
 
 export type WorkflowNodeRole = 'trigger' | 'condition' | 'action' | 'logic';
 
+/** What only a built-in workflow draws: GildOps' own code branches, waits and ends. No rule can be given one. */
+export type ManagedNodeRole = 'decision' | 'wait' | 'outcome';
+
 export type WorkflowNodeAvailability = 'executable' | 'planned';
 
 /** The table that holds a step's settings. Planned steps have none yet. */

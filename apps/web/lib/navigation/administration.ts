@@ -57,6 +57,7 @@ export const PLATFORM_DESTINATIONS: readonly PlatformDestination[] = [
   { key: 'templates', label: 'Starting templates', path: 'templates', requires: 'platform.catalogue' },
   { key: 'providers', label: PROVIDERS_LABEL, path: 'providers', requires: 'platform.providers', under: 'infrastructure' },
   { key: 'ai-runtime', label: 'AI answering', path: 'ai-runtime', requires: 'platform.providers', under: 'infrastructure', linkedFrom: 'ai' },
+  { key: 'workflows', label: 'Workflows', path: 'workflows', requires: 'platform.health', under: 'reliability' },
   { key: 'failures', label: 'Failures', path: 'failures', requires: 'platform.health', under: 'reliability' },
   { key: 'billing-deliveries', label: 'Billing deliveries', path: 'billing-deliveries', requires: 'platform.health', under: 'reliability' },
   { key: 'products', label: 'Products', path: 'developer/products', requires: 'platform.developer', under: 'developer' },

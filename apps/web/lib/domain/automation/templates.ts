@@ -54,7 +54,13 @@ export type MessageDelivery = {
   state: 'queued' | 'sending' | 'sent' | 'failed' | 'uncertain' | 'withheld';
   detail: string | null;
   queuedAt: string;
+  /** When the email service accepted it, which is not when it arrived. */
   sentAt: string | null;
+  /** What the email service reported afterwards; null until it reports. */
+  providerState: 'delivered' | 'delayed' | 'bounced' | 'complained' | 'failed' | 'rejected' | null;
+  providerStateAt: string | null;
+  /** The run that queued it; null for messages from before runs were linked. */
+  runId: string | null;
 };
 
 const NAME_MAX = 120;
@@ -252,12 +258,13 @@ export async function listMessageDeliveries(
     state?: string;
     search?: string;
     id?: string;
+    runId?: string;
   },
 ): Promise<MessageDelivery[]> {
   let query = db
     .from('message_deliveries')
     .select(
-      'id, rule_name, channel, recipient, subject_line, body, state, detail, queued_at, sent_at',
+      'id, rule_name, channel, recipient, subject_line, body, state, detail, queued_at, sent_at, provider_state, provider_state_at, run_id',
     )
     .eq('organization_id', input.organizationId)
     .order('queued_at', { ascending: false })
@@ -271,6 +278,7 @@ export async function listMessageDeliveries(
   if (input.search)
     query = query.ilike('rule_name', `%${input.search.replace(/[%_]/g, '')}%`);
   if (input.id) query = query.eq('id', input.id);
+  if (input.runId) query = query.eq('run_id', input.runId);
   if (input.subjectId) query = query.eq('subject_id', input.subjectId);
   if (input.failedOnly) query = query.eq('state', 'failed');
 
@@ -291,5 +299,8 @@ export async function listMessageDeliveries(
     detail: row.detail,
     queuedAt: row.queued_at,
     sentAt: row.sent_at,
+    providerState: row.provider_state as MessageDelivery['providerState'],
+    providerStateAt: row.provider_state_at,
+    runId: row.run_id,
   }));
 }

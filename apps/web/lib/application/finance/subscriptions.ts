@@ -12,8 +12,7 @@ import {
 import { organizationAllowanceStates, type OrganizationAllowanceState } from '@/lib/domain/commercial/allowances';
 import { listMeters, listProducts, type Meter, type Product } from '@/lib/domain/commercial/catalogue';
 import { listOrganizationTerms, type CommercialTerm } from '@/lib/domain/commercial/terms';
-import { platformBillingEnvironment } from '@/lib/adapters/platform-billing';
-import { getOrganizationServiceAccess, type ServiceAccess } from '@/lib/domain/platform-billing/service-access';
+import { declaredBillingEnvironment, getOrganizationServiceAccess, type ServiceAccess } from '@/lib/domain/platform-billing/service-access';
 import { listSubscriptionItems, listSubscriptionsForOrganization, type OrganizationSubscriptionItem } from '@/lib/domain/platform-billing/subscriptions';
 import { listRecentPlatformBillingEvents } from '@/lib/domain/platform-billing/webhook-events';
 import { invoiceStanding, listInvoices, type Invoice } from '@/lib/domain/billing/invoices';
@@ -147,8 +146,8 @@ function buildFeatureGroups(
 
 /** The billing provider's copy of one business's subscription: what it holds, its items, and the deliveries that changed it. */
 async function loadBilling(db: Db, organizationId: string) {
-  const environment = platformBillingEnvironment();
-  const subscriptions = (await listSubscriptionsForOrganization(db, { organizationId })).filter((row) => row.environment === environment);
+  const [environment, rows] = await Promise.all([declaredBillingEnvironment(db), listSubscriptionsForOrganization(db, { organizationId })]);
+  const subscriptions = rows.filter((row) => row.environment === environment);
   const [items, events] = await Promise.all([
     listSubscriptionItems(db, subscriptions),
     listRecentPlatformBillingEvents(db, { limit: 10, organizationId }),
@@ -246,9 +245,8 @@ async function provisionedTenant(db: Db, lineIds: string[]): Promise<string | nu
 async function loadPlatformEntitlements(db: Db, input: { organizationId: string; tenantId: string; lines: SubscriptionLine[] }): Promise<PlatformEntitlements | null> {
   const tenant = await getTenant(db, input.tenantId);
   if (!tenant) return null;
-  const environment = platformBillingEnvironment();
   const [access, billing, plans, resolvedFeatures, quotaOverrides, catalogProducts, catalogModules, catalogFeatures, meters, agreedUsagePrices, terms, products] = await Promise.all([
-    getOrganizationServiceAccess(db, { organizationId: tenant.id, environment, operationalState: tenant.operationalState }),
+    getOrganizationServiceAccess(db, { organizationId: tenant.id, operationalState: tenant.operationalState }),
     loadBilling(db, tenant.id),
     listPlans(db),
     organizationResolvedFeatureStates(db, { organizationId: tenant.id }),

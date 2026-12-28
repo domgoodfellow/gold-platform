@@ -12,7 +12,7 @@ import { createPortalInvite, exchangePortalLink, revokePortalInvite, listPortalI
 import { createServiceEngagement, attachEngagementDeliverable, listEngagementDeliverables, listDeliverableOptions } from '@/lib/domain/customers/service-engagements';
 import { DEFAULT_PORTAL_CONTENT, parsePortalContent } from '@/lib/domain/portal/composition';
 import { portalEditorState, savePortalDraft, publishPortalDraft, unpublishPortal, publishedPortalContent, submitPortalDraft, portalModuleAvailability, portalHistoryBefore } from '@/lib/domain/portal/definitions';
-import { assignFixturePlan, createFixturePlan } from '@/tests/support/plans';
+import { assignFixturePlan, createFixturePlan, recordFixtureTerm } from '@/tests/support/plans';
 
 const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const connection = process.env.SUPABASE_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
@@ -36,7 +36,9 @@ beforeAll(async () => {
   const owner = await account('portal-owner'); const outsider = await account('portal-other');
   operator = owner.db; foreign = outsider.db;
   org = await foundBusiness({ ownerEmail: owner.email, name: 'Portal business', currency: 'CAD' });
+  // A portal is open to a business that holds it, not to one that only switched it on (ADR-079).
   await setModuleEnabled(operator, { organizationId: org, key: 'portal', enabled: true });
+  await recordFixtureTerm({ organizationId: org, productKey: 'module:portal', periodStart: '2020-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
   foreignOrg = await foundBusiness({ ownerEmail: outsider.email, name: 'Other portal business', currency: 'CAD' });
   customer = await createCustomer(operator, { organizationId: org, name: 'Client one' });
   otherCustomer = await createCustomer(operator, { organizationId: org, name: 'Client two' });
@@ -105,8 +107,10 @@ describe('Studio Portal composition and external identity', () => {
     expect(parsePortalContent((await portalEditorState(operator, org)).definition!.draft_content)).toEqual(content);
   });
   it('requires current entitlement and review before publication', async () => {
+    await pg.query("update organization_commercial_terms set period_end=current_date where organization_id=$1 and product_key='module:portal'", [org]);
     await expect(publishPortalDraft(operator, org, await version())).rejects.toThrow('entitlement');
-    await pg.query("insert into organization_commercial_terms(organization_id,product_key,period_start,period_end,quantity,price_minor,currency,recorded_by,note) values($1,'module:portal','2020-01-01','9999-12-31',1,0,'CAD',$2,'local Portal verification')",[org,(await operator.auth.getUser()).data.user!.id]);
+    expect(await publishedPortalContent(portal)).toBeNull();
+    await pg.query("update organization_commercial_terms set period_end='9999-12-31' where organization_id=$1 and product_key='module:portal'", [org]);
     await expect(publishPortalDraft(operator, org, await version())).rejects.toThrow('review');
   });
   it('publishes an immutable attributed snapshot and treats repeat publication idempotently', async () => {
@@ -231,12 +235,12 @@ describe('Studio Portal composition and external identity', () => {
   it('uses current Plan feature grants and never falls back to legacy activation after Plan expiry', async () => {
     await setModuleEnabled(foreign,{organizationId:foreignOrg,key:'portal',enabled:true});
     const foreignCustomer=await createCustomer(foreign,{organizationId:foreignOrg,name:'Plan Portal customer'});
-    const recipient=client();await exchangePortalLink(recipient,{token:await createPortalInvite(foreign,{customerId:foreignCustomer})});
     const staff=await asPlatformStaff();
     const planId=await createFixturePlan({key:`portal_plan_${randomUUID().replaceAll('-','')}`,kind:'plan',label:'Portal verification Plan',description:'Local independent Plan fixture',billable:false,saleStatus:'active',displayOrder:0});
     const feature=(await pg.query("select id from platform_catalog_features where key='portal_auth'")).rows[0].id;
     await setPlanFeatureOverride(staff,{planId,featureId:feature,included:true});
     const assignment=await assignFixturePlan({organizationId:foreignOrg,planId,periodStart:'2020-01-01',periodEnd:'9999-12-31',note:'Local Portal Plan verification'});
+    const recipient=client();await exchangePortalLink(recipient,{token:await createPortalInvite(foreign,{customerId:foreignCustomer})});
     expect((await portalModuleAvailability(foreign,foreignOrg)).publish).toBe(true);
     let current=(await portalEditorState(foreign,foreignOrg)).definition!.draft_version;
     await submitPortalDraft(foreign,foreignOrg,current);current=(await portalEditorState(foreign,foreignOrg)).definition!.draft_version;

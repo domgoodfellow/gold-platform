@@ -10,7 +10,8 @@ import { WorkflowStepCard } from './step-card';
 /**
  * The step renderer: the same graph as the canvas, read top to bottom. The default on a phone,
  * and a choice on a wide screen. Groups say how the runtime reads them — every condition must
- * hold, and actions run in the order shown.
+ * hold, and actions run in the order shown. A built-in workflow has paths rather than groups, so each
+ * step is followed by where it can lead.
  */
 export function WorkflowList({
   graph,
@@ -29,6 +30,29 @@ export function WorkflowList({
       </WorkflowStepCard>
     </li>
   );
+
+  if (graph.semantics.branching) {
+    const label = new Map(graph.nodes.map((node) => [node.id, node.label]));
+    return (
+      <ol className="flex flex-col gap-2" aria-label="Steps">
+        {graph.nodes.map((node) => {
+          const paths = graph.edges.filter((edge) => edge.source === node.id && edge.label);
+          return (
+            <li key={node.id} className="flex flex-col gap-1">
+              <WorkflowStepCard node={node} selected={selectedId === node.id} onSelect={onSelect}>
+                <ChevronRight aria-hidden className="mt-0.5 size-4 shrink-0 text-subtle" />
+              </WorkflowStepCard>
+              {paths.length ? (
+                <ul className="flex flex-col gap-0.5 pb-1 pl-10 text-xs text-subtle" aria-label={`Paths from ${node.label}`}>
+                  {paths.map((edge) => <li key={edge.id}><span className="font-medium">{edge.label}</span>: {label.get(edge.target)}</li>)}
+                </ul>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-5">

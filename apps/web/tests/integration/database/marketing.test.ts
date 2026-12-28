@@ -107,11 +107,11 @@ describe('Marketing operating domain',()=>{
       await expect(commandMarketing(a.db,a.org,'inquiry.link',{id:pending.id,customer:(await createCustomer(b.db,{organizationId:b.org,name:'Foreign customer'}))})).rejects.toThrow();
     }finally{await pg.query('update roles set capabilities=$1 where id=$2',[original,role]);}
   });
-  it('keeps untracked Studio submissions working without inventing Marketing inquiries',async()=>{
+  it('makes a lead of an untracked enquiry and credits no campaign for it (ADR-076)',async()=>{
     const before=await readMarketing(a.db,a.org,'home');
     const visitor=createClient(url,key,{auth:{persistSession:false}}) as Db;
     expect((await submitPublicFormByKey(visitor,{publicKey,revisionId:revision,answers:{name:'Unattributed'},source:'hosted'})).ok).toBe(true);
-    const after=await readMarketing(a.db,a.org,'home');expect(after.summary.acquired).toBe(before.summary.acquired);expect(after.summary.submissions).toBe(before.summary.submissions+1);
+    const after=await readMarketing(a.db,a.org,'home');expect(after.summary.acquired).toBe(before.summary.acquired+1);expect(after.summary.submissions).toBe(before.summary.submissions+1);
   });
   it('keeps exact aggregates beyond previews and separates acquisition and handoff dates',async()=>{
     const c=await commandMarketing(b.db,b.org,'campaign.create',{name:'Reporting cohort',objective:'lead_generation'});

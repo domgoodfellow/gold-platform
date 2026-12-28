@@ -11,7 +11,7 @@ import {
   listAutomationRules,
   updateAutomationRule,
 } from '@/lib/domain/automation/rules';
-import { managedAutomationsFor } from '@/lib/domain/automation/managed';
+import { managedWorkflowsFor } from '@/lib/domain/automation/registry';
 import { createAsset } from '@/lib/domain/assets/assets';
 import { recordAssetReading } from '@/lib/domain/assets/readings';
 import { beginBooking, resolveBookingSlug, resolveOwnBooking } from '@/lib/domain/booking/booking';
@@ -22,6 +22,7 @@ import { createLocation, setLocationCoordinates } from '@/lib/domain/locations/l
 import { SERVICEABLE_SUBSCRIPTION_STATUS, resolveServiceAccess } from '@/lib/domain/platform-billing/service-access';
 import { createResource } from '@/lib/domain/resources/resources';
 import { scheduleWorkItem } from '@/lib/domain/scheduling/schedule';
+import type { Capability } from '@/lib/domain/tenancy/capabilities';
 import { addMember } from '@/lib/domain/tenancy/members';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import { listWorkItemTimeline } from '@/lib/domain/timeline/timeline';
@@ -49,7 +50,7 @@ const ANON_KEY = process.env.SUPABASE_ANON_KEY ?? '';
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
 const FAR = '9999-12-31';
 const today = () => new Date().toISOString().slice(0, 10);
-const RULES = ['rule_authoring', 'domain_event_trigger', 'counter_trigger', 'external_condition_trigger', 'email_action', 'create_work_action', 'update_work_action'];
+const RULES = ['rule_authoring', 'domain_event_trigger', 'schedule_trigger', 'counter_trigger', 'external_condition_trigger', 'email_action', 'create_work_action', 'update_work_action'];
 
 let pg: Client;
 let plans: { rules: string; billable: string; bare: string; addon: string };
@@ -101,6 +102,8 @@ const job = (of: Business, title = 'A job', extra: { customerId?: string; locati
 const one = async <T = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await pg.query(sql, values)).rows[0] as T;
 const stageOf = async (id: string) => (await one<{ status_id: string }>('select status_id from public.work_items where id = $1', [id])).status_id;
 const runsOf = async (ruleId: string) => (await pg.query('select outcome, detail, trigger_kind, subject_id from public.automation_runs where rule_id = $1 order by occurred_at, id', [ruleId])).rows as { outcome: string; detail: string | null; trigger_kind: string; subject_id: string }[];
+/** The runs that did something or tried to; a withheld one only says that nothing was done. */
+const ranOf = async (ruleId: string) => (await runsOf(ruleId)).filter((run) => run.outcome !== 'withheld');
 /** Did the rule act on a new job? The business's own record answers, not a resolver. */
 const ruleActs = async (of: Business) => (await stageOf(await job(of))) === of.confirmedId;
 
@@ -183,7 +186,8 @@ describe('which businesses a rule runs for', () => {
     const ruleId = await confirmRule(of);
     await pg.query(`insert into public.organization_modules (organization_id, module_key, enabled_by) values ($1, 'automations', $2)`, [of.organizationId, of.userId]);
     expect(await ruleActs(of)).toBe(false);
-    expect(await runsOf(ruleId)).toEqual([]);
+    expect(await ranOf(ruleId)).toEqual([]);
+    expect(await runsOf(ruleId)).toMatchObject([{ outcome: 'withheld', detail: expect.stringContaining('could not use Automations') }]);
   });
 
   it('keeps running for a legacy business while its term is paid, and stops when it ends', async () => {
@@ -230,13 +234,14 @@ describe('which businesses a rule runs for', () => {
     const during = await job(of, 'While lapsed');
     expect(await stageOf(during)).toBe(of.requestedId);
     expect(await listAutomationRules(of.db, { organizationId: of.organizationId })).toEqual([before]);
-    expect(await runsOf(ruleId)).toHaveLength(1);
+    expect(await ranOf(ruleId)).toHaveLength(1);
+    expect((await runsOf(ruleId)).map((run) => run.outcome)).toEqual(['done', 'withheld']);
 
     await subscription(of, 'active');
     expect(await ruleActs(of)).toBe(true);
     // Coming back starts from now: the job made while access was gone is left as it was.
     expect(await stageOf(during)).toBe(of.requestedId);
-    expect(await runsOf(ruleId)).toHaveLength(2);
+    expect(await ranOf(ruleId)).toHaveLength(2);
   });
 
   it('reads service access exactly as the application does, in every state', async () => {
@@ -251,9 +256,12 @@ describe('which businesses a rule runs for', () => {
         expect(permitted, `${operationalState} ${status}`).toBe(expected);
       }
     }
-    // A test subscription never hides a lapsed real one.
+    // Only the declared environment counts, whatever the other one says (ADR-079). This stack declares sandbox.
     await subscription(of, 'active');
     await subscription(of, 'canceled', 'live');
+    expect(await one('select app.service_access_permitted($1) permitted', [of.organizationId])).toEqual({ permitted: true });
+    await subscription(of, 'canceled');
+    await subscription(of, 'active', 'live');
     expect(await one('select app.service_access_permitted($1) permitted', [of.organizationId])).toEqual({ permitted: false });
   });
 });
@@ -339,7 +347,7 @@ describe('a rule uses the operations a person uses', () => {
     expect(await checklist(own)).toEqual(await checklist(raised.id));
     const created = (id: string) => one<{ payload: Record<string, unknown>; actor_id: string }>(`select payload, actor_id from public.events where entity_id = $1 and action = 'work_item.created'`, [id]);
     const [byRule, byPerson] = [await created(raised.id), await created(own)];
-    expect(Object.keys(byRule.payload).sort()).toEqual([...Object.keys(byPerson.payload), 'automation_rule_id', 'automation_rule_name'].sort());
+    expect(Object.keys(byRule.payload).sort()).toEqual([...Object.keys(byPerson.payload), 'automation_rule_id', 'automation_rule_name', 'automation_run_id'].sort());
     expect(byRule.payload).toMatchObject({ checklist_items: 2, type_id: of.typeId, automation_rule_id: ruleId });
     expect(byPerson.actor_id).toBe(of.userId);
     await updateAutomationRule(of.db, { id: ruleId, enabled: false });
@@ -480,7 +488,7 @@ describe('what was already waiting', () => {
     await disableOrganizationFeature(of.db, { organizationId: of.organizationId, featureId: id });
     expect(await claimTools()).not.toContain(waiting.id);
     expect(await one('select state from public.integration_action_queue where id = $1', [waiting.id])).toEqual({ state: 'withheld' });
-    expect(await runsOf(waiting.rule_id)).toMatchObject([{ outcome: 'failed', trigger_kind: 'tool', detail: expect.stringContaining('Not run') }]);
+    expect(await runsOf(waiting.rule_id)).toMatchObject([{ outcome: 'withheld', trigger_kind: 'tool', detail: expect.stringContaining('Not run') }]);
     await enableOrganizationFeature(of.db, { organizationId: of.organizationId, featureId: id });
     const fresh = await call();
     expect(await claimTools()).toEqual([fresh.id]);
@@ -597,14 +605,20 @@ describe('public booking', () => {
 describe('what a business is shown as managed by GildOps', () => {
   it('follows the same resolved features as the sidebar, and the member’s own permissions', async () => {
     const of = await business('managed', plans.rules);
-    const shown = async (capabilities: string[]) => managedAutomationsFor({
-      features: availableFeatureKeys(await organizationResolvedFeatureStates(of.db, { organizationId: of.organizationId })),
-      capabilities: new Set(capabilities),
-    }).map((entry) => entry.key);
-    expect(await shown(['automation.manage'])).toEqual(['workflow-messages', 'timed-workflow-checks', 'connected-tool-calls']);
-    expect(await shown(['customer.read'])).toEqual(['service-update-emails']);
+    const shown = async (capabilities: Capability[], senderProblem: string | null = null) => {
+      const features = await organizationResolvedFeatureStates(of.db, { organizationId: of.organizationId });
+      return managedWorkflowsFor({
+        organizationId: of.organizationId, features, featureNames: new Map(), senderProblem, publicAddress: true,
+        gate: { featureAvailability: availableFeatureKeys(features), capabilities: new Set(capabilities) },
+      }).filter((entry) => entry.workspace === 'automations').map((entry) => [entry.key, entry.state]);
+    };
+    const all = [['automations.clock', 'on'], ['automations.messages', 'on'], ['automations.tool_calls', 'on']];
+    expect(await shown(['automation.manage'])).toEqual(all);
+    expect(await shown(['customer.read'])).toEqual([]);
     expect(await shown([])).toEqual([]);
+    // Included, but it could not send: enabled is not the same as working.
+    expect(await shown(['automation.manage'], 'No sender address.')).toEqual([all[0], ['automations.messages', 'setup'], all[2]]);
     await disableOrganizationFeature(of.db, { organizationId: of.organizationId, featureId: await featureId('email_action') });
-    expect(await shown(['automation.manage'])).toEqual(['timed-workflow-checks', 'connected-tool-calls']);
+    expect(await shown(['automation.manage'])).toEqual([all[0], ['automations.messages', 'off'], all[2]]);
   });
 });

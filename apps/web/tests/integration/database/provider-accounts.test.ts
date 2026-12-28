@@ -269,7 +269,7 @@ describe('ordinary account commands and machine-reader grants never disclose cre
     expect(rows[0]).toEqual({ decrypted: false, secrets: false });
   });
 
-  it('gives the machine role no table grant and exactly thirty-one executes', async () => {
+  it('gives the machine role no table grant and exactly the executes named here', async () => {
     const tables = await pg.query(`select table_name from information_schema.role_table_grants where grantee = 'provider_operator'`);
     expect(tables.rows).toEqual([]);
 
@@ -315,11 +315,17 @@ describe('ordinary account commands and machine-reader grants never disclose cre
     // machine delegation (ADR-061): each decides the delegation and its delegator's authority again,
     // returns no credential, sets `search_path = ''`, and is granted to this role alone, never to the
     // scheduler's own role or a signed-in or anonymous caller.
+    // The Agent workbench's private tests: `voice_agent_test_context`, `issue_voice_agent_test`,
+    // `open_voice_agent_tests` and `settle_voice_agent_test` act on one named test row a signed-in manager
+    // created and check its state; `claim_voice_agent_binding` and `record_voice_agent_binding` hold the short
+    // lease under which that test's agent is set up at the voice service. Each takes the organization from the
+    // test or binding itself, returns no credential and sets `search_path = ''`.
     expect(functions.rows.map((row) => row.proname)).toEqual([
       'admit_voice_agent_session',
       'bind_voice_agent_session',
       'claim_due_provider_checks',
       'claim_email_for_send',
+      'claim_voice_agent_binding',
       'claim_voice_agent_transfer',
       'custom_domain_provider_account',
       'default_platform_provider_account',
@@ -329,7 +335,9 @@ describe('ordinary account commands and machine-reader grants never disclose cre
       'email_sender_account',
       'email_test_send_account',
       'finish_email_test_send',
+      'issue_voice_agent_test',
       'mark_voice_agent_uncertain',
+      'open_voice_agent_tests',
       'read_organization_telephony_credential',
       'read_provider_account_credential',
       'record_ai_usage',
@@ -341,12 +349,15 @@ describe('ordinary account commands and machine-reader grants never disclose cre
       'record_provider_account_verification',
       'record_provider_check',
       'record_public_communication_reply',
+      'record_voice_agent_binding',
       'record_voice_agent_event',
       'resolve_ai_runtime_assignment',
       'resolve_public_agent_turn',
       'resolve_public_assistant',
       'set_custom_domain_verification',
+      'settle_voice_agent_test',
       'voice_agent_session_context',
+      'voice_agent_test_context',
     ]);
   });
 

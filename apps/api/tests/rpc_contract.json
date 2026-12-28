@@ -212,6 +212,17 @@
         "p_organization_id"
       ]
     },
+    "record_scheduled_task": {
+      "role": ["automation_runner", "customer_notification_worker", "integration_operator"],
+      "callers": [
+        "app/core/heartbeat.py"
+      ],
+      "sends": [
+        "p_counts",
+        "p_outcome",
+        "p_task"
+      ]
+    },
     "claim_integration_actions": {
       "role": "integration_operator",
       "callers": [

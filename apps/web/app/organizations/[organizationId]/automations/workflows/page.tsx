@@ -1,121 +1,83 @@
+import { Plus } from 'lucide-react';
 import { AppPage } from '@/components/layout/app-page';
+import { ButtonLink } from '@/components/controls/button';
+import { SelectField } from '@/components/controls/select-field';
 import { CollectionHeader } from '@/components/patterns/collection-header';
-import { requireOrganization } from '@/lib/route/organization';
-import {
-  automationReviewContext,
-  automationPeriod,
-} from '@/lib/application/automations/dashboard';
+import { CollectionToolbar } from '@/components/patterns/collection-toolbar';
+import { Pager } from '@/components/patterns/pager';
+import { automationPaths } from '@/features/automations/paths';
+import { filterWorkflowRows, workflowRows, type WorkflowFilters } from '@/features/automations/rules/workflow-rows';
+import { WorkflowsTable } from '@/features/automations/rules/workflows-table';
+import { automationPeriod, automationReviewContext } from '@/lib/application/automations/dashboard';
+import { loadManagedWorkflows } from '@/lib/application/automations/workflows';
 import { getAutomationSummary } from '@/lib/domain/automation/monitoring';
 import { workspaceAncestry } from '@/lib/navigation/workspaces';
-import { RulesTable } from '@/features/automations/rules/rules-table';
-import { Plus } from 'lucide-react';
-import { automationPaths } from '@/features/automations/paths';
-import { TextInput } from '@/components/controls/inputs';
-import { Button, ButtonLink } from '@/components/controls/button';
-import { SelectField } from '@/components/controls/select-field';
-import { EmptyState } from '@/components/surfaces/section';
-import { availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
-import { managedAutomationsFor } from '@/lib/domain/automation/managed';
-import { ManagedAutomations } from '@/features/automations/managed/managed-automations';
-import { Card } from '@/components/surfaces/card';
+import { requireOrganization } from '@/lib/route/organization';
 
 export const dynamic = 'force-dynamic';
-export default async function AutomationWorkflowsPage({
-  params,
-  searchParams,
-}: PageProps<'/organizations/[organizationId]/automations/workflows'>) {
+
+const PAGE_SIZE = 25;
+const KEYS = ['q', 'workspace', 'ownership', 'status', 'trigger', 'health', 'sort'] as const;
+
+/**
+ * Every workflow of this business. Reached from Automations, and from any workspace's own settings
+ * control: a business without Automations still has the ones that come with its other features.
+ */
+export default async function AutomationWorkflowsPage({ params, searchParams }: PageProps<'/organizations/[organizationId]/automations/workflows'>) {
   const { organizationId } = await params;
   const query = await searchParams;
-  const first = (key: string) => {
-    const value = query[key];
-    return Array.isArray(value) ? value[0] : value;
-  };
+  const first = (key: string) => [query[key]].flat()[0] ?? '';
   const { db, organization } = await requireOrganization(organizationId);
-  const mayManage = organization.capabilities.includes('automation.manage');
   const paths = automationPaths(organizationId);
-  const create = mayManage ? (
-    <ButtonLink tone="primary" size="small" href={paths.newWorkflow}>
-      <Plus aria-hidden className="size-4" /> New workflow
-    </ButtonLink>
-  ) : null;
-  const period = automationPeriod(organization.timezone);
-  const [{ rules, warnings }, summary, featureStates] = await Promise.all([
-    automationReviewContext(db, organizationId),
-    getAutomationSummary(db, { organizationId, ...period }),
-    organizationResolvedFeatureStates(db, { organizationId }),
-  ]);
-  const managed = managedAutomationsFor({
-    features: availableFeatureKeys(featureStates),
-    capabilities: new Set(organization.capabilities),
-  });
-  const filtered = rules.filter(
-    (r) =>
-      (!first('q') ||
-        r.name.toLowerCase().includes(first('q')!.toLowerCase())) &&
-      (!first('trigger') || r.triggerKind === first('trigger')) &&
-      (!first('status') ||
-        (first('status') === 'enabled' ? r.enabled : !r.enabled)) &&
-      (first('health') !== 'attention' ||
-        warnings.some((w) => w.ruleId === r.id) ||
-        !r.actions.length),
-  );
-  filtered.sort((a, b) =>
-    first('sort') === 'name'
-      ? a.name.localeCompare(b.name)
-      : b.createdAt.localeCompare(a.createdAt),
-  );
-  const page = Math.max(1, Number(first('page')) || 1);
-  const href = (next: number) => {
-    const p = new URLSearchParams();
-    for (const key of ['q', 'trigger', 'status', 'health', 'sort'])
-      if (first(key)) p.set(key, first(key)!);
-    p.set('page', String(next));
-    return `?${p}`;
+  const { workflows, ownWorkflows } = await loadManagedWorkflows(db, organization);
+  const mayManage = ownWorkflows && organization.capabilities.includes('automation.manage');
+  const [{ rules, warnings }, summary] = ownWorkflows
+    ? await Promise.all([automationReviewContext(db, organizationId), getAutomationSummary(db, { organizationId, ...automationPeriod(organization.timezone) })])
+    : [{ rules: [], warnings: [] }, null];
+
+  const filters = Object.fromEntries(KEYS.map((key) => [key, first(key)])) as WorkflowFilters;
+  const all = workflowRows({ organizationId, rules, warnings, managed: workflows });
+  const rows = filterWorkflowRows(all, filters);
+  const page = Math.min(Math.max(1, Math.floor(Number(first('page')) || 1)), Math.max(1, Math.ceil(rows.length / PAGE_SIZE)));
+  const href = (change: Partial<Record<string, string>>) => {
+    const next = new URLSearchParams(Object.entries({ ...filters, ...change }).filter((entry): entry is [string, string] => !!entry[1]));
+    return `${paths.workflows}${next.size ? `?${next}` : ''}`;
   };
+
+  const workspaces = [...new Map(all.map((row) => [row.workspaceKey, row.workspace]))].sort((a, b) => a[1].localeCompare(b[1]));
+  const choices: { key: keyof WorkflowFilters; label: string; options: { value: string; label: string }[] }[] = [
+    { key: 'workspace', label: 'Workspace', options: [{ value: '', label: 'All workspaces' }, ...workspaces.map(([value, label]) => ({ value, label }))] },
+    { key: 'ownership', label: 'Ownership', options: [{ value: '', label: 'Yours and built in' }, { value: 'yours', label: 'Yours' }, { value: 'managed', label: 'Built in' }] },
+    { key: 'status', label: 'State', options: [{ value: '', label: 'On and off' }, { value: 'enabled', label: 'Enabled' }, { value: 'disabled', label: 'Disabled' }] },
+    { key: 'health', label: 'Set up', options: [{ value: '', label: 'Any set up' }, { value: 'attention', label: 'Needs attention' }] },
+    { key: 'trigger', label: 'Starts from', options: [
+      { value: '', label: 'Any start' }, { value: 'person', label: 'A person' }, { value: 'event', label: 'An event' }, { value: 'schedule', label: 'A schedule' },
+      { value: 'external_reading', label: 'Weather' }, { value: 'counter_threshold', label: 'A machine counter' }, { value: 'callback', label: 'An outside service' },
+    ] },
+  ];
+  const active = choices.flatMap(({ key, label, options }) => {
+    const chosen = filters[key] ? options.find((option) => option.value === filters[key]) : undefined;
+    return chosen ? [{ key, label: `${label}: ${chosen.label}`, removeHref: href({ [key]: '' }) }] : [];
+  });
+
   return (
     <AppPage>
       <CollectionHeader
         title="Workflows"
-        crumbs={workspaceAncestry(organizationId, 'automation-rules')}
-        actions={create}
+        crumbs={ownWorkflows ? workspaceAncestry(organizationId, 'automation-rules') : []}
+        actions={mayManage ? <ButtonLink tone="primary" size="small" href={paths.newWorkflow}><Plus aria-hidden className="size-4" /> New workflow</ButtonLink> : null}
       />
-      {rules.length === 0 ? (
-        <Card><EmptyState title="No workflows yet" /></Card>
-      ) : (<>
-      <form className="flex flex-wrap items-center gap-2">
-        <TextInput
-          name="q"
-          aria-label="Search workflows"
-          placeholder="Search workflows..."
-          defaultValue={first('q')}
-          className="w-52"
-          size="small"
-        />
-        <SelectField name="status" aria-label="Workflow status" defaultValue={first('status') ?? ''} size="small" options={[{ value: '', label: 'All statuses' }, { value: 'enabled', label: 'Enabled' }, { value: 'disabled', label: 'Disabled' }]} />
-        <SelectField name="trigger" aria-label="Trigger kind" defaultValue={first('trigger') ?? ''} size="small" options={[{ value: '', label: 'All triggers' }, { value: 'event', label: 'Event' }, { value: 'schedule', label: 'Schedule' }, { value: 'external_reading', label: 'External reading' }, { value: 'counter_threshold', label: 'Counter threshold' }]} />
-        <SelectField name="health" aria-label="Health" defaultValue={first('health') ?? ''} size="small" options={[{ value: '', label: 'All workflows' }, { value: 'attention', label: 'Needs attention' }]} />
-        <SelectField name="sort" aria-label="Sort workflows" defaultValue={first('sort') ?? 'recent'} size="small" options={[{ value: 'recent', label: 'Newest first' }, { value: 'name', label: 'Name' }]} />
-        <Button size="small" tone="secondary">
-          Apply filters
-        </Button>
-      </form>
-      <p className="text-xs text-subtle">
-        {filtered.length} matching workflows
-      </p>
-      <RulesTable
-        organizationId={organizationId}
-        rules={filtered.slice((page - 1) * 25, page * 25)}
-        warnings={warnings}
-        mayManage={mayManage}
-        summary={summary}
-        timezone={organization.timezone}
+      <CollectionToolbar
+        action={paths.workflows}
+        search={{ name: 'q', value: filters.q, label: 'Search workflows' }}
+        filters={choices.map(({ key, label, options }) => <SelectField key={key} name={key} aria-label={label} defaultValue={filters[key]} options={options} />)}
+        filterCount={active.length}
+        sort={<SelectField name="sort" aria-label="Sort workflows" defaultValue={filters.sort || 'recent'} options={[{ value: 'recent', label: 'Yours first' }, { value: 'name', label: 'Name' }]} />}
+        active={active}
+        resetHref={paths.workflows}
       />
-      <div className="flex gap-4 text-sm">
-        {page > 1 && <a href={href(page - 1)}>Previous</a>}
-        {filtered.length > page * 25 && <a href={href(page + 1)}>Next</a>}
-      </div>
-      </>)}
-      <ManagedAutomations organizationId={organizationId} entries={managed} />
+      <WorkflowsTable organizationId={organizationId} rows={rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)} mayManage={mayManage} summary={summary} timezone={organization.timezone} />
+      <Pager label="Workflows pages" page={page} pageSize={PAGE_SIZE} total={rows.length} hrefFor={(next) => href({ page: String(next) })} />
     </AppPage>
   );
 }

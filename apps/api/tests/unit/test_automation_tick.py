@@ -13,10 +13,14 @@ from __future__ import annotations
 
 import base64
 import json
+from types import SimpleNamespace
+
+import pytest
 
 import api.tasks.automation as tick
 from app.channels import Message, Sent
 from app.channels.registry import sender_for, unconfigured_reason
+from app.core import heartbeat
 from app.core.db import machine_token
 from app.core.runner import AUTOMATION_ACTOR, ROLE, QueuedMessage
 
@@ -217,3 +221,33 @@ def test_a_provider_that_may_already_have_sent_it_is_recorded_as_uncertain_not_r
     world = _World(monkeypatch, result={"ok": False, "external_id": None, "retryable": False, "uncertain": True, "detail": "key reused"})
     assert world.drain(monkeypatch, _email()) == (0, 1, 0)
     assert world.finished == [dict(message_id=DELIVERY, outcome="uncertain", external_id=None, detail="key reused")]
+
+
+def test_the_clock_records_that_it_turned_and_keeps_only_its_counts(monkeypatch) -> None:
+    sent = []
+    monkeypatch.setattr(heartbeat, "caller_rest", lambda *a, **kw: sent.append((claims(a[2])["role"], kw["json"])))
+    settings = SimpleNamespace(supabase_url="u", supabase_publishable_key="k", supabase_jwt_secret=SECRET)
+
+    assert heartbeat.recorded(settings, heartbeat.AUTOMATION_TICK, lambda: {"ran": 2, "tools": {"configured": False}})["ran"] == 2
+
+    assert [body["p_outcome"] for _, body in sent] == ["started", "succeeded"]
+    assert sent[1] == ("automation_runner", {"p_task": "automation-tick", "p_outcome": "succeeded", "p_counts": {"ran": 2}})
+
+
+def test_a_failing_tick_is_recorded_and_still_fails(monkeypatch) -> None:
+    sent = []
+    monkeypatch.setattr(heartbeat, "caller_rest", lambda *a, **kw: sent.append(kw["json"]["p_outcome"]))
+    settings = SimpleNamespace(supabase_url="u", supabase_publishable_key="k", supabase_jwt_secret=SECRET)
+
+    with pytest.raises(RuntimeError):
+        heartbeat.recorded(settings, heartbeat.INTEGRATION_SYNC, lambda: (_ for _ in ()).throw(RuntimeError("down")))
+    assert sent == ["started", "failed"]
+
+
+def test_a_record_that_cannot_be_written_does_not_stop_the_work(monkeypatch) -> None:
+    def down(*args, **kwargs):
+        raise RuntimeError("unreachable")
+
+    monkeypatch.setattr(heartbeat, "caller_rest", down)
+    settings = SimpleNamespace(supabase_url="u", supabase_publishable_key="k", supabase_jwt_secret=SECRET)
+    assert heartbeat.recorded(settings, heartbeat.CUSTOMER_NOTIFICATIONS, lambda: {"accepted": 1}) == {"accepted": 1}

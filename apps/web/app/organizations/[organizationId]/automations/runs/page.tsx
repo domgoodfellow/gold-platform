@@ -1,6 +1,7 @@
 import { AppPage } from '@/components/layout/app-page';
 import { PageHeader } from '@/components/headers/page-header';
 import { requireOrganization } from '@/lib/route/organization';
+import { getRunEvidence } from '@/lib/domain/automation/evidence';
 import { listAutomationRuns } from '@/lib/domain/automation/rules';
 import { listMessageDeliveries } from '@/lib/domain/automation/templates';
 import { automationPeriod } from '@/lib/application/automations/dashboard';
@@ -44,7 +45,7 @@ export default async function AutomationRunsPage({
     limit: 51,
     search: filters.q,
   };
-  const [runs, deliveries, selectedRuns, selectedDeliveries] =
+  const [runs, deliveries, evidence, selectedDeliveries] =
     await Promise.all([
       filters.stream === 'runs'
         ? listAutomationRuns(db, {
@@ -58,8 +59,8 @@ export default async function AutomationRunsPage({
         ? listMessageDeliveries(db, { ...scope, state: filters.state })
         : [],
       first('run')
-        ? listAutomationRuns(db, { organizationId, id: first('run'), limit: 1 })
-        : [],
+        ? getRunEvidence(db, { organizationId, runId: first('run')! })
+        : null,
       first('delivery')
         ? listMessageDeliveries(db, {
             organizationId,
@@ -70,7 +71,7 @@ export default async function AutomationRunsPage({
     ]);
   const presentRuleIds = await presentAutomationRuleIds(db, {
     organizationId,
-    ids: [...new Set([filters.rule, selectedRuns[0]?.ruleId].filter((id): id is string => !!id))],
+    ids: [...new Set([filters.rule, evidence?.run.ruleId].filter((id): id is string => !!id))],
   });
   return (
     <AppPage>
@@ -83,7 +84,7 @@ export default async function AutomationRunsPage({
         timezone={organization.timezone}
         runs={runs.slice(0, 50)}
         deliveries={deliveries.slice(0, 50)}
-        selectedRun={selectedRuns[0]}
+        evidence={evidence}
         selectedDelivery={selectedDeliveries[0]}
         filters={filters}
         presentRuleIds={presentRuleIds}

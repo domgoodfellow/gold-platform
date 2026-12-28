@@ -18,7 +18,7 @@ import { SelectField } from '@/components/controls/select-field';
 import { Card } from '@/components/surfaces/card';
 
 type EditorSelection = { pageId?:string; moduleId:string|null; selection:'settings'|'page'|'instance' };
-type Props = { organizationId: string; timezone: string; enabled: boolean; definition: PortalDefinition|null; history: PortalRevision[]; availability: PortalAvailability; brand: Brand; profile: PublicProfile; logo: string|null; initialTemplate?: string };
+type Props = { organizationId: string; timezone: string; definition: PortalDefinition|null; history: PortalRevision[]; availability: PortalAvailability; brand: Brand; profile: PublicProfile; logo: string|null; initialTemplate?: string };
 export function PortalWorkbench(props: Props) {
   const [state,action,pending] = useActionState(portalAction,{error:null});
   const [historyOpen,setHistoryOpen] = useState(false);

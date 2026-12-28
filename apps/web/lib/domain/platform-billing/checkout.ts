@@ -6,6 +6,7 @@ import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { ensurePlatformBillingCustomer } from '@/lib/domain/platform-billing/customers';
 import { resolveCheckoutLineItems } from '@/lib/domain/platform-billing/line-items';
 import { assertQuoteMatchesReview, buildOrganizationPurchaseQuote } from '@/lib/domain/platform-billing/quote';
+import { declaredBillingEnvironment } from '@/lib/domain/platform-billing/service-access';
 import { getOrganizationSubscription } from '@/lib/domain/platform-billing/subscriptions';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 
@@ -51,6 +52,10 @@ export async function beginPlatformBillingCheckout(
   const provider = await platformBillingProvider();
   if (!provider) {
     throw new DomainError('Billing isn’t set up for GildOps yet.', 'platform_billing.not_configured');
+  }
+  // Paying in the environment this deployment does not count would take a payment that opens nothing.
+  if (provider.environment !== (await declaredBillingEnvironment(db))) {
+    throw new DomainError('Billing isn’t set up for GildOps yet.', 'platform_billing.environment_mismatch');
   }
 
   const existing = await getOrganizationSubscription(db, { organizationId: input.organizationId });

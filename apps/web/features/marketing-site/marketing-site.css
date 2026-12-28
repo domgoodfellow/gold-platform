@@ -246,7 +246,7 @@
 }
 [data-look='mended'] .mended-surface { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: var(--stone); }
 /* A page that stops for its pieces: `main` and `footer` are placed by the camera, over a window of stone. */
-[data-camera] > :is(main, footer) { position: fixed; top: 0; right: 0; left: 0; margin-inline: auto; }
+[data-camera] > :is(main, footer) { position: fixed; top: 0; right: 0; left: 0; margin-inline: auto; will-change: translate; }
 /* What is held in the window cannot widen the page, and a clip on it would cut the window's own stone. */
 [data-marketing-site][data-camera] { overflow: visible; }
 [data-camera] > .mended-surface { position: fixed; overflow: visible; }

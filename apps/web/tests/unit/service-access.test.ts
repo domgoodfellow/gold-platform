@@ -86,9 +86,9 @@ describe('who may use GOLD', () => {
     expect(live({ ...facts, environment: 'live' }).permitted).toBe(true);
   });
 
-  it('counts every row when billing is unconfigured, since nothing else could have written one', () => {
-    const access = live({ plan: BILLABLE, subscriptions: [sub('active', 'live')], environment: null });
-    expect(access.permitted).toBe(true);
+  it('never opens production on a sandbox subscription, however healthy it is', () => {
+    const access = live({ plan: BILLABLE, subscriptions: [sub('active', 'sandbox'), sub('trialing', 'sandbox')], environment: 'live' });
+    expect(access).toMatchObject({ permitted: false, code: 'subscription_missing' });
   });
 
   it('is permitted by any serviceable row when the environment holds more than one', () => {
@@ -102,11 +102,11 @@ describe('who may use GOLD', () => {
 
   it('gives each outcome one sentence, so the tenant and staff read the same words', () => {
     const sentences = [
-      live({ plan: null, subscriptions: [], environment: null }),
-      live({ plan: { key: 'x', billable: false }, subscriptions: [], environment: null }),
-      live({ plan: BILLABLE, subscriptions: [sub('active')], environment: null }),
-      live({ plan: BILLABLE, subscriptions: [], environment: null }),
-      live({ plan: BILLABLE, subscriptions: [sub('past_due')], environment: null }),
+      live({ plan: null, subscriptions: [], environment: 'sandbox' }),
+      live({ plan: { key: 'x', billable: false }, subscriptions: [], environment: 'sandbox' }),
+      live({ plan: BILLABLE, subscriptions: [sub('active')], environment: 'sandbox' }),
+      live({ plan: BILLABLE, subscriptions: [], environment: 'sandbox' }),
+      live({ plan: BILLABLE, subscriptions: [sub('past_due')], environment: 'sandbox' }),
     ].map(describeServiceAccess);
     expect(new Set(sentences).size).toBe(5);
     expect(sentences[4]).toContain('past due');
@@ -160,8 +160,8 @@ describe('payment is mandatory at Launch, not at Setup', () => {
 
   it('changes nothing for a non-billable Plan or no Plan, in either state', () => {
     for (const state of [setup, live]) {
-      expect(state({ plan: null, subscriptions: [], environment: null }).code).toBe('no_plan');
-      expect(state({ plan: { key: 'x', billable: false }, subscriptions: [], environment: null }).code).toBe(
+      expect(state({ plan: null, subscriptions: [], environment: 'sandbox' }).code).toBe('no_plan');
+      expect(state({ plan: { key: 'x', billable: false }, subscriptions: [], environment: 'sandbox' }).code).toBe(
         'non_billable_plan',
       );
     }

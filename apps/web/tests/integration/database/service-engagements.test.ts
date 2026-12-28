@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { foundBusiness } from '@/tests/support/founding';
+import { recordFixtureTerm } from '@/tests/support/plans';
 import { createCustomer } from '@/lib/domain/customers/customers';
 import type { Database, Db } from '@/lib/db/types';
 import { listCustomerTimeline } from '@/lib/domain/timeline/timeline';
@@ -78,6 +79,8 @@ describe('Service engagements and typed deliverables',()=>{
   it('explicit tenant membership admits safe selectors and four canonical artifacts',async()=>{
     await pg.query('insert into memberships(organization_id,user_id,role_id,display_name,created_by) select organization_id,$2,role_id,$3,$4 from memberships where organization_id=$1 and user_id=$4',[tenant,actor,'Authorized operator',foreignActor]);
     await pg.query("insert into organization_modules(organization_id,module_key,enabled_by) values($1,'automations',$2) on conflict do nothing",[tenant,foreignActor]);
+    // Wanted is not enough: its workflows are offered while it holds Automations (ADR-079).
+    await recordFixtureTerm({ organizationId: tenant, productKey: 'module:automations', periodStart: '2020-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
     const options=await db.rpc('service_deliverable_options',{p_organization_id:org,p_engagement_id:engagement});
     expect(options.error).toBeNull(); expect(options.data?.map(a=>a.kind).sort()).toEqual(['ai_deployment','automation','form','website']);
     for(const [kind,id] of [['website',site],['form',form],['ai_deployment',deployment],['automation',automation]]){

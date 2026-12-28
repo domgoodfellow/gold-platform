@@ -1,6 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
-import { platformBillingEnvironment } from '@/lib/adapters/platform-billing';
 import { getDb } from '@/lib/db/server';
 import type { Db } from '@/lib/db/types';
 import { DomainError } from '@/lib/domain/errors';
@@ -53,7 +52,6 @@ const resolveServiceAccess = cache(async (organizationId: string): Promise<Servi
   const { db, organization } = await resolveMembership(organizationId);
   return getOrganizationServiceAccess(db, {
     organizationId,
-    environment: platformBillingEnvironment(),
     operationalState: organization.operationalState,
   });
 });

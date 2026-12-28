@@ -113,7 +113,7 @@ describe('schema conformance', () => {
         order by t.relname, i.relname`,
     );
 
-    // **Nine exceptions, and they share one rule rather than being separate lapses.**
+    // **The exceptions below share one rule rather than being separate lapses.**
     //
     // Tenant isolation exists so one tenant's uniqueness cannot block another's: two businesses must both be
     // able to call a status "Booked". Every index below is the opposite question — **an
@@ -168,6 +168,14 @@ describe('schema conformance', () => {
     //     business). Scoping it by `organization_id` would allow exactly that. Only platform
     //     provisioning writes these rows.
     //
+    //   * `knowledge_articles_id_key` and `knowledge_article_revisions_id_key` name a row by its own random
+    //     identifier, beside a primary key that leads with `organization_id`. They cannot collide between
+    //     businesses, and hold no word a business chose.
+    //   * `public_site_shares_token_key` is the portal token's shape again: a person opens a private website
+    //     link holding only its token.
+    //   * `voice_agent_tests_external_conversation_id_key` is the processor reference's shape: a signed event
+    //     arrives naming a conversation, with no business in hand, and must resolve to exactly one test.
+    //
     // Named individually rather than excluded by a pattern, so another cannot arrive quietly
     // by matching a rule somebody loosened. A new entry here should have to argue for itself.
     expect(rows).toEqual([
@@ -190,6 +198,16 @@ describe('schema conformance', () => {
         table_name: 'forms',
         index_name: 'forms_public_key_unique',
         first: 'public_key',
+      },
+      {
+        table_name: 'knowledge_article_revisions',
+        index_name: 'knowledge_article_revisions_id_key',
+        first: 'id',
+      },
+      {
+        table_name: 'knowledge_articles',
+        index_name: 'knowledge_articles_id_key',
+        first: 'id',
       },
       {
         table_name: 'organization_domains',
@@ -225,6 +243,16 @@ describe('schema conformance', () => {
         table_name: 'price_book_item_usage_prices',
         index_name: 'price_book_item_usage_prices_id_meter_currency_unique',
         first: 'id',
+      },
+      {
+        table_name: 'public_site_shares',
+        index_name: 'public_site_shares_token_key',
+        first: 'token',
+      },
+      {
+        table_name: 'voice_agent_tests',
+        index_name: 'voice_agent_tests_external_conversation_id_key',
+        first: 'external_conversation_id',
       },
     ]);
   });

@@ -26,6 +26,8 @@ import { createWorkItemStatus } from '@/lib/domain/work-items/statuses';
 import { createWorkItemType } from '@/lib/domain/work-items/types';
 import { createWorkItem } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { recordFixtureTerm } from '@/tests/support/plans';
+import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { readFinanceInvoices, readFinanceQuotes, readFinancePayments, readFinanceSummary } from '@/lib/domain/billing/finance-reads';
 import { getOrganization, updateOrganization } from '@/lib/domain/tenancy/organizations';
 
@@ -512,6 +514,12 @@ describe('what has arrived, totalled', () => {
 });
 
 describe('money arriving from a processor', () => {
+  // Asking for a card payment needs card payments held (ADR-079). Recording one that arrived does not.
+  beforeAll(async () => {
+    await setModuleEnabled(alice.db, { organizationId: alice.organizationId, key: 'card_payments', enabled: true });
+    await recordFixtureTerm({ organizationId: alice.organizationId, productKey: 'module:card_payments', periodStart: '2020-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
+  });
+
   /** Ask for money, as the operator would. Returns the request id the processor is handed. */
   async function requestPayment(tenant: Tenant, invoiceId: string, amountMinor: number) {
     const id = randomUUID();

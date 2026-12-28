@@ -7,6 +7,12 @@ import { stackValue } from './test-stack';
 
 const CONNECTION = stackValue('SUPABASE_DB_URL');
 
+/**
+ * When a fixture price starts unless a test says otherwise. The application reads prices by this computer's clock
+ * and the database writes them by its own; either may run ahead, so a price starts a little before both.
+ */
+const PRICE_START = `now() - interval '5 seconds'`;
+
 /** Runs `use` on a short-lived database-owner connection, for callers that hold none. */
 export async function withDatabaseOwner<T>(work: (pg: Client) => Promise<T>): Promise<T> {
   const pg = new Client({ connectionString: CONNECTION });
@@ -204,9 +210,9 @@ export async function seedPlanAgreement(
 ): Promise<string> {
   const lineId = await seedPlanSubscriptionLine(pg, input);
   const { rows } = await pg.query<{ id: string; organization_id: string }>(
-    `select app.write_subscription_agreed_price(l.organization_id, l.id, $2, $3::timestamptz, $4, $5) as id, l.organization_id
+    `select app.write_subscription_agreed_price(l.organization_id, l.id, $2, coalesce($3::timestamptz, ${PRICE_START}), $4, $5) as id, l.organization_id
        from public.subscription_lines l where l.id = $1`,
-    [lineId, input.amountMinor, input.effectiveFrom ?? new Date().toISOString(), input.actorId, input.note ?? ''],
+    [lineId, input.amountMinor, input.effectiveFrom ?? null, input.actorId, input.note ?? ''],
   );
   if (input.effectiveTo) {
     await pg.query('update public.subscription_agreed_prices set effective_to = $2 where id = $1', [rows[0].id, input.effectiveTo]);
@@ -214,15 +220,15 @@ export async function seedPlanAgreement(
   return rows[0].id;
 }
 
-/** A plan's list price; the price book's fill trigger files it under the plan's recurring item. */
+/** A plan's list price. The price book's fill trigger files it under the plan's recurring item. */
 export async function seedPlanPrice(
   pg: Client,
   input: { planId: string; currency: string; amountMinor: number; billingInterval: 'month' | 'year' | 'one_time'; effectiveFrom?: string; source?: string; note?: string },
 ): Promise<string> {
   const { rows } = await pg.query<{ id: string }>(
     `insert into public.price_book_item_prices (plan_id, currency, amount_minor, billing_interval, effective_from, approval_state, source, note)
-     values ($1, $2, $3, $4, $5, 'approved', $6, $7) returning id`,
-    [input.planId, input.currency, input.amountMinor, input.billingInterval, input.effectiveFrom ?? new Date().toISOString(), input.source ?? 'test', input.note ?? ''],
+     values ($1, $2, $3, $4, coalesce($5::timestamptz, ${PRICE_START}), 'approved', $6, $7) returning id`,
+    [input.planId, input.currency, input.amountMinor, input.billingInterval, input.effectiveFrom ?? null, input.source ?? 'test', input.note ?? ''],
   );
   return rows[0].id;
 }

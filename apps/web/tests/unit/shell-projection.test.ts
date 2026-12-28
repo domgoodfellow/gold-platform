@@ -147,7 +147,7 @@ describe('Administration inside GildOps', () => {
     // Plans are created and priced in GildOps' Finance, where their switch list is edited too.
     expect(developer.children?.map((item) => item.key)).toEqual(['platform-products', 'platform-meters', 'platform-connectors', 'platform-navigation-design']);
     const reliability = entry()!.destinations!.find((item) => item.key === 'platform-group-reliability')!;
-    expect(reliability.children?.map((item) => item.key)).toEqual(['platform-failures', 'platform-billing-deliveries']);
+    expect(reliability.children?.map((item) => item.key)).toEqual(['platform-workflows', 'platform-failures', 'platform-billing-deliveries']);
   });
   it('offers no Administration destination for plans, prices, subscriptions, costs or economics', () => {
     const hrefs = entry()!.destinations!.flatMap(function walk(item): string[] { return [item.href, ...(item.children ?? []).flatMap(walk)]; });

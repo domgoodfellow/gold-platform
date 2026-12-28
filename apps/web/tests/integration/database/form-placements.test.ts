@@ -22,6 +22,7 @@ import type { WebsiteContent } from '@/lib/domain/public-site/schema';
 import { createSiteDraft, createWebsite, publishSiteRevision, siteEditorState, submitSiteRevision, updateSiteDraft } from '@/lib/domain/public-site/public-site';
 import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { foundBusiness } from '@/tests/support/founding';
+import { recordFixtureTerm } from '@/tests/support/plans';
 
 /**
  * A form is placed, not copied: the website names it, the portal lists it, a key or a hostname
@@ -56,6 +57,8 @@ async function newTenant(label: string): Promise<Tenant> {
   const slug = `${label}-${randomUUID().slice(0, 8)}`;
   await pg.query('update public.organizations set slug = $1 where id = $2', [slug, organizationId]);
   await setModuleEnabled(db, { organizationId, key: 'portal', enabled: true });
+  // Wanted is not enough: the portal is open to a business that holds it (ADR-079).
+  await recordFixtureTerm({ organizationId: organizationId, productKey: 'module:portal', periodStart: '2020-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
   return { db, organizationId, slug };
 }
 

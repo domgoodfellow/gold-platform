@@ -231,7 +231,6 @@ describe('an organization with a billable Plan', () => {
     await assignPlan(tenant, true);
     const access = await getOrganizationServiceAccess(staff, {
       organizationId: tenant.organizationId,
-      environment: 'sandbox',
       operationalState: 'live',
     });
     expect(access).toMatchObject({ permitted: false, code: 'subscription_missing' });

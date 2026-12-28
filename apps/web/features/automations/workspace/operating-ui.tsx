@@ -1,16 +1,26 @@
 
+/**
+ * One word for each state a run, a step or a message can be in. Accepted, delivered and uncertain stay
+ * apart: the email service taking a message is not the message arriving.
+ */
+const STATE_LABEL: Record<string, string> = {
+  done: 'Completed', failed: 'Failed', skipped: 'Nothing to do', withheld: 'Withheld', undone: 'Undone',
+  queued: 'Queued', sending: 'Sending', sent: 'Accepted', uncertain: 'Uncertain',
+  delivered: 'Delivered', delayed: 'Delayed', bounced: 'Bounced', complained: 'Marked as spam', rejected: 'Rejected',
+};
+
 export function AutomationState({ value }: { value: string }) {
   const color =
-    value === 'failed' || value === 'uncertain'
+    ['failed', 'uncertain', 'bounced', 'complained', 'rejected'].includes(value)
       ? 'bg-danger/10 text-danger'
-      : value === 'done' || value === 'sent' || value === 'Enabled'
+      : ['done', 'delivered', 'Enabled'].includes(value)
         ? 'bg-success/10 text-success'
         : 'bg-secondary text-subtle';
   return (
     <span
       className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${color}`}
     >
-      {value === 'done' ? 'Completed' : value === 'failed' ? 'Failed' : value === 'withheld' ? 'Not sent' : value}
+      {STATE_LABEL[value] ?? value}
     </span>
   );
 }

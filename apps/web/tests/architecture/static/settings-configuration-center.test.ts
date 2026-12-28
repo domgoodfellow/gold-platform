@@ -157,7 +157,8 @@ describe('Pricing, Automations, Custom fields and Team are canonical, not Settin
     expect(page).not.toContain('AutomationRuleCard');
 
     const workflows = readFileSync(`${ROUTES}/automations/workflows/page.tsx`, 'utf8');
-    expect(workflows).toContain('RulesTable');
+    // One collection: what the business wrote and what comes with its features (ADR-080).
+    expect(workflows).toContain('WorkflowsTable');
     // Creating a workflow is its own page, not a drawer over the list.
     expect(workflows).not.toContain('NewAutomationSheet');
     expect(workflows).toContain('paths.newWorkflow');
@@ -166,7 +167,7 @@ describe('Pricing, Automations, Custom fields and Team are canonical, not Settin
     expect(creating).toContain('requireOrganization(organizationId)');
     expect(creating).toContain("capabilities.includes('automation.manage')) notFound()");
     expect(creating).toContain('<NewWorkflow');
-    expect(workflows).toContain('ManagedAutomations');
+    expect(workflows).toContain('loadManagedWorkflows');
     expect(readFileSync(`${ROUTES}/automations/messages/page.tsx`, 'utf8')).toContain('MessagesView');
     expect(readFileSync(`${ROUTES}/automations/runs/page.tsx`, 'utf8')).toContain('ActivityView');
     // The retired addresses are gone, not kept beside their replacements.

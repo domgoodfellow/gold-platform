@@ -100,6 +100,8 @@ async function newBusiness(label: string, options: { cardPayments: boolean }): P
   const otherCustomerId = await createCustomer(db, { organizationId: orgId, name: 'Somebody Else' });
 
   await setModuleEnabled(db, { organizationId: orgId, key: 'portal', enabled: true });
+  // Wanted is not enough: the portal is open to a business that holds it (ADR-079).
+  await recordFixtureTerm({ organizationId: orgId, productKey: 'module:portal', periodStart: '2020-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
 
   if (options.cardPayments) {
     await setModuleEnabled(db, { organizationId: orgId, key: 'card_payments', enabled: true });
@@ -437,6 +439,9 @@ describe('the operator\'s own reference-update grant (20260920000001)', () => {
 
   it('still refuses a member without payment.record', async () => {
     const requestId = randomUUID();
+    // Starting a request needs card payments held (ADR-079); this case is about changing one.
+    await setModuleEnabled(rival.db, { organizationId: rival.organizationId, key: 'card_payments', enabled: true });
+    await recordFixtureTerm({ organizationId: rival.organizationId, productKey: 'module:card_payments', periodStart: '2026-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
     // Written while rival's founder still holds every capability — this is the operator's own
     // write, under their own JWT, before the demotion below takes anything away.
     const { error: insertError } = await rival.db.from('payment_requests').insert({
@@ -509,10 +514,11 @@ describe('card payments also require plan entitlement and Portal invoice payment
     await grantPlanProduct(staff, { planId, productKey: 'workspace' });
     // A plan selling the shared Workspace also sells Agents (gild-taxonomy's "no Plan lost reach").
     await grantPlanProduct(staff, { planId, productKey: 'agents' });
+    // The portal itself is sold, so only the missing card payments can refuse it.
+    await grantPlanProduct(staff, { planId, productKey: 'studio' });
     await assignFixturePlan({ organizationId: unsold.organizationId, planId, periodStart: '2020-01-01', periodEnd: '9999-12-31' });
 
     // A published Portal whose invoices module does not offer payments.
-    await recordFixtureTerm({ organizationId: hidden.organizationId, productKey: 'module:portal', periodStart: '2026-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
     const draft = structuredClone(DEFAULT_PORTAL_CONTENT);
     draft.pages = draft.pages.map((page) => ({
       ...page,

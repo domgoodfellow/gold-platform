@@ -27,7 +27,8 @@ const CONNECTION =
   stackValue('SUPABASE_DB_URL');
 const API = fileURLToPath(new URL('../../../../api', import.meta.url));
 
-type Entry = { role: string; callers: string[]; sends: string[]; optional?: string[] };
+/** Several roles where one door serves several workers, each holding its own grant. */
+type Entry = { role: string | string[]; callers: string[]; sends: string[]; optional?: string[] };
 const CONTRACT = (JSON.parse(readFileSync(join(API, 'tests', 'rpc_contract.json'), 'utf8')) as {
   functions: Record<string, Entry>;
 }).functions;
@@ -159,7 +160,7 @@ describe('the database functions the Python runtime calls', () => {
   it('are executable by the machine role that calls each one', async () => {
     const refused: string[] = [];
     for (const [name, entry] of Object.entries(CONTRACT)) {
-      if (entry.role !== AS_THE_CALLER && !(await canExecute(entry.role, name))) refused.push(`${entry.role} cannot execute ${name}`);
+      for (const role of [entry.role].flat()) if (role !== AS_THE_CALLER && !(await canExecute(role, name))) refused.push(`${role} cannot execute ${name}`);
     }
 
     expect(refused).toEqual([]);

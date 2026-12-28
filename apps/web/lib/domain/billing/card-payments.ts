@@ -4,7 +4,7 @@ import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { getInvoiceForWorkItem, invoiceStanding } from '@/lib/domain/billing/invoices';
 import { getPaymentAccount } from '@/lib/domain/billing/payment-accounts';
 import { requireActor } from '@/lib/domain/tenancy/actor';
-import { listUsableModules } from '@/lib/domain/tenancy/modules';
+import { availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 
 /**
  * Asking a processor for money, and writing down what it says arrived. Only the asking half is
@@ -84,7 +84,7 @@ export async function requestCardPayment(
   // business hasn't switched card payments on. Either way the operator just sees no control.
   const [provider, enabled] = await Promise.all([
     paymentProvider(),
-    listUsableModules(db, { organizationId: input.organizationId }),
+    organizationResolvedFeatureStates(db, { organizationId: input.organizationId }).then(availableFeatureKeys),
   ]);
   if (!provider || !enabled.has('card_payments')) return null;
 

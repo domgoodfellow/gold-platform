@@ -1,3 +1,4 @@
+import { WorkspaceConfigure } from '@/features/settings/workspace-configure';
 import { FinanceHome } from '@/features/finance/home/finance-home';
 import { loadFinanceOperating } from '@/lib/application/finance/operating';
 import { todayInZone } from '@/lib/domain/scheduling/window';
@@ -20,5 +21,5 @@ export default async function FinancePage({ params, searchParams }: PageProps<'/
     loadFinanceOperating(db, { organizationId, today, timezone: organization.timezone, month: typeof query.month === 'string' ? query.month : undefined, access }),
     readDashboardLayout(db, { organizationId, workspace: 'finance', registry: FINANCE_WIDGETS }),
   ]);
-  return <FinanceHome organizationId={organizationId} today={today} timezone={organization.timezone} data={data} capabilities={organization.capabilities} layout={layout} />;
+  return <FinanceHome organizationId={organizationId} today={today} timezone={organization.timezone} data={data} capabilities={organization.capabilities} layout={layout} configure={<WorkspaceConfigure organizationId={organizationId} workspace="finance" size="small" compact />} />;
 }

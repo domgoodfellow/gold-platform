@@ -4,6 +4,7 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler
 
+from app.core import heartbeat
 from app.core.config import load_provider_operations_settings
 from app.services.tenant_email.notifications import drain_notifications
 
@@ -19,7 +20,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801
             self._reply(401, {"error": "rejected"})
             return
         try:
-            self._reply(200, drain_notifications(settings, limit=5))
+            self._reply(200, heartbeat.recorded(settings, heartbeat.CUSTOMER_NOTIFICATIONS, lambda: drain_notifications(settings, limit=5)))
         except Exception:
             self._reply(503, {"error": "Notification worker unavailable"})
 

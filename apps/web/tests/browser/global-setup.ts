@@ -23,6 +23,7 @@ import { provisionOrganization } from '../../lib/domain/platform/provision';
 import { bootstrapOperatingOrganization, callerOperatingOrganization } from '../../lib/domain/platform/operating-organization';
 import { listCalls, recordCall } from '../../lib/domain/reception/calls';
 import { createCallOutcome, listCallOutcomes } from '../../lib/domain/reception/outcomes';
+import { declareSandboxBilling } from '../support/billing-environment';
 import { recordFixtureTerm } from '../support/plans';
 
 /**
@@ -77,6 +78,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     );
   }
   refuseAnythingButLocalhost(SUPABASE_URL);
+  await declareSandboxBilling();
 
   const business = BUSINESSES[0];
   const ownerEmail = business.owner.email;

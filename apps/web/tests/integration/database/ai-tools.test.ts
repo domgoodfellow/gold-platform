@@ -17,6 +17,7 @@ import { createWorkItem } from '@/lib/domain/work-items/work-items';
 import { decideOnAction } from '@/lib/domain/assistant/questions';
 import { executorFor, reasonActionCannotRun } from '@/lib/domain/assistant/actions';
 import { foundBusiness } from '@/tests/support/founding';
+import { recordFixtureTerm } from '@/tests/support/plans';
 
 /**
  * What a tool is, and what keeps one from reading a row its caller could not.
@@ -180,6 +181,8 @@ async function newBusiness(label: string): Promise<Business> {
   });
 
   await setModuleEnabled(db, { organizationId, key: 'portal', enabled: true });
+  // Wanted is not enough: the portal is open to a business that holds it (ADR-079).
+  await recordFixtureTerm({ organizationId: organizationId, productKey: 'module:portal', periodStart: '2020-01-01', periodEnd: '9999-12-31', priceMinor: 0, currency: 'CAD' });
 
   return {
     db,

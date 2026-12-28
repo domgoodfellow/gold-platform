@@ -9,7 +9,6 @@ import { listOperatingHours } from '@/lib/domain/scheduling/operating-hours';
 import { listWorkItemTypes } from '@/lib/domain/work-items/types';
 import { listWorkItemStatuses } from '@/lib/domain/work-items/statuses';
 import { listCustomerStages } from '@/lib/domain/customers/stages';
-import { platformBillingEnvironment } from '@/lib/adapters/platform-billing';
 import {
   describeServiceAccess,
   getOrganizationServiceAccess,
@@ -75,7 +74,6 @@ export async function computeReadiness(
     // permitted once it is live? Setup's own leniency (`subscription_pending_setup`) ends there.
     getOrganizationServiceAccess(db, {
       organizationId: input.organizationId,
-      environment: platformBillingEnvironment(),
       operationalState: 'live',
     }),
   ]);
@@ -84,8 +82,7 @@ export async function computeReadiness(
   const warnings: ReadinessRequirement[] = [];
 
   // Payment is mandatory at Launch (`service-access.ts`). Derived, never stored; and distinct from
-  // the module blockers below, which are the database's answer — the database does not know which
-  // billing environment this deployment bills in, so it cannot ask this one.
+  // the module blockers below, which `launch_organization` enforces itself.
   if (!serviceIfLive.permitted) {
     blockers.push({
       key: 'subscription',

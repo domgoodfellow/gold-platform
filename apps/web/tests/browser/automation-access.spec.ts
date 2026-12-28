@@ -119,7 +119,7 @@ test('a Plan alone opens Workflows, and a held workflow says so until a person s
   await page.goto(`${base}/runs?when=all`);
   await expect(page.getByText('Confirm new services').filter({ visible: true }).first()).toBeVisible();
   await page.goto(`${base}/runs?when=all&stream=deliveries`);
-  await expect(page.getByText('Not sent', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText('Withheld', { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await shots(page, 'messages');
 
   const { rows } = await pg.query(`select s.name from public.work_items w join public.work_item_statuses s on s.id = w.status_id where w.organization_id = $1 and w.title = 'Annual service'`, [organizationId]);
