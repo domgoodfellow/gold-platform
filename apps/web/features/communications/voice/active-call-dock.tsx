@@ -3,15 +3,15 @@
 import { PhoneInput } from '@/components/controls/phone-input';
 import { normalizePhoneNumber, PHONE_INPUT_ERROR } from '@/lib/phone';
 import { formatPhoneForDisplay } from '@/lib/display/phone';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import { ArrowRightLeft, ExternalLink, Grid3x3, Mic, MicOff, Pause, Phone, PhoneOff, Play, UserPlus, UserX } from 'lucide-react';
+import { ArrowRightLeft, ChevronDown, ChevronUp, ExternalLink, Grid3x3, Mic, MicOff, Minus, Pause, Phone, PhoneOff, Play, UserPlus, UserX } from 'lucide-react';
 import { Button } from '@/components/controls/button';
 import { StatePill, type StatusTone } from '@/components/operational/primitives';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { ErrorText } from '@/components/controls/inputs';
+import { ErrorText, FieldLabel, Hint, TextArea } from '@/components/controls/inputs';
 import { cx } from '@/components/class-names';
-import { MOBILE_NAV_HEIGHT_STYLE } from '@/components/layout/workspace-geometry';
 import {
   addParticipantAction,
   cancelTransferAction,
@@ -24,7 +24,9 @@ import {
   warmTransferAction,
   type Roster,
 } from '@/features/communications/voice/conference-actions';
+import { callContactContext, endedCallRecord, wrapUpCallAction, type CallContactContext } from '@/features/communications/voice/actions';
 import type { Participant } from '@/lib/domain/reception/conference';
+import type { CallContact } from '@/lib/domain/reception/calls';
 import { useTelephoneDevice, type DeviceStatus } from './telephone-device';
 import { useDialerPopout } from './dialer-popout-context';
 
@@ -70,13 +72,73 @@ function legState(participant: Participant): string {
 
 type Panel = 'keypad' | 'add' | 'transfer' | null;
 
+/** How much of the call the floating card shows. Kept while the person moves between pages. */
+type CardSize = 'minimized' | 'normal' | 'expanded';
+
+const CARD_MARGIN = 16;
+/**
+ * The card's distance from the window's right edge: beside the page, so it never covers a docked
+ * Agent or page drawer, whose own buttons are in that corner. A page too narrow to hold the card
+ * gives way, and the card takes the window's corner.
+ */
+function cardRight(): number {
+  const column = document.querySelector('[data-page-column]')?.getBoundingClientRect();
+  return column && column.width >= 384 ? Math.max(CARD_MARGIN, Math.round(window.innerWidth - column.right) + CARD_MARGIN) : CARD_MARGIN;
+}
+function subscribeToPageColumn(onChange: () => void) {
+  const column = document.querySelector('[data-page-column]');
+  const observer = column ? new ResizeObserver(onChange) : null;
+  if (column) observer?.observe(column);
+  window.addEventListener('resize', onChange);
+  return () => { observer?.disconnect(); window.removeEventListener('resize', onChange); };
+}
+
+/** The note being written on one call: what is typed, and what the call's record held when last read or saved. */
+type CallNote = { callId: string; text: string; saved: string };
+
+/**
+ * Saves a call's note and nothing else. The record is read again first: an outcome given elsewhere
+ * is sent back as it is, and a note somebody else wrote meanwhile is kept above this one.
+ */
+async function saveCallNote(organizationId: string, note: CallNote): Promise<{ error: string | null; saved: string }> {
+  const record = await endedCallRecord(organizationId, note.callId);
+  if (!record) return { error: 'This note could not be saved. Try again.', saved: note.saved };
+  const text = record.note !== note.saved && record.note.trim() ? `${record.note}\n${note.text}` : note.text;
+  const form = new FormData();
+  form.set('organizationId', organizationId);
+  form.set('callId', note.callId);
+  form.set('outcomeId', record.outcome?.id ?? '');
+  form.set('note', text);
+  const { error } = await wrapUpCallAction({ error: null }, form);
+  return { error, saved: error ? note.saved : text };
+}
+
+/** Who the call is with and their recent calls, beside the call. */
+function CallContactDetails({ organizationId, contact, context }: { organizationId: string; contact: CallContact | null; context: CallContactContext | null }) {
+  if (!contact) return <Hint>No contact is linked to this call.</Hint>;
+  const facts = [[contact.title, contact.companyName].filter(Boolean).join(', '), contact.phone ? formatPhoneForDisplay(contact.phone) : null, contact.email].filter(Boolean);
+  return (
+    <div className="flex min-w-0 flex-col gap-1 text-sm">
+      {facts.map((fact) => <p key={fact} className="break-words text-muted">{fact}</p>)}
+      <Link href={`/organizations/${organizationId}/crm/contacts/${contact.id}`} className="w-fit underline underline-offset-4">Open contact</Link>
+      {context?.recentCalls.length ? (
+        <ul aria-label="Recent calls" className="mt-1 flex flex-col gap-0.5 text-muted">
+          {context.recentCalls.map((call) => <li key={call.id}>{call.status} · {call.detail}</li>)}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * The live call: who is on it, where it stands, how long, and what this person can do to it. One
  * component draws it in each presentation, from the one telephone the organization layout holds:
  *
- * - `dock`: the strip at the foot of every page, so a live call does not disappear because the
- *   operator navigated to look something up mid-conversation. While the pop-out window is open
- *   the same controls are drawn there instead.
+ * - `dock`: a card floating in the page's lower right corner on every page, so a live call does not
+ *   disappear because the operator navigated to look something up mid-conversation. It has three
+ *   sizes: minimized (who, the clock, mute and hanging up), normal (every control) and expanded
+ *   (the contact's details and a note as well). While the pop-out window is open the same controls
+ *   are drawn there instead.
  * - `console`: the Dialer page's calling workspace, where the call is the main surface.
  *
  * **Every control tells the truth about what it did.** A control that reaches the carrier waits for
@@ -112,15 +174,26 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
   const [pending, setPending] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
+  const [size, setSize] = useState<CardSize>('normal');
+  const [note, setNote] = useState<CallNote | null>(null);
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [savingNote, setSavingNote] = useState(false);
+  const [context, setContext] = useState<CallContactContext | null>(null);
+  const noteId = useId();
+  const right = useSyncExternalStore(subscribeToPageColumn, cardRight, () => CARD_MARGIN);
   const container = popout?.container;
   const inWindow = !!container && placement === 'dock';
-  // The pop-out window and the Dialer page give the call room; the dock is one strip.
+  // The pop-out window and the Dialer page give the call room; the card is compact.
   const roomy = inWindow || placement === 'console';
+  const card = !roomy;
+  const minimized = card && size === 'minimized';
+  const expanded = card && size === 'expanded';
   const surfaceClass = inWindow
     ? 'order-2 p-4'
     : placement === 'console'
       ? 'p-4 @sm/calling:p-5'
-      : 'fixed inset-x-0 bottom-(--mobile-nav-height) z-50 max-h-[70dvh] overflow-y-auto border-t border-border bg-surface px-4 py-3 shadow-lg md:bottom-0 md:px-6';
+      : 'fixed inset-x-2 bottom-[calc(var(--mobile-nav-height,0px)+env(safe-area-inset-bottom)+0.5rem)] z-50 max-h-[70dvh] overflow-y-auto rounded-xl border border-border bg-surface p-3 shadow-lg md:inset-x-auto md:right-(--call-card-right) md:bottom-4 md:w-88';
+  const surfaceStyle = card ? { '--call-card-right': `${right}px` } as CSSProperties : undefined;
   const renderSurface = (content: ReactNode) => inWindow && container ? createPortal(content, container) : content;
 
   useEffect(() => {
@@ -156,24 +229,87 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
     if (customerAnswered) noteAnswered?.(customerJoinedAt ? Date.parse(customerJoinedAt) : null);
   }, [customerAnswered, customerJoinedAt, noteAnswered]);
 
+  // What the expanded card adds is read when it is first opened for a call.
+  const showDetails = expanded && !!activeCallId && !container && !popout?.inlineHost;
+  useEffect(() => {
+    if (!showDetails || !activeCallId) return undefined;
+    let active = true;
+    void callContactContext(organizationId, activeCallId).then((next) => { if (active) setContext(next); }).catch(() => undefined);
+    void endedCallRecord(organizationId, activeCallId).then((record) => {
+      // What is already being typed on this call stands, and so does an earlier call's note that is still not saved.
+      if (active && record) setNote((held) => (held && (held.callId === activeCallId || held.text !== held.saved) ? held : { callId: activeCallId, text: record.note, saved: record.note }));
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [organizationId, activeCallId, showDetails]);
+
+  const unsaved = !!note && note.text !== note.saved;
+  const persistNote = useCallback(async (written: CallNote) => {
+    setSavingNote(true);
+    setNoteError(null);
+    try {
+      const result = await saveCallNote(organizationId, written);
+      if (result.error) setNoteError(result.error);
+      // Typing carries on while a note saves; only what was sent is counted as saved.
+      else setNote((held) => (held?.callId === written.callId ? { ...held, text: held.text === written.text ? result.saved : held.text, saved: result.saved } : held));
+    } catch {
+      setNoteError('This note could not be saved. Try again.');
+    } finally {
+      setSavingNote(false);
+    }
+  }, [organizationId]);
+  // Leaving the card with something typed saves it: the call ended, or the Dialer page or the window took over.
+  const leftBehind = note && unsaved && !savingNote && !noteError && (note.callId !== activeCallId || !!container || !!popout?.inlineHost) ? note : null;
+  useEffect(() => {
+    if (!leftBehind) return undefined;
+    const timer = setTimeout(() => void persistNote(leftBehind), 0);
+    return () => clearTimeout(timer);
+  }, [leftBehind, persistNote]);
+  const noteEditor = (held: CallNote) => (
+    <div className="flex flex-col gap-1">
+      <FieldLabel htmlFor={noteId}>Notes</FieldLabel>
+      <TextArea id={noteId} rows={3} value={held.text} onChange={(event) => { const text = event.target.value; setNoteError(null); setNote((current) => (current ? { ...current, text } : current)); }} />
+      {noteError ? <ErrorText role="alert">{noteError}</ErrorText> : null}
+    </div>
+  );
+
+  // The call is over and its note could not be saved: the card stays for the note alone, wherever the person is.
+  if (placement === 'dock' && note && unsaved && noteError && !activeCall && !incoming) {
+    return (
+      <section data-slot="call-note" aria-label="Unsaved call note" style={{ '--call-card-right': `${right}px` } as CSSProperties} className="fixed inset-x-2 bottom-[calc(var(--mobile-nav-height,0px)+env(safe-area-inset-bottom)+0.5rem)] z-50 flex flex-col gap-3 rounded-xl border border-border bg-surface p-3 shadow-lg md:inset-x-auto md:right-(--call-card-right) md:bottom-4 md:w-88">
+        <p className="font-medium">Your call note is not saved</p>
+        {noteEditor(note)}
+        <div className="flex gap-2">
+          <Button size="small" disabled={savingNote} onClick={() => void persistNote(note)}>{savingNote ? 'Saving…' : 'Save note'}</Button>
+          <Button size="small" tone="secondary" disabled={savingNote} onClick={() => { setNote(null); setNoteError(null); }}>Discard</Button>
+        </div>
+      </section>
+    );
+  }
+
   // One live presentation owns the call: the pop-out window when it is open, else the Dialer page when it is hosting, else the dock.
   if (placement === 'dock' && !container && popout?.inlineHost) return null;
   if (placement === 'console' && container) return null;
 
   if (incoming) {
+    const caller = formatPhoneForDisplay(activeCall?.contactLabel ?? 'Unknown caller');
     return renderSurface(
-      <div
+      <section
         data-slot="live-call"
         data-phase="incoming"
-        style={placement === 'dock' ? MOBILE_NAV_HEIGHT_STYLE : undefined}
+        aria-label="Incoming call"
+        style={surfaceStyle}
         className={cx(surfaceClass, 'flex flex-wrap items-center justify-between gap-3')}
       >
-        <span className={roomy ? 'text-lg font-semibold' : 'font-medium'}>Incoming call</span>
-        <div className="flex gap-2">
+        <div role="alert" className="min-w-0">
+          <p className="text-sm text-muted">Incoming call</p>
+          <p className={cx('break-words font-semibold', roomy ? 'text-lg' : undefined)}>{caller}</p>
+          {activeCall?.contact ? <p className="break-words text-sm text-muted">{[activeCall.contact.companyName, activeCall.contact.phone ? formatPhoneForDisplay(activeCall.contact.phone) : null].filter(Boolean).join(' · ')}</p> : null}
+        </div>
+        <div className={card ? 'grid w-full grid-cols-2 gap-2' : 'flex gap-2'}>
           <Button tone="primary" className={roomy ? 'h-11 px-5' : undefined} onClick={incoming.accept}><Phone aria-hidden /> Answer</Button>
           <Button tone="danger" className={roomy ? 'h-11 px-5' : undefined} onClick={incoming.reject}><PhoneOff aria-hidden /> Decline</Button>
         </div>
-      </div>
+      </section>
     );
   }
 
@@ -223,9 +359,9 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
   };
 
   const controlSize = roomy ? 'default' : 'small';
-  const tile = roomy ? 'h-16 flex-col gap-1 text-xs [&_svg]:size-5' : undefined;
+  const tile = roomy ? 'h-16 flex-col gap-1 text-xs [&_svg]:size-5' : 'h-14 flex-col gap-1 px-1 text-xs';
   const who = contactName ?? activeCall.contactLabel;
-  const name = formatPhoneForDisplay(who ?? 'Call');
+  const name = formatPhoneForDisplay(who ?? (activeCall.direction === 'incoming' ? 'Unknown caller' : 'Call'));
   const direction = activeCall.direction === 'outgoing' ? 'Outgoing' : 'Incoming';
   // Two clocks, never added together: how long it has rung, then how long they have talked.
   const answeredAt = activeCall.answeredAt ?? null;
@@ -241,13 +377,15 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
   );
 
   return renderSurface(
-    <div
+    <section
       data-slot="live-call"
       data-phase={phase}
-      style={placement === 'dock' ? MOBILE_NAV_HEIGHT_STYLE : undefined}
+      data-size={card ? size : undefined}
+      aria-label="Live call"
+      style={surfaceStyle}
       className={surfaceClass}
     >
-      <div className={roomy ? 'flex flex-col gap-5' : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2'}>
+      <div className={roomy ? 'flex flex-col gap-5' : 'flex flex-col gap-3'}>
         {roomy ? (
           // Who, where the call stands and its clock read as one line of identity, as the ended call does.
           <div className="flex min-w-0 items-center gap-4">
@@ -264,16 +402,31 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
             </div>
           </div>
         ) : (
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">{name}</span>
-              {pills}
+          <div className="flex min-w-0 items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium" title={name}>{name}</p>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted tabular-nums">
+                <span aria-label={timeLabel} data-slot="call-clock" data-clock={talking ? 'talk' : 'ring'}>{duration}</span>
+                {pills}
+              </div>
+              {!minimized ? <p className="text-sm text-muted">{direction}{fromLine ? ` · ${fromLine}` : ''}</p> : null}
             </div>
-            <div className="text-sm text-muted tabular-nums"><span aria-label={timeLabel} data-slot="call-clock" data-clock={talking ? 'talk' : 'ring'}>{duration}</span> · {direction}{fromLine ? ` · ${fromLine}` : ''}</div>
+            {minimized ? (
+              <div role="group" aria-label="Call controls" className="flex shrink-0 gap-1">
+                <Button tone="secondary" size="small" onClick={toggleMute} aria-pressed={activeCall.muted} aria-label={activeCall.muted ? 'Unmute' : 'Mute'} title={activeCall.muted ? 'Unmute' : 'Mute'}>{activeCall.muted ? <MicOff aria-hidden /> : <Mic aria-hidden />}</Button>
+                <Button tone="danger" size="small" disabled={pending === 'leave'} onClick={leaveOrEnd} aria-label={staying ? 'Leave call' : 'End call'} title={staying ? 'Leave call' : 'End call'}><PhoneOff aria-hidden /></Button>
+              </div>
+            ) : popout ? (
+              <Button tone="ghost" size="small" data-dialer-popout-trigger aria-label="Pop out dialer" title="Pop out dialer" onClick={() => popout.open()}><ExternalLink aria-hidden /></Button>
+            ) : null}
+            {/* One button in both sizes, so focus stays on it when it is pressed. */}
+            <Button key="size" tone="ghost" size="small" aria-label={minimized ? 'Show call controls' : 'Minimize call'} title={minimized ? 'Show call controls' : 'Minimize call'} onClick={() => { setPanel(null); setSize(minimized ? 'normal' : 'minimized'); }}>
+              {minimized ? <ChevronUp aria-hidden /> : <Minus aria-hidden />}
+            </Button>
           </div>
         )}
 
-        <div role="group" aria-label="Call controls" className={roomy ? 'grid grid-cols-3 gap-2 @min-[34rem]/calling:grid-cols-6' : 'flex flex-wrap items-center gap-2'}>
+        {!minimized ? <div role="group" aria-label="Call controls" className={roomy ? 'grid grid-cols-3 gap-2 @min-[34rem]/calling:grid-cols-6' : 'grid grid-cols-3 gap-2'}>
           <Button tone="secondary" size={controlSize} className={tile} onClick={toggleMute} aria-pressed={activeCall.muted}>
             {activeCall.muted ? <MicOff aria-hidden /> : <Mic aria-hidden />} {activeCall.muted ? 'Unmute' : 'Mute'}
           </Button>
@@ -308,11 +461,10 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
           <Button tone="danger" size={controlSize} className={tile} disabled={pending === 'leave'} onClick={leaveOrEnd}>
             <PhoneOff aria-hidden /> {staying ? 'Leave call' : 'End call'}
           </Button>
-          {!container && popout && placement === 'dock' ? <Button tone="secondary" size="small" data-dialer-popout-trigger onClick={() => popout.open()}><ExternalLink aria-hidden /> Pop out dialer</Button> : null}
-        </div>
+        </div> : null}
       </div>
 
-      {transferring && callId ? (
+      {transferring && callId && !minimized ? (
         <div role="status" className={cx('flex flex-wrap items-center gap-2 text-sm', roomy ? 'mt-4' : 'mt-2')}>
           <span className="min-w-0 flex-1 text-muted">
             {target.status === 'in_progress' ? 'The person you are transferring to is on the line. The caller is on hold.' : 'Ringing the person you are transferring to. The caller is on hold.'}
@@ -374,7 +526,7 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
         </div>
       ) : null}
 
-      {live.length > 0 ? (
+      {live.length > 0 && !minimized ? (
         <ul className={cx('flex flex-wrap gap-2 text-sm', roomy ? 'mt-4' : 'mt-2')} aria-label="Who is on this call">
           {live.map((participant) => (
             <li key={participant.id} className="flex items-center gap-2 rounded border border-border px-2 py-1">
@@ -397,6 +549,25 @@ export function ActiveCallDock({ organizationId, placement = 'dock', contactName
 
       {error || actionError ? <ErrorText role="alert" className="mt-2">{error ?? actionError}</ErrorText> : null}
       {!container && popout?.error && placement === 'dock' ? <ErrorText className="mt-2">{popout.error}</ErrorText> : null}
-    </div>
+
+      {card && !minimized ? (
+        <div className="mt-3 flex flex-col gap-3 border-t border-border pt-2">
+          <Button tone="ghost" size="small" className="-ml-2 w-fit" aria-expanded={expanded} onClick={() => setSize(expanded ? 'normal' : 'expanded')}>
+            {expanded ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />} Contact and notes
+          </Button>
+          {expanded ? (
+            <>
+              <CallContactDetails organizationId={organizationId} contact={context && context.callId === callId ? context.contact : activeCall.contact ?? null} context={context && context.callId === callId ? context : null} />
+              {note && note.callId === callId ? (
+                <>
+                  {noteEditor(note)}
+                  <Button size="small" className="w-fit" disabled={savingNote || !unsaved} onClick={() => void persistNote(note)}>{savingNote ? 'Saving…' : unsaved ? 'Save note' : 'Note saved'}</Button>
+                </>
+              ) : !callId ? <Hint>Add notes from call history when this call ends.</Hint> : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
   );
 }

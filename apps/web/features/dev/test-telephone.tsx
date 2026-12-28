@@ -22,7 +22,8 @@ export function TestTelephone({ callId, contactLabel, customerId = null, state: 
     status: 'ready',
     error: null,
     // It rang for twelve seconds and has been answered since, so the two clocks can be told apart.
-    activeCall: onCall ? { status: state === 'ringing' ? 'ringing' : 'in_progress', direction: 'outgoing', muted, startedAt, answeredAt: state === 'ringing' ? null : startedAt + 12_000, fromNumber: null, callId, contactLabel, customerId } : null,
+    activeCall: onCall ? { status: state === 'ringing' ? 'ringing' : 'in_progress', direction: 'outgoing', muted, startedAt, answeredAt: state === 'ringing' ? null : startedAt + 12_000, fromNumber: null, callId, contactLabel, customerId }
+      : state === 'incoming' ? { status: 'ringing', direction: 'incoming', muted: false, startedAt, answeredAt: null, callId: null, contactLabel, customerId } : null,
     ended: state === 'ended' ? { callId, contactLabel, customerId, direction: 'outgoing', ringSeconds: 12, durationSeconds: 125 } : null,
     dismissEnded: () => setState('idle'),
     incoming: state === 'incoming' ? { accept: () => setState('connected'), reject: () => setState('idle') } : null,

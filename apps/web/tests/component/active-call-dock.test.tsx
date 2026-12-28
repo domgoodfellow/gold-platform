@@ -32,6 +32,8 @@ const actions = vi.hoisted(() => ({
   warmTransferAction: vi.fn(),
 }));
 vi.mock('@/features/communications/voice/conference-actions', () => actions);
+const voice = vi.hoisted(() => ({ callContactContext: vi.fn(), endedCallRecord: vi.fn(), wrapUpCallAction: vi.fn() }));
+vi.mock('@/features/communications/voice/actions', () => voice);
 
 const ORG = 'org-1';
 const CALL = 'call-1';
@@ -80,7 +82,7 @@ function renderDock(participants: Participant[], call: Partial<ActiveCall> = {})
 }
 
 beforeEach(() => {
-  for (const fn of [...Object.values(actions), ...Object.values(device)]) fn.mockReset();
+  for (const fn of [...Object.values(actions), ...Object.values(device), ...Object.values(voice)]) fn.mockReset();
 });
 afterEach(cleanup);
 
@@ -98,11 +100,12 @@ describe('the live call bar', () => {
     expect(roster).toHaveTextContent('Ringing');
   });
 
-  it('sits above the phone navigation bar rather than over it', () => {
+  it('floats in the corner, above a phone navigation bar where a shell draws one', () => {
     renderDock([own, caller]);
-    const bar = screen.getByRole('button', { name: /End call/ }).closest('[class*="fixed"]');
-    expect(bar?.className).toMatch(/bottom-\(--mobile-nav-height\)/);
-    expect(bar?.className).toMatch(/md:bottom-0/);
+    const surface = screen.getByRole('region', { name: 'Live call' });
+    expect(surface.className).toContain('var(--mobile-nav-height,0px)');
+    expect(surface.className).toContain('md:right-(--call-card-right)');
+    expect(surface.className).not.toMatch(/inset-x-0/);
   });
 
   describe('leaving and ending are different things', () => {
@@ -399,5 +402,97 @@ describe('one live presentation owns the call', () => {
       </TelephoneDeviceContext.Provider>,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('the floating card', () => {
+  type Call = Partial<ActiveCall> | null;
+  const session = (call: Call, over: Partial<TelephoneDeviceContextValue> = {}) => ({
+    status: 'ready', error: null, incoming: null, prepare: vi.fn(), ringHere: false, ringState: 'off', setRingHere: vi.fn(), connectToRoom: vi.fn(), ...device,
+    activeCall: call ? { status: 'in_progress', direction: 'outgoing', muted: false, startedAt: Date.now(), callId: CALL, contactLabel: 'Ada Lovelace', ...call } : null, ...over,
+  }) as TelephoneDeviceContextValue;
+  const dock = (value: TelephoneDeviceContextValue) => <TelephoneDeviceContext.Provider value={value}><ActiveCallDock organizationId={ORG} /></TelephoneDeviceContext.Provider>;
+  const record = (over: object = {}) => ({ id: CALL, status: 'in_progress', note: '', outcome: null, ringSeconds: null, talkSeconds: null, ...over });
+  beforeEach(() => {
+    actions.listCallParticipantsAction.mockResolvedValue({ ok: true, data: { participants: [own, caller], ownMembershipId: ME } });
+    voice.callContactContext.mockResolvedValue({ callId: CALL, contact: { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.test', phone: '+14165550142', companyName: 'Engines Ltd', title: 'Owner' }, recentCalls: [{ id: 'r1', inbound: true, status: 'Missed', tone: 'danger', detail: 'Dec 15' }] });
+    voice.endedCallRecord.mockResolvedValue(record());
+    voice.wrapUpCallAction.mockResolvedValue({ error: null });
+  });
+
+  it('minimizes to who, the clock, mute and hanging up, and comes back with every control', async () => {
+    const user = userEvent.setup();
+    render(dock(session({})));
+    await screen.findByRole('button', { name: 'Hold caller' });
+    await user.click(screen.getByRole('button', { name: 'Minimize call' }));
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ringing time')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Hold caller' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Keypad' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Mute' }));
+    expect(device.toggleMute).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'End call' }));
+    expect(device.hangUp).toHaveBeenCalled();
+    const restore = screen.getByRole('button', { name: 'Show call controls' });
+    restore.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Minimize call' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Hold caller' })).toBeInTheDocument();
+  });
+
+  it('reads the contact and the note only once expanded, and saves the note without touching the outcome', async () => {
+    const user = userEvent.setup();
+    voice.endedCallRecord.mockResolvedValue(record({ outcome: { id: 'won', name: 'Booked', reached: true } }));
+    render(dock(session({})));
+    expect(voice.callContactContext).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Contact and notes' }));
+    expect(await screen.findByText('Owner, Engines Ltd')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open contact' })).toHaveAttribute('href', `/organizations/${ORG}/crm/contacts/ada`);
+    expect(screen.getByRole('list', { name: 'Recent calls' })).toHaveTextContent('Missed · Dec 15');
+    await user.type(await screen.findByLabelText('Notes'), 'Wants a quote');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Note saved' })).toBeDisabled());
+    const sent = voice.wrapUpCallAction.mock.calls[0][1] as FormData;
+    expect(Object.fromEntries(sent)).toEqual({ organizationId: ORG, callId: CALL, outcomeId: 'won', note: 'Wants a quote' });
+  });
+
+  it('saves what was typed when the call ends, keeping a note written elsewhere meanwhile', async () => {
+    const user = userEvent.setup();
+    const app = render(dock(session({})));
+    await user.click(screen.getByRole('button', { name: 'Contact and notes' }));
+    await user.type(await screen.findByLabelText('Notes'), 'Mine');
+    voice.endedCallRecord.mockResolvedValue(record({ note: 'Theirs' }));
+    app.rerender(dock(session(null)));
+    await waitFor(() => expect(voice.wrapUpCallAction).toHaveBeenCalledTimes(1));
+    expect((voice.wrapUpCallAction.mock.calls[0][1] as FormData).get('note')).toBe('Theirs\nMine');
+    await waitFor(() => expect(app.container).toBeEmptyDOMElement());
+  });
+
+  it('keeps a note that could not be saved on screen until it is saved or discarded', async () => {
+    const user = userEvent.setup();
+    const app = render(dock(session({})));
+    await user.click(screen.getByRole('button', { name: 'Contact and notes' }));
+    await user.type(await screen.findByLabelText('Notes'), 'Mine');
+    voice.wrapUpCallAction.mockResolvedValue({ error: 'No connection.' });
+    app.rerender(dock(session(null)));
+    expect(await screen.findByRole('region', { name: 'Unsaved call note' })).toHaveTextContent('No connection.');
+    expect(screen.getByLabelText('Notes')).toHaveValue('Mine');
+    expect(voice.wrapUpCallAction).toHaveBeenCalledTimes(1);
+    voice.wrapUpCallAction.mockResolvedValue({ error: null });
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    await waitFor(() => expect(app.container).toBeEmptyDOMElement());
+  });
+
+  it('names an incoming caller, and says so when the number was withheld, at any size', async () => {
+    const incoming = { accept: vi.fn(), reject: vi.fn() };
+    const call = { direction: 'incoming', status: 'ringing', callId: null } as const;
+    const app = render(dock(session({ ...call, contactLabel: '+14165550142' }, { incoming })));
+    expect(screen.getByRole('alert')).toHaveTextContent('Incoming call(416)555-0142');
+    app.rerender(dock(session({ ...call, contactLabel: 'Ada Lovelace', contact: { id: 'ada', name: 'Ada Lovelace', email: null, phone: '+14165550142', companyName: 'Engines Ltd' } }, { incoming })));
+    expect(screen.getByRole('alert')).toHaveTextContent('Ada LovelaceEngines Ltd · (416)555-0142');
+    app.rerender(dock(session({ ...call, contactLabel: null }, { incoming })));
+    expect(screen.getByRole('alert')).toHaveTextContent('Unknown caller');
+    await userEvent.click(screen.getByRole('button', { name: 'Answer' }));
+    expect(incoming.accept).toHaveBeenCalled();
   });
 });

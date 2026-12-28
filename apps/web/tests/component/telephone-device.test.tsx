@@ -27,6 +27,7 @@ class FakeCall extends Emitter {
   disconnect = vi.fn(() => this.emit('disconnect'));
   mute = vi.fn();
   isMuted = () => this.muted;
+  parameters: Record<string, string> = {};
   sendDigits = vi.fn();
 }
 carrier.Call = FakeCall;
@@ -44,6 +45,9 @@ vi.mock('@/features/communications/voice/conference-actions', () => ({
   mintBrowserTokenAction: vi.fn().mockResolvedValue({ ok: true, data: { token: 'token' } }),
 }));
 
+const match = vi.hoisted(() => vi.fn());
+vi.mock('@/features/communications/voice/actions', () => ({ matchDialerContact: match }));
+
 let session: TelephoneDeviceContextValue;
 /** Hands the session's current value to the test after each render. */
 function Probe() {
@@ -58,7 +62,7 @@ const device = () => carrier.device as FakeDevice;
 const T0 = Date.parse('2026-11-15T15:00:00Z');
 const at = (seconds: number) => vi.setSystemTime(T0 + seconds * 1000);
 
-beforeEach(() => { vi.useFakeTimers(); at(0); carrier.device = null; carrier.connectError = null; window.localStorage.clear(); });
+beforeEach(() => { vi.useFakeTimers(); at(0); carrier.device = null; carrier.connectError = null; window.localStorage.clear(); match.mockReset().mockResolvedValue({ state: 'none' }); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 async function place(meta: { fromNumber?: string } = {}) {
@@ -197,3 +201,51 @@ describe('ringing this browser', () => {
   });
 });
 
+describe('who is calling, and a caller who gives up', () => {
+  const ring = async (from: string) => {
+    start();
+    await act(async () => { session.setRingHere(true); });
+    const call = new FakeCall();
+    call.parameters = { From: from };
+    await act(async () => { device().emit('incoming', call); });
+    return call;
+  };
+
+  it('stops ringing when the caller hangs up first', async () => {
+    const call = await ring('+14165550142');
+    expect(session.incoming).not.toBeNull();
+    act(() => call.emit('cancel'));
+    expect(session.incoming).toBeNull();
+    expect(session.activeCall).toBeNull();
+    expect(session.ended ?? null).toBeNull();
+  });
+
+  it('shows the number at once and the contact when exactly one has it, and keeps them once answered', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    match.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    await ring('+14165550142');
+    expect(match).toHaveBeenCalledWith('org', '+14165550142');
+    expect(session.activeCall).toMatchObject({ direction: 'incoming', contactLabel: '+14165550142' });
+    await act(async () => { answer({ state: 'matched', contact: { id: 'ada', name: 'Ada Lovelace', email: null, phone: '+14165550142' } }); });
+    expect(session.activeCall).toMatchObject({ contactLabel: 'Ada Lovelace', customerId: 'ada' });
+    act(() => session.incoming!.accept());
+    expect(session.incoming).toBeNull();
+    expect(session.activeCall).toMatchObject({ status: 'in_progress', contactLabel: 'Ada Lovelace' });
+  });
+
+  it('matches nobody for a withheld number, and never puts one caller’s name on the next call', async () => {
+    const withheld = await ring('anonymous');
+    expect(match).not.toHaveBeenCalled();
+    expect(session.activeCall).toMatchObject({ contactLabel: null });
+    act(() => withheld.emit('cancel'));
+    let late: (value: unknown) => void = () => undefined;
+    match.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    const first = new FakeCall(); first.parameters = { From: '+14165550142' };
+    await act(async () => { device().emit('incoming', first); });
+    act(() => first.emit('cancel'));
+    const second = new FakeCall(); second.parameters = { From: '+14165550199' };
+    await act(async () => { device().emit('incoming', second); });
+    await act(async () => { late({ state: 'matched', contact: { id: 'ada', name: 'Ada Lovelace', email: null, phone: '+14165550142' } }); });
+    expect(session.activeCall).toMatchObject({ contactLabel: '+14165550199' });
+  });
+});

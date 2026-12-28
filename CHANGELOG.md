@@ -32,6 +32,11 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-28
+
+- **A call floats beside your work.** Away from the Dialer, a live call is a small card in the corner. It minimizes to the name, the clock, mute and End call, and opens out to the contact's details and a note, which is saved even if the call ends first.
+- **An incoming call says who it is.** It shows the contact's name, or the number, and goes away when the caller hangs up before you answer.
+
 ## 2026-12-27
 
 - **Workflows run for every business whose Plan includes them.** Before, a business entitled only by its Plan could switch a workflow on and it never ran. Such workflows are now switched off and marked "Off for review", so none starts by surprise. Database update `20261227140000`; run its preflight, then apply it before deploying.

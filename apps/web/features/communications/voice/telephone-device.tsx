@@ -4,6 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { NavigationActivityContext } from '@/components/navigation/activity-context';
 import { Device, type Call } from '@twilio/voice-sdk';
 import { mintBrowserTokenAction } from '@/features/communications/voice/conference-actions';
+import { matchDialerContact } from '@/features/communications/voice/actions';
+import { normalizePhoneNumber } from '@/lib/phone';
+import type { CallContact } from '@/lib/domain/reception/calls';
 
 /**
  * The one Twilio `Device` this browser tab holds, and the state a dock reads to draw itself.
@@ -68,7 +71,10 @@ export type ActiveCall = {
   fromNumber?: string | null;
   /** The business call this telephone belongs to — null for an incoming call until it is answered and identified server-side. */
   callId: string | null;
+  /** Who is on the other end: the contact's name once known, otherwise their number. Null for a caller who withheld it. */
   contactLabel: string | null;
+  /** For an incoming call, the one contact whose number is calling. Null when nobody, or more than one contact, has it. */
+  contact?: CallContact | null;
   /** The contact the call was placed to, when the number was theirs. Attribution belongs to the call, never to whichever list entry is highlighted. */
   customerId?: string | null;
 };
@@ -170,6 +176,7 @@ export function TelephoneDeviceProvider({ organizationId, children }: { organiza
       // joined the room; the other person answering is reported through `noteAnswered`.
       call.on('accept', () => update((prev) => (prev ? { ...prev, status: 'in_progress', answeredAt: direction === 'incoming' ? Date.now() : prev.answeredAt ?? null } : prev)));
       call.on('disconnect', () => {
+        setIncomingCall((waiting) => (waiting === call ? null : waiting));
         const last = current.current;
         callRef.current = null;
         update(null);
@@ -187,7 +194,9 @@ export function TelephoneDeviceProvider({ organizationId, children }: { organiza
           });
         }
       });
+      // The caller gave up, or somebody else answered: nothing is left here to answer.
       call.on('cancel', () => {
+        setIncomingCall((waiting) => (waiting === call ? null : waiting));
         callRef.current = null;
         update(null);
       });
@@ -230,6 +239,14 @@ export function TelephoneDeviceProvider({ organizationId, children }: { organiza
       device.on('incoming', (call) => {
         setIncomingCall(call);
         attachCallHandlers(call, 'incoming');
+        // A withheld number arrives as a word or a placeholder, which is no number to show or match.
+        const from = normalizePhoneNumber(call.parameters?.From ?? '');
+        if (!from) return;
+        update((prev) => (prev ? { ...prev, contactLabel: from } : prev));
+        void matchDialerContact(organizationId, from).then((match) => {
+          if (match.state !== 'matched' || callRef.current !== call) return;
+          update((prev) => (prev ? { ...prev, contactLabel: match.contact.name, customerId: match.contact.id, contact: match.contact } : prev));
+        }).catch(() => undefined);
       });
       setStatus('ready');
       return device;
@@ -239,7 +256,7 @@ export function TelephoneDeviceProvider({ organizationId, children }: { organiza
     // A failed attempt must not be remembered, or the telephone could never be retried.
     attempt.catch(() => { creation.current = null; });
     return attempt;
-  }, [organizationId, attachCallHandlers]);
+  }, [organizationId, attachCallHandlers, update]);
 
   const prepare = useCallback(async () => { await ensureDevice(); }, [ensureDevice]);
 

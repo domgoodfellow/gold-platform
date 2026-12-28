@@ -69,7 +69,7 @@ export function AppShell({
                 instead of growing it — and a flex container's own bottom padding is not part of that
                 overflow, so the last control sat flush against the scroll edge. The clearance is a real
                 trailing child instead, which is always part of what scrolls. */}
-            <div inert={pageCovered || undefined} className={cx('flex min-h-0 min-w-0 flex-1 flex-col', PAGE_PADDING, 'pb-0 sm:pb-0 lg:pb-0')}>
+            <div data-page-column="" inert={pageCovered || undefined} className={cx('flex min-h-0 min-w-0 flex-1 flex-col', PAGE_PADDING, 'pb-0 sm:pb-0 lg:pb-0')}>
               {children}
               <div aria-hidden className={cx('shrink-0', PAGE_BOTTOM_CLEARANCE, bottomBar ? PAGE_BOTTOM_CLEARANCE_WITH_NAV : undefined)} />
             </div>

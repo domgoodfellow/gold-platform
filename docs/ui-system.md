@@ -326,7 +326,7 @@ document reload. No cookies, localStorage or runtime CSS are preference authorit
 
 `AccountAppearance` reads under the caller's JWT and renders the semantic attributes during SSR.
 It wraps OrganizationShell (Administration included), personal Settings' organization/fallback
-frames, no-business onboarding and the signed-in invitation surface. The active-call dock sits
+frames, no-business onboarding and the signed-in invitation surface. The floating call card sits
 inside the same scope while telephone providers remain above the shell. Dialer popouts copy the
 validated account scope and observe saved updates. PageDrawer portals remain inside the existing
 workspace rail host; they require no second theme provider. Scoped Sonner reads `VisualScope`;
