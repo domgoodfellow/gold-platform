@@ -1,5 +1,6 @@
 """Cursor-based source reconciliation. File bytes are never copied by metadata synchronization."""
 from __future__ import annotations
+import re
 from dataclasses import dataclass
 from urllib.parse import quote, urlparse
 from app.providers.providers import UpstreamRefused
@@ -18,8 +19,36 @@ def _record(item, *, deleted=False):
         'metadata':item,'deleted':deleted}
 
 
-def _rows(values: list, key_column: int) -> list[dict]:
-    if len(values)>501: raise UpstreamRefused('This worksheet selection exceeds 500 rows. Select a smaller range.')
+# A Google worksheet is read in windows, because one request for tens of thousands of rows is slow enough to fail.
+SHEET_WINDOW = 5000
+SHEET_ROWS = 50_000
+_RANGE = re.compile(r'^(?:(?P<sheet>.+)!)?\$?(?P<first>[A-Za-z]{1,3})\$?(?P<top>[1-9]\d*)?:\$?(?P<last>[A-Za-z]{1,3})\$?(?P<bottom>[1-9]\d*)?$')
+
+
+def _google_values(provider, token: str, base: str, selected: str) -> list:
+    """Every row of the selection. Without a last row (`Contacts!A1:Z`) it reaches the end of the worksheet, so rows added later are included."""
+    asked=_RANGE.match(selected.strip())
+    if not asked: raise UpstreamRefused('Write the range like Contacts!A1:Z. Leave out the last row number to include new rows.')
+    sheets=[s['properties'] for s in provider._get(base,token,{'fields':'sheets.properties(title,gridProperties.rowCount)'}).get('sheets',[])]
+    title=asked['sheet']
+    if title and title.startswith("'") and title.endswith("'"): title=title[1:-1].replace("''","'")
+    sheet=next((s for s in sheets if title is None or s['title']==title),None)
+    if sheet is None: raise UpstreamRefused('That spreadsheet has no worksheet with this name.')
+    top=int(asked['top'] or 1);bottom=min(int(asked['bottom'] or sheet['gridProperties']['rowCount']),sheet['gridProperties']['rowCount'])
+    name=sheet['title'].replace("'","''")
+    values=[]
+    for start in range(top,bottom+1,SHEET_WINDOW):
+        end=min(start+SHEET_WINDOW-1,bottom)
+        window=quote(f"'{name}'!{asked['first']}{start}:{asked['last']}{end}",safe='')
+        read=provider._get(f'{base}/values/{window}',token).get('values',[])
+        # Google leaves out empty rows at the end of a window; blank rows are skipped anyway.
+        values.extend(read)
+        if len(values)>SHEET_ROWS+1: raise UpstreamRefused(f'This worksheet selection exceeds {SHEET_ROWS:,} rows. Select a smaller range.')
+    return values
+
+
+def _rows(values: list, key_column: int, limit: int = 500) -> list[dict]:
+    if len(values)>limit+1: raise UpstreamRefused(f'This worksheet selection exceeds {limit:,} rows. Select a smaller range.')
     if not values: return []
     headers=[str(value).strip() for value in values[0]]
     if not all(headers) or len(set(headers))!=len(headers):raise UpstreamRefused('Column names must be nonempty and unique before mapping rows.')
@@ -66,9 +95,8 @@ def read_page(provider, token: str, resource_type: str, external_id: str, cursor
         state={'page':next_page,'sync_token':cursor.get('sync_token')} if next_page else {'sync_token':result['nextSyncToken']}
         return SyncPage([_record(x,deleted=x.get('status')=='cancelled') for x in result.get('items',[])],state,not next_page,not cursor.get('sync_token'))
     if resource_type=='google_sheet':
-        selected=str(params.get('range') or 'Sheet1!A1:Z501')
-        result=provider._get(f'https://sheets.googleapis.com/v4/spreadsheets/{q(external_id)}/values/{q(selected)}',token)
-        return SyncPage(_rows(result.get('values',[]),int(params.get('key_column',0))),{},True,True)
+        values=_google_values(provider,token,f'https://sheets.googleapis.com/v4/spreadsheets/{q(external_id)}',str(params.get('range') or 'A1:Z'))
+        return SyncPage(_rows(values,int(params.get('key_column',0)),SHEET_ROWS),{},True,True)
     if resource_type in ('microsoft_drive_folder','microsoft_drive','microsoft_calendar'):
         if resource_type=='microsoft_calendar':
             start,end=params.get('start'),params.get('end')

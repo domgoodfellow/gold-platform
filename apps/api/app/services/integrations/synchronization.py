@@ -9,6 +9,10 @@ from app.services.integrations import credentials
 from app.services.integrations import calendar as calendar_service
 
 
+# Records sent to the database in one call; it stops any one call after a few seconds.
+COMMIT_RECORDS=500
+
+
 def synchronize(settings,resource_id):
     job=db._integration_rpc(settings,'claim_integration_resource_sync',{'p_resource_id':resource_id})
     if not job:return {'started':False,'message':'Synchronization is disabled or already running.'}
@@ -28,8 +32,18 @@ def synchronize(settings,resource_id):
             # Applied under the same lease, before the page is committed; repeating it changes nothing.
             try:calendar=calendar_service.reconcile(settings,resource_id,job['lease_id'],page.records)
             except RuntimeError as failure:raise ValidationError('Calendar changes could not be applied. They will be read again.') from failure
+        records=page.records
+        # A large worksheet is saved in parts. Only the last marks what has gone from the source, so a run
+        # that ends early removes nothing and the next one starts again.
+        while len(records)>COMMIT_RECORDS:
+            db._integration_rpc(settings,'commit_integration_resource_sync',{'p_resource_id':resource_id,'p_lease_id':job['lease_id'],
+                'p_records':records[:COMMIT_RECORDS],'p_cursor':job['cursor'],'p_complete':False,'p_snapshot':page.snapshot,'p_error':None,'p_restart':restarted})
+            records,restarted=records[COMMIT_RECORDS:],False
+            held_lease=db._integration_rpc(settings,'claim_integration_resource_sync',{'p_resource_id':resource_id})
+            if not held_lease:return {'started':True,'complete':False,'records':len(page.records)-len(records)}
+            job=held_lease
         db._integration_rpc(settings,'commit_integration_resource_sync',{'p_resource_id':resource_id,'p_lease_id':job['lease_id'],
-            'p_records':page.records,'p_cursor':page.cursor,'p_complete':page.complete,'p_snapshot':page.snapshot,'p_error':None,'p_restart':restarted})
+            'p_records':records,'p_cursor':page.cursor,'p_complete':page.complete,'p_snapshot':page.snapshot,'p_error':None,'p_restart':restarted})
         return {'started':True,'complete':page.complete,'records':len(page.records),**({'calendar':calendar} if calendar else {})}
     except (UpstreamRefused,ValidationError) as error:
         message=str(error)[:300]

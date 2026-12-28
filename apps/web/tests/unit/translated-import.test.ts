@@ -281,6 +281,15 @@ describe('the Workbench flat package', () => {
     expect(staging.people[0].normalized).toMatchObject({ name: 'Chris Ackerman', affiliation_title: 'Owner', company_source_key: staging.businesses[0].key });
     expect(staging.people[0].key).toContain(':id:person:abc:1');
   });
+
+  it('keeps a Do not call column added to it', () => {
+    const parsed = parseCsv(flat.split('\n').map((line, index) => `${line},${['do_not_call', 'false', 'true'][index]}`).join('\n'));
+    const inspection = inspectRows(parsed);
+    expect(inspection.discovery.workbenchPackage).toBe(true);
+    const { staging } = prepareTranslatedImport(expandRows(parsed.rows), { sourceName: 'contacts_flat.csv', plan: inspection.plan, definitions });
+    expect(staging.businesses[0].normalized.custom).not.toHaveProperty('do_not_call');
+    expect(staging.businesses[1].normalized.custom).toMatchObject({ do_not_call: true });
+  });
 });
 
 describe('the saved plan', () => {

@@ -46,6 +46,7 @@ Entries describe the product or operational change, not every file touched.
 - **The sidebar can be hidden completely.** Settings → Display → When the sidebar is closed. In All destinations, a workspace's name now opens its dashboard.
 - **Email, password and booking address change in a dialog**, one step at a time. Country, language and time zone are lists to pick from.
 - **Settings is grouped as You, Business, People and System**, with Invitations beside Members.
+- **A Google Sheet of up to 50,000 rows stays in sync.** The limit was 500. A range without a last row number, such as `Contacts!A1:Z`, takes in rows added later. Changes to contacts still wait for your review.
 - **An import of any size finishes.** Preparing and importing tens of thousands of rows used to stop part way, and Import had to be pressed once for every 100. Now a large file is prepared with its progress shown, and one Import runs the rest in the background. It can be stopped and started again without importing anything twice. Files up to 25 MB upload, compressed on the way. Database update `20261228150000`; apply it before deploying.
 - **Leads shows every lead.** CRM → Leads lists every contact marked Lead, however they arrived, with new website enquiries above them. Add or import leads there. Past enquiries are under Enquiries.
 - **Mark many contacts at once.** Tick contacts, or filter Contacts or Leads, and use Mark as… to set a lifecycle or temperature for all of them. Database update `20261228140000`; apply it before deploying.

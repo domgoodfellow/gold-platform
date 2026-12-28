@@ -690,15 +690,23 @@ export async function downloadImportFile(
     if(!resource||resource.status!=='active'||!['google_sheet','microsoft_workbook'].includes(resource.resource_type))return null;
     const sync=await getResourceSync(db,input.organizationId,input.resourceId);
     if(!sync?.last_success_at||sync.state!=='idle')throw new DomainError('Complete synchronization before mapping this worksheet.','integrations.sync_incomplete');
-    const {data,error}=await db.from('integration_resource_records').select('external_id,metadata').eq('organization_id',input.organizationId)
-      .eq('resource_id',input.resourceId).eq('deleted',false).order('external_id').limit(501);
-    if(error)throw fromDatabaseError(error, 'integrations.rows_read_failed');
-    if(!data?.length)return null;
+    const data:{external_id:string;metadata:unknown}[]=[];
+    for(let after='';;){
+      let query=db.from('integration_resource_records').select('external_id,metadata').eq('organization_id',input.organizationId)
+        .eq('resource_id',input.resourceId).eq('deleted',false);
+      if(after)query=query.gt('external_id',after);
+      const page=await query.order('external_id').limit(1000);
+      if(page.error)throw fromDatabaseError(page.error, 'integrations.rows_read_failed');
+      if(!page.data.length)break;
+      data.push(...page.data);
+      after=page.data[page.data.length-1].external_id;
+    }
+    if(!data.length)return null;
     const values=data.map(record=>record.metadata as {headers:string[];values:unknown[]});
     const headers=values[0].headers;
     if(!headers?.length||values.some(record=>JSON.stringify(record.headers)!==JSON.stringify(headers)))throw new DomainError('Worksheet columns changed. Synchronize again before mapping.','integrations.headers_changed');
     const rows=values.map((record,rowIndex)=>({...Object.fromEntries(headers.map((header,index)=>[header,String(record.values[index]??'')])), __source_record_id:data[rowIndex].external_id}));
-    return {headers,rows,sample:rows.slice(0,5),totalRows:rows.length,truncated:rows.length>500};
+    return {headers,rows,sample:rows.slice(0,5),totalRows:rows.length,truncated:false};
   }
 
   const { data: blob, error } = await db.storage.from(DOCUMENTS_BUCKET).download(path);

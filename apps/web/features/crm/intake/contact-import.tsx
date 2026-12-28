@@ -75,9 +75,9 @@ export function ContactImport({ organizationId, initialAccountId = '', oauthErro
           <label className="block text-sm">Spreadsheet<SelectField name="resourceId" value={sheet?.id ?? ''} onValueChange={setResourceId} className="mt-1 w-full" options={worksheets.map(sheet => ({ value: sheet.id, label: sheet.name }))} /></label>
           <div key={sheet?.id} className="space-y-4">
             {sheet?.type === 'microsoft_workbook' ? <label className="block text-sm">Worksheet<TextInput name="worksheet" required className="mt-1 w-full" placeholder="Contacts" /></label> : null}
-            <label className="block text-sm">Range<TextInput name="range" required className="mt-1 w-full" placeholder={sheet?.type === 'google_sheet' ? 'Contacts!A1:Z501' : 'A1:Z501'} /></label>
+            <label className="block text-sm">Range<TextInput name="range" required className="mt-1 w-full" placeholder={sheet?.type === 'google_sheet' ? 'Contacts!A1:Z' : 'A1:Z501'} /></label>
             <label className="block text-sm">Stable ID column<TextInput name="key_column" type="number" min={0} max={100} required className="mt-1 w-full" aria-describedby="import-key-help" /></label>
-            <p id="import-key-help" className="text-xs text-muted">Columns start at 0. Include the header row and up to 500 contact rows, each with its own ID.</p>
+            <p id="import-key-help" className="text-xs text-muted">Columns start at 0. Include the header row; each contact row needs its own ID. {sheet?.type === 'google_sheet' ? 'Leave out the last row number to include rows added later. Up to 50,000 rows.' : 'Up to 500 rows.'}</p>
           </div>
           <Button type="submit" disabled={pending}>{pending ? 'Reading worksheet…' : 'Continue to mapping'}</Button>
           <ErrorText role="alert">{state.error}</ErrorText>

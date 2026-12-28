@@ -158,7 +158,8 @@ export function discoverSource(rows: Record<string, string>[], headers: string[]
   for (const header of headers) if (!seen.has(header)) { seen.add(header); columns.push(header); }
   for (const row of rows) for (const key of Object.keys(row)) if (!seen.has(key)) { seen.add(key); columns.push(key); }
   const workbenchPackage = isWorkbenchFlatPackage(headers);
-  const mapping = workbenchPackage ? { ...WORKBENCH_FLAT_MAPPING } : suggestConceptMapping(columns);
+  // The package has no Do not call column of its own; one added to it is never passed over.
+  const mapping = workbenchPackage ? { ...WORKBENCH_FLAT_MAPPING, ...(headers.includes('do_not_call') ? { do_not_call: 'do_not_call' } : {}) } : suggestConceptMapping(columns);
   const personColumn = mapping.person_name;
   const profiles: ColumnProfile[] = columns.map((name) => {
     const sensitive = isSensitiveColumn(name);
