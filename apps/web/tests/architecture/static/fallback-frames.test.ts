@@ -151,7 +151,7 @@ describe('phone navigation uses the one projected sidebar', () => {
 
   it('reaches Business and Platform through Menu rather than crowding the bar', () => {
     expect(bar).toContain('<ContextSwitcher');
-    expect(shell).toContain('navigationTrigger="always"');
+    expect(shell).toMatch(/<WorkspaceHeader\s+navigationTrigger\b/);
   });
 
   it('Administration is offered only from server-resolved facts, inside the one shell', () => {
@@ -184,12 +184,12 @@ describe('phone navigation uses the one projected sidebar', () => {
 describe('the shared mobile sidebar trigger', () => {
   it('organization and platform use the header trigger without a bottom bar', () => {
     const shell = read('features/shell/org-shell.tsx');
-    expect(shell).toContain('navigationTrigger="always"');
+    expect(shell).toMatch(/<WorkspaceHeader\s+navigationTrigger\b/);
     expect(shell).not.toContain('bottomBar=');
     expect(read('components/headers/workspace-header.tsx')).toContain('order-last md:order-none');
   });
   it('personal and fallback frames retain their shared navigation trigger', () => {
-    expect(read('features/account/global-fallback-shell.tsx')).toContain('navigationTrigger="always"');
+    expect(read('features/account/global-fallback-shell.tsx')).toMatch(/<WorkspaceHeader\s+navigationTrigger\b/);
   });
 });
 

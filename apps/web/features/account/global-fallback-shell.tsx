@@ -63,7 +63,7 @@ export async function GlobalFallbackShell({ children }: { children: (recovery: R
           }))}
         />
       }
-      header={<WorkspaceHeader navigationTrigger="always" />}
+      header={<WorkspaceHeader navigationTrigger />}
       agent={<AccountAgentRail />}
     >
       {children(recovery)}

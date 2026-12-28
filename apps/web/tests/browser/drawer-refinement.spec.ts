@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
-import { OWNER_STORAGE_STATE, loadDemoContext } from './helpers';
+import { OWNER_STORAGE_STATE, loadDemoContext, openAccountPanel } from './helpers';
 import { populateFinanceBusiness, signInOwner } from './finance-fixtures';
 import { guardedShot } from './visual-guard';
 
@@ -115,7 +115,7 @@ test('drawers preserve the collection, contextual Activity, resizing and phone a
     await expect(activity.getByRole('heading', { name: 'Activity', exact: true })).toBeVisible();
   }
   await activity.getByRole('button', { name: 'Close', exact: true }).click();
-  await page.getByRole('button', { name: 'Organization activity' }).click();
+  await openAccountPanel(page, 'Activity');
   const globalActivity = page.getByRole('dialog', { name: 'Organization activity' });
   await expect(globalActivity.getByText('Loading activity...')).toHaveCount(0);
   await guardedShot(page, { url: /^\/organizations\//, content: globalActivity }, { path: path.join(out, 'organization-activity-1440.png') });

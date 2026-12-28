@@ -17,6 +17,9 @@ import { listInbox } from '@/lib/domain/reception/inbox';
 import { readFinanceInvoices, readFinanceSummary } from '@/lib/domain/billing/finance-reads';
 import { readFinancialTotals } from '@/lib/domain/reporting/financials';
 import { deploymentReadiness } from '@/lib/domain/ai/agents';
+import { listConnections } from '@/lib/domain/integrations/connections';
+import { listConnectors } from '@/lib/domain/integrations/connectors';
+import { settingsScopeHref } from '@/lib/route/settings';
 import { configTarget, configTargetOffered } from '@/lib/navigation/workspaces';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
@@ -400,5 +403,22 @@ export async function readStudioHome(c: ReadContext): Promise<HomeSourceData> {
   }
   d.health.push({ key: 'website', source: 'Studio', state: live.length ? 'Website published' : 'No published website', detail: revisions.some(r => !r.client) ? live.length ? 'Unpublished changes are waiting.' : 'A version is waiting; nothing is published yet.' : live.length ? 'Up to date.' : 'Nothing published yet.', href: `${base}/website`, warning: !live.length });
   d.activity = live.filter(r => r.published_at && r.published_at >= homePeriod(c.date, c.timezone, 'week').since && r.published_at < homePeriod(c.date, c.timezone, 'week').until).map(r => ({ key: `Studio:published:${r.id}`, source: 'Studio', title: `Website version ${r.revision_number} published`, at: r.published_at!, href: `${base}/website`, recordKey: `Studio:website-revision:${r.id}` }));
+  return d;
+}
+
+/** Connected accounts whose sign-in stopped working. Status only: no credential and no provider detail. */
+export async function readConnectionProblems(c: ReadContext): Promise<HomeSourceData> {
+  const d = emptySource('Settings');
+  if (c.query.scope !== 'organization' || c.query.attention === 'overdue') return d;
+  const broken = (await listConnections(c.db, { organizationId: c.organizationId })).filter(connection => connection.status === 'needs_attention');
+  if (!broken.length) return d;
+  const connectors = new Map((await listConnectors(c.db)).map(connector => [connector.key, connector]));
+  const manage = settingsScopeHref('connections', c.organizationId);
+  d.attention = broken.map(connection => {
+    const connector = connectors.get(connection.connectorKey);
+    const href = connector?.connectionMethod === 'mcp' ? `/organizations/${c.organizationId}/settings/mcp` : `${manage}/${connection.id}`;
+    return attentionItem(c, 'Settings', 'connection', connection.id, `Reconnect ${connection.accountLabel ?? connector?.name ?? 'an account'}`, `${connector?.name ?? 'Connected account'} stopped working`, href, { kind: 'problem', urgency: 'high' });
+  });
+  d.categories.push({ key: 'connection', label: broken.length === 1 ? 'Connection to fix' : 'Connections to fix', total: broken.length, href: manage });
   return d;
 }

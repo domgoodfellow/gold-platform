@@ -133,42 +133,23 @@ describe('Administration inside GildOps', () => {
   });
 });
 
-describe('workspace header icon utilities', () => {
-  it('keeps visible controls icon-only, accessible and keyboard operable', async () => {
+describe('the application bar', () => {
+  it('holds Agent and no other control: Team, Connections, Setup, Activity and Help are elsewhere', async () => {
     const user = userEvent.setup();
-    render(
-      <TooltipProvider delayDuration={0}>
-        <WorkspaceRailProvider>
-          <WorkspaceHeader utilities={[
-            { key: 'team', label: 'Team', href: '/organizations/gold/settings/access' },
-            { key: 'connections', label: 'Connections', href: '/organizations/gold/settings/connections' },
-          ]} />
-        </WorkspaceRailProvider>
-      </TooltipProvider>,
-    );
-    const team = screen.getByRole('link', { name: 'Team' });
-    const connections = screen.getByRole('link', { name: 'Connections' });
+    render(<TooltipProvider delayDuration={0}><WorkspaceRailProvider organizationActivity={<p>Feed</p>} organizationHelp={<p>Help</p>}><WorkspaceHeader /></WorkspaceRailProvider></TooltipProvider>);
     const agent = screen.getByRole('button', { name: 'Agent' });
-    expect(agent).not.toHaveAttribute('href');
-    expect(agent.querySelector('svg')).toHaveClass('lucide-bot');
-    expect(screen.queryByRole('link', { name: 'Agent' })).not.toBeInTheDocument();
-    for (const control of [team, connections, agent]) {
-      expect(control.textContent).toBe('');
-      expect(control.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-      await user.tab();
-      expect(control).toHaveFocus();
-    }
-    expect(team).toHaveAttribute('href', '/organizations/gold/settings/access');
-    expect(connections).toHaveAttribute('href', '/organizations/gold/settings/connections');
+    expect(screen.getAllByRole('button')).toEqual([agent]);
+    expect(screen.queryAllByRole('link')).toEqual([]);
+    expect(agent.textContent).toBe('');
+    expect(agent.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    await user.tab();
+    expect(agent).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(agent).toHaveAttribute('aria-pressed', 'true');
     await user.keyboard(' ');
     expect(agent).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
   });
 });
-
 
 describe('contextual sidebar rendering', () => {
   it('selects Contacts or Pipeline for CRM editors without a duplicate Settings branch', () => {

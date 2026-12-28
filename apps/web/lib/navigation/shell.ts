@@ -1,5 +1,4 @@
 import { organizationIdFromPath } from '@/lib/route/platform-context';
-import { settingsScopeHref } from '@/lib/route/settings';
 import {
   AREAS,
   CONFIG_TARGETS,
@@ -9,9 +8,7 @@ import {
   areaRelevantToShape,
   areaVisibleTo,
   areaPathOpen,
-  configTarget,
   configTargetForHref,
-  configTargetOffered,
   workspaceConfigureItems,
   workspaceConfigurationHref,
   workspaceConfigurationOwner,
@@ -208,19 +205,6 @@ export function topLevelSections(sections: readonly ShellSection[]): ShellSectio
   return sections
     .map((section) => ({ ...section, items: section.items.filter((item) => !item.contextOnly) }))
     .filter((section) => section.items.length > 0);
-}
-
-export type HeaderUtility = { key: 'team' | 'connections'; label: string; href: string };
-
-/** Organization utility offers use the same configuration eligibility as Settings. */
-export function projectHeaderUtilities(input: ShellInput): HeaderUtility[] {
-  const gate = input;
-  const team = configTargetOffered(configTarget('team'), gate);
-  const connections = configTargetOffered(configTarget('integrations'), gate);
-  return [
-    ...(team ? [{ key: 'team' as const, label: 'Team', href: settingsScopeHref('access', input.organizationId) }] : []),
-    ...(connections ? [{ key: 'connections' as const, label: 'Connections', href: settingsScopeHref('connections', input.organizationId) }] : []),
-  ];
 }
 
 export function projectShell(input: ShellInput): ShellSection[] {

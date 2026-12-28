@@ -1084,7 +1084,7 @@ The entered-workspace sidebar, with its phone sheet and page-location menu, is t
 
 The organization header carries no Calendar shortcut (ADR-050). Calendar is a shared primary destination, with contextual workspace links and previews targeting its filtered canonical route (ADR-052). Native event creation explicitly chooses workspace provenance. No notification control is shown until an operator notification read model exists.
 
-Connect is an organization utility over canonical Connections, available in the shared header at desktop, tablet and phone widths when the member may manage connections. It uses a compact stack of actual account connector marks, a Connect label where space permits and an accessible name on every width. An empty account collection uses the generic connection glyph, without suggesting that an account exists. A warning dot accompanies a readable needs-attention or unavailable status; disconnected accounts remain distinct from broken accounts. The touch/keyboard popover groups relevant accounts before other organization accounts, supports Escape and focus return, and fits the viewport with internal scrolling. Its contents and management actions come from the Connections projection, not workspace navigation or platform-provider state. Other utilities and the phone Menu retain their existing owners and order.
+The organization header holds the navigation toggle, the page's location and Agent, at every width. It has no slot for another control: on a phone each one takes its width from the page's name. A shortcut to a page belongs in Settings or the account menu, and a warning in Home's Needs attention.
 
 Inside an entered workspace the heading row is set apart from the workspace's pages by typography and a divider, in the full and the collapsed sidebar, so a page that shares the workspace's glyph (CRM and Customers, Communications and Dialer, Marketing and Campaigns) never reads as the same row. Workspace glyphs use the same dimensions and alignment as ordinary sidebar rows, without a separate tile (ADR-048, amended 2026-10-21); the selected state is the shared sidebar one.
 
@@ -1176,7 +1176,7 @@ Canonical behavior:
 
 ### Phone
 
-The header shows contextual page location on the left and Menu on the right. There is no persistent bottom navigation. Business destinations use the same authorized workspace hierarchy inside the sidebar Sheet; organization switching stays in its header. Agent is an explicit open action in the footer beside account access.
+The header shows contextual page location on the left and Menu on the right. There is no persistent bottom navigation. Business destinations use the same authorized workspace hierarchy inside the sidebar Sheet; organization switching stays in its header. Agent sits in the header beside Menu, as on every width.
 
 The Menu renders the same projected hierarchy used by desktop navigation.
 
@@ -1297,7 +1297,7 @@ A page renders only modes for which it has a real source.
 
 ### Activity
 
-Global organization Activity is a header utility distinct from page-support Activity (ADR-053). It uses the existing nonmodal overlay and phone-sheet geometry, retains page drafts, uses the same rail owner for last-opened arbitration with Agent and returns focus to its trigger on closing. The icon control uses an accessible name, tooltip and expanded state. Its history contains authorized record links, times and actor names, with bounded loading and explicit empty/unavailable states; it has no unread badge.
+Global organization Activity opens from the account menu and is distinct from page-support Activity (ADR-053). It uses the existing nonmodal overlay and phone-sheet geometry, retains page drafts, uses the same rail owner for last-opened arbitration with Agent and returns focus to the account menu (a phone's Menu) on closing. Its history contains authorized record links, times and actor names, with bounded loading and explicit empty/unavailable states; it has no unread badge.
 
 Activity shows relevant historical/current events for the page context.
 
@@ -1307,7 +1307,7 @@ Do not create an Activity trigger whose panel has no canonical event source.
 
 ### Help
 
-Help for this page is a header utility, never a page-support mode (ADR-070). It sits immediately after global Activity and before Agent, at every width, as an icon control with the accessible name and tooltip *Help for this page* and an expanded state. No page header carries a Help control, and no page registers articles: a page's Help is found from its resolved location.
+Help for this page is an account menu row, never a page-support mode (ADR-070). No page header carries a Help control, and no page registers articles: a page's Help is found from its resolved location.
 
 Activity and Help are one secondary utility: opening one replaces the other in the footprint they share with page drawers, and either follows last-opened arbitration with Agent. Help uses the global utility frame (nonmodal overlay, phone fullscreen beneath the application header, remembered width under `organization.help`, Escape and Close returning focus to its control). It stays mounted after its first open, so a search or an article being read is still there when it is shown again.
 

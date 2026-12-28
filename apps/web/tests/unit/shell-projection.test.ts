@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS, WORKSPACES, configTarget, configTargetOffered, workspaceAncestry, areaLabel, areaHref } from '@/lib/navigation/workspaces';
-import { SHELL_SECTION_ORDER, pageNavigation, workspaceNavigation, activeItemKey, inPlatformScope, itemContains, projectedItems, projectShell, projectHeaderUtilities, shellHomeItem, topLevelSections, withAdministration, type ShellInput, type ShellSection } from '@/lib/navigation/shell';
+import { SHELL_SECTION_ORDER, pageNavigation, workspaceNavigation, activeItemKey, inPlatformScope, itemContains, projectedItems, projectShell, shellHomeItem, topLevelSections, withAdministration, type ShellInput, type ShellSection } from '@/lib/navigation/shell';
 import { PLATFORM_CAPABILITIES } from '@/lib/domain/platform/permissions';
 import { platformAncestry, platformDestinationsFor, platformHref, platformRouteRequires } from '@/lib/navigation/administration';
 import { ALL_CAPABILITIES, type Capability } from '@/lib/domain/tenancy/capabilities';
@@ -123,27 +123,6 @@ describe('Work follows the declared shape and entitlement', () => {
     expect(configTargetOffered(configTarget('schedule-configuration'), gate(['field.manage'], { schedulableWork: false }))).toBe(false);
     expect(configTargetOffered(configTarget('schedule-configuration'), gate(['field.manage'], { schedulableWork: true }))).toBe(true);
     expect(configTargetOffered(configTarget('work-configuration'), gate(['field.manage'], { schedulableWork: false }))).toBe(true);
-  });
-});
-
-describe('persistent header utility authority', () => {
-  it.each([
-    [[], []], [['role.manage'], ['team']], [['integration.manage'], ['connections']],
-    // Secrets & keys is its own Settings destination, so storing keys alone does not offer Connections.
-    [['secret.manage'], []], [['role.manage', 'secret.manage'], ['team']],
-  ] as [Capability[], string[]][])('capabilities %j offer %j', (capabilities, expected) => {
-    expect(projectHeaderUtilities(gate(capabilities)).map((item) => item.key)).toEqual(expected);
-  });
-  it('requires the existing integrations entitlement', () => {
-    const absent = { enabledModules: new Set<string>(), featureAvailability: new Set<string>() };
-    expect(projectHeaderUtilities(gate(['integration.manage'], absent))).toEqual([]);
-    expect(projectHeaderUtilities(gate(['secret.manage'], absent))).toEqual([]);
-  });
-  it('links directly to canonical Team and Connections and offers no Settings gear', () => {
-    expect(projectHeaderUtilities(gate())).toEqual([
-      { key: 'team', label: 'Team', href: `/organizations/${ORG}/settings/access` },
-      { key: 'connections', label: 'Connections', href: `/organizations/${ORG}/settings/connections` },
-    ]);
   });
 });
 

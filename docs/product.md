@@ -186,7 +186,7 @@ Marketing (`/marketing`) is an operational workspace for Campaigns, dynamic Audi
 
 ## Shared organization surfaces
 
-Organization Activity is a persistent header utility after Team and Connections and before Help and Agent (ADR-053, ADR-070), showing recent authorized history with canonical record links. Page-support Activity remains contextual and independent. Activity has no unread count, read state, notification subscription or delivery semantics, and is not a workspace. Platform does not receive this utility.
+Organization Activity opens from the account menu (ADR-053, ADR-070), showing recent authorized history with canonical record links. Page-support Activity remains contextual and independent. Activity has no unread count, read state, notification subscription or delivery semantics, and is not a workspace. Platform does not receive this utility.
 
 Not every important surface is a workspace.
 
@@ -242,7 +242,7 @@ GildOps' own operating handbook is ordinary Knowledge in GildOps' operating orga
 
 Help & documentation (`/organizations/[organizationId]/help`, from the account menu) is GildOps' documentation of the product, the same for every business. Articles are grouped by product area and searched as you type over title, keywords, headings, summary and text; a search with no match offers Contact GildOps Support. An article page shows its text, related articles and the date it was last reviewed, and offers **Open** the feature it describes only when the member may open that destination. Help articles are written by GildOps as files in the application (`apps/web/content/help`), validated before they are served, and are not organization data: a business cannot edit them, and its own procedures belong in Knowledge.
 
-**Help for this page (ADR-070).** The organization header's Help control opens product Help for the page on screen, from any page of the business except Administration and a locked business's recovery, whether or not the business has AI. It lists the articles written for that page, then others from its workspace, then Getting started when nothing else applies; searches all of Help; and reads an article in the panel without leaving or changing the page, with related articles, Open full page and, only when the member may use it, Open the feature. An article says which pages it is for in its own header (`destination`, then `pages`); no page keeps a list of articles. Help never shows the business's Knowledge, records or AI answers.
+**Help for this page (ADR-070).** The account menu's Help for this page opens product Help for the page on screen, from any page of the business except Administration and a locked business's recovery, whether or not the business has AI. It lists the articles written for that page, then others from its workspace, then Getting started when nothing else applies; searches all of Help; and reads an article in the panel without leaving or changing the page, with related articles, Open full page and, only when the member may use it, Open the feature. An article says which pages it is for in its own header (`destination`, then `pages`); no page keeps a list of articles. Help never shows the business's Knowledge, records or AI answers.
 
 ---
 
@@ -318,7 +318,7 @@ It includes:
 
 A file format is not a Connection.
 
-The shared Connect control opens an organization-owned account view. Entering a workspace changes relevance ordering, never the account's scope or authorization. Account management remains in Settings → Connections; selecting a worksheet or importing contacts remains a separate Library/CRM workflow. Platform-managed calling infrastructure is not a tenant connection.
+Connected accounts are organization-owned and managed in Settings → Connections; the header carries no Connect control. An account that stops working is raised in Home's Needs attention; selecting a worksheet or importing contacts remains a separate Library/CRM workflow. Platform-managed calling infrastructure is not a tenant connection.
 
 #### Plan & usage
 

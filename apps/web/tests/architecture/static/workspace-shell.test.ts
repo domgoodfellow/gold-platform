@@ -99,8 +99,8 @@ describe('WorkspaceHeader is the global bar, not a page header', () => {
     expect(source).toContain('<WorkspaceCrumbSlot />');
   });
 
-  it('carries the trigger, context, breadcrumbs, before-actions and Agent slots', () => {
-    for (const token of ['SidebarTrigger', '{context}', '<WorkspaceCrumbSlot', '{beforeActions}', '<AgentTrigger']) {
+  it('carries the trigger, context, breadcrumbs, before-Agent and Agent slots', () => {
+    for (const token of ['SidebarTrigger', '{context}', '<WorkspaceCrumbSlot', '{beforeAgent}', '<AgentTrigger']) {
       expect(workspaceHeader, `expected to find "${token}" in workspace-header.tsx`).toContain(token);
     }
   });
@@ -211,7 +211,7 @@ describe('Agent is workspace-global and the support modes are page-level', () =>
 
 describe('the Business mobile navigation', () => {
   it('uses the header trigger and no bottom bar or compact header switcher', () => {
-    expect(organizationLayout).toContain('navigationTrigger="always"');
+    expect(organizationLayout).toMatch(/<WorkspaceHeader\s+navigationTrigger\b/);
     expect(organizationLayout).not.toContain('CompactContextSwitcher');
     expect(organizationLayout).not.toContain('bottomBar=');
     expect(organizationLayout).not.toContain('<NotificationBell');
@@ -259,7 +259,7 @@ describe('the Platform route renders inside the one organization shell', () => {
   });
 
   it('gets its trigger and switcher from the one shell, at every width', () => {
-    expect(organizationLayout).toContain('navigationTrigger="always"');
+    expect(organizationLayout).toMatch(/<WorkspaceHeader\s+navigationTrigger\b/);
     expect(organizationLayout).toContain('<ContextSwitcher');
     expect(organizationLayout).not.toContain('bottomBar=');
   });
@@ -942,33 +942,27 @@ describe('the breadcrumb contract — every page publishes a location, ancestors
   });
 });
 
-describe('contextual Help is one header utility (ADR-070)', () => {
+describe('the header holds Agent only; Activity and contextual Help are account menu rows (ADR-053, ADR-070)', () => {
   const header = code(workspaceHeader);
   const shell = code(orgShell);
+  const accountMenu = code(readFileSync(`${WEB}/components/navigation/account-menu.tsx`, 'utf8'));
 
-  it('sits immediately after Activity and before Agent in the header', () => {
-    const activity = header.indexOf('{activityControl}');
-    const help = header.indexOf('{helpControl}');
-    expect(activity).toBeGreaterThan(-1);
-    expect(help).toBeGreaterThan(activity);
-    expect(header.slice(activity, help).replace(/\s/g, '')).toBe('{activityControl}');
-    expect(header.indexOf('<AgentTrigger />')).toBeGreaterThan(help);
-    // Shown at every width: no responsive class hides it, unlike Team and Connections.
-    expect(header).not.toMatch(/\{helpControl\}[^\n]*hidden/);
+  it('gives the bar no slot for another control', () => {
+    expect(header).toContain('<AgentTrigger />');
+    expect(header).not.toMatch(/utilit|activityControl|helpControl|phoneAction|ButtonLink|<Button/);
+    expect(shell).not.toMatch(/MobileAgentEntry|HeaderConnectionsControl|SetupStatusControl/);
   });
 
-  it('is named Help for this page, and its tooltip says the same', () => {
-    const trigger = workspaceRightRail.slice(workspaceRightRail.indexOf('export function OrganizationHelpTrigger'), workspaceRightRail.indexOf('function OrganizationHelpPanel'));
-    expect(trigger).toContain('aria-label="Help for this page"');
-    expect(trigger).toContain('<TooltipContent>Help for this page</TooltipContent>');
-    expect(trigger).toContain('aria-expanded={showHelp}');
+  it('offers each panel only where the shell supplies it', () => {
+    expect(accountMenu).toMatch(/rail\?\.organizationActivity \? <DropdownMenuItem .*onOpenPanel\('activity'\)/);
+    expect(accountMenu).toMatch(/rail\?\.organizationHelp \? <DropdownMenuItem .*onOpenPanel\('help'\)/);
+    expect(accountMenu).toContain('Help for this page');
   });
 
   it('is supplied by the organization shell only, never in recovery or Administration', () => {
     expect(shell).toContain('const ownUtilities = !recovery && !inPlatformScope(pathname);');
-    expect(shell).toContain('helpControl={ownUtilities ? <OrganizationHelpTrigger /> : undefined}');
     expect(shell).toContain('organizationHelp={ownUtilities ? <HelpPanel key={organizationId} organizationId={organizationId} /> : undefined}');
-    expect(code(platformLayout)).not.toMatch(/HelpPanel|OrganizationHelpTrigger|helpControl/);
+    expect(code(platformLayout)).not.toMatch(/HelpPanel/);
   });
 
   it('no page registers Help of its own, and no page header offers it', () => {
@@ -978,7 +972,7 @@ describe('contextual Help is one header utility (ADR-070)', () => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const path = `${dir}/${entry.name}`;
         if (entry.isDirectory()) visit(path);
-        else if (/\.tsx?$/.test(entry.name) && /OrganizationHelpTrigger|<HelpPanel\b|helpForLocation|organizationHelp=/.test(code(readFileSync(path, 'utf8')))) {
+        else if (/\.tsx?$/.test(entry.name) && /<HelpPanel\b|helpForLocation|organizationHelp=/.test(code(readFileSync(path, 'utf8')))) {
           offenders.push(path.replace(/\\/g, '/').replace(/^.*\/apps\/web\/+/, ''));
         }
       }

@@ -1,132 +1,101 @@
 // @vitest-environment jsdom
-import type { ReactNode } from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SetupStatus } from '@/lib/application/setup/status';
+import { AccountMenu } from '@/components/navigation/account-menu';
+import { AppShell } from '@/components/layout/app-shell';
+import { WorkspaceHeader } from '@/components/headers/workspace-header';
+import { WorkspaceRailProvider } from '@/components/panels/workspace-right-rail';
+import { Sidebar, SidebarFooter } from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { showsSetupStatus } from '@/lib/navigation/shell';
 
 /**
- * The organization header's setup status, driven as a person would: a compact trigger whose name
- * carries the state, a popover that opens only when chosen, reads the overview again, lists what
- * still blocks launch and links to the Setup page. Escape closes it and returns focus to the trigger.
+ * What left the header is in the account menu, at every width: Finish setup while the business is
+ * in SETUP, and Activity and Help for this page, whose panels open beside the page with focus in
+ * them and hand it back when closed.
  */
-const action = vi.fn<(organizationId: string) => Promise<SetupStatus>>();
-vi.mock('next/link', () => ({ default: ({ children, ...props }: { children: ReactNode }) => <a {...props}>{children}</a> }));
-vi.mock('@/features/setup/status-actions', () => ({ setupStatusAction: (organizationId: string) => action(organizationId) }));
-const { SetupStatusControl } = await import('@/features/setup/setup-status');
+const ORG = '11111111-1111-4111-8111-111111111111';
+vi.mock('next/navigation', () => ({ usePathname: () => '/organizations/11111111-1111-4111-8111-111111111111/crm' }));
 
-const ORG = 'org-1';
-const SETUP = `/organizations/${ORG}/setup`;
-const open = (required: number, mayLaunch = true, ready = 2, total = 6): SetupStatus => ({
-  state: 'open', mayLaunch, ready, total,
-  required: Array.from({ length: required }, (_, index) => ({ key: `area-${index}`, label: `Area ${index}`, message: `Area ${index} needs setup.` })),
+const width = (value: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, value });
+beforeEach(() => {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({ matches: window.innerWidth < 768, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  Element.prototype.scrollIntoView = vi.fn();
 });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-beforeEach(() => { action.mockReset(); });
-afterEach(cleanup);
+function Shell({ setup, panels = true }: { setup?: { required: number | null }; panels?: boolean }) {
+  return <TooltipProvider><WorkspaceRailProvider organizationActivity={panels ? <p>Recent history</p> : undefined} organizationHelp={panels ? <h2 tabIndex={-1}>Help for CRM</h2> : undefined}>
+    <AppShell header={<WorkspaceHeader navigationTrigger />} sidebar={<Sidebar collapsible="icon" mobileSide="right"><SidebarFooter><AccountMenu email="owner@example.test" displayName="Owner" signOutAction={vi.fn()} setup={setup} /></SidebarFooter></Sidebar>}><p>Page</p></AppShell>
+  </WorkspaceRailProvider></TooltipProvider>;
+}
+const account = () => screen.getByRole('button', { name: /^O\s*Owner/ });
 
-describe('organization setup status in the header', () => {
-  it('names the remaining required steps on the trigger and lists them, with the review link, when opened', async () => {
+describe('the account menu holds what the header no longer does', () => {
+  it('links to Setup with the required steps left, and only while the business is in SETUP', async () => {
+    width(1440);
     const user = userEvent.setup();
-    action.mockResolvedValue(open(2));
-    render(<SetupStatusControl organizationId={ORG} initial={open(2)} />);
-    const trigger = screen.getByRole('button', { name: 'Setup. 2 required steps remain.' });
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await user.click(trigger);
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    const panel = screen.getByRole('dialog', { name: 'Setup' });
-    expect(within(panel).getByText('2 required steps remain')).toBeInTheDocument();
-    expect(within(panel).getByRole('progressbar', { name: '2 of 6 setup areas ready' })).toBeInTheDocument();
-    expect(within(panel).getByText('2 of 6 setup areas ready, optional ones included')).toBeInTheDocument();
-    const steps = within(panel).getByRole('list', { name: 'Required before launch' });
-    expect(within(steps).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Area 0Area 0 needs setup.', 'Area 1Area 1 needs setup.']);
-    expect(within(panel).getByRole('link', { name: 'Review setup' })).toHaveAttribute('href', SETUP);
-    expect(action).toHaveBeenCalledWith(ORG);
-  });
-
-  it('uses the singular for one remaining step', () => {
-    render(<SetupStatusControl organizationId={ORG} initial={open(1)} />);
-    expect(screen.getByRole('button', { name: 'Setup. 1 required step remains.' })).toBeInTheDocument();
-  });
-
-  it('reads the overview again on opening, so a step finished elsewhere is reflected', async () => {
-    const user = userEvent.setup();
-    action.mockResolvedValue(open(0, true, 6, 6));
-    render(<SetupStatusControl organizationId={ORG} initial={open(2)} />);
-    await user.click(screen.getByRole('button', { name: 'Setup. 2 required steps remain.' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Setup. Ready to launch.' })).toBeInTheDocument());
-    const panel = screen.getByRole('dialog', { name: 'Setup' });
-    expect(within(panel).getByText('Required setup is complete')).toBeInTheDocument();
-    expect(within(panel).getByRole('link', { name: 'Review and launch' })).toHaveAttribute('href', SETUP);
-  });
-
-  it('shows someone who cannot launch the same facts, with no instruction to act and no launch wording', async () => {
-    const user = userEvent.setup();
-    action.mockResolvedValue(open(2, false));
-    render(<SetupStatusControl organizationId={ORG} initial={open(2, false)} />);
-    await user.click(screen.getByRole('button', { name: 'Setup. 2 required steps remain.' }));
-    const panel = screen.getByRole('dialog', { name: 'Setup' });
-    expect(within(panel).getByText('An organization manager can finish setup.')).toBeInTheDocument();
-    expect(within(panel).getByRole('link', { name: 'View setup' })).toHaveAttribute('href', SETUP);
-    expect(within(panel).queryByRole('link', { name: /launch/i })).not.toBeInTheDocument();
-  });
-
-  it('tells someone who cannot launch that the business is ready, without a launch action', async () => {
-    const user = userEvent.setup();
-    action.mockResolvedValue(open(0, false, 6, 6));
-    render(<SetupStatusControl organizationId={ORG} initial={open(0, false, 6, 6)} />);
-    await user.click(screen.getByRole('button', { name: 'Setup. Ready to launch.' }));
-    const panel = screen.getByRole('dialog', { name: 'Setup' });
-    expect(within(panel).getByText('An organization manager can launch this business.')).toBeInTheDocument();
-    expect(within(panel).queryByRole('link', { name: 'Review and launch' })).not.toBeInTheDocument();
-  });
-
-  it('says so plainly when the status cannot be read, and can try again', async () => {
-    const user = userEvent.setup();
-    action.mockRejectedValueOnce(new Error('unavailable')).mockResolvedValueOnce(open(1));
-    render(<SetupStatusControl organizationId={ORG} initial={{ state: 'unavailable', mayLaunch: true }} />);
-    await user.click(screen.getByRole('button', { name: 'Setup. Status unavailable.' }));
-    const panel = screen.getByRole('dialog', { name: 'Setup' });
-    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Try again' })).toBeEnabled());
-    expect(within(panel).getByText('Setup status is unavailable.')).toBeInTheDocument();
-    expect(within(panel).getByRole('link', { name: 'Review setup' })).toHaveAttribute('href', SETUP);
-    await user.click(within(panel).getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Setup. 1 required step remains.' })).toBeInTheDocument());
-  });
-
-  it('closes on Escape and returns focus to the trigger', async () => {
-    const user = userEvent.setup();
-    action.mockResolvedValue(open(2));
-    render(<SetupStatusControl organizationId={ORG} initial={open(2)} />);
-    const trigger = screen.getByRole('button', { name: 'Setup. 2 required steps remain.' });
-    trigger.focus();
-    await user.keyboard('{Enter}');
-    expect(screen.getByRole('dialog', { name: 'Setup' })).toBeInTheDocument();
+    const view = render(<Shell setup={{ required: 2 }} />);
+    await user.click(account());
+    const setup = screen.getByRole('menuitem', { name: /^Finish setup\s*2 left$/ });
+    expect(setup).toHaveAttribute('href', `/organizations/${ORG}/setup`);
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
+    view.rerender(<Shell setup={{ required: null }} />);
+    await user.click(account());
+    expect(screen.getByRole('menuitem', { name: 'Finish setup' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    view.rerender(<Shell />);
+    await user.click(account());
+    expect(screen.queryByRole('menuitem', { name: /setup/i })).toBeNull();
   });
 
-  it('disappears once the business has launched', async () => {
+  it.each([['Activity', 'Organization activity'], ['Help for this page', 'Help']])('opens %s with focus in its panel, and closing returns focus to the menu', async (row, name) => {
+    width(1440);
     const user = userEvent.setup();
-    action.mockResolvedValue({ state: 'live' });
-    const { container } = render(<SetupStatusControl organizationId={ORG} initial={open(0)} />);
-    await user.click(screen.getByRole('button', { name: 'Setup. Ready to launch.' }));
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
-    cleanup();
-    expect(render(<SetupStatusControl organizationId={ORG} initial={{ state: 'live' }} />).container).toBeEmptyDOMElement();
+    render(<Shell />);
+    await user.click(account());
+    await user.click(screen.getByRole('menuitem', { name: row }));
+    const panel = await screen.findByRole('dialog', { name });
+    await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name })).toBeNull();
+    expect(account()).toHaveFocus();
+  });
+
+  it('on a phone closes the Menu first, and closing the panel returns focus to Menu', async () => {
+    width(390);
+    const user = userEvent.setup();
+    render(<Shell />);
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Sidebar' })).getByRole('button', { name: /Owner/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'Activity' }));
+    const panel = await screen.findByRole('dialog', { name: 'Organization activity' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sidebar' })).toBeNull());
+    await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
+  });
+
+  it('offers neither panel where the shell supplies none: Administration and recovery', async () => {
+    width(1440);
+    const user = userEvent.setup();
+    render(<Shell panels={false} />);
+    await user.click(account());
+    expect(screen.queryByRole('menuitem', { name: 'Activity' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Help for this page' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Help & documentation' })).toBeInTheDocument();
   });
 });
 
-describe('where the setup status is shown', () => {
+describe('where first-run personal setup may open', () => {
   it('belongs to this business’s own pages only', () => {
     expect(showsSetupStatus(`/organizations/${ORG}/home`, ORG)).toBe(true);
     expect(showsSetupStatus(`/organizations/${ORG}/settings/branding?x=1`, ORG)).toBe(true);
     expect(showsSetupStatus(`/organizations/${ORG}/crm/contacts/`, ORG)).toBe(true);
   });
-  it('is not shown in Administration, on the Setup pages, on account pages or for another business', () => {
+  it('never opens in Administration, on the Setup pages, on account pages or for another business', () => {
     expect(showsSetupStatus(`/organizations/${ORG}/administration`, ORG)).toBe(false);
     expect(showsSetupStatus(`/organizations/${ORG}/administration/organizations`, ORG)).toBe(false);
     expect(showsSetupStatus(`/organizations/${ORG}/setup`, ORG)).toBe(false);

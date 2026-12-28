@@ -76,22 +76,15 @@ test('Global Home operational queues, owning actions, Agent and responsive surfa
       await page.waitForURL(url => !url.pathname.endsWith('/login'));
     }
     await visit(); await capture(page, '01-empty-desktop');
-    // Setup is a header control while the business is in SETUP, never a banner across Home.
+    // Setup is an account menu row while the business is in SETUP, never a banner across Home or a header control.
     await expect(page.getByRole('region', { name: 'Organization setup' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Ask or find something...' })).toHaveCount(0);
-    const setupTrigger = page.getByRole('button', { name: /^Setup\. / });
-    await expect(setupTrigger).toBeVisible();
-    await setupTrigger.click();
-    const setupPanel = page.getByRole('dialog', { name: 'Setup', exact: true });
-    await expect(setupPanel.getByRole('link', { name: /^Review (setup|and launch)$/ })).toHaveAttribute('href', `${org}/setup`);
+    await page.locator('[data-account-menu]:visible').click();
+    await expect(page.getByRole('menuitem', { name: /^Finish setup/ })).toHaveAttribute('href', `${org}/setup`);
     await capture(page, '01b-setup-status');
     await page.keyboard.press('Escape');
-    await expect(setupPanel).toHaveCount(0);
-    await expect(setupTrigger).toBeFocused();
-    // The Setup page already shows the full checklist, so the header control is not repeated there.
     await page.goto(`${org}/setup`);
     await expect(page.getByRole('heading', { name: 'Set up your organization', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Setup\. / })).toHaveCount(0);
     await visit();
     const crmOrg = await foundBusiness({ ownerEmail: ownerEmail, name: 'Home CRM-oriented verification', currency: 'CAD', timezone: 'America/Toronto' });
     await grantHomeVerificationPlan(crmOrg);

@@ -35,7 +35,7 @@ function AgentState() {
 function Harness({ locked = false, choices = organizations }) {
   const shared = { mark: null, name: 'Current business', role: 'Owner', organizations: choices, email: 'owner@example.test', signOutAction: vi.fn() };
   return <TooltipProvider><WorkspaceRailProvider>
-    <AppShell header={<WorkspaceHeader navigationTrigger="always" agentTrigger="md" />}
+    <AppShell header={<WorkspaceHeader navigationTrigger agent={!locked} />}
       sidebar={locked
         ? <LockedOrgSidebar {...shared} organizationId="org-1" />
         : <OrgSidebar {...shared} organizationId="org-1" current={{ kind: 'business', organizationId: 'org-1', name: shared.name, role: shared.role }} sections={sections} />}>
@@ -58,11 +58,12 @@ describe('the organization mobile menu', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await waitFor(() => expect(trigger).toHaveFocus());
   });
-  it('opens the existing Agent controller and closes navigation', async () => {
+  it('opens Agent from the header, which the Menu does not repeat', async () => {
     render(<Harness />);
     const sheet = await open();
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Agent' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: 'Agent' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await screen.findByRole('button', { name: 'Agent' }));
     expect(screen.getByTestId('agent-open')).toHaveTextContent('true');
   });
   it('closes on an already current navigation destination and history changes', async () => {
@@ -93,7 +94,7 @@ describe('the organization mobile menu', () => {
     // jsdom has no responsive CSS; only the desktop switcher may exist in the hidden desktop region.
     expect(identity.querySelector('.md\\:hidden button')).toBeNull();
     expect(identity.querySelector('.hidden.md\\:block')).not.toBeNull();
-    expect(within(sheet).queryByRole('button', { name: 'Agent' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Agent', hidden: true })).not.toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: 'Plan & usage' })).toBeInTheDocument();
   });
   it('keeps a single organization without alternatives noninteractive', async () => {

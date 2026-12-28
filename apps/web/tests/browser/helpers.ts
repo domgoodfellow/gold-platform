@@ -92,3 +92,17 @@ export async function signInWithForm(page: Page, account: { email: string; passw
   const cookies = await page.context().cookies();
   if (!cookies.some((cookie) => /^sb-.+-auth-token/.test(cookie.name))) throw new Error(`Sign-in for ${account.email} was refused: no session after the login answer.`);
 }
+
+/** Opens Activity or Help for this page from the account menu, through the Menu sheet on a phone. */
+export async function openAccountPanel(page: Page, row: 'Activity' | 'Help for this page'): Promise<void> {
+  const menu = page.locator('header').getByRole('button', { name: 'Menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await page.locator('[data-account-menu]:visible').click();
+  await page.getByRole('menuitem', { name: row, exact: true }).click();
+}
+
+/** Where focus returns when such a panel closes: the account menu, or a phone's Menu. */
+export async function accountPanelOpener(page: Page) {
+  const menu = page.locator('header').getByRole('button', { name: 'Menu', exact: true });
+  return await menu.isVisible() ? menu : page.locator('[data-account-menu]:visible');
+}

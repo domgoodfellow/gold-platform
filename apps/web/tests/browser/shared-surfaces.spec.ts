@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {createClient} from '@supabase/supabase-js';
-import {loadDemoContext,OWNER_STORAGE_STATE} from './helpers';
+import {accountPanelOpener,loadDemoContext,openAccountPanel,OWNER_STORAGE_STATE} from './helpers';
 import {chooseOption,selectFieldValue} from './select-field';
 import {DEMO_PASSWORD} from '../../scripts/demo/businesses';
 import {randomUUID} from 'node:crypto';
@@ -74,11 +74,9 @@ test.describe('global organization Activity',()=>{
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   for(const viewport of [{width:1720,height:1000},{width:1440,height:900},{width:768,height:1024},{width:390,height:844}]){
    await page.setViewportSize(viewport);await page.goto(`${base}/crm`);
-   const trigger=page.locator('header').getByRole('button',{name:'Organization activity',exact:true});
-   await expect(trigger).toBeVisible();await expect(trigger).toHaveAttribute('aria-expanded','false');
    await page.locator('[data-slot="workspace-intro"]').getByRole('button',{name:'Activity',exact:true}).click();
    const local=page.getByRole('dialog',{name:'CRM activity',exact:true});await expect(local).toBeVisible();
-   await trigger.focus();await page.keyboard.press('Enter');const global=page.getByRole('dialog',{name:'Organization activity',exact:true});
+   await openAccountPanel(page,'Activity');const global=page.getByRole('dialog',{name:'Organization activity',exact:true});
    await expect(global).toBeVisible();await expect(global).toHaveAttribute('aria-modal','false');await expect(local).toBeHidden();
    await expect(global.locator(`a[href="${base}/crm/contacts/${latest}"]`)).toBeVisible();await expect(global.getByText(`CRM: ${label} 22`,{exact:true})).toBeVisible();
    await expect(global.getByRole('listitem')).toHaveCount(20);await global.getByRole('button',{name:'Load more',exact:true}).click();
@@ -87,15 +85,15 @@ test.describe('global organization Activity',()=>{
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
    await page.screenshot({path:info.outputPath(`activity-${viewport.width}.png`),fullPage:true});
    await global.getByRole('button',{name:'Close organization activity'}).focus();await page.keyboard.press('Escape');
-   await expect(global).toBeHidden();await expect(trigger).toBeFocused();await expect(local).toBeVisible();
+   await expect(global).toBeHidden();await expect(await accountPanelOpener(page)).toBeFocused();await expect(local).toBeVisible();
    await local.getByRole('button',{name:'Close',exact:true}).click();await expect(local).toBeHidden();
-   await trigger.click();await expect(global).toBeVisible();
+   await openAccountPanel(page,'Activity');await expect(global).toBeVisible();
    if(viewport.width>=768){
     const nav=page.getByRole('navigation',{name:'This business',exact:true}).filter({visible:true});await nav.getByRole('link',{name:'Home',exact:true}).click();await expect(global).toBeVisible();
     await nav.getByRole('link',{name:'Work',exact:true}).click();await expect(page).toHaveURL(`${base}/field`);await expect(global).toBeVisible();
     const agent=page.locator('header').getByRole('button',{name:'Agent',exact:true});await agent.click();await expect(page.getByRole('button',{name:'Close Agent'})).toBeVisible();await expect(global).toBeHidden();
     if(viewport.width>=1280){
-     await trigger.click();await expect(global).toBeVisible();await expect(page.getByRole('button',{name:'Close Agent'})).toBeHidden();
+     await openAccountPanel(page,'Activity');await expect(global).toBeVisible();await expect(page.getByRole('button',{name:'Close Agent'})).toBeHidden();
      await agent.click();await expect(page.getByRole('button',{name:'Close Agent'})).toBeVisible();await expect(global).toBeHidden();
     }
     await page.getByRole('button',{name:'Close Agent'}).click();await expect(global).toBeVisible();
@@ -107,7 +105,7 @@ test.describe('global organization Activity',()=>{
    }
    await global.getByRole('button',{name:'Close organization activity'}).click();
    await page.goto(`${base}/calendar`);await page.getByRole('button',{name:'New event',exact:true}).click();const draft=page.getByRole('dialog',{name:'New event',exact:true});await draft.getByLabel('Title',{exact:true}).fill('Keep this native event draft');
-   await trigger.click();await expect(global).toBeVisible();await global.getByRole('button',{name:'Close organization activity'}).click();await expect(draft.getByLabel('Title',{exact:true})).toHaveValue('Keep this native event draft');
+   await openAccountPanel(page,'Activity');await expect(global).toBeVisible();await global.getByRole('button',{name:'Close organization activity'}).click();await expect(draft.getByLabel('Title',{exact:true})).toHaveValue('Keep this native event draft');
   }
   expect(errors).toEqual([]);
  });

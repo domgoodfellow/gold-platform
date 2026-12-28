@@ -166,11 +166,11 @@ describe('the shell — one lifecycle treatment at every width, gone at LIVE', (
 });
 
 describe('Home — the operating cockpit, not a second onboarding dashboard', () => {
-  it('carries no setup banner: setup status is the organization header control, and no sidebar row names it', () => {
-    // Setup is onboarding status: the header control appears only while the business is in SETUP,
-    // and the Setup page keeps the checklist and launch controls. Nothing in the navigation names it.
+  it('carries no setup banner: setup status is an account menu row, and no sidebar row names it', () => {
+    // Setup is onboarding status: the account menu's Finish setup row appears only while the business is in SETUP,
+    // and the Setup page keeps the checklist and launch controls. No workspace navigation names it.
     expect(HOME_FEATURE).not.toContain('setup?: ReactNode');
     expect(HOME_FEATURE).not.toContain('SetupBanner');
-    expect(SHELL).toContain('<SetupStatusControl');
+    expect(SHELL).toContain('setup={setupStatus');
   });
 });

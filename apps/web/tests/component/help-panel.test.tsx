@@ -3,7 +3,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { OrganizationActivityTrigger, OrganizationHelpTrigger, PagePanel, WorkspaceRailProvider } from '@/components/panels/workspace-right-rail';
+import { PagePanel, useWorkspaceRail, WorkspaceRailProvider } from '@/components/panels/workspace-right-rail';
 import { HelpPanel } from '@/features/help/help-panel';
 import { helpPanelAction, helpPanelArticleAction, type HelpPanelArticle } from '@/features/help/panel-actions';
 import { parseMarkdown } from '@/lib/markdown/document';
@@ -32,6 +32,16 @@ function article(slug: string, overrides: Partial<HelpPanelArticle> = {}): HelpP
     open: { href: '/organizations/org/crm/contacts', label: 'Open Contacts' },
     ...overrides,
   };
+}
+
+/** Openers as plain buttons; the account menu's rows call the same functions. */
+function OrganizationActivityTrigger() {
+  const { showActivity, activityPanelId, toggleActivity } = useWorkspaceRail();
+  return <button type="button" aria-label="Organization activity" aria-expanded={showActivity} aria-controls={activityPanelId} onClick={() => toggleActivity()} />;
+}
+function OrganizationHelpTrigger() {
+  const { showHelp, helpPanelId, toggleHelp } = useWorkspaceRail();
+  return <button type="button" aria-label="Help for this page" aria-expanded={showHelp} aria-controls={helpPanelId} onClick={() => toggleHelp()} />;
 }
 
 function shell() {

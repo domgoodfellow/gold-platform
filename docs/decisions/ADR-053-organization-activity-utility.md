@@ -4,6 +4,7 @@
 **Status:** Accepted (owner-approved Shared Calendar & Global Activity work order)
 **Supersedes:** None
 **Superseded by:** None
+**Amended:** 2026-12-27, by the owner: the header holds only the navigation toggle, the location and Agent, because on a phone its controls left no room for the page's name. Activity opens from the account menu instead. Its placement below is history; the panel, its reads and its limits are unchanged.
 **Extended by:** ADR-070 (contextual Help follows Activity in the header and shares its secondary footprint; one of the two is open at a time)
 
 ## Context

@@ -303,7 +303,7 @@ function Sidebar({
           }
           side={mobileSide}
           onCloseAutoFocus={(event) => {
-            if (document.activeElement?.closest('dialog[aria-modal="true"][open]')) {
+            if (document.activeElement?.closest('dialog[aria-modal="true"][open], aside[role="dialog"]:not([hidden])')) {
               event.preventDefault()
               return
             }

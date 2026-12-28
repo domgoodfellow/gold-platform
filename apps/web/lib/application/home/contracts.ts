@@ -1,6 +1,6 @@
 import { shiftDate, startOfMonth, shiftMonth, zonedDayRange } from '@/lib/domain/scheduling/window';
 
-export type HomeSource = 'CRM' | 'Communications' | 'Marketing' | 'Support' | 'Work' | 'Finance' | 'Automations' | 'AI' | 'Studio';
+export type HomeSource = 'CRM' | 'Communications' | 'Marketing' | 'Support' | 'Work' | 'Finance' | 'Automations' | 'AI' | 'Studio' | 'Settings';
 export type HomeQuery = { when: 'today' | 'week' | 'month'; scope: 'organization' | 'mine'; attention: 'all' | 'urgent' | 'overdue'; schedule: 'today' | 'upcoming' };
 export function homeQuery(query: Record<string, string | string[] | undefined>): HomeQuery {
   return { when: query.when === 'week' || query.when === 'month' ? query.when : 'today', scope: query.scope === 'mine' ? 'mine' : 'organization', attention: query.attention === 'urgent' || query.attention === 'overdue' ? query.attention : 'all', schedule: query.schedule === 'upcoming' ? 'upcoming' : 'today' };

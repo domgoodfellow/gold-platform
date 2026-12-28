@@ -739,8 +739,6 @@ The Settings landing uses exact tenant-scoped counts and authorized directory de
 and search. It loads no provider credentials. Connections expose neutral verification failures to UI
 consumers; provider accounts, bindings and platform AI credentials retain their separate authorities.
 
-`lib/application/shell/connection-menu.ts` composes the shared header's metadata-only Connections model from the canonical connection, connector catalogue and readiness owners. Initial shell rendering performs no readiness API request. The Connections server action re-proves organization membership, service access and the registered configuration gate before any refresh; the pure model carries only account identity, stored health, catalogue relevance and authorized destinations. The feature renders through a generic authorized utility slot in `WorkspaceHeader`; the shared component imports no integration feature. OAuth navigation consumes the telephone owner's existing activity-retention hint. No provider account, credential, resource grant or workspace-specific connection authority is added.
-
 Legacy organizations still retain the catalogue's existing distinction between kernel runtime
 mappings and explicit Plan/module entitlement. Kernel surfaces are not commercially gated by a
 missing Plan assignment; a catalogue row without a legacy module mapping is not proof that the

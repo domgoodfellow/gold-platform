@@ -2,7 +2,7 @@ import type { Db } from '@/lib/db/types';
 import { computeSetupOverview } from '@/lib/domain/tenancy/lifecycle';
 
 /**
- * The organization header's setup status, read from `computeSetupOverview` only while the business
+ * The shell's setup status, read from `computeSetupOverview` only while the business
  * is in SETUP. Required blockers are the only steps counted, so recommended and optional areas never
  * read as "not ready to launch". Launch authority (`organization.manage`) only chooses the wording;
  * the Setup page and `launchOrganization` still enforce it.

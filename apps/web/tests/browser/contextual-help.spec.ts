@@ -20,6 +20,7 @@ import { createRole } from '../../lib/domain/tenancy/roles';
 import { addMember } from '../../lib/domain/tenancy/members';
 import { assignFixturePlan, createFixturePlan, removeFixturePlans } from '../support/plans';
 import { createFixtureAccount } from './fixture-account';
+import { accountPanelOpener, openAccountPanel } from './helpers';
 
 /**
  * Help for this page in a real browser (ADR-070), on businesses this spec founds: the header's Help
@@ -118,11 +119,10 @@ test.describe.serial('Help for this page', () => {
     await page.waitForURL((address) => address.pathname === next.split('?')[0]);
     return page;
   }
-  const helpControl = (page: Page) => page.getByRole('button', { name: 'Help for this page', exact: true });
   const helpPanel = (page: Page) => page.getByRole('dialog', { name: 'Help', exact: true });
   const pagePanel = (page: Page) => page.locator('aside[aria-label="Page panel"]');
   async function openHelp(page: Page, heading: string) {
-    await helpControl(page).click();
+    await openAccountPanel(page, 'Help for this page');
     const panel = helpPanel(page);
     await expect(panel.getByRole('heading', { level: 2, name: heading })).toBeVisible();
     await expect(panel.getByRole('status')).toHaveCount(0);
@@ -138,7 +138,6 @@ test.describe.serial('Help for this page', () => {
     const panel = await openHelp(page, 'Help for Contacts');
     await expect(articles(panel).first()).toContainText('Import and review contacts');
     await expect(panel.getByRole('heading', { level: 3, name: 'More in CRM' })).toBeVisible();
-    await expect(helpControl(page)).toHaveAttribute('aria-expanded', 'true');
     // The contact shares the footprint: hidden while Help shows, never closed.
     await expect(pagePanel(page)).toBeHidden();
     await articles(panel).first().click();
@@ -146,10 +145,10 @@ test.describe.serial('Help for this page', () => {
     expect(page.url()).toBe(address);
 
     // Activity replaces Help in the same place, and Help comes back where it was.
-    await page.getByRole('button', { name: 'Organization activity' }).click();
+    await openAccountPanel(page, 'Activity');
     await expect(page.getByRole('dialog', { name: 'Organization activity' })).toBeVisible();
     await expect(panel).toBeHidden();
-    await helpControl(page).click();
+    await openAccountPanel(page, 'Help for this page');
     await expect(panel.getByRole('heading', { level: 2, name: 'Import and review contacts' })).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'Organization activity' })).toBeHidden();
 
@@ -158,7 +157,7 @@ test.describe.serial('Help for this page', () => {
     const agent = page.getByRole('complementary', { name: 'Agent' });
     await expect(agent).toBeVisible();
     await agent.evaluate((element) => { element.setAttribute('data-kept', 'yes'); });
-    await helpControl(page).click();
+    await openAccountPanel(page, 'Help for this page');
     await expect(panel.getByRole('heading', { level: 2, name: 'Import and review contacts' })).toBeVisible();
     await page.getByRole('button', { name: 'Agent', exact: true }).click();
     await expect(agent).toHaveAttribute('data-kept', 'yes');
@@ -167,7 +166,7 @@ test.describe.serial('Help for this page', () => {
     await expect(panel.getByRole('heading', { level: 2, name: 'Import and review contacts' })).toBeVisible();
     await panel.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(panel).toBeHidden();
-    await expect(helpControl(page)).toBeFocused();
+    await expect(await accountPanelOpener(page)).toBeFocused();
     await expect(pagePanel(page)).toContainText('Sarah Mitchell');
     expect(page.url()).toBe(address);
   });
@@ -189,7 +188,7 @@ test.describe.serial('Help for this page', () => {
     expect(page.url()).toBe(address);
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
-    await expect(helpControl(page)).toBeFocused();
+    await expect(await accountPanelOpener(page)).toBeFocused();
     await expect(pagePanel(page)).toContainText('Sarah Mitchell');
     expect(page.url()).toBe(address);
   });
@@ -277,7 +276,7 @@ test.describe.serial('Help for this page', () => {
     await page.getByRole('menuitem', { name: new RegExp(OTHER) }).click();
     await page.waitForURL((address) => address.pathname.startsWith(`/organizations/${otherOrg}/`));
     await expect(helpPanel(page)).toBeHidden();
-    await helpControl(page).click();
+    await openAccountPanel(page, 'Help for this page');
     await expect(helpPanel(page).getByRole('heading', { level: 2, name: 'Import and review contacts' })).toHaveCount(0);
     await expect(helpPanel(page).getByRole('searchbox', { name: 'Search help' })).toBeVisible();
   });
@@ -295,7 +294,7 @@ test.describe.serial('Help for this page', () => {
         const panel = await openHelp(page, 'Help for Contacts');
         await expect(panel).toHaveAttribute('data-presentation', width < 768 ? 'fullscreen' : 'overlay');
         const box = (await panel.boundingBox())!;
-        const header = (await page.getByRole('button', { name: 'Help for this page', exact: true }).boundingBox())!;
+        const header = (await page.locator('header').getByRole('button', { name: 'Agent', exact: true }).boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
         expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
@@ -327,7 +326,6 @@ test.describe.serial('Help for this page', () => {
 
   test('phone: fullscreen beneath the header, with Back, Close and search in reach', async ({ browser }) => {
     const page = await signIn(browser, ownerEmail, `/organizations/${org}/crm/contacts`, { width: 390, height: 844 });
-    await expect(page.getByRole('button', { name: 'Organization activity' })).toBeVisible();
     const panel = await openHelp(page, 'Help for Contacts');
     await expect(panel).toHaveAttribute('data-presentation', 'fullscreen');
     await expect(panel.getByRole('searchbox', { name: 'Search help' })).toBeInViewport();

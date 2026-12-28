@@ -2,11 +2,7 @@
 
 import { CommandCenterProvider, CommandPalette, SearchEntry } from '@/features/home/command-center';
 import { LibraryMenu } from '@/features/library/library-nav';
-import { HeaderConnectionsControl } from '@/features/integrations/connections/header-connections';
-import type { HeaderConnections } from '@/lib/application/shell/connection-menu-model';
-import { WORKSPACES } from '@/lib/navigation/workspaces';
 
-import { OrganizationActivityTrigger, OrganizationHelpTrigger } from '@/components/panels/workspace-right-rail';
 import { HelpPanel } from '@/features/help/help-panel';
 import { WorkspaceHeader } from '@/components/headers/workspace-header';
 import { Badge } from '@/components/display/data';
@@ -39,21 +35,19 @@ import {
 } from '@/components/ui/sidebar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { useWorkspaceRail } from '@/components/panels/workspace-right-rail';
 import { cx, FOCUS_RING } from '@/components/class-names';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/controls/confirm-submit';
 import { CreateBusinessForm } from '@/features/tenancy/create-business-form';
-import { Bot, Check, ChevronRight, ChevronsUpDown, Settings } from 'lucide-react';
+import { Check, ChevronRight, ChevronsUpDown, Settings } from 'lucide-react';
 import { AREA_ICONS, NAV_ICONS, navIconKey } from '@/components/navigation/navigation-icons';
 import {
   activeItemKey,
   shellHomeItem,
   topLevelSections,
   workspaceNavigation,
-  type HeaderUtility,
   inPlatformScope,
   showsSetupStatus,
   itemContains,
@@ -66,7 +60,6 @@ import { workspaceSwitcher, type WorkspaceSwitcher } from '@/lib/navigation/work
 import type { NavigationLayout, NavigationPreference } from '@/lib/navigation/layout-preference';
 import { PersonalSetup } from '@/features/account/personal-setup';
 import type { PersonalAppearancePreferences } from '@/lib/design-system';
-import { SetupStatusControl } from '@/features/setup/setup-status';
 import type { SetupStatus } from '@/lib/application/setup/status';
 
 /** Renderers share the selected projection and decide no destination eligibility. */
@@ -449,23 +442,6 @@ export function OrgNav({ sections, organizationId, layout = 'contextual', pathna
 
 export type { SwitchableOrganization };
 
-function MobileAgentEntry() {
-  const { agentOpen, openAgent } = useWorkspaceRail();
-  const { setOpenMobile, mobileTriggerRef } = useSidebar();
-  return (
-    <SidebarMenu className="md:hidden">
-      <SidebarMenuItem>
-        <SidebarMenuButton aria-pressed={agentOpen} onClick={() => {
-          setOpenMobile(false);
-          openAgent(mobileTriggerRef.current);
-        }}>
-          <Bot aria-hidden /><span>Agent</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  );
-}
-
 /**
  * The whole operator sidebar: identity and context switching in the header, Setup (while it
  * applies) and the projected sections in the content, the account menu in the footer.
@@ -484,6 +460,7 @@ export function OrgSidebar({
   signOutAction,
   displayName,
   setupPending,
+  setup,
   organizationId,
   onNewBusiness,
   navigation,
@@ -495,6 +472,8 @@ export function OrgSidebar({
   displayName?: string;
   /** True while the business is in SETUP: the switcher says so, quietly, beneath its name. */
   setupPending?: boolean;
+  /** The account menu's way to Setup, present only while it applies. */
+  setup?: { required: number | null };
   /** Opens the create-business form, for a person who may start another business. */
   onNewBusiness?: () => void;
   mark: ReactNode;
@@ -527,8 +506,7 @@ export function OrgSidebar({
         )}
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
-        <MobileAgentEntry />
-        <AccountMenu email={email} signOutAction={signOutAction} displayName={displayName} role={current.kind === 'business' ? current.role : undefined} />
+        <AccountMenu email={email} signOutAction={signOutAction} displayName={displayName} role={current.kind === 'business' ? current.role : undefined} setup={setup} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
@@ -614,8 +592,8 @@ export function LockedOrgSidebar({
  * Administration inside GildOps changes the navigation, never who the person is working as.
  */
 export function OrganizationFrame({
-  organizationId, name, role, mark, organizations, sections, utilities, settings, settingsSearch,
-  locked, email, signOutAction, agent, children, displayName = '', setupPending = false, setupStatus = null, locationAccess, hostedData = false, headerConnections, organizationActivity,
+  organizationId, name, role, mark, organizations, sections, settings, settingsSearch,
+  locked, email, signOutAction, agent, children, displayName = '', setupPending = false, setupStatus = null, locationAccess, hostedData = false, organizationActivity,
   navigation, personalSetupDue = false, appearance = null,
 }: {
   /** This person's layout, resolved on the server: browser override, account default, application default. */
@@ -630,7 +608,7 @@ export function OrganizationFrame({
   /** The shell's entitlement and permission facts, for pages whose location the resolver owns. */
   locationAccess?: SerializedLocationAccess;
   setupPending?: boolean;
-  /** Read only while the business is in SETUP; drawn as the header's setup control. */
+  /** Read only while the business is in SETUP; drawn as the account menu's Finish setup row. */
   setupStatus?: SetupStatus | null;
   organizationId: string;
   name: string;
@@ -638,8 +616,6 @@ export function OrganizationFrame({
   mark: ReactNode;
   organizations: SwitchableOrganization[];
   sections: ShellSection[];
-  utilities: HeaderUtility[];
-  headerConnections?: HeaderConnections | null;
   organizationActivity?: ReactNode;
   settings: ShellSection[];
   settingsSearch: SettingsSearchItem[];
@@ -652,8 +628,6 @@ export function OrganizationFrame({
   const pathname = usePathname();
   const navigationLayout: NavigationLayout = navigation?.layout ?? 'contextual';
   const settingsContext = inSettingsContext(pathname, organizationId) && settings.length > 0;
-  const enteredWorkspace = workspaceNavigation(sections, pathname)?.workspace;
-  const workspace = WORKSPACES.find(candidate => `workspace-${candidate.key}` === enteredWorkspace?.key);
 
   // The last page of this business that was not Settings, so "Back to app" can return to it. Kept
   // per tab and validated again when read; losing it only means Back goes to Home.
@@ -680,19 +654,15 @@ export function OrganizationFrame({
   return (
     <CommandCenterProvider key={organizationId} organizationId={organizationId} displayName={displayName}><WorkspaceShell
       locationNavigation={{ organizationId, sections: recovery ? [] : settingsContext ? settings : sections, configurationHrefs: recovery ? [] : settingsSearch.map((item) => item.href), ...(recovery || !locationAccess ? {} : { access: locationAccess }), ...(recovery || settingsContext ? {} : { workspaces: workspaceSwitcher(sections, pathname, navigationLayout) }), layout: navigationLayout }}
-      sidebar={recovery ? <LockedOrgSidebar organizationId={organizationId} role={role} administration={administration} {...shared} /> : <OrgSidebar {...shared} organizationId={organizationId} displayName={displayName} setupPending={setupPending} onNewBusiness={mayCreate ? () => setCreating(true) : undefined} current={current} sections={sections} navigation={navigation} settings={settingsContext ? { organizationId, sections: settings, search: settingsSearch } : null} />}
+      sidebar={recovery ? <LockedOrgSidebar organizationId={organizationId} role={role} administration={administration} {...shared} /> : <OrgSidebar {...shared} organizationId={organizationId} displayName={displayName} setupPending={setupPending} setup={setupStatus && setupStatus.state !== 'live' ? { required: setupStatus.state === 'open' ? setupStatus.required.length : null } : undefined} onNewBusiness={mayCreate ? () => setCreating(true) : undefined} current={current} sections={sections} navigation={navigation} settings={settingsContext ? { organizationId, sections: settings, search: settingsSearch } : null} />}
       header={
         <WorkspaceHeader
-          navigationTrigger="always"
-          agentTrigger="md"
-          utilities={utilities}
-          activityControl={ownUtilities && organizationActivity ? <OrganizationActivityTrigger/> : undefined}
-          helpControl={ownUtilities ? <OrganizationHelpTrigger /> : undefined}
-          utilityControls={headerConnections ? { connections: <HeaderConnectionsControl key={organizationId} organizationId={organizationId} initial={headerConnections} workspace={workspace && enteredWorkspace ? { key: workspace.key, label: enteredWorkspace.label } : undefined} /> } : undefined}
-          beforeActions={<>
+          navigationTrigger
+          agent={!recovery}
+          beforeAgent={<>
             {hostedData ? <Badge tone="danger" className="shrink-0 font-semibold">HOSTED DATA</Badge> : null}
+            {/* The search dialog itself; its control is the sidebar's Search row. */}
             {!recovery ? <CommandPalette /> : null}
-            {!recovery && setupStatus && showsSetupStatus(pathname, organizationId) ? <SetupStatusControl organizationId={organizationId} initial={setupStatus} /> : null}
           </>}
         />
       }

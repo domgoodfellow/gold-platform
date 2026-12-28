@@ -15,7 +15,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { BarChart3, Bot, ChevronLeft, CircleHelp, History, Settings, X, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bot, ChevronLeft, History, Settings, X, type LucideIcon } from 'lucide-react';
 import { DrawerHeaderBar, HeaderIconButton } from './drawer-header';
 import { Button } from '@/components/controls/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -185,7 +185,7 @@ type RailContextValue = {
   showHelp: boolean;
   helpPanelId: string;
   /** The header's Help control: opens Help, replacing Activity, or closes it when it is the panel on show. */
-  toggleHelp: () => void;
+  toggleHelp: (returnFocus?: HTMLElement | null) => void;
   closeHelp: () => void;
   /** The current narrowing of global Activity; null for everything this person may see. */
   activityFilter: ActivityFilter | null;
@@ -193,7 +193,8 @@ type RailContextValue = {
   registerActivityContext: (filter: ActivityFilter) => () => void;
   /** Opens global Activity narrowed to `filter`, or cleared when it is null; the header control opens it unfiltered. */
   openActivity: (filter: ActivityFilter | null) => void;
-  toggleActivity: () => void;
+  /** `returnFocus` is where focus goes when the panel closes, for an opener that will be gone by then (a menu row). */
+  toggleActivity: (returnFocus?: HTMLElement | null) => void;
   closeActivity: () => void;
   agentOpen: boolean;
   toggleAgent: () => void;
@@ -276,18 +277,18 @@ export function WorkspaceRailProvider({ children, organizationActivity, organiza
     setSecondary('utility');
     setLatest('utility');
   }, []);
-  /** A header control: closes its utility when that is the panel on show, otherwise brings it forward. */
-  const toggleUtility = useCallback((which: SecondaryUtility) => {
+  /** An account menu row: closes its utility when that is the panel on show, otherwise brings it forward. */
+  const toggleUtility = useCallback((which: SecondaryUtility, returnFocus?: HTMLElement | null) => {
     if (utility === which && !(agentOpen && latest === 'agent') && !(pageStack.length && secondary === 'page')) {
       closeUtility(which);
       return;
     }
-    utilityReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    utilityReturnFocus.current = returnFocus ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     if (which === 'activity') setActivityFilter(null);
     showUtility(which);
   }, [utility, agentOpen, latest, pageStack.length, secondary, closeUtility, showUtility]);
-  const toggleActivity = useCallback(() => toggleUtility('activity'), [toggleUtility]);
-  const toggleHelp = useCallback(() => toggleUtility('help'), [toggleUtility]);
+  const toggleActivity = useCallback((returnFocus?: HTMLElement | null) => toggleUtility('activity', returnFocus), [toggleUtility]);
+  const toggleHelp = useCallback((returnFocus?: HTMLElement | null) => toggleUtility('help', returnFocus), [toggleUtility]);
   const openActivity = useCallback((filter: ActivityFilter | null) => {
     if (!activityOpen) utilityReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setActivityFilter(filter);
@@ -820,22 +821,6 @@ export function WorkspaceRightRail({ main, bottomInset = false }: { main: ReactN
 }
 
 
-/** Global organization history shares rail geometry/arbitration, not page-support registration. */
-export function OrganizationActivityTrigger() {
-  const { showActivity, activityPanelId, toggleActivity } = useWorkspaceRail();
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button type="button" tone="secondary" size="small" aria-label="Organization activity"
-          aria-expanded={showActivity} aria-controls={activityPanelId} onClick={toggleActivity} className="size-9 shrink-0 p-0">
-          <History aria-hidden size={20} />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>Activity</TooltipContent>
-    </Tooltip>
-  );
-}
-
 /**
  * The frame both secondary utilities share: the same nonmodal geometry, remembered width, Escape,
  * focus on open and covered-page signal. Its content and header are the utility's own.
@@ -913,22 +898,6 @@ function OrganizationActivityPanel() {
       </div>
       {activityOpen ? organizationActivity : null}
     </UtilityFrame>
-  );
-}
-
-/** The header's Help control (ADR-070): after Activity, before Agent, at every width. */
-export function OrganizationHelpTrigger() {
-  const { showHelp, helpPanelId, toggleHelp } = useWorkspaceRail();
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button type="button" tone="secondary" size="small" aria-label="Help for this page"
-          aria-expanded={showHelp} aria-controls={helpPanelId} onClick={toggleHelp} className="size-9 shrink-0 p-0">
-          <CircleHelp aria-hidden size={20} />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>Help for this page</TooltipContent>
-    </Tooltip>
   );
 }
 

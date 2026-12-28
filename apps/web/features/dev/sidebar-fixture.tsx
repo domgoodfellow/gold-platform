@@ -34,7 +34,6 @@ export function SidebarFixture({ navigation, appearance, shell, settings = false
           mark={<span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded bg-foreground text-sm font-semibold text-background">S</span>}
           organizations={[]}
           sections={sections}
-          utilities={[]}
           settings={[]}
           settingsSearch={[]}
           locked={false}
@@ -42,6 +41,9 @@ export function SidebarFixture({ navigation, appearance, shell, settings = false
           displayName="Sample operator"
           signOutAction={async () => {}}
           navigation={navigation}
+          setupPending
+          setupStatus={{ state: 'open', mayLaunch: true, ready: 3, total: 6, required: [{ key: 'domains', label: 'Domains', message: 'Choose a public address.' }] }}
+          organizationActivity={<p className="p-4 text-sm">Sample activity.</p>}
           agent={null}
         >
           <FixturePage open={drawerOpen} setOpen={setDrawerOpen}>

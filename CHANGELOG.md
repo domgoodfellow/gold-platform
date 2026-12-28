@@ -35,6 +35,7 @@ Entries describe the product or operational change, not every file touched.
 ## 2026-12-27
 
 - **Forecast in Finance → Planning.** One set of assumptions (price, leads, share won, share who leave, hours, costs) drives sales, work, cost and profit figures for twelve months. Prices can start from a saved offering, competitor prices keep their source, and each save is kept as a revision. GildOps only for now. Database update `20261227130000`.
+- **The header holds only Agent.** On a phone its other buttons left no room for the page's name. Activity, Help for this page and Finish setup are in the account menu, Team and Connections are in Settings, and an account that stopped working is listed on the Dashboard under Needs attention.
 
 ## 2026-12-26
 

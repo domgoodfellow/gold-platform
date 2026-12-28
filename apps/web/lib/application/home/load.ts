@@ -4,10 +4,10 @@ import { availableFeatureKeys, activeModuleKeys, organizationResolvedFeatureStat
 import { currentMembershipId } from '@/lib/domain/reception/inbox';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
 import { todayInZone } from '@/lib/domain/scheduling/window';
-import { areaAvailable, areaHref, WORKSPACES, configTargetForHref } from '@/lib/navigation/workspaces';
+import { areaAvailable, areaHref, WORKSPACES, configTarget, configTargetForHref, configTargetOffered } from '@/lib/navigation/workspaces';
 import { DomainError } from '@/lib/domain/errors';
 import { homePeriod, homeQuery, type HomeData, type HomeResult, type HomeSource, type HomeSourceData } from './contracts';
-import { readCrm, readWork, readSupportHome, readMarketingHome, readCommunications, readFinanceHome, readAutomationHome, readAiHome, readStudioHome, type ReadContext } from './reads';
+import { readCrm, readWork, readSupportHome, readMarketingHome, readCommunications, readFinanceHome, readAutomationHome, readAiHome, readStudioHome, readConnectionProblems, type ReadContext } from './reads';
 
 export async function isolateSource(source: HomeSource, read: () => Promise<HomeSourceData>): Promise<HomeResult> {
   try { return { source, state: 'ready', data: await read() }; }
@@ -38,6 +38,8 @@ export async function loadHome(db: Db, organization: Organization, rawQuery: Rec
   if (available('automations')) jobs.push(['Automations', () => readAutomationHome(c)]);
   if (enabled.has('assistant') && (capabilities.has('assistant.ask') || capabilities.has('organization.manage'))) jobs.push(['AI', () => readAiHome(c)]);
   if (capabilities.has('organization.manage')) jobs.push(['Studio', () => readStudioHome(c)]);
+  // An account that stopped working is said here, to the people who can reconnect it; the header carries no warning of its own.
+  if (configTargetOffered(configTarget('integrations'), { capabilities: new Set(organization.capabilities), featureAvailability: features, enabledModules: enabled, schedulableWork: schedulable })) jobs.push(['Settings', () => readConnectionProblems(c)]);
   const results = await Promise.all(jobs.map(([source, read]) => isolateSource(source, read)));
   // Metadata only: no notes, message previews, transcripts, money or Agent conversations in the shared event feed.
   // Plain titles for the event codes Home lists; a code is never shown as stored.
@@ -78,7 +80,7 @@ export async function loadHome(db: Db, organization: Organization, rawQuery: Rec
   if (available('comms-inbox')) add('message', 'message.send', 'Compose message', `${base}/comms/inbox/new`, 'Open Conversations and write a message');
   if (available('automations')) add('rule', 'automation.manage', 'New workflow', `${base}/automations/workflows/new`, 'Create a workflow');
   add('form', 'organization.manage', 'New form', `${base}/studio/forms?create=1`, 'Open Forms and create a draft');
-  const search = [{ label: 'CRM', href: `${base}/crm/search` }, { label: 'Work', href: `${base}/work` }, ...results.filter(r => !['CRM', 'Work', 'Studio', 'AI', 'Finance', 'Automations'].includes(r.source)).map(r => ({ label: r.source, href: r.source === 'Support' ? `${base}/support/cases` : r.source === 'Marketing' ? `${base}/marketing/campaigns` : available('comms-inbox') ? `${base}/comms/inbox` : `${base}/calls` }))];
+  const search = [{ label: 'CRM', href: `${base}/crm/search` }, { label: 'Work', href: `${base}/work` }, ...results.filter(r => !['CRM', 'Work', 'Studio', 'AI', 'Finance', 'Automations', 'Settings'].includes(r.source)).map(r => ({ label: r.source, href: r.source === 'Support' ? `${base}/support/cases` : r.source === 'Marketing' ? `${base}/marketing/campaigns` : available('comms-inbox') ? `${base}/comms/inbox` : `${base}/calls` }))];
   const agentPrompts = capabilities.has('assistant.ask') && enabled.has('assistant') ? [
     ...(schedulable ? ['Which Work is at risk?', 'What is scheduled tomorrow?'] : []),
     'Which Customers have not been contacted?',

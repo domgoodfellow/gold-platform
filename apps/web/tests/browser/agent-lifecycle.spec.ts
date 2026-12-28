@@ -76,18 +76,13 @@ test.describe('Agent: closed, open, usable, closed, reopened', () => {
 });
 
 async function openAgent(page: Page, width: number) {
-  if (width < 768) {
-    await page.locator('header').getByRole('button', { name: 'Menu', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Agent', exact: true }).click();
-  } else {
-    await page.locator('header').getByRole('button', { name: 'Agent', exact: true }).click();
-  }
+  await page.locator('header').getByRole('button', { name: 'Agent', exact: true }).click();
   const panel = page.getByRole(width < 768 ? 'dialog' : 'complementary', { name: 'Agent', exact: true });
   await expect(panel.getByRole('button', { name: 'History', exact: true })).toBeVisible();
   return panel;
 }
 
-test('phone Menu hands focus to fullscreen Agent, nested popovers consume Escape, and close restores Menu', async ({ page }) => {
+test('phone Agent opens fullscreen from the header, nested popovers consume Escape, and close restores its control', async ({ page }) => {
   const { organizationId } = loadDemoContext();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/organizations/${organizationId}/resources`);
@@ -132,14 +127,14 @@ test('phone Menu hands focus to fullscreen Agent, nested popovers consume Escape
   expect(await main.evaluate((element) => element.scrollTop)).toBe(scrollBefore);
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
-  const menu = page.locator('header').getByRole('button', { name: 'Menu', exact: true });
-  await expect(menu).toBeFocused();
+  const opener = page.locator('header').getByRole('button', { name: 'Agent', exact: true });
+  await expect(opener).toBeFocused();
   for (let cycle = 0; cycle < 2; cycle++) {
     await openAgent(page, 390);
     expect(await composer.evaluate((element, previous) => element === previous, originalComposer)).toBe(true);
     if (canAnswer) await expect(composer).toHaveValue('Keep this unsent phone draft');
     await panel.getByRole('button', { name: 'Close Agent' }).click();
-    await expect(menu).toBeFocused();
+    await expect(opener).toBeFocused();
   }
   expect(requests.length).toBe(bootstrapRequests);
   await expect(page).toHaveURL(route);
@@ -215,9 +210,8 @@ test('Agent works in a touch-enabled mobile browser viewport', async ({ browser 
   const page = await context.newPage();
   try {
     await page.goto(`/organizations/${organizationId}/home`);
-    const menu = page.locator('header').getByRole('button', { name: 'Menu', exact: true });
-    await menu.tap();
-    await page.getByRole('dialog', { name: 'Sidebar' }).getByRole('button', { name: 'Agent', exact: true }).tap();
+    const opener = page.locator('header').getByRole('button', { name: 'Agent', exact: true });
+    await opener.tap();
     const panel = page.getByRole('dialog', { name: 'Agent', exact: true });
     await expect(panel.getByRole('textbox', { name: 'Message to the Agent' })).toBeVisible();
     expect((await panel.boundingBox())!.height).toBeCloseTo(await page.evaluate(() => visualViewport!.height), 0);
@@ -226,7 +220,7 @@ test('Agent works in a touch-enabled mobile browser viewport', async ({ browser 
     await page.keyboard.press('Escape');
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('agent-mobile-emulation-390.png') });
     await panel.getByRole('button', { name: 'Close Agent' }).tap();
-    await menu.tap();
+    await opener.tap();
     await expect(page.getByRole('dialog', { name: 'Sidebar' })).toBeVisible();
   } finally { await context.close(); }
 });

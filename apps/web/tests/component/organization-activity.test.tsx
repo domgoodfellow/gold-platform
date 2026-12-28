@@ -5,9 +5,14 @@ import {afterEach,beforeEach,describe,it,expect,vi} from 'vitest';
 import {TooltipProvider} from '@/components/ui/tooltip';
 import {OrganizationActivity} from '@/features/timeline/organization-activity';
 import {loadOrganizationActivityAction} from '@/features/timeline/organization-activity-actions';
-import {WorkspaceRailProvider,PagePanel,OrganizationActivityTrigger,SupportTrigger,useWorkspaceRail} from '@/components/panels/workspace-right-rail';
+import {WorkspaceRailProvider,PagePanel,SupportTrigger,useWorkspaceRail} from '@/components/panels/workspace-right-rail';
 import {SupportRegistrar} from '@/components/panels/support-registrar';
 import {ShellLayoutProvider} from '@/components/layout/shell-layout-context';
+/** The opener as a plain button; the account menu's row calls the same function. */
+function OrganizationActivityTrigger() {
+  const { showActivity, activityPanelId, toggleActivity } = useWorkspaceRail();
+  return <button type="button" aria-label="Organization activity" aria-expanded={showActivity} aria-controls={activityPanelId} onClick={() => toggleActivity()} />;
+}
 vi.mock('@/features/timeline/organization-activity-actions',()=>({loadOrganizationActivityAction:vi.fn()}));
 beforeEach(()=>{vi.resetAllMocks();vi.stubGlobal('ResizeObserver',class{observe(){}unobserve(){}disconnect(){}});Object.defineProperty(window,'matchMedia',{configurable:true,value:vi.fn().mockImplementation((query:string)=>({matches:query.includes('768')||query.includes('1280'),media:query,addEventListener:vi.fn(),removeEventListener:vi.fn()}))});});
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { homePeriod, homeQuery, prioritize, emptySource, type HomeAttentionItem, type HomeResult } from '@/lib/application/home/contracts';
 import { assignSetupHealth, isolateSource } from '@/lib/application/home/load';
-import { aiFirstStep, attentionItem, readStudioHome, type ReadContext } from '@/lib/application/home/reads';
+import { aiFirstStep, attentionItem, readConnectionProblems, readStudioHome, type ReadContext } from '@/lib/application/home/reads';
 import { calendarDate } from '@/lib/domain/scheduling/window';
 import { counted } from '@/lib/domain/counted';
 import { parseCallParams, callFilterFromParams } from '@/features/communications/voice/call-filters';
@@ -104,6 +104,22 @@ describe('Home attention classification', () => {
     // Beyond the bounded preview the number awaiting review is unknown, so no total is claimed.
     const bounded = await readStudioHome(context({ rpc: async () => ({ data: { ...summary, workingTotal: 9 }, error: null }) }));
     expect(bounded.categories).toEqual([]);
+  });
+  it('lists a connected account that stopped working, and no other, with the page that reconnects it', async () => {
+    const connection = (id: string, status: string, key = 'google_workspace') => ({ id, connector_key: key, account_label: `${id}@example.test`, status, scopes: [], last_error: status === 'needs_attention' ? 'secret provider detail' : null, connected_by: 'u', last_verified_at: null, created_at: NOW });
+    const tables: Record<string, unknown[]> = { integration_connections: [connection('sales', 'needs_attention'), connection('ops', 'active'), connection('old', 'disconnected')], platform_connectors: [] };
+    const reads: string[] = [];
+    const db = { from: (table: string) => { reads.push(table); const query: Record<string, unknown> = { then: (done: (value: unknown) => unknown) => Promise.resolve({ data: tables[table] ?? [], error: null }).then(done) }; for (const step of ['select', 'eq', 'order', 'in', 'neq', 'is']) query[step] = () => query; return query; } };
+    const problems = await readConnectionProblems(context(db));
+    expect(problems.attention.map(row => [row.title, row.kind, row.urgency, row.destination.href])).toEqual([['Reconnect sales@example.test', 'problem', 'high', '/organizations/org/settings/connections/sales']]);
+    expect(problems.categories).toEqual([expect.objectContaining({ label: 'Connection to fix', total: 1 })]);
+    expect(JSON.stringify(problems)).not.toContain('secret provider detail');
+    // Nothing broken: one read, and nothing said.
+    tables.integration_connections = [connection('ops', 'active')]; reads.length = 0;
+    expect((await readConnectionProblems(context(db))).attention).toEqual([]);
+    expect(reads).toEqual(['integration_connections']);
+    // My own work and overdue work are other questions.
+    expect((await readConnectionProblems({ ...context(db), query: homeQuery({ scope: 'mine' }) })).attention).toEqual([]);
   });
 });
 

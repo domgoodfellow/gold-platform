@@ -4,6 +4,7 @@
 **Status:** Accepted (owner work order "Phase 2.1 — Contextual Help", accepting the Phase 2.0 architecture audit)
 **Supersedes:** ADR-069, its *Contextual Help* future boundary only (a page naming its article by id)
 **Superseded by:** None
+**Amended:** 2026-12-27, by the owner: the header holds only the navigation toggle, the location and Agent, because on a phone its controls left no room for the page's name. Help for this page opens from the account menu instead. Its placement below is history; the panel, its reads and its limits are unchanged.
 
 ## Context
 

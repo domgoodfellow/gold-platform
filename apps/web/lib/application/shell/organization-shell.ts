@@ -5,10 +5,9 @@ import { listMyOrganizations } from '@/lib/domain/tenancy/organizations';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { hasSchedulableWork } from '@/lib/domain/work-items/types';
-import { projectHeaderUtilities, withAdministration } from '@/lib/navigation/shell';
+import { withAdministration } from '@/lib/navigation/shell';
 import { getBusinessProfile } from '@/lib/domain/tenancy/business-profile';
 import { projectBusinessNavigation } from './business-navigation';
-import { loadHeaderConnections } from './connection-menu';
 
 export async function loadOrganizationShellModel(db: Db, input: { organizationId: string; capabilities: readonly Capability[]; locked: boolean }) {
   const { organizationId, locked } = input;
@@ -27,7 +26,6 @@ export async function loadOrganizationShellModel(db: Db, input: { organizationId
   // GildOps staff tools, each behind its own platform permission; nothing is added without one.
   const administered = platform ? withAdministration(business, organizationId, platform.permissions) : business;
   const configGate = { enabledModules, featureAvailability, capabilities, schedulableWork };
-  const headerConnections = locked ? null : await loadHeaderConnections(db, { organizationId, gate: configGate });
   return {
     brand, appStyle,
     businessProfile,
@@ -40,7 +38,5 @@ export async function loadOrganizationShellModel(db: Db, input: { organizationId
     /** This person's platform permissions **in this organization**: null outside GildOps' operating organization. */
     platformPermissions: platform?.permissions ?? null,
     configGate,
-    headerConnections,
-    utilities: locked ? [] : projectHeaderUtilities({ organizationId, enabledModules, featureAvailability, capabilities, schedulableWork }),
   };
 }

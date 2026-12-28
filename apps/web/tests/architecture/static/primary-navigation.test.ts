@@ -107,15 +107,14 @@ describe('Library', () => {
 });
 
 describe('organization setup status', () => {
-  it('reads setup only while the business is in SETUP and draws it as a header control, not a Home banner', () => {
+  it('reads setup only while the business is in SETUP and offers it in the account menu, not a header control or a Home banner', () => {
     const status = read('lib/application/setup/status.ts');
     expect(status).toContain("organization.operationalState !== 'setup'");
     expect(status).toContain('computeSetupOverview');
     expect(read('features/shell/organization-shell.tsx')).toContain("setupPending ? readSetupStatus(db, organization) : null");
     const shell = read(ORG_SHELL);
-    expect(shell).toContain('<SetupStatusControl');
-    // Never in Platform, on account pages or the Setup pages themselves.
-    expect(shell).toContain('showsSetupStatus(pathname, organizationId)');
+    expect(shell).toContain('setup={setupStatus');
+    expect(read('components/headers/workspace-header.tsx')).not.toContain('<Setup');
     expect(read('app/organizations/[organizationId]/home/page.tsx')).not.toMatch(/SetupBanner|computeSetupOverview/);
   });
 });

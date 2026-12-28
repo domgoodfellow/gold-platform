@@ -40,12 +40,12 @@ export async function OrganizationShell({
   const locked = !access.permitted;
   // A locked business runs none of the workspace reads below — no feature resolution and no
   // Agent transcript — because none of it is drawn.
-  const { brand, appStyle, businessProfile, email, switchable, sections, utilities, configGate, headerConnections, platformPermissions } = await loadOrganizationShellModel(db, {
+  const { brand, appStyle, businessProfile, email, switchable, sections, configGate, platformPermissions } = await loadOrganizationShellModel(db, {
     organizationId,
     capabilities: organization.capabilities,
     locked,
   });
-  // Setup is onboarding status: a header control and a switcher line while in SETUP, never shell navigation.
+  // Setup is onboarding status: an account menu row and a switcher line while in SETUP, never shell navigation.
   const setupPending = !locked && organization.operationalState === 'setup';
   const [profile, setupStatus, preferences, personalSetup] = await Promise.all([
     getPersonalProfile(db).catch(() => null),
@@ -136,8 +136,6 @@ export async function OrganizationShell({
         personalSetupDue={personalSetup === 'due'}
         appearance={preferences?.appearance ?? null}
         locationAccess={serializeLocationAccess(locked ? {} : configGate, platformPermissions ?? new Set())}
-        utilities={utilities}
-        headerConnections={headerConnections}
         settings={settings}
         settingsSearch={settingsSearch}
         locked={locked}
