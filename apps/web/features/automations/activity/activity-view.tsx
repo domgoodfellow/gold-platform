@@ -82,7 +82,7 @@ export function ActivityView({
         <SelectField name="when" aria-label="History period" defaultValue={filters.when} onValueChange={(next) => router.push(href({ when: next, from: '', to: '', page: '1' }))} size="small" options={[{ value: 'today', label: 'Today' }, { value: 'week', label: 'Last 7 days' }, { value: 'month', label: 'Last 30 days' }, { value: 'all', label: 'All history' }]} />
         <SelectField name="stream" aria-label="Activity stream" defaultValue={filters.stream} size="small" options={[{ value: 'runs', label: 'Executions' }, { value: 'deliveries', label: 'Message deliveries' }]} />
         {filters.stream === 'deliveries' ? (
-          <SelectField name="state" aria-label="Delivery" defaultValue={filters.state} size="small" options={[{ value: '', label: 'All deliveries' }, { value: 'queued', label: 'Queued' }, { value: 'sending', label: 'Sending' }, { value: 'sent', label: 'Sent' }, { value: 'failed', label: 'Failed' }, { value: 'uncertain', label: 'Uncertain' }]} />
+          <SelectField name="state" aria-label="Delivery" defaultValue={filters.state} size="small" options={[{ value: '', label: 'All deliveries' }, { value: 'queued', label: 'Queued' }, { value: 'sending', label: 'Sending' }, { value: 'sent', label: 'Sent' }, { value: 'failed', label: 'Failed' }, { value: 'uncertain', label: 'Uncertain' }, { value: 'withheld', label: 'Not sent' }]} />
         ) : (
           <SelectField name="outcome" aria-label="Run outcome" defaultValue={filters.outcome} size="small" options={[{ value: '', label: 'All outcomes' }, { value: 'done', label: 'Completed' }, { value: 'failed', label: 'Failed' }]} />
         )}

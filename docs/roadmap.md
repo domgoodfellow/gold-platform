@@ -187,7 +187,7 @@ Owner-approved order (2026-12-22). Finance's commercial enforcement and pricing 
 | 2.1.6C | Supplier costs, rate coverage and alternatives | DONE — `20261227090000` is applied; needs hosted acceptance |
 | 2.1.6D | Commercial positioning, market assumptions and niche comparison | Taken into 2.1.7, step 2 |
 | 2.1.7 | Forecast: one set of assumptions followed for twelve months (ADR-077). Step 1, typed assumptions with saved revisions; step 2, research that suggests assumptions with sources, and two forecasts side by side (takes in 2.1.6D); step 3, recorded figures beside each assumption (takes in 2.1.10's actual versus forecast); step 4, starting work from a forecast | Step 1 DONE locally — needs hosted migration `20261227130000` and acceptance; the rest PLANNED |
-| 2.1.8 | Remaining commercial enforcement across Booking, Portals, Automations and related operations | PLANNED |
+| 2.1.8 | Remaining commercial enforcement across Booking, Portals, Automations and related operations. Automations (all four triggers, queued messages and tool calls) and public Booking follow what a business holds (Phase W2, ADR-078). Remaining: portals and the card payments they take, which still ask the legacy module, and the open Finance and Work items in `docs/journeys.md` | PARTLY DONE locally — Automations and Booking; `20261227140000` needs hosted migration, its preflight and acceptance |
 | 2.1.9 | Commercial catalogue alignment, subscription lifecycle, cancellation and service continuity | PLANNED |
 | 2.1.10 | Market segmentation, commercial positioning, acquisition economics and actual versus forecast | PLANNED — actual versus forecast is 2.1.7, step 3 |
 | 2.2 | Library access boundaries, spaces and privacy | PLANNED |
@@ -215,7 +215,7 @@ These wait until the slices above are done, and each starts as its own slice:
 
 These were identified earlier and are not cancelled by the new order. Each must be met before the capability it concerns is sold.
 
-- An automation that changes business records calls the same operation a person would, not a private copy.
+- An automation that changes business records calls the same operation a person would, not a private copy. Met for creating, moving and scheduling Work (ADR-078); every new action owes the same.
 - AI tools and actions are declared in one list that agrees on what is allowed, what is included in the plan and what needs approval.
 - An approved AI action leaves a link from the request to the change it made.
 - Public booking never sends a visitor another customer's address or schedule to work out a free time.

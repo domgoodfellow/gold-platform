@@ -164,6 +164,8 @@ export type AutomationRule = {
   /** How far a counter has to move. Shares `triggerUnit`, because it means the same thing. */
   triggerCounterStep: number | null;
   enabled: boolean;
+  /** Switched off by GildOps rather than by the business: it was on, but could not run until 2026-12-27. Switching it on clears this. */
+  heldForReviewAt: string | null;
   conditions: AutomationCondition[];
   actions: AutomationAction[];
   createdAt: string;
@@ -201,7 +203,7 @@ export async function listAutomationRules(
     db
       .from('automation_rules')
       .select(
-        'id, name, trigger_kind, trigger_event_action, trigger_offset_minutes, trigger_metric, trigger_comparison, trigger_threshold, trigger_unit, trigger_counter_step, enabled, created_at',
+        'id, name, trigger_kind, trigger_event_action, trigger_offset_minutes, trigger_metric, trigger_comparison, trigger_threshold, trigger_unit, trigger_counter_step, enabled, held_for_review_at, created_at',
       )
       .eq('organization_id', input.organizationId)
       .order('created_at')
@@ -248,6 +250,7 @@ export async function listAutomationRules(
     triggerUnit: rule.trigger_unit,
     triggerCounterStep: rule.trigger_counter_step,
     enabled: rule.enabled,
+    heldForReviewAt: rule.held_for_review_at,
     conditions: (conditions.data ?? [])
       .filter((row) => row.rule_id === rule.id)
       .map((row) => ({

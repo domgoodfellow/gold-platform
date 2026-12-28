@@ -27,6 +27,7 @@ import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import { createWorkItem, listWorkItems } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 import { readyEmailSender } from '@/tests/support/email-sender';
 
 /**
@@ -137,7 +138,7 @@ describe('M6 — a business that runs itself', () => {
     statusIds = configured.statusIds;
     typeId = configured.typeId;
 
-    await setModuleEnabled(owner.db, { organizationId, key: 'automations', enabled: true });
+    await holdSeededPlan(organizationId);
     await setModuleEnabled(owner.db, { organizationId, key: 'weather', enabled: true });
   });
 

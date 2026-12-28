@@ -11,7 +11,7 @@ import {
   PageDrawerTitle,
   PageDrawerTrigger,
 } from '@/components/panels/page-drawer';
-import type { ManagedAutomation } from '@/lib/domain/automation/managed';
+import type { ManagedAutomationView } from '@/lib/domain/automation/managed';
 import { Card } from '@/components/surfaces/card';
 
 /**
@@ -23,7 +23,7 @@ export function ManagedAutomations({
   entries,
 }: {
   organizationId: string;
-  entries: ManagedAutomation[];
+  entries: ManagedAutomationView[];
 }) {
   if (!entries.length) return null;
   const href = (path: string) => `/organizations/${organizationId}/${path}`;
@@ -51,7 +51,7 @@ function ManagedAutomationDrawer({
   entry,
   href,
 }: {
-  entry: ManagedAutomation;
+  entry: ManagedAutomationView;
   href: (path: string) => string;
 }) {
   const [open, setOpen] = useState(false);

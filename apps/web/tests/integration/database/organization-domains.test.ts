@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * A hostname a business owns, and the address its own public name produces.
@@ -346,10 +347,7 @@ describe('a booking domain', () => {
   /** Booking on, and one kind of work with a booking status: what `publishes_bookings` asks. */
   async function publishBookings(organizationId: string) {
     const { rows: [member] } = await pg.query('select user_id from public.memberships where organization_id = $1 limit 1', [organizationId]);
-    await pg.query(
-      `insert into public.organization_modules (organization_id, module_key, enabled_by) values ($1, 'booking', $2) on conflict do nothing`,
-      [organizationId, member.user_id],
-    );
+    await holdSeededPlan(organizationId);
     const { rows: [type] } = await pg.query(
       `insert into public.work_item_types (organization_id, name, created_by, schedulable) values ($1, 'Bookable visit', $2, true) returning id`,
       [organizationId, member.user_id],

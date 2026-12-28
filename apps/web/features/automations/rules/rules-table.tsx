@@ -80,7 +80,7 @@ export function RulesTable({
             key: 'status',
             header: 'Status',
             cell: (r) => (
-              <AutomationState value={r.enabled ? 'Enabled' : 'Disabled'} />
+              <AutomationState value={r.enabled ? 'Enabled' : r.heldForReviewAt ? 'Off for review' : 'Disabled'} />
             ),
           },
           {

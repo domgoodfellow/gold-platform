@@ -69,6 +69,25 @@ export async function resolveBookingSlug(db: Db, slug: string): Promise<string |
 }
 
 /**
+ * The business a visitor's own booking is with, at this address, whether or not it still takes new
+ * ones: somebody who has booked must still be able to see and cancel it. The booking is read under the
+ * visitor's own session, so an id that is not theirs is simply not found.
+ */
+export async function resolveOwnBooking(db: Db, input: { slug: string; workItemId: string }): Promise<string | null> {
+  const { data: item, error } = await db.from('work_items').select('organization_id').eq('id', input.workItemId).maybeSingle();
+  if (error) throw fromDatabaseError(error, 'booking.slug_failed');
+  if (!item) return null;
+  const { data: organization, error: failed } = await db
+    .from('organizations')
+    .select('id')
+    .eq('id', item.organization_id)
+    .eq('slug', input.slug.trim().toLowerCase())
+    .maybeSingle();
+  if (failed) throw fromDatabaseError(failed, 'booking.slug_failed');
+  return organization?.id ?? null;
+}
+
+/**
  * Become an external actor of one business. Anonymous sign-in first produces a
  * genuine `auth.uid()`, then the binding row scopes it to exactly one tenant — calling this
  * twice is harmless since the unique index on `user_id` makes the second insert a no-op. The

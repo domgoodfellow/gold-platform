@@ -9,7 +9,6 @@ import { listFieldDefinitions } from '@/lib/domain/fields/field-definitions';
 import { listResourceCapabilities } from '@/lib/domain/resources/resource-capabilities';
 import { listResourceRequirements } from '@/lib/domain/work-items/requirements';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
-import { listUsableModules } from '@/lib/domain/tenancy/modules';
 import { listTypeChecklistItems } from '@/lib/domain/work-items/checklists';
 import { listWorkItemStatuses } from '@/lib/domain/work-items/statuses';
 import { listWorkItemTransitions } from '@/lib/domain/work-items/transitions';
@@ -51,7 +50,7 @@ export default async function WorkConfigurationPage({
   const has = (capability: (typeof organization.capabilities)[number]) => organization.capabilities.includes(capability);
   const sells = areaAvailable('finance-catalog', { ...gate, enabled: gate.enabledModules });
 
-  const [statuses, transitions, templateSteps, fieldDefinitions, prices, booking, enabledModules, requirements, capabilities, intakeForms] = await Promise.all([
+  const [statuses, transitions, templateSteps, fieldDefinitions, prices, booking, requirements, capabilities, intakeForms] = await Promise.all([
     selectedType
       ? listWorkItemStatuses(db, { organizationId, typeId: selectedType.id })
       : Promise.resolve([]),
@@ -66,7 +65,6 @@ export default async function WorkConfigurationPage({
     selectedType
       ? getTypeBooking(db, { organizationId, typeId: selectedType.id })
       : Promise.resolve(null),
-    listUsableModules(db, { organizationId }),
     selectedType
       ? listResourceRequirements(db, { organizationId, typeId: selectedType.id })
       : Promise.resolve([]),
@@ -83,7 +81,7 @@ export default async function WorkConfigurationPage({
         mayManagePrices: has('price.manage'),
       }
     : undefined;
-  const bookingEnabled = enabledModules.has('booking');
+  const bookingEnabled = gate.enabledModules.has('booking');
   const bookingOverview = bookingOpen && bookingEnabled ? {
     publicPath: organization.slug ? `/book/${organization.slug}` : null,
     addressHref: has('organization.manage') ? `/organizations/${organizationId}/settings/domains#booking-address` : undefined,

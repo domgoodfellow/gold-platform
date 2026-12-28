@@ -14,6 +14,7 @@ import { createWorkItemTransition, changeWorkItemStatus } from '@/lib/domain/wor
 import { createWorkItemType } from '@/lib/domain/work-items/types';
 import { createWorkItem } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { withDatabaseOwner } from '@/tests/support/plans';
 
 /**
  * The first reader `events` has ever had.
@@ -222,16 +223,14 @@ describe('a customer’s history', () => {
     // Deleting a status a job is sitting in is refused by the foreign key, so this is the
     // reachable version: an event naming an id that resolves to nothing. It matters because
     // the resolve-don't-snapshot choice above is only safe if the miss is handled.
+    // Written as the database owner: no member may write a stage change by hand (ADR-078).
     const orphan = randomUUID();
-    const { error } = await acme.db.from('events').insert({
-      organization_id: acme.organizationId,
-      actor_id: (await acme.db.auth.getUser()).data.user!.id,
-      entity_type: 'work_item',
-      entity_id: acme.workItemId,
-      action: 'work_item.status_changed',
-      payload: { from_status_id: acme.bookedId, to_status_id: orphan },
-    });
-    expect(error).toBeNull();
+    const actorId = (await acme.db.auth.getUser()).data.user!.id;
+    await withDatabaseOwner((pg) => pg.query(
+      `insert into public.events (organization_id, actor_id, entity_type, entity_id, action, payload)
+       values ($1, $2, 'work_item', $3, 'work_item.status_changed', $4)`,
+      [acme.organizationId, actorId, acme.workItemId, { from_status_id: acme.bookedId, to_status_id: orphan }],
+    ));
 
     const entries = await timeline(acme);
     const missing = entries.find((entry) =>

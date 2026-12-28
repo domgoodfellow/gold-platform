@@ -10,7 +10,7 @@ export function AutomationState({ value }: { value: string }) {
     <span
       className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${color}`}
     >
-      {value === 'done' ? 'Completed' : value === 'failed' ? 'Failed' : value}
+      {value === 'done' ? 'Completed' : value === 'failed' ? 'Failed' : value === 'withheld' ? 'Not sent' : value}
     </span>
   );
 }

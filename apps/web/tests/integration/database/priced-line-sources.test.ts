@@ -8,7 +8,6 @@ import { FINANCE_FEATURES } from '@/lib/application/finance/features';
 import { createPriceBookItem } from '@/lib/domain/pricing/price-book';
 import { addPricedLine } from '@/lib/domain/pricing/prices';
 import { createResource } from '@/lib/domain/resources/resources';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { getOrganization, updateOrganization } from '@/lib/domain/tenancy/organizations';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import { addMember } from '@/lib/domain/tenancy/members';
@@ -17,6 +16,7 @@ import { createWorkItemType, setTypeBookable } from '@/lib/domain/work-items/typ
 import { createWorkItem } from '@/lib/domain/work-items/work-items';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * A priced line on Work comes only from its trusted source (20261222180000), against real
@@ -68,7 +68,7 @@ async function shop(label: string): Promise<Shop> {
   const resourceId = await createResource(as(owner), { organizationId: org, name: 'Alex', resourceClass: 'person', capabilityIds: [] });
   const current = await getOrganization(as(owner), org);
   await updateOrganization(as(owner), { id: org, name: current!.name, timezone: 'UTC', currency: 'CAD', bufferMinutes: 0, slug: `pl-${randomUUID().slice(0, 8)}` });
-  await setModuleEnabled(as(owner), { organizationId: org, key: 'booking', enabled: true });
+  await holdSeededPlan(org);
   await setTypeBookable(as(owner), { id: typeId, statusId, durationMinutes: 60, priceItemId: itemId });
   return { owner, org, itemId, typeId, statusId, resourceId };
 }

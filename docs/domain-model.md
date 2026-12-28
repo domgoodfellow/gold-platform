@@ -679,7 +679,8 @@ An organization may also name where replies go: only one of its own identities o
 verified, never a typed address. Mail received at an identity is read only through the account
 recorded as holding that identity's domain; until that account is confirmed, the provider retries.
 An automation delivery that may have reached the provider but was never confirmed is Uncertain: it is
-shown to the organization and never sent again automatically. A provider report tagged with the
+shown to the organization and never sent again automatically. One that came due while the business could
+not use Automations is Withheld: it was not sent and will not be. A provider report tagged with the
 delivery records it as sent, so a late report settles it without a second send. A manager may send a
 test email from the default sender to their own confirmed sign-in address, a few times an hour.
 
@@ -936,6 +937,8 @@ Operating Hours are local-time policy, not absolute timestamps.
 Booking policy is distinct from scheduling feasibility.
 
 Policy may restrict what is allowed to be offered even when a technically feasible slot exists.
+
+New bookings and rescheduling also need the business to hold Booking. A booking already made remains a commitment: its customer can see and cancel it, within the policy, after the business loses it (ADR-078).
 
 ---
 
@@ -1270,7 +1273,7 @@ Conditions
 Actions
 ```
 
-It may be enabled/disabled and has execution history.
+It may be enabled/disabled and has execution history. An enabled rule is suspended, not disabled, while its business may not use Automations. A rule held for review (`held_for_review_at`) is disabled until a person enables it, which clears the mark (ADR-078).
 
 A rule is not a one-off AI suggestion.
 
@@ -1280,7 +1283,7 @@ A rule is not a one-off AI suggestion.
 
 **Definition:** The event or condition that begins rule evaluation.
 
-Triggers should reference canonical domain events or scheduled/external conditions through explicit contracts.
+Triggers should reference canonical domain events or scheduled/external conditions through explicit contracts. A domain event that starts a rule is written only by the operation that made the change.
 
 ---
 

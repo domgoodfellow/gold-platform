@@ -6,11 +6,11 @@ import { addAutomationAction, createAutomationRule } from '@/lib/domain/automati
 import { createMessageTemplate } from '@/lib/domain/automation/templates';
 import { createCustomer } from '@/lib/domain/customers/customers';
 import { createEmailIdentity } from '@/lib/domain/email/identities';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { createWorkItemStatus } from '@/lib/domain/work-items/statuses';
 import { createWorkItemType } from '@/lib/domain/work-items/types';
 import { createWorkItem } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 import { readyEmailSender, type ReadySender } from '@/tests/support/email-sender';
 
 /**
@@ -54,7 +54,7 @@ async function owner(label: string): Promise<{ db: SupabaseClient; email: string
 async function business(label: string): Promise<Business> {
   const person = await owner(label);
   const organizationId = await foundBusiness({ ownerEmail: person.email, name: `${label} Ltd`, displayName: 'Founder', timezone: 'UTC', currency: 'EUR' });
-  await setModuleEnabled(person.db, { organizationId, key: 'automations', enabled: true });
+  await holdSeededPlan(organizationId);
   const typeId = await createWorkItemType(person.db, { schedulable: true, organizationId, name: 'Visit' });
   const statusId = await createWorkItemStatus(person.db, { organizationId, typeId, name: 'Booked', position: 0 });
   const customerId = await createCustomer(person.db, { organizationId, name: 'Ana', email: `ana-${randomUUID().slice(0, 8)}@example.test` });

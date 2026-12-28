@@ -23,7 +23,6 @@ import {
   getOrganization,
   updateOrganization,
 } from '@/lib/domain/tenancy/organizations';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { listCustomerTimeline } from '@/lib/domain/timeline/timeline';
 import { createWorkItemStatus } from '@/lib/domain/work-items/statuses';
 import {
@@ -34,6 +33,7 @@ import { addPricedLine, listPricedLines, priceWorkItem } from '@/lib/domain/pric
 import { createWorkItemType, setTypeBookable } from '@/lib/domain/work-items/types';
 import { listWorkItems } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * THE M4 MILESTONE TEST.
@@ -202,10 +202,10 @@ async function standUpPneu3L(): Promise<Business> {
     slug,
   });
 
-  // Two decisions, and this business makes both: the module says a public page exists at all,
+  // Two decisions, and this business makes both: its Plan says a public page exists at all,
   // and a bookable type says what is on it. A new business has neither — publishing to the
   // internet is not a default anybody acquires by signing up.
-  await setModuleEnabled(db, { organizationId, key: 'booking', enabled: true });
+  await holdSeededPlan(organizationId);
   await setTypeBookable(db, { id: typeId, statusId: requestedId, durationMinutes: 60, priceItemId });
 
   return {

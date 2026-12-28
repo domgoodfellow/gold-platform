@@ -110,6 +110,8 @@ test('books inside an embed on another site, confirmed in place', async ({ page,
 
   // Tomorrow, so the day always has free times whatever the hour the suite runs.
   await frame.getByRole('link', { name: 'Next day' }).click();
+  // Tomorrow has a day before it. Until that shows, the times on screen are still today's.
+  await expect(frame.getByRole('link', { name: 'Previous day' })).toBeVisible();
   const offered = frame.locator('section').filter({ has: frame.getByRole('heading', { name: 'Boiler service' }) });
   await offered.getByRole('button', { name: /^\d{1,2}:\d{2}$/ }).first().click();
   await frame.getByPlaceholder('Your name').fill('Ariane');

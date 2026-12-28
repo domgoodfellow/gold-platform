@@ -119,6 +119,13 @@ export async function reviewAutomationRules(
   >();
 
   for (const rule of input.rules) {
+    // Said whether or not disabled rules are being reviewed: this one is off because nobody has looked yet.
+    if (rule.heldForReviewAt)
+      say(
+        rule.id,
+        'Switched off for you to check. It was on but had never been able to run. Switch it on to start it from now.',
+      );
+
     if (!rule.enabled && !input.includeDisabled) continue;
 
     if (rule.actions.length === 0) {

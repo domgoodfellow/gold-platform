@@ -6,7 +6,6 @@ import { counted } from '@/lib/domain/counted';
 import { listFieldDefinitions } from '@/lib/domain/fields/field-definitions';
 import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
 import { listResources } from '@/lib/domain/resources/resources';
-import { listUsableModules } from '@/lib/domain/tenancy/modules';
 import type { Capability } from '@/lib/domain/tenancy/capabilities';
 import { listTypeChecklistItems } from '@/lib/domain/work-items/checklists';
 import { listOrganizationStatuses, listWorkItemStatuses } from '@/lib/domain/work-items/statuses';
@@ -19,7 +18,7 @@ import { ConfigureRegistrar } from '@/components/panels/configure-registrar';
 import { SupportRegistrar } from '@/components/panels/support-registrar';
 import { WorkInsights } from '@/features/insights/workspace-insights';
 import { WorkspaceActivity } from '@/features/timeline/workspace-activity';
-import { availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
+import { activeModuleKeys, availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { listResourceCapabilities } from '@/lib/domain/resources/resource-capabilities';
 import { RESOURCE_CLASS_LABELS } from '@/lib/domain/resources/resource-class';
 import {
@@ -53,12 +52,12 @@ export default async function WorkPage({ params, searchParams }: PageProps<'/org
   // A status belongs to one type, and the Board shows every status: an address that keeps one it
   // cannot use (from another type, or on the Board) is rewritten without it rather than half-applied.
   if (view.status && (!statusId || view.view === 'board')) redirect(workDirectoryHref(organizationId, { ...view, type: selectedType?.id }, { status: undefined, page: view.page }));
-  const [transitions, workItems, resources, definitions, enabledModules, templateSteps, prices, booking, requirements, capabilities, intakeForms] = await Promise.all([
+  const [transitions, workItems, resources, definitions, featureStates, templateSteps, prices, booking, requirements, capabilities, intakeForms] = await Promise.all([
     selectedType ? listWorkItemTransitions(db, { organizationId, typeId: selectedType.id }) : Promise.resolve([]),
     selectedType && view.view === 'list' ? listWorkItems(db, { organizationId, typeId: selectedType.id, q, statusId, limit: WORK_PAGE_SIZE, offset: (page - 1) * WORK_PAGE_SIZE, sort }) : Promise.resolve(counted([] as WorkItem[], 0)),
     listResources(db, { organizationId, limit: 1000 }),
     listFieldDefinitions(db, { organizationId, entityType: 'work_item' }),
-    listUsableModules(db, { organizationId }),
+    organizationResolvedFeatureStates(db, { organizationId }),
     selectedType ? listTypeChecklistItems(db, { organizationId, typeId: selectedType.id }) : Promise.resolve([]),
     listPriceBookItems(db, { organizationId }),
     selectedType ? getTypeBooking(db, { organizationId, typeId: selectedType.id }) : Promise.resolve(null),
@@ -80,13 +79,14 @@ export default async function WorkPage({ params, searchParams }: PageProps<'/org
     coverage[item.id] = coverageView(evaluateRequirements(requirements, assigned), RESOURCE_CLASS_LABELS);
   }
 
+  const enabledModules = activeModuleKeys(featureStates);
   const can = (capability: Capability) => organization.capabilities.includes(capability);
   const mayConfigure = can('field.manage');
   const mayInsight =
     areaAvailable('insights', {
       enabled: enabledModules,
       capabilities: new Set(organization.capabilities),
-      featureAvailability: availableFeatureKeys(await organizationResolvedFeatureStates(db, { organizationId })),
+      featureAvailability: availableFeatureKeys(featureStates),
     }) && can('report.read');
 
   return (

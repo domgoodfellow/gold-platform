@@ -14,7 +14,6 @@ import { createResourceCapability } from '@/lib/domain/resources/resource-capabi
 import { createResource } from '@/lib/domain/resources/resources';
 import { setResourceWorkingHours } from '@/lib/domain/scheduling/resource-availability';
 import { scheduleWorkItem } from '@/lib/domain/scheduling/schedule';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { getOrganization, updateOrganization } from '@/lib/domain/tenancy/organizations';
 import { createResourceRequirement } from '@/lib/domain/work-items/requirements';
 import { createWorkItemStatus, updateWorkItemStatus } from '@/lib/domain/work-items/statuses';
@@ -23,6 +22,7 @@ import { createWorkItemType, getTypeBooking, setTypeBookable, setTypeBookingPoli
 import { createWorkItem } from '@/lib/domain/work-items/work-items';
 import type { BookingPolicy } from '@/lib/domain/booking/policy';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * Booking policy, proved against the real database: what a customer is offered (notice,
@@ -115,7 +115,7 @@ async function newShop(label: string, options: { needs: 'one' | 'pair'; timezone
     bufferMinutes: 0,
     slug: `bp-${randomUUID().slice(0, 8)}`,
   });
-  await setModuleEnabled(person.db, { organizationId, key: 'booking', enabled: true });
+  await holdSeededPlan(organizationId);
   await setTypeBookable(person.db, { id: typeId, statusId: bookedId, durationMinutes: 60 });
   await createWorkItemTransition(person.db, { organizationId, typeId, fromStatusId: bookedId, toStatusId: cancelledId });
 

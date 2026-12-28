@@ -963,6 +963,16 @@ Verify:
 - known unauthorized operation still fails;
 - key collection/detail reads work.
 
+### Automation and booking access release
+
+`20261227140000` (ADR-078) changes which businesses have running rules and open booking pages.
+
+1. Run `supabase/preflight/20261227_automation_and_booking_access.sql` against the target with `psql -X -f`. It is read-only and prints ids and counts only.
+2. Read its lists before going further: rules that will be held, rules that will stop, work waiting for businesses that may no longer send it, and booking pages that will open or close. Tell the businesses affected.
+3. Apply the migration, then release the web application. The earlier application works against the new schema; the new one selects `held_for_review_at` and fails without it.
+4. Run the preflight again: nothing should be left to hold. Check one entitled business end to end with a test job.
+5. To undo, roll the application back and repair forward. Never switch held rules back on in bulk; each needs its owner.
+
 ### Payment/billing release
 
 Verify sandbox/test before Production where possible, then safely inspect real webhook/processing state.

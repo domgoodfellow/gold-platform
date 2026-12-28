@@ -926,6 +926,7 @@
         "automation"
       ]
     },
+    "apps/web/tests/browser/automation-access.spec.ts": {"category": "playwright-acceptance", "concerns": ["automation", "booking", "billing", "responsive"], "note": "Its own Plan-only business (tests/browser/configs/standalone.config.ts --project automation-access), with no organization_modules row: Workflows, one held for review, a message not sent, and a booking its customer can still see and cancel after the business loses access, at desktop, tablet and phone widths. Nothing is sent."},
     "apps/web/tests/browser/booking-embed.spec.ts": {"category": "playwright-acceptance", "concerns": ["booking", "public", "providers"], "note": "Its own business on a disposable stack (tests/browser/configs/standalone.config.ts --project booking). A page served as another site pastes the booking embed code; the visitor books inside the frame and is confirmed in place, the frame is sized to its content, and one work item exists. A verified booking-surface hostname (provider facts recorded as provider_operator) opens the booking page at its root. Provider and DNS readiness are not exercised."},
     "apps/web/tests/browser/booking-policy.spec.ts": {
       "category": "playwright-acceptance",
@@ -1991,6 +1992,15 @@
         "integrations",
         "security"
       ]
+    },
+    "apps/web/tests/integration/database/automation-commercial-access.test.ts": {
+      "category": "database-integration",
+      "concerns": [
+        "automation",
+        "billing",
+        "security"
+      ],
+      "note": "Whether a rule runs, a queued message leaves and a booking is taken follows what a business holds, never an organization_modules row (ADR-078); only a real change to Work starts a rule."
     },
     "apps/web/tests/integration/database/automations.test.ts": {
       "category": "database-integration",

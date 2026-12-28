@@ -40,6 +40,19 @@ export function assignFixturePlan(input: { organizationId: string; planId: strin
   return withDatabaseOwner(async (pg) => seedPlanAssignment(pg, { ...input, actorId: input.actorId ?? (await firstMember(pg, input.organizationId)) }));
 }
 
+/**
+ * A business holds one of the Plans GildOps sells, from today and with no end. This is how a suite about
+ * booking or automations states that its business may use them: neither runs because a module was switched
+ * on, only because the business holds it (ADR-078). Nothing is created, so there is nothing to remove.
+ */
+export function holdSeededPlan(organizationId: string, key: 'start' | 'operate' | 'scale' | 'enterprise' = 'scale'): Promise<string> {
+  return withDatabaseOwner(async (pg) => {
+    const { rows } = await pg.query<{ id: string; today: string }>('select id, current_date::text as today from public.platform_plans where key = $1', [key]);
+    if (!rows[0]) throw new Error(`Fixture: this database has no ${key} plan.`);
+    return seedPlanAssignment(pg, { organizationId, planId: rows[0].id, periodStart: rows[0].today, periodEnd: '9999-12-31', actorId: await firstMember(pg, organizationId) });
+  });
+}
+
 /** A per-product term; recorded against the business's first member unless `recordedBy` is given. */
 export function recordFixtureTerm(input: { organizationId: string; productKey: string; periodStart: string; periodEnd: string; priceMinor: number; currency?: string | null; recordedBy?: string; note?: string }): Promise<string> {
   return withDatabaseOwner(async (pg) => seedCommercialTerm(pg, { ...input, recordedBy: input.recordedBy ?? (await firstMember(pg, input.organizationId)) }));

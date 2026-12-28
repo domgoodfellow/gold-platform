@@ -25,6 +25,7 @@ function rule(overrides: Partial<AutomationRule> = {}): AutomationRule {
     triggerUnit: null,
     triggerCounterStep: null,
     enabled: false,
+    heldForReviewAt: null,
     conditions: [
       { id: 'c-1', subjectField: 'title', operator: 'equals', value: 'Boiler' },
       { id: 'c-2', subjectField: 'custom.priority', operator: 'is_set', value: null },
@@ -174,11 +175,17 @@ describe('workflow node registry', () => {
 });
 
 describe('managed automations', () => {
-  it('lists only what the business has switched on, and never platform machinery', () => {
-    const keys = (modules: string[]) => managedAutomationsFor(new Set(modules)).map((entry) => entry.key);
+  it('lists only what the business holds and the member may see, and never platform machinery', () => {
+    const everything = ['automation.manage', 'integration.manage', 'customer.read'];
+    const shown = (features: string[], capabilities = everything) => managedAutomationsFor({ features: new Set(features), capabilities: new Set(capabilities) });
+    const keys = (...input: Parameters<typeof shown>) => shown(...input).map((entry) => entry.key);
     expect(keys([])).toEqual(['service-update-emails']);
-    expect(keys(['automations'])).toEqual(['workflow-messages', 'timed-workflow-checks', 'service-update-emails']);
-    expect(keys(['automations', 'integrations'])).toHaveLength(MANAGED_AUTOMATIONS.length);
+    expect(keys(['rule_authoring', 'email_action'])).toEqual(['workflow-messages', 'timed-workflow-checks', 'connected-tool-calls', 'service-update-emails']);
+    expect(keys(['rule_authoring', 'email_action', 'data_mapping'])).toHaveLength(MANAGED_AUTOMATIONS.length);
+    expect(keys(['rule_authoring', 'email_action', 'data_mapping'], ['customer.read'])).toEqual(['service-update-emails']);
+    expect(keys(['rule_authoring', 'email_action', 'data_mapping'], [])).toEqual([]);
+    // Code locations stay on the server: the list is handed to a client component.
+    expect(JSON.stringify(shown(['rule_authoring', 'email_action', 'data_mapping']))).not.toMatch(/"source":|supabase|apps\/api/);
     for (const entry of MANAGED_AUTOMATIONS) {
       expect(entry.controls.length).toBeGreaterThan(0);
       expect(entry.controls.every((control) => !control.path.startsWith('/') && !control.path.startsWith('platform'))).toBe(true);

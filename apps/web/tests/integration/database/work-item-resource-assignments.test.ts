@@ -19,7 +19,6 @@ import {
   unscheduleWorkItem,
 } from '@/lib/domain/scheduling/schedule';
 import { addOperatingHours } from '@/lib/domain/scheduling/operating-hours';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { getOrganization, updateOrganization } from '@/lib/domain/tenancy/organizations';
 import { addMember } from '@/lib/domain/tenancy/members';
 import { createRole } from '@/lib/domain/tenancy/roles';
@@ -31,6 +30,7 @@ import { createWorkItemStatus, updateWorkItemStatus } from '@/lib/domain/work-it
 import { createWorkItemType, setTypeBookable } from '@/lib/domain/work-items/types';
 import { createWorkItem, getWorkItem, listWorkItems } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * A work item has many resources, and the guarantee that no resource is double-booked survived the
@@ -547,7 +547,7 @@ describe('a work item has many resources', () => {
       // One resource only: public booking picks the one that is free.
       await pg.query('delete from public.resources where organization_id = $1 and id <> $2', [t.organizationId, t.van]);
       await addOperatingHours(t.db, { organizationId: t.organizationId, dayOfWeek: 1, opensAt: '09:00', closesAt: '11:00' });
-      await setModuleEnabled(t.db, { organizationId: t.organizationId, key: 'booking', enabled: true });
+      await holdSeededPlan(t.organizationId);
       await setTypeBookable(t.db, { id: t.typeId, statusId: t.bookedId, durationMinutes: 60 });
 
       const visitor = async () => {

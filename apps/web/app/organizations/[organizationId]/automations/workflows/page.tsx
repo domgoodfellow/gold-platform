@@ -14,7 +14,7 @@ import { TextInput } from '@/components/controls/inputs';
 import { Button, ButtonLink } from '@/components/controls/button';
 import { SelectField } from '@/components/controls/select-field';
 import { EmptyState } from '@/components/surfaces/section';
-import { listUsableModules } from '@/lib/domain/tenancy/modules';
+import { availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { managedAutomationsFor } from '@/lib/domain/automation/managed';
 import { ManagedAutomations } from '@/features/automations/managed/managed-automations';
 import { Card } from '@/components/surfaces/card';
@@ -39,12 +39,15 @@ export default async function AutomationWorkflowsPage({
     </ButtonLink>
   ) : null;
   const period = automationPeriod(organization.timezone);
-  const [{ rules, warnings }, summary, modules] = await Promise.all([
+  const [{ rules, warnings }, summary, featureStates] = await Promise.all([
     automationReviewContext(db, organizationId),
     getAutomationSummary(db, { organizationId, ...period }),
-    listUsableModules(db, { organizationId }),
+    organizationResolvedFeatureStates(db, { organizationId }),
   ]);
-  const managed = managedAutomationsFor(modules);
+  const managed = managedAutomationsFor({
+    features: availableFeatureKeys(featureStates),
+    capabilities: new Set(organization.capabilities),
+  });
   const filtered = rules.filter(
     (r) =>
       (!first('q') ||

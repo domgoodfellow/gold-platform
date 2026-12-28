@@ -18,13 +18,13 @@ import {
   setResourceWorkingHours,
 } from '@/lib/domain/scheduling/resource-availability';
 import { scheduleWorkItem } from '@/lib/domain/scheduling/schedule';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { getOrganization, updateOrganization } from '@/lib/domain/tenancy/organizations';
 import { createResourceRequirement } from '@/lib/domain/work-items/requirements';
 import { createWorkItemStatus } from '@/lib/domain/work-items/statuses';
 import { createWorkItemType, setTypeBookable } from '@/lib/domain/work-items/types';
 import { createWorkItem } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * Multi-resource feasibility: a complete, distinct set of resources — each eligible, open and
@@ -424,7 +424,7 @@ describe('multi-resource feasibility', () => {
         bufferMinutes: 0,
         slug: `fe-${randomUUID().slice(0, 8)}`,
       });
-      await setModuleEnabled(g.db, { organizationId: g.organizationId, key: 'booking', enabled: true });
+      await holdSeededPlan(g.organizationId);
       await setTypeBookable(g.db, { id: g.mobileType, statusId: g.bookedId, durationMinutes: 60 });
     }
     const visitor = async (g: Garage) => {
@@ -477,7 +477,7 @@ describe('multi-resource feasibility', () => {
       await createResourceRequirement(g.db, { typeId: crew, resourceClass: 'person', quantity: 2, capabilityIds: [g.tire] });
       const org = await getOrganization(g.db, g.organizationId);
       await updateOrganization(g.db, { id: g.organizationId, name: org!.name, timezone: 'UTC', currency: 'EUR', bufferMinutes: 0, slug: `fe-${randomUUID().slice(0, 8)}` });
-      await setModuleEnabled(g.db, { organizationId: g.organizationId, key: 'booking', enabled: true });
+      await holdSeededPlan(g.organizationId);
       await setTypeBookable(g.db, { id: crew, statusId: status, durationMinutes: 60 });
 
       const guest = await visitor(g);

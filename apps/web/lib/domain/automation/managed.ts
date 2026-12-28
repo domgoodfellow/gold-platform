@@ -1,4 +1,4 @@
-import type { ModuleKey } from '@/lib/navigation/workspaces';
+import type { Capability } from '@/lib/domain/tenancy/capabilities';
 
 /**
  * Automated work GildOps performs that a business did not write as a rule.
@@ -35,8 +35,10 @@ export type ManagedAutomation = {
   controls: ManagedControl[];
   /** Where its results are recorded, when a member can read them. */
   records: ManagedControl | null;
-  /** Shown only when the business has this feature switched on and paid for. */
-  requiresModule?: ModuleKey;
+  /** Every catalogue Feature it needs, as `organizationResolvedFeatureStates` resolves them. */
+  requiresFeatures: string[];
+  /** Shown to a member holding this permission. */
+  capability: Capability;
   /** Code locations, for maintainers. Never rendered. */
   source: string[];
 };
@@ -53,7 +55,8 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
       { label: 'Email sending', path: 'settings/email' },
     ],
     records: { label: 'Deliveries', path: 'automations/runs?stream=deliveries' },
-    requiresModule: 'automations',
+    requiresFeatures: ['rule_authoring', 'email_action'],
+    capability: 'automation.manage',
     source: ['apps/api/api/tasks/automation.py', 'supabase/migrations/20260831000003_messages.sql'],
   },
   {
@@ -65,7 +68,8 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
     owner: 'Automations',
     controls: [{ label: 'Workflows', path: 'automations/workflows' }],
     records: { label: 'Runs', path: 'automations/runs' },
-    requiresModule: 'automations',
+    requiresFeatures: ['rule_authoring'],
+    capability: 'automation.manage',
     source: [
       'apps/api/api/tasks/automation.py',
       'supabase/migrations/20260831000004_scheduler.sql',
@@ -81,7 +85,8 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
     owner: 'Connections',
     controls: [{ label: 'Connections', path: 'settings/connections' }],
     records: { label: 'Runs', path: 'automations/runs' },
-    requiresModule: 'integrations',
+    requiresFeatures: ['rule_authoring'],
+    capability: 'automation.manage',
     source: ['apps/api/api/tasks/automation.py', 'supabase/migrations/20261022000068_integration_tools_follow_up.sql'],
   },
   {
@@ -92,7 +97,8 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
     owner: 'Connections',
     controls: [{ label: 'Sources', path: 'library/sources' }],
     records: null,
-    requiresModule: 'integrations',
+    requiresFeatures: ['data_mapping'],
+    capability: 'integration.manage',
     source: ['apps/api/api/tasks/integration_sync.py', 'supabase/migrations/20261022000069_open_source_integration_library.sql'],
   },
   {
@@ -104,6 +110,8 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
     owner: 'CRM',
     controls: [{ label: 'Customers', path: 'crm/contacts' }],
     records: null,
+    requiresFeatures: [],
+    capability: 'customer.read',
     source: [
       'apps/api/api/tasks/customer_notifications.py',
       'supabase/migrations/20261022000078_customer_delivery_notifications.sql',
@@ -111,6 +119,15 @@ export const MANAGED_AUTOMATIONS: readonly ManagedAutomation[] = [
   },
 ];
 
-export function managedAutomationsFor(usableModules: ReadonlySet<string>): ManagedAutomation[] {
-  return MANAGED_AUTOMATIONS.filter((entry) => !entry.requiresModule || usableModules.has(entry.requiresModule));
+/** What a screen receives: everything but the code locations, which stay on the server. */
+export type ManagedAutomationView = Omit<ManagedAutomation, 'source' | 'requiresFeatures' | 'capability'>;
+
+export function managedAutomationsFor(input: {
+  /** `availableFeatureKeys` — the resolver the sidebar uses, so the two always agree. */
+  features: ReadonlySet<string>;
+  capabilities: ReadonlySet<string>;
+}): ManagedAutomationView[] {
+  return MANAGED_AUTOMATIONS.filter(
+    (entry) => input.capabilities.has(entry.capability) && entry.requiresFeatures.every((key) => input.features.has(key)),
+  ).map(({ key, name, purpose, runs, owner, controls, records }) => ({ key, name, purpose, runs, owner, controls, records }));
 }

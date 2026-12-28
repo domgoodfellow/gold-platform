@@ -155,6 +155,7 @@ export function draftRule(draft: WorkflowDraft & { kind: TriggerKind }): Automat
       draft.kind === 'external_reading' ? draft.readingUnit.trim() : draft.kind === 'counter_threshold' ? draft.counterUnit.trim() : null,
     triggerCounterStep: draft.kind === 'counter_threshold' ? number(draft.counterStep) : null,
     enabled: false,
+    heldForReviewAt: null,
     conditions: [],
     actions: [],
     createdAt: '',

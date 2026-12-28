@@ -121,6 +121,9 @@ type EventRow = {
 function eventActorName(row: EventRow, names: Map<string, string>): string | null {
   if (row.actor_id === '00000000-0000-4000-8000-0000000000b1') return 'Email delivery';
   if (row.action === 'notification.consent_recorded' || row.action === 'notification.consent_withdrawn') return 'Verified notification recipient';
+  // Rules share one machine account with no name of its own; the event says which one acted.
+  const rule = text(row.payload, 'automation_rule_name');
+  if (rule) return `Workflow “${rule}”`;
   return names.get(row.actor_id) ?? null;
 }
 
@@ -274,7 +277,8 @@ function describe(row: EventRow, words: Vocabulary, perspective?: 'location'): s
       // Distinct from `work_item.created` — a job booked by an outsider isn't a job an operator typed, and that's the only part a customer would recognise.
       return `Booked: ${text(row.payload, 'title') ?? 'untitled'}`;
     case 'work_item.status_changed': {
-      const to = text(row.payload, 'to_status_id');
+      // A rule wrote `status_id` until 2026-12-27; those events are read as they are, not rewritten.
+      const to = text(row.payload, 'to_status_id') ?? text(row.payload, 'status_id');
       const name = to ? words.statuses.get(to) : null;
       return `Moved to ${name ?? 'a stage that no longer exists'}${on}`;
     }

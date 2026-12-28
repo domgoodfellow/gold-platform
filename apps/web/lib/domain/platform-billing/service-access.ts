@@ -27,6 +27,10 @@ import {
  * - Not an entitlement. Which Features a Plan grants is `organization-plans.ts`; this decides
  *   only whether the tenant's workspaces open at all. No RLS policy reads it, and locking
  *   writes nothing — data is never touched, only the doors.
+ *
+ * Work done with nobody present never passes these doors, so the database asks the same question for
+ * itself: `app.service_access_permitted` (ADR-078). A change to the policy here is a change there;
+ * `tests/integration/database/automation-commercial-access.test.ts` compares the two over every state.
  */
 
 type SubscriptionStatus = OrganizationSubscription['status'];

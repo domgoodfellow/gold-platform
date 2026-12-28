@@ -17,12 +17,12 @@ import {
   inheritOrganizationHours,
 } from '@/lib/domain/scheduling/resource-availability';
 import { scheduleWorkItem, setWorkItemResources } from '@/lib/domain/scheduling/schedule';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { getOrganization, updateOrganization } from '@/lib/domain/tenancy/organizations';
 import { createWorkItemStatus } from '@/lib/domain/work-items/statuses';
 import { createWorkItemType, setTypeBookable } from '@/lib/domain/work-items/types';
 import { createWorkItem, getWorkItem } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * A resource says when it works and when it does not.
@@ -315,7 +315,7 @@ describe('resource working hours and exceptions', () => {
         slug: `rh-${randomUUID().slice(0, 8)}`,
       });
       await pg.query('delete from public.resources where organization_id = $1 and id <> $2', [t.organizationId, t.alex]);
-      await setModuleEnabled(t.db, { organizationId: t.organizationId, key: 'booking', enabled: true });
+      await holdSeededPlan(t.organizationId);
       await setTypeBookable(t.db, { id: t.typeId, statusId: t.bookedId, durationMinutes: 60 });
     }
     const visitor = async (t: Shop) => {

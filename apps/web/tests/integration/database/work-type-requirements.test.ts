@@ -18,7 +18,6 @@ import { computeSetupOverview } from '@/lib/domain/tenancy/lifecycle';
 import { addMember } from '@/lib/domain/tenancy/members';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import { addOperatingHours } from '@/lib/domain/scheduling/operating-hours';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { getOrganization, updateOrganization } from '@/lib/domain/tenancy/organizations';
 import {
   createResourceRequirement,
@@ -37,6 +36,7 @@ import {
 import { createWorkItem } from '@/lib/domain/work-items/work-items';
 import { scheduleWorkItem, setWorkItemResources } from '@/lib/domain/scheduling/schedule';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * What a kind of work needs.
@@ -363,7 +363,7 @@ describe('a work type says what resources it needs', () => {
       // Only the people: this is about which person may be offered.
       await pg.query(`delete from public.resources where organization_id = $1 and resource_class <> 'person'`, [t.organizationId]);
       await addOperatingHours(t.db, { organizationId: t.organizationId, dayOfWeek: 1, opensAt: '09:00', closesAt: '11:00' });
-      await setModuleEnabled(t.db, { organizationId: t.organizationId, key: 'booking', enabled: true });
+      await holdSeededPlan(t.organizationId);
       const made = await type(t, 'Oil Change');
       if (requirement) {
         await createResourceRequirement(t.db, { typeId: made.typeId, quantity: 1, ...requirement });
@@ -439,7 +439,7 @@ describe('a work type says what resources it needs', () => {
 
     it('publishes a type that needs several resources, and lets a published type grow', async () => {
       const t = await newShop('wtr-compat');
-      await setModuleEnabled(t.db, { organizationId: t.organizationId, key: 'booking', enabled: true });
+      await holdSeededPlan(t.organizationId);
 
       // The one-resource limit is gone: quantity above one and several requirements both publish.
       const many = await type(t, 'Two people');

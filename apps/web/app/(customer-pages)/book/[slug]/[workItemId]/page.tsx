@@ -2,7 +2,7 @@ import { Hint } from '@/components/controls/inputs';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/lib/db/server';
 import { PublicHeader } from '@/features/public-profile/public-header';
-import { resolveBookingSlug } from '@/lib/domain/booking/booking';
+import { resolveOwnBooking } from '@/lib/domain/booking/booking';
 import { publicProfile } from '@/lib/domain/tenancy/profile';
 import { listPricedLines, priceWorkItem } from '@/lib/domain/pricing/prices';
 import { formatWindow, parseWindow } from '@/lib/domain/scheduling/window';
@@ -32,7 +32,7 @@ export default async function BookingConfirmationPage({
   const { slug, workItemId } = await params;
   const db = await getDb();
 
-  const organizationId = await resolveBookingSlug(db, slug);
+  const organizationId = await resolveOwnBooking(db, { slug, workItemId });
   if (!organizationId) {
     notFound();
   }

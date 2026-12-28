@@ -7,6 +7,7 @@ import { createAutomationRule } from '@/lib/domain/automation/rules';
 import { recordConnection } from '@/lib/domain/integrations/connections';
 import { assignRole, createRole } from '@/lib/domain/tenancy/roles';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * Who may run what through an integration, against real Postgres: the MCP registry, grants, the
@@ -59,6 +60,7 @@ async function newTenant(label: string): Promise<Tenant> {
   if (signIn.error) throw signIn.error;
   const userId = created.data.user.id;
   const organizationId = (await foundBusiness({ ownerEmail: email, name: `${label} ${SUFFIX}`, currency: 'EUR' })) as string;
+  await holdSeededPlan(organizationId);
 
   const assistant = async (name: string) => {
     const row = await pg.query(

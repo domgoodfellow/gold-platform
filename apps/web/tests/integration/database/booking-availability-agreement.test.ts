@@ -13,10 +13,10 @@ import { scheduleWorkItem } from '@/lib/domain/scheduling/schedule';
 import { createWorkItem } from '@/lib/domain/work-items/work-items';
 import { addOperatingHours } from '@/lib/domain/scheduling/operating-hours';
 import { getOrganization, updateOrganization } from '@/lib/domain/tenancy/organizations';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { createWorkItemStatus, updateWorkItemStatus } from '@/lib/domain/work-items/statuses';
 import { createWorkItemType, setTypeBookable } from '@/lib/domain/work-items/types';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * The single availability model on the public axis.
@@ -114,7 +114,7 @@ describe('public booking offers what the exclusion constraint would accept', () 
     // 09:00–12:00 on the Monday the suite books, so the offered slots are countable.
     await addOperatingHours(owner, { organizationId, dayOfWeek: 1, opensAt: '09:00', closesAt: '12:00' });
 
-    await setModuleEnabled(owner, { organizationId, key: 'booking', enabled: true });
+    await holdSeededPlan(organizationId);
     await setTypeBookable(owner, { id: typeId, statusId, durationMinutes: 60 });
     await setBuffer(0);
 

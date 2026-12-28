@@ -82,6 +82,10 @@ describe('SECURITY DEFINER functions in app', () => {
         // Whether a path is still named by a file or an import, so its bytes may be removed.
         'storage_path_is_referenced',
         'phone_number_owner',
+        // The one writer of the Work events that start automation rules, called by the invoker Work
+        // operations once they have made the change. It names the signed-in person and nobody else, and
+        // `app` is not exposed, so no member reaches it with an event of their own (ADR-078).
+        'record_work_item_event',
         'plan_grants_feature',
         'publishes_bookings',
         // `open_call`'s own gate, one layer under `may_spend_on`: an allowance and the prepaid

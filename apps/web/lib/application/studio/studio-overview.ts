@@ -8,7 +8,7 @@ import { DEFAULT_PORTAL_CONTENT, parsePortalContent, type PortalContent } from '
 import { getManagedHostname } from '@/lib/domain/domains/domains';
 import { organizationPortalInviteCount } from '@/lib/domain/portal/portal';
 import { listForms, studioResponses, type FormListEntry } from '@/lib/domain/forms/forms';
-import { listUsableModules } from '@/lib/domain/tenancy/modules';
+import { availableFeatureKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import type { ClientWebsite } from '@/lib/domain/public-site/schema';
 import { listClientWebsites, siteEditorState, sitePreview, type PublicWebsiteSnapshot, type SiteExperience } from '@/lib/domain/public-site/public-site';
 import { publicProfile } from '@/lib/domain/tenancy/profile';
@@ -116,7 +116,7 @@ export async function studioOverview(
   input: { organizationId: string; slug: string | null; organizationName: string; mayManageWebsite: boolean; mayEditWebsite?: boolean },
 ): Promise<StudioOverview> {
   const mayEditWebsite = input.mayManageWebsite || (input.mayEditWebsite ?? false);
-  const [clientWebsites, siteState, forms, brand, bookableTypes, portal, managedAddress, profile, modules, appStyle, portalState] = await Promise.all([
+  const [clientWebsites, siteState, forms, brand, bookableTypes, portal, managedAddress, profile, featureStates, appStyle, portalState] = await Promise.all([
     mayEditWebsite ? listClientWebsites(db, input.organizationId) : [],
     mayEditWebsite ? siteEditorState(db, input.organizationId) : Promise.resolve(null),
     input.mayManageWebsite ? listForms(db, input.organizationId) : Promise.resolve(null),
@@ -125,7 +125,7 @@ export async function studioOverview(
     organizationPortalInviteCount(db, { organizationId: input.organizationId }),
     getManagedHostname(db, { slug: input.slug }),
     publicProfile(db, { organizationId: input.organizationId, fallbackName: input.organizationName }),
-    listUsableModules(db, { organizationId: input.organizationId }),
+    organizationResolvedFeatureStates(db, { organizationId: input.organizationId }),
     getAppStyle(db, { organizationId: input.organizationId }),
     input.mayManageWebsite ? portalEditorState(db, input.organizationId) : null,
   ]);
@@ -163,7 +163,7 @@ export async function studioOverview(
       }
     : null;
   if (liveForms.some((form) => form.publishedRevisionNumber === null)) attention.push({ key: 'form-unpublished', label: 'A form has never been published.' });
-  const booking = studioBookingState({ moduleUsable: modules.has('booking'), bookableTypeCount: bookableTypes.length, slug: input.slug });
+  const booking = studioBookingState({ moduleUsable: availableFeatureKeys(featureStates).has('booking'), bookableTypeCount: bookableTypes.length, slug: input.slug });
   if (booking.state === 'no-types') attention.push({ key: 'booking-no-type', label: 'No work type is offered for online booking.' });
   if (booking.state === 'no-address') attention.push({ key: 'booking-no-address', label: 'Online booking has no public address.' });
   if (liveForms.some((form) => form.hasDraft && form.publishedRevisionNumber !== null)) attention.push({ key: 'form-draft', label: 'A published form has unpublished changes.' });

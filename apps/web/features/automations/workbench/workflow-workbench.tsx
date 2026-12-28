@@ -120,7 +120,7 @@ export function WorkflowWorkbench({
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-end gap-3 border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <AutomationState value={rule.enabled ? 'Enabled' : 'Disabled'} />
+          <AutomationState value={rule.enabled ? 'Enabled' : rule.heldForReviewAt ? 'Off for review' : 'Disabled'} />
           <Button size={desktop ? 'tiny' : 'default'} tone="secondary" onClick={() => select('diagnostics')}>
             <ShieldCheck aria-hidden className="size-3.5" />
             {graph.issues.length ? `${graph.issues.length} to check` : 'Checks'}

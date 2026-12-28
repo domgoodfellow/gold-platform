@@ -23,6 +23,7 @@ import { createWorkItemStatus } from '@/lib/domain/work-items/statuses';
 import { createWorkItemType, setTypeBookable } from '@/lib/domain/work-items/types';
 import { listWorkItems } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * A field-service customer, end to end, through the real operations: a business publishes a
@@ -61,7 +62,7 @@ async function business(label: string) {
   await createResource(db, { organizationId, resourceClass: 'other', name: 'Service van' });
   const priceItemId = await createPriceBookItem(db, { organizationId, name: 'Brake service', unit: 'visit', unitAmountMinor: 18_000 });
   await addOperatingHours(db, { organizationId, dayOfWeek: 1, opensAt: '09:00', closesAt: '12:00' });
-  await setModuleEnabled(db, { organizationId, key: 'booking', enabled: true });
+  await holdSeededPlan(organizationId);
   await setModuleEnabled(db, { organizationId, key: 'portal', enabled: true });
   await setTypeBookable(db, { id: typeId, statusId, durationMinutes: 60, priceItemId });
   const organization = await getOrganization(db, organizationId);

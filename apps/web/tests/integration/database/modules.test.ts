@@ -32,7 +32,7 @@ import { asPlatformStaff, foundBusiness } from '@/tests/support/founding';
 import { listFeaturesByRuntimeMapping } from '@/lib/domain/catalogue/catalogue';
 import { activeModuleKeys, organizationResolvedFeatureStates } from '@/lib/domain/catalogue/organization-plans';
 import { setPlanFeatureOverride } from '@/lib/domain/catalogue/plans';
-import { assignFixturePlan, createFixturePlan } from '@/tests/support/plans';
+import { assignFixturePlan, createFixturePlan, recordFixtureTerm } from '@/tests/support/plans';
 
 /**
  * Module enablement, and the only claim worth testing about it.
@@ -139,6 +139,9 @@ describe('what a business has switched on', () => {
       throw new Error('SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY must be set.');
     }
     shop = await newBusiness('mod');
+    // The older arrangement this file is about: a paid term, and a switch the business sets beside it.
+    // The switch alone opens nothing (ADR-078).
+    await recordFixtureTerm({ organizationId: shop.organizationId, productKey: 'module:booking', periodStart: '2020-01-01', periodEnd: '9999-12-31', priceMinor: 0 });
   });
 
   it('starts a new business on billing and guided setup, and nothing that publishes', async () => {

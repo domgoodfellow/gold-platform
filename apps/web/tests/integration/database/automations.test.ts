@@ -30,7 +30,6 @@ import {
 } from '@/lib/domain/locations/locations';
 import { createResource } from '@/lib/domain/resources/resources';
 import { scheduleWorkItem } from '@/lib/domain/scheduling/schedule';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
 import { createRole } from '@/lib/domain/tenancy/roles';
 import { addMember } from '@/lib/domain/tenancy/members';
@@ -45,7 +44,9 @@ import {
   listWorkItems,
   updateWorkItem,
 } from '@/lib/domain/work-items/work-items';
+import { disableOrganizationFeature, enableOrganizationFeature } from '@/lib/domain/catalogue/organization-plans';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan, withDatabaseOwner } from '@/tests/support/plans';
 import { getAutomationSummary } from '@/lib/domain/automation/monitoring';
 import { readyEmailSender } from '@/tests/support/email-sender';
 
@@ -131,7 +132,7 @@ async function newBusiness(label: string): Promise<Business> {
     currency: 'EUR',
   });
 
-  await setModuleEnabled(db, { organizationId, key: 'automations', enabled: true });
+  await holdSeededPlan(organizationId);
 
   const typeId = await createWorkItemType(db, { schedulable: true, organizationId, name: 'Callout' });
   const requestedId = await createWorkItemStatus(db, {
@@ -372,15 +373,11 @@ describe('rules a business writes', () => {
     await updateAutomationRule(one.db, { id: rule.id, enabled: true });
   });
 
-  it('stops entirely when the module is switched off', async () => {
-    // Enforced in the database rather than in the navigation, which is the same shape
-    // `20260829000010` gave public booking. A business that has switched automations off has
-    // none, whatever rows it left behind.
-    await setModuleEnabled(one.db, {
-      organizationId: one.organizationId,
-      key: 'automations',
-      enabled: false,
-    });
+  it('stops entirely when the business switches the feature off', async () => {
+    // Enforced in the database rather than in the navigation. A business that has switched
+    // automations off has none, whatever its Plan includes and whatever rows it left behind.
+    const featureId = await withDatabaseOwner(async (owner) => (await owner.query<{ id: string }>("select id from public.platform_catalog_features where key = 'rule_authoring'")).rows[0].id);
+    await disableOrganizationFeature(one.db, { organizationId: one.organizationId, featureId });
 
     const workItemId = await createWorkItem(one.db, {
       organizationId: one.organizationId,
@@ -390,11 +387,7 @@ describe('rules a business writes', () => {
 
     expect(await statusOf(one, workItemId)).toBe(one.requestedId);
 
-    await setModuleEnabled(one.db, {
-      organizationId: one.organizationId,
-      key: 'automations',
-      enabled: true,
-    });
+    await enableOrganizationFeature(one.db, { organizationId: one.organizationId, featureId });
   });
 
   it('never reaches the other business, whose rule shares every word', async () => {

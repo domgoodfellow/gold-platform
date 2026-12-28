@@ -9,11 +9,11 @@ import { createForm, createFormDraft, listFormSubmissions, publishFormRevision, 
 import { getOrganization, updateOrganization } from '@/lib/domain/tenancy/organizations';
 import { createResource } from '@/lib/domain/resources/resources';
 import { addOperatingHours } from '@/lib/domain/scheduling/operating-hours';
-import { setModuleEnabled } from '@/lib/domain/tenancy/modules';
 import { createWorkItemStatus } from '@/lib/domain/work-items/statuses';
 import { createWorkItemType, setTypeBookable } from '@/lib/domain/work-items/types';
 import { listWorkItems } from '@/lib/domain/work-items/work-items';
 import { foundBusiness } from '@/tests/support/founding';
+import { holdSeededPlan } from '@/tests/support/plans';
 
 /**
  * A booking may ask the business's own questions, and the answers are recorded *with* the booking.
@@ -71,7 +71,7 @@ async function business(label: string, options: { intake: boolean } = { intake: 
   const statusId = await createWorkItemStatus(db, { organizationId, typeId, name: 'Requested' });
   await createResource(db, { resourceClass: 'other', organizationId, name: 'Van 1' });
   await addOperatingHours(db, { organizationId, dayOfWeek: 1, opensAt: '09:00', closesAt: '12:00' });
-  await setModuleEnabled(db, { organizationId, key: 'booking', enabled: true });
+  await holdSeededPlan(organizationId);
   await setTypeBookable(db, { id: typeId, statusId, durationMinutes: 60, priceItemId: null });
   const organization = (await getOrganization(db, organizationId))!;
   await updateOrganization(db, {

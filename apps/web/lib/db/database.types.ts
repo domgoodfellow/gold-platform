@@ -1062,6 +1062,7 @@ export type Database = {
           created_at: string
           created_by: string
           enabled: boolean
+          held_for_review_at: string | null
           id: string
           name: string
           organization_id: string
@@ -1078,6 +1079,7 @@ export type Database = {
           created_at?: string
           created_by: string
           enabled?: boolean
+          held_for_review_at?: string | null
           id?: string
           name: string
           organization_id: string
@@ -1094,6 +1096,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           enabled?: boolean
+          held_for_review_at?: string | null
           id?: string
           name?: string
           organization_id?: string
@@ -8107,13 +8110,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "opportunities_source_inquiry_same_org"
-            columns: ["organization_id", "source_inquiry_id"]
-            isOneToOne: false
-            referencedRelation: "marketing_inquiries"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "opportunities_customer_same_org"
             columns: ["organization_id", "customer_id"]
             isOneToOne: false
@@ -8174,6 +8170,13 @@ export type Database = {
             columns: ["organization_id", "primary_person_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "opportunities_source_inquiry_same_org"
+            columns: ["organization_id", "source_inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_inquiries"
             referencedColumns: ["organization_id", "id"]
           },
           {
@@ -13044,7 +13047,21 @@ export type Database = {
             foreignKeyName: "public_sites_customer_same_org"
             columns: ["organization_id", "customer_id"]
             isOneToOne: false
+            referencedRelation: "contact_directory"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "public_sites_customer_same_org"
+            columns: ["organization_id", "customer_id"]
+            isOneToOne: false
             referencedRelation: "contacts"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "public_sites_customer_same_org"
+            columns: ["organization_id", "customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
             referencedColumns: ["organization_id", "id"]
           },
           {
@@ -14408,20 +14425,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "subscriptions_source_opportunity_same_contact"
-            columns: ["organization_id", "customer_id", "source_opportunity_id"]
-            isOneToOne: false
-            referencedRelation: "opportunity_worklist"
-            referencedColumns: ["organization_id", "customer_id", "id"]
-          },
-          {
-            foreignKeyName: "subscriptions_source_opportunity_same_contact"
-            columns: ["organization_id", "customer_id", "source_opportunity_id"]
-            isOneToOne: false
-            referencedRelation: "opportunities"
-            referencedColumns: ["organization_id", "customer_id", "id"]
-          },
-          {
             foreignKeyName: "subscriptions_customer_same_org"
             columns: ["organization_id", "customer_id"]
             isOneToOne: false
@@ -14455,6 +14458,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "platform_tenants"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_source_opportunity_same_contact"
+            columns: ["organization_id", "customer_id", "source_opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["organization_id", "customer_id", "id"]
+          },
+          {
+            foreignKeyName: "subscriptions_source_opportunity_same_contact"
+            columns: ["organization_id", "customer_id", "source_opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunity_worklist"
+            referencedColumns: ["organization_id", "customer_id", "id"]
           },
         ]
       }
@@ -16635,27 +16652,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "work_items_source_opportunity_same_contact"
-            columns: ["organization_id", "customer_id", "source_opportunity_id"]
-            isOneToOne: false
-            referencedRelation: "opportunity_worklist"
-            referencedColumns: ["organization_id", "customer_id", "id"]
-          },
-          {
-            foreignKeyName: "work_items_source_opportunity_same_contact"
-            columns: ["organization_id", "customer_id", "source_opportunity_id"]
-            isOneToOne: false
-            referencedRelation: "opportunities"
-            referencedColumns: ["organization_id", "customer_id", "id"]
-          },
-          {
-            foreignKeyName: "work_items_source_inquiry_same_org"
-            columns: ["organization_id", "source_inquiry_id"]
-            isOneToOne: false
-            referencedRelation: "marketing_inquiries"
-            referencedColumns: ["organization_id", "id"]
-          },
-          {
             foreignKeyName: "work_items_asset_same_org"
             columns: ["organization_id", "asset_id"]
             isOneToOne: false
@@ -16703,6 +16699,27 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "platform_tenants"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_items_source_inquiry_same_org"
+            columns: ["organization_id", "source_inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_inquiries"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "work_items_source_opportunity_same_contact"
+            columns: ["organization_id", "customer_id", "source_opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunities"
+            referencedColumns: ["organization_id", "customer_id", "id"]
+          },
+          {
+            foreignKeyName: "work_items_source_opportunity_same_contact"
+            columns: ["organization_id", "customer_id", "source_opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "opportunity_worklist"
+            referencedColumns: ["organization_id", "customer_id", "id"]
           },
           {
             foreignKeyName: "work_items_status_same_org_and_type"
@@ -17347,6 +17364,13 @@ export type Database = {
             columns: ["organization_id", "owner_membership_id"]
             isOneToOne: false
             referencedRelation: "memberships"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "opportunities_source_inquiry_same_org"
+            columns: ["organization_id", "source_inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_inquiries"
             referencedColumns: ["organization_id", "id"]
           },
           {
@@ -18298,10 +18322,7 @@ export type Database = {
           tenant_organization_id: string
         }[]
       }
-      client_websites: {
-        Args: { p_organization_id: string }
-        Returns: Json
-      }
+      client_websites: { Args: { p_organization_id: string }; Returns: Json }
       commit_integration_resource_sync: {
         Args: {
           p_complete: boolean
@@ -18616,7 +18637,11 @@ export type Database = {
         Returns: string
       }
       create_public_site: {
-        Args: { p_customer_id?: string; p_organization_id: string; p_template_key?: string }
+        Args: {
+          p_customer_id?: string
+          p_organization_id: string
+          p_template_key?: string
+        }
         Returns: string
       }
       create_public_site_draft: {
@@ -18839,6 +18864,7 @@ export type Database = {
           next_follow_up_title: string | null
           organization_id: string | null
           owner_membership_id: string | null
+          source_inquiry_id: string | null
           stage_id: string | null
           title: string | null
         }[]
@@ -20366,10 +20392,7 @@ export type Database = {
         }[]
       }
       read_leads: {
-        Args: {
-          p_filters?: Json
-          p_organization_id: string
-        }
+        Args: { p_filters?: Json; p_organization_id: string }
         Returns: Json
       }
       read_organization_telephony_credential: {
@@ -21127,11 +21150,11 @@ export type Database = {
         Returns: undefined
       }
       remove_membership: { Args: { p_membership_id: string }; Returns: string }
-      remove_operating_hours: { Args: { p_id: string }; Returns: undefined }
       remove_meter_cost_model_component: {
         Args: { p_component_key: string; p_meter_id: string }
         Returns: undefined
       }
+      remove_operating_hours: { Args: { p_id: string }; Returns: undefined }
       remove_plan_quota: {
         Args: { p_allowance_key: string; p_plan_id: string }
         Returns: undefined
@@ -22029,10 +22052,7 @@ export type Database = {
         }
         Returns: string
       }
-      shared_public_site: {
-        Args: { p_token: string }
-        Returns: Json
-      }
+      shared_public_site: { Args: { p_token: string }; Returns: Json }
       skip_undecided_import_rows: {
         Args: { p_organization_id: string; p_run_id: string }
         Returns: number

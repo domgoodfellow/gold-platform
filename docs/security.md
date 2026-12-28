@@ -1181,6 +1181,10 @@ Actions must:
 
 Automation rule authorship/management and automation execution are different privileges.
 
+**Who can start a rule.** A rule starts from a Work event, and only the Work operations write those: `app.record_work_item_event`, which the API does not expose, records a change that has been made, under the signed-in person or the running rule. The `events` insert policy refuses the six actions in `app.automation_event_actions()` to every signed-in person, owners included, because an inserted event would start a rule without the change or its permission. A new trigger event is added to that function in the same migration. Members may still record other activity in their own business under their own name. A rule's own changes carry its id and name and start no further rule.
+
+**Entitlement at execution.** The engine asks `app.automation_permitted` when a rule fires, when a message or tool call is claimed and again at the tool's execution context. Work queued before access was lost is therefore refused after it. Public booking asks `app.feature_operational` inside `create_booking` and `customer_reschedule_booking`; the page being closed is not the control. `customer_cancel_booking` does not ask it: an existing booking stays its customer's to cancel.
+
 ---
 
 ## Logging and audit
