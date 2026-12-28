@@ -1,4 +1,5 @@
 'use server';
+import { gunzipSync } from 'node:zlib';
 import { syncLibraryResource } from '@/features/integrations/connections/library-actions';
 import { BUCKET } from '@/lib/domain/documents/documents';
 import { supabaseFileStore } from '@/lib/adapters/storage/supabase-file-store';
@@ -19,7 +20,7 @@ import {
   type MappingFieldTransform,
   type MappingTarget,
 } from '@/lib/domain/integrations/mappings';
-import { beginImportRun, requireImportPipeline, resumeImportStaging } from '@/lib/domain/integrations/import-runs';
+import { beginImportRun, continueImportStaging, requireImportPipeline } from '@/lib/domain/integrations/import-runs';
 import { BUSINESS_FIELDS } from '@/lib/domain/integrations/translation/adapter';
 import { INTERPRETATION_IDS, type InterpretationDecision, type InterpretationId } from '@/lib/domain/integrations/translation/interpretations';
 import { CONCEPTS, type Concept, type ConceptMapping } from '@/lib/domain/integrations/translation/discovery';
@@ -32,6 +33,11 @@ import { loadConfigurationContext } from '@/lib/route/workspace-configuration';
 import { loadContactImportSources, type ContactImportSources } from '@/lib/application/crm/contact-import';
 import { getConnection } from '@/lib/domain/integrations/connections';
 import { checkConnection } from '@/lib/domain/integrations/oauth';
+
+/** One byte past the import limit, so a file over it is refused by the ordinary size check. */
+const MAX_OPENED_BYTES = 25 * 1024 * 1024 + 1;
+/** How long one request prepares rows for; the import's page continues the rest. */
+const FIRST_STAGING_MS = 8_000;
 
 export type UploadState = { error: string | null };
 
@@ -83,10 +89,19 @@ export async function uploadSourceAction(
   const db = await getDb();
   const organizationId = String(formData.get('organizationId') ?? '');
   await requireOrganization(organizationId);
-  const file = formData.get('file');
+  let file = formData.get('file');
 
   if (!(file instanceof File)) {
     return { error: 'Choose a file first.' };
+  }
+  // The browser compresses a large file on its way here, because the host refuses a large request.
+  // Opening it is bounded: nothing past what an import accepts is ever held.
+  if (formData.get('compressed') === 'gzip') {
+    try {
+      file = new File([new Uint8Array(gunzipSync(Buffer.from(await file.arrayBuffer()), { maxOutputLength: MAX_OPENED_BYTES }))], file.name, { type: 'text/csv' });
+    } catch {
+      return { error: 'That file could not be read, or is too large to import.' };
+    }
   }
 
   const into = importDestination(formData.get('into'));
@@ -155,7 +170,7 @@ export async function createMappingAndStageAction(formData: FormData): Promise<v
     if (sync.error) throw fromDatabaseError(sync.error, 'integrations.sync_configuration_failed');
     runId = await beginImportRun(db, { organizationId, mappingId });
 
-    await resumeImportStaging(db, { organizationId, runId });
+    await continueImportStaging(db, { organizationId, runId, budgetMs: FIRST_STAGING_MS });
   } catch (error) {
     if (error instanceof DomainError) {
       if (runId) redirect(libraryImportHref(organizationId, runId, `?stageError=${encodeURIComponent(error.message)}`));
@@ -208,7 +223,7 @@ export async function createTranslationAndStageAction(formData: FormData): Promi
     catch (error) { if (!(error instanceof DomainError)) throw error; }
     const mappingId = await createMapping(db, { organizationId, resourceId, fields: translationMappingFields(plan), dedupeKey: 'email' });
     runId = await beginImportRun(db, { organizationId, mappingId });
-    await resumeImportStaging(db, { organizationId, runId });
+    await continueImportStaging(db, { organizationId, runId, budgetMs: FIRST_STAGING_MS });
   } catch (error) {
     if (error instanceof DomainError) {
       if (runId) redirect(libraryImportHref(organizationId, runId, `?stageError=${encodeURIComponent(error.message)}`));
@@ -253,7 +268,7 @@ export async function reviewCrmSyncAction(formData: FormData): Promise<void> {
     const result = await syncLibraryResource({error:null,message:null}, refresh);
     if (result.error) throw new DomainError(result.error, 'integrations.sync_failed');
     runId = await beginImportRun(db, { organizationId, mappingId });
-    await resumeImportStaging(db, { organizationId, runId });
+    await continueImportStaging(db, { organizationId, runId, budgetMs: FIRST_STAGING_MS });
   } catch (error) { if (error instanceof DomainError) redirect(`${libraryNewImportHref(organizationId, resourceId)}&error=${encodeURIComponent(error.message)}`); throw error; }
   redirect(libraryImportHref(organizationId, runId));
 }
@@ -293,7 +308,7 @@ export async function createPriceBookImportAction(formData: FormData): Promise<v
     const plan = validatePriceBookPlan({ ...draft, signature: inspection.plan.signature }, inspection.columns.map((column) => column.name));
     const mappingId = await createMapping(db, { organizationId, resourceId, fields: priceBookMappingFields(plan) });
     runId = await beginImportRun(db, { organizationId, mappingId });
-    await resumeImportStaging(db, { organizationId, runId });
+    await continueImportStaging(db, { organizationId, runId, budgetMs: FIRST_STAGING_MS });
   } catch (error) {
     if (error instanceof DomainError) {
       if (runId) redirect(libraryImportHref(organizationId, runId, `?stageError=${encodeURIComponent(error.message)}`));

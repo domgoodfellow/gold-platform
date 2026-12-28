@@ -34,6 +34,7 @@ import api.tasks.customer_notifications as customer_notification_tick
 import api.commands.crm.change_customer_stage as crm_change_customer_stage
 import api.commands.integrations.operations as integration_operations
 import api.commands.integrations.library as app_library
+import api.tasks.imports as import_tick
 import api.tasks.integration_sync as integration_sync_tick
 import api.commands.communications.email_test_send as email_test_send
 import api.commands.organizations.invitation_email as invitation_email
@@ -97,6 +98,14 @@ def test_resource_cron_requires_its_secret_before_database_access(monkeypatch):
     sink=Sink()
     monkeypatch.setattr(integration_sync_tick.db,'_integration_rpc',sink)
     status,_=call(integration_sync_tick,'GET',headers={'authorization':'Bearer incorrect'})
+    assert status==401 and sink.calls==[]
+
+
+def test_import_cron_requires_its_secret_before_database_access(monkeypatch):
+    monkeypatch.setenv('CRON_SECRET','private-cron-secret')
+    sink=Sink()
+    monkeypatch.setattr(import_tick.db,'_integration_rpc',sink)
+    status,_=call(import_tick,'GET',headers={'authorization':'Bearer incorrect'})
     assert status==401 and sink.calls==[]
 
 

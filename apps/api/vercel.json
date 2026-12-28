@@ -29,6 +29,10 @@
       "destination": "/api/internal/library_runtime"
     },
     {
+      "source": "/tasks/imports",
+      "destination": "/api/tasks/imports"
+    },
+    {
       "source": "/tasks/integration-sync",
       "destination": "/api/tasks/integration_sync"
     },
@@ -164,6 +168,10 @@
   "crons": [
     {
       "path": "/tasks/customer-notifications",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/tasks/imports",
       "schedule": "* * * * *"
     },
     {

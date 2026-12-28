@@ -223,6 +223,13 @@
         "p_task"
       ]
     },
+    "advance_import_queue": {
+      "role": "integration_operator",
+      "callers": [
+        "api/tasks/imports.py"
+      ],
+      "sends": []
+    },
     "claim_integration_actions": {
       "role": "integration_operator",
       "callers": [

@@ -278,7 +278,8 @@ The current serverless scheduler is Vercel Cron.
 
 `apps/api/vercel.json` is the executable authority for all schedules and logical rewrites.
 It schedules customer notifications every minute, integration synchronization every 15 minutes,
-and automation ticks every 15 minutes. The notification rewrite reaches
+and automation ticks every 15 minutes. Queued imports (`/tasks/imports`) are applied every minute, for up to 50
+seconds a run, under the integration settings. The notification rewrite reaches
 `api/tasks/customer_notifications.py` by GET and requires `Authorization: Bearer <CRON_SECRET>`.
 The physical handler path requires the same authorization. Missing runtime configuration or
 secret returns 404, invalid authorization returns 401, and worker failure returns 503.

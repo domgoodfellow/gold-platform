@@ -141,7 +141,9 @@ describe('nothing signed in can read a credential', () => {
     // applying a read page, claiming due sends and recording Google's answer
     // (`calendar-sync-and-permissions.test.ts` proves them closed to a signed-in session).
     // `record_scheduled_task` (ADR-080) notes that this runtime's scheduled task ran; it names no organization.
+    // The import queue added one: apply the next batch as the person who queued it (`import-queue.test.ts`).
     expect(routines.rows.map((row) => row.routine_name)).toEqual([
+      'advance_import_queue',
       'authorize_automation_tool_call',
       'claim_calendar_pushes',
       'claim_integration_actions',

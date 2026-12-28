@@ -1,10 +1,10 @@
 import { notFound } from 'next/navigation';
 import { PageHeader } from '@/components/headers/page-header';
-import { getImportRun, listStagingRows, type StagingRowStatus } from '@/lib/domain/integrations/import-runs';
+import { STAGING_PAGE_SIZE, countStagingRows, getImportRun, getStagingSummary, listStagingRows, type StagingRowStatus } from '@/lib/domain/integrations/import-runs';
 import { libraryHref } from '@/lib/route/library';
 import { LibraryNav } from '@/features/library/library-nav';
 import { requireOrganization } from '@/lib/route/organization';
-import { ImportRunDetail, summarizeStaging } from '@/features/integrations/imports/import-run-detail';
+import { ImportRunDetail } from '@/features/integrations/imports/import-run-detail';
 import { ImportSteps } from '@/features/integrations/imports/import-steps';
 import { ErrorText } from '@/components/controls/inputs';
 import { listContactCurrentValues } from '@/lib/domain/contacts/contacts';
@@ -13,23 +13,29 @@ import { listPriceBookItems } from '@/lib/domain/pricing/price-book';
 import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
+/** Preparing a large import runs in this page's actions, a stretch at a time. */
+export const maxDuration = 60;
 
 export default async function ImportRunPage({
   params,
   searchParams,
 }: PageProps<'/organizations/[organizationId]/library/imports/[runId]'>) {
   const { organizationId, runId } = await params;
-  const { status: statusParam, stageError } = await searchParams;
+  const { status: statusParam, stageError, page: pageParam } = await searchParams;
   const { db, organization } = await requireOrganization(organizationId);
 
   const run = await getImportRun(db, { organizationId, runId });
   if (!run) notFound();
 
   const status = typeof statusParam === 'string' ? (statusParam as StagingRowStatus) : undefined;
-  // The summary counts every staged row; the table shows the chosen filter.
-  const allRows = await listStagingRows(db, { organizationId, runId });
-  const rows = status ? allRows.filter((row) => row.status === status) : allRows;
-  const readyCount = allRows.filter((row) => row.status === 'ready').length;
+  const page = Math.max(1, Math.trunc(Number(pageParam)) || 1);
+  // The summary counts every staged row; the table shows one page of the chosen filter.
+  const [summary, rows, matching] = await Promise.all([
+    getStagingSummary(db, { organizationId, runId }),
+    listStagingRows(db, { organizationId, runId, status, page }),
+    countStagingRows(db, { organizationId, runId, status }),
+  ]);
+  const readyCount = summary.ready;
   const finished = run.status === 'completed' || run.status === 'completed_with_errors';
   const prices = run.targetEntity === 'price_book_item';
   // Choosing between existing contacts is viewing them, so only `customer.read` reviews contact rows;
@@ -53,7 +59,9 @@ export default async function ImportRunPage({
         runId={runId}
         run={run}
         rows={rows}
-        summary={summarizeStaging(allRows)}
+        page={page}
+        pageCount={Math.max(1, Math.ceil(matching / STAGING_PAGE_SIZE))}
+        summary={summary}
         readyCount={readyCount}
         status={status}
         contacts={contacts}

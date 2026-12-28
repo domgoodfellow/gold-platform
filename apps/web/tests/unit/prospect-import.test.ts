@@ -1,10 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { gunzipSync } from 'node:zlib';
+import { describe, expect, it, vi } from 'vitest';
+import { compressLargeFile } from '@/features/integrations/imports/upload-source-form';
 import { parseCsv } from '@/lib/domain/files/parsers/csv';
 import { importValue, normalizeImportRow, suggestMapping } from '@/lib/domain/integrations/mappings';
 import type { FieldDefinition } from '@/lib/domain/fields/field-definitions';
 import { sourceRowsForImport } from '@/lib/domain/integrations/import-runs';
 
+vi.mock('@/features/integrations/imports/actions', () => ({ uploadSourceAction: vi.fn() }));
+
 describe('prospect source intake', () => {
+  it('compresses a file the host would refuse, and sends a small one as it is', async () => {
+    const form = (text: string) => { const data = new FormData(); data.set('file', new File([text], 'leads.csv', { type: 'text/csv' })); return compressLargeFile(data); };
+    const text = `name\n${'Business Ltd\n'.repeat(300_000)}`;
+    const large = await form(text);
+    expect(large.get('compressed')).toBe('gzip');
+    const sent = large.get('file') as File;
+    expect(sent.name).toBe('leads.csv');
+    expect(sent.size).toBeLessThan(text.length / 10);
+    expect(gunzipSync(Buffer.from(await sent.arrayBuffer())).toString()).toBe(text);
+    expect((await form('name\nBusiness\n')).get('compressed')).toBeNull();
+  });
   it('retains more than 5,000 rows without truncation', () => {
     const parsed = parseCsv(['name,email', ...Array.from({ length: 5001 }, (_, i) => `Business ${i},`)].join('\n'));
     expect(parsed.rows).toHaveLength(5001);

@@ -31,8 +31,21 @@ export function sourceRowsForImport(rows: Record<string, string>[], sourceName: 
   });
 }
 
-export async function resumeImportStaging(db: Db, input: { organizationId: string; runId: string }): Promise<number> {
-  await requireActor(db);
+type PreparedRow = Parameters<typeof stagePreparedRows>[1]['rows'][number];
+
+/** A row repeated exactly is one row: its key says so, and the database refuses the same key twice in a batch. */
+function withoutRepeats(groups: PreparedRow[][]): PreparedRow[][] {
+  const seen = new Map<string, string>();
+  return groups.map((rows) => rows.filter((row) => {
+    const content = JSON.stringify([row.raw, row.normalized]);
+    if (seen.get(row.key) === content) return false;
+    seen.set(row.key, content);
+    return true;
+  }));
+}
+
+/** Every row a pending run will stage, in the order it stages them. */
+async function preparedRows(db: Db, input: { organizationId: string; runId: string }): Promise<PreparedRow[][]> {
   const { data: run, error } = await db.from('import_runs').select('resource_id,mapping_snapshot,status')
     .eq('organization_id', input.organizationId).eq('id', input.runId).single();
   if (error || !run?.resource_id || run.status !== 'pending') {
@@ -45,24 +58,54 @@ export async function resumeImportStaging(db: Db, input: { organizationId: strin
   const snapshot = run.mapping_snapshot as { mapping?: MappingField[] };
   if (!Array.isArray(snapshot.mapping)) throw new DomainError('The saved mapping is unavailable.', 'integrations.mapping_missing');
   const sourceName = resource.data.resource_type === 'file_upload' ? resource.data.display_name : run.resource_id;
-  const fieldDefinitions = await listFieldDefinitions(db, { organizationId: input.organizationId, entityType: 'customer' });
   const priceBook = priceBookPlanOf(snapshot.mapping);
   if (priceBook) {
     const currency = await businessCurrency(db, input.organizationId);
-    return stagePreparedRows(db, { ...input, rows: priceRowsForPlan(expandRows(parsed.rows), { sourceName, plan: priceBook, currency }) });
+    return withoutRepeats([priceRowsForPlan(expandRows(parsed.rows), { sourceName, plan: priceBook, currency })]);
   }
+  const fieldDefinitions = await listFieldDefinitions(db, { organizationId: input.organizationId, entityType: 'customer' });
   const plan = translationPlanOf(snapshot.mapping);
   if (plan) {
     // A translated import stages every business before any person, in separate batches, so that
     // applying (which runs in staging order) reaches a business before the person who names it.
     const { staging } = prepareTranslatedImport(expandRows(parsed.rows), { sourceName, plan, definitions: fieldDefinitions });
-    await stagePreparedRows(db, { ...input, rows: staging.businesses });
-    return stagePreparedRows(db, { ...input, rows: staging.people });
+    return withoutRepeats([staging.businesses, staging.people]);
   }
-  return stageRows(db, {
-    ...input, mapping: snapshot.mapping, fieldDefinitions,
-    sourceRows: sourceRowsForImport(parsed.rows, sourceName),
-  });
+  return withoutRepeats([normalizedRows(snapshot.mapping, fieldDefinitions, sourceRowsForImport(parsed.rows, sourceName))]);
+}
+
+/**
+ * Prepares a pending import from where it stopped, for about `budgetMs`, and says how far it is. Rows
+ * are staged in a fixed order and each batch whole, so the number staged is the place to continue
+ * from; a batch sent twice changes nothing.
+ */
+export async function continueImportStaging(db: Db, input: { organizationId: string; runId: string; budgetMs?: number }): Promise<{ staged: number; total: number }> {
+  await requireActor(db);
+  await requireImportPipeline(db);
+  const deadline = Date.now() + (input.budgetMs ?? Infinity);
+  const groups = await preparedRows(db, input);
+  const total = groups.reduce((sum, rows) => sum + rows.length, 0);
+  const expected = await db.rpc('expect_import_rows', { p_organization_id: input.organizationId, p_run_id: input.runId, p_rows: total });
+  if (expected.error) throw expected.error.code === '42501' ? new DomainError('You cannot run imports here.', 'integrations.forbidden') : fromDatabaseError(expected.error, 'integrations.stage_failed');
+  const counted = await db.from('import_staging_rows').select('id', { count: 'exact', head: true }).eq('organization_id', input.organizationId).eq('run_id', input.runId);
+  if (counted.error) throw fromDatabaseError(counted.error, 'integrations.staging_list_failed');
+  let staged = counted.count ?? 0;
+  let at = 0;
+  for (const rows of groups) {
+    for (let offset = 0; offset < rows.length; offset += IMPORT_BATCH_SIZE) {
+      const batch = rows.slice(offset, offset + IMPORT_BATCH_SIZE);
+      at += batch.length;
+      if (at <= staged) continue;
+      staged = await stagePreparedRows(db, { organizationId: input.organizationId, runId: input.runId, rows: batch });
+      if (Date.now() > deadline) return { staged, total };
+    }
+  }
+  return { staged, total };
+}
+
+/** Prepares the whole of a pending import. */
+export async function resumeImportStaging(db: Db, input: { organizationId: string; runId: string }): Promise<number> {
+  return (await continueImportStaging(db, input)).staged;
 }
 
 export type ImportRunStatus = 'pending' | 'running' | 'completed' | 'completed_with_errors' | 'failed';
@@ -76,6 +119,12 @@ export type ImportRun = {
   targetEntity: 'customer' | 'price_book_item';
   status: ImportRunStatus;
   rowsSeen: number;
+  /** How many rows preparing will stage; absent on a run from before that was kept. */
+  rowsExpected?: number | null;
+  /** Waiting for the import worker, or being applied by it. */
+  queued?: boolean;
+  /** Why the worker stopped, for the person to read. */
+  queueError?: string | null;
   rowsCreated: number;
   rowsUpdated: number;
   rowsSkipped: number;
@@ -128,6 +177,9 @@ function toRun(row: {
   target: unknown;
   status: string;
   rows_seen: number;
+  rows_expected: number | null;
+  queued_at: string | null;
+  queue_error: string | null;
   rows_created: number;
   rows_updated: number;
   rows_skipped: number;
@@ -143,6 +195,9 @@ function toRun(row: {
     targetEntity: row.target === 'price_book_item' ? 'price_book_item' : 'customer',
     status: row.status as ImportRunStatus,
     rowsSeen: row.rows_seen,
+    rowsExpected: row.rows_expected,
+    queued: row.queued_at !== null,
+    queueError: row.queue_error,
     rowsCreated: row.rows_created,
     rowsUpdated: row.rows_updated,
     rowsSkipped: row.rows_skipped,
@@ -153,7 +208,7 @@ function toRun(row: {
 }
 
 const RUN_COLUMNS =
-  'id, resource_id, mapping_id, connector_key, target:mapping_snapshot->>target_entity, status, rows_seen, rows_created, rows_updated, rows_skipped, rows_failed, started_at, finished_at';
+  'id, resource_id, mapping_id, connector_key, target:mapping_snapshot->>target_entity, status, rows_seen, rows_expected, queued_at, queue_error, rows_created, rows_updated, rows_skipped, rows_failed, started_at, finished_at';
 
 /** Import runs, newest first; with `resourceId`, only that source's runs. */
 export async function listImportRuns(db: Db, input: { organizationId: string; resourceId?: string }): Promise<ImportRun[]> {
@@ -219,9 +274,29 @@ export async function getImportRun(
   return data ? toRun(data) : null;
 }
 
+export const STAGING_PAGE_SIZE = 50;
+
+/** What a run's rows come to, counted in the database: an import can hold more rows than a page should read. */
+export type StagingSummary = { staged: number; ready: number; created: number; updated: number; review: number; duplicates: number; skipped: number; unclassified: number };
+
+export async function getStagingSummary(db: Db, input: { organizationId: string; runId: string }): Promise<StagingSummary> {
+  const { data, error } = await db.rpc('import_run_summary', { p_organization_id: input.organizationId, p_run_id: input.runId });
+  if (error) throw fromDatabaseError(error, 'integrations.staging_list_failed');
+  return data as unknown as StagingSummary;
+}
+
+export async function countStagingRows(db: Db, input: { organizationId: string; runId: string; status?: StagingRowStatus }): Promise<number> {
+  let query = db.from('import_staging_rows').select('id', { count: 'exact', head: true }).eq('organization_id', input.organizationId).eq('run_id', input.runId);
+  if (input.status) query = query.eq('status', input.status);
+  const { count, error } = await query;
+  if (error) throw fromDatabaseError(error, 'integrations.staging_list_failed');
+  return count ?? 0;
+}
+
+/** A run's rows in staging order: all of them, or with `page` one page. */
 export async function listStagingRows(
   db: Db,
-  input: { organizationId: string; runId: string; status?: StagingRowStatus },
+  input: { organizationId: string; runId: string; status?: StagingRowStatus; page?: number },
 ): Promise<StagingRow[]> {
   let query = db
     .from('import_staging_rows')
@@ -235,7 +310,12 @@ export async function listStagingRows(
   }
 
   const data = [];
-  for (let offset = 0; ; offset += 1000) {
+  if (input.page) {
+    const from = (input.page - 1) * STAGING_PAGE_SIZE;
+    const page = await query.order('id').range(from, from + STAGING_PAGE_SIZE - 1);
+    if (page.error) throw fromDatabaseError(page.error, 'integrations.staging_list_failed');
+    data.push(...page.data);
+  } else for (let offset = 0; ; offset += 1000) {
     const page = await query.order('id').range(offset, offset + 999);
     if (page.error) throw fromDatabaseError(page.error, 'integrations.staging_list_failed');
     data.push(...(page.data ?? []));
@@ -281,6 +361,13 @@ export async function beginImportRun(
   return data;
 }
 
+function normalizedRows(mapping: MappingField[], definitions: FieldDefinition[], sourceRows: { key: string; raw: Record<string, string> }[]): PreparedRow[] {
+  return sourceRows.map(({ key, raw }) => {
+    const { normalized, validationErrors } = normalizeImportRow(mapping, definitions, raw);
+    return { key, raw, normalized, validation_errors: validationErrors, hold: false };
+  });
+}
+
 /**
  * Parse a source's raw rows against a mapping, normalize and validate every one in this
  * process, then stage bounded batches. Matching against existing customers and
@@ -300,10 +387,7 @@ export async function stageRows(
   await requireActor(db);
   await requireImportPipeline(db);
 
-  const rows = input.sourceRows.map(({ key, raw }) => {
-    const { normalized, validationErrors } = normalizeImportRow(input.mapping, input.fieldDefinitions, raw);
-    return { key, raw, normalized, validation_errors: validationErrors, hold: false };
-  });
+  const rows = normalizedRows(input.mapping, input.fieldDefinitions, input.sourceRows);
   return stagePreparedRows(db, { organizationId: input.organizationId, runId: input.runId, rows });
 }
 
@@ -382,6 +466,21 @@ export async function applyImportRun(
     }
     throw fromDatabaseError(error, 'integrations.apply_failed');
   }
+}
+
+/** Queues the whole import: the worker applies it batch by batch as this person, whether or not the page stays open. */
+export async function queueImportRun(db: Db, input: { organizationId: string; runId: string }): Promise<void> {
+  await requireActor(db);
+  await requireImportPipeline(db);
+  const { error } = await db.rpc('queue_import_run', { p_organization_id: input.organizationId, p_run_id: input.runId });
+  if (error) decisionFailure(error);
+}
+
+/** Takes an import out of the queue. What was already imported stays, and it can be started again. */
+export async function stopImportRun(db: Db, input: { organizationId: string; runId: string }): Promise<void> {
+  await requireActor(db);
+  const { error } = await db.rpc('stop_import_run', { p_organization_id: input.organizationId, p_run_id: input.runId });
+  if (error) decisionFailure(error);
 }
 
 /** The database's refusals of a decision are written for the person deciding; anything else is a failure. */

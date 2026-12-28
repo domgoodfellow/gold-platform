@@ -11,8 +11,8 @@ destinationLabel: Open Contacts
 pages: library:sources
 status: published
 audience: operators
-revision: 1
-reviewed: 2026-12-21
+revision: 2
+reviewed: 2026-12-28
 owner: GildOps product
 locale: en
 ---
@@ -39,6 +39,10 @@ You need **Connect external data sources and run imports**. Each row is still ch
 5. **Review changes:** check each new contact and each update. An update shows the current and incoming values side by side.
 6. **Apply** the changes you accept.
 7. **Results** lists what was created, updated, skipped or failed.
+
+## Large files
+
+A file can hold tens of thousands of rows, up to 25 MB. GildOps prepares it first and shows how far it is. Keep that page open; if you leave, it continues when you come back. More than 100 rows are then imported in the background, so you can leave. **Stop importing** keeps what is already in, and **Import** continues from there.
 
 ## How duplicates are handled
 

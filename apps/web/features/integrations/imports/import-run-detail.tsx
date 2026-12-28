@@ -1,6 +1,5 @@
-import { Button, ButtonLink } from '@/components/controls/button';
-import { resumeImportStagingAction } from '@/features/integrations/imports/run-actions';
-import { Hint } from '@/components/controls/inputs';
+import { ButtonLink } from '@/components/controls/button';
+import { ErrorText, Hint } from '@/components/controls/inputs';
 import { Card, Disclosure } from '@/components/surfaces/card';
 import { DataTable } from '@/components/display/table';
 import { Badge } from '@/components/display/data';
@@ -11,7 +10,7 @@ import type { ContactCurrentValues, ContactSummary } from '@/lib/domain/contacts
 import type { PriceBookItem } from '@/lib/domain/pricing/price-book';
 import { formatMoney } from '@/lib/domain/work-items/consumption';
 import { classificationLabel } from '@/lib/domain/customers/classification';
-import { ApplyImportForm } from './apply-import-form';
+import { ApplyImportForm, PrepareImport, QueuedImport } from './apply-import-form';
 import { ImportRowDecisionField, SkipUndecidedRows, type DecisionChoice } from './import-row-decision';
 import { libraryImportHref, librarySourceHref } from '@/lib/route/library';
 
@@ -176,6 +175,8 @@ export function ImportRunDetail({
   runId,
   run,
   rows,
+  page = 1,
+  pageCount = 1,
   summary,
   readyCount,
   status,
@@ -188,6 +189,9 @@ export function ImportRunDetail({
   runId: string;
   run: ImportRun;
   rows: StagingRow[];
+  /** Which page of the chosen rows is shown, and of how many. */
+  page?: number;
+  pageCount?: number;
   summary: ReturnType<typeof summarizeStaging>;
   readyCount: number;
   status?: StagingRowStatus;
@@ -203,6 +207,10 @@ export function ImportRunDetail({
   const finished = run.status === 'completed' || run.status === 'completed_with_errors';
   const prices = run.targetEntity === 'price_book_item';
   const record = prices ? 'item' : 'contact';
+  // A run whose rows were never counted stopped before preparing began, or is from before they were.
+  const preparing = run.status === 'pending' && (run.rowsExpected === null || run.rowsSeen < (run.rowsExpected ?? 0));
+  // Rows the import acts on; what it leaves alone is not part of its progress.
+  const handled = run.rowsCreated + run.rowsUpdated + run.rowsFailed;
   const translated = rows.some(row => rowTranslation(row) !== null);
   return (
     <>
@@ -222,6 +230,16 @@ export function ImportRunDetail({
             {run.resourceId ? <ButtonLink href={librarySourceHref(organizationId, run.resourceId)} tone="text">Open saved source</ButtonLink> : null}
           </div>
         </Card>
+      ) : preparing ? (
+        <Card as="section" aria-labelledby="import-preparing" className="shrink-0">
+          <h2 id="import-preparing" className="text-sm font-semibold">Preparing the import</h2>
+          <PrepareImport organizationId={organizationId} runId={runId} staged={run.rowsSeen} total={run.rowsExpected ?? run.rowsSeen} />
+        </Card>
+      ) : run.queued ? (
+        <Card as="section" aria-labelledby="import-running" className="shrink-0">
+          <h2 id="import-running" className="text-sm font-semibold">Importing</h2>
+          <QueuedImport organizationId={organizationId} runId={runId} done={handled} total={handled + readyCount} />
+        </Card>
       ) : run.status === 'pending' || run.status === 'running' ? (
         <Card as="section" aria-labelledby="import-review" className="shrink-0">
           <h2 id="import-review" className="text-sm font-semibold">Review changes</h2>
@@ -232,7 +250,8 @@ export function ImportRunDetail({
           {summary.unclassified && !prices ? <p role="status" className="mt-3 text-sm">{summary.unclassified} new contact{summary.unclassified === 1 ? '' : 's'} will be saved as Unspecified / Needs classification because no contact type was mapped.</p> : null}
           <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
             <p className="text-sm font-medium">Apply</p>
-            <Hint>Nothing has been written to {prices ? 'the price book' : 'Contacts'} yet.</Hint>
+            {run.queueError ? <ErrorText role="alert">{run.queueError}</ErrorText> : null}
+            <Hint>{handled ? `${handled.toLocaleString('en-CA')} rows are done. The rest continue from here.` : `Nothing has been written to ${prices ? 'the price book' : 'Contacts'} yet.`}</Hint>
             {summary.review ? <>
               <p role="status" className="text-sm">Decide the {summary.review} row{summary.review === 1 ? '' : 's'} marked Needs review before importing.</p>
               <div className="flex flex-wrap gap-2">
@@ -240,14 +259,7 @@ export function ImportRunDetail({
                 <SkipUndecidedRows organizationId={organizationId} runId={runId} count={summary.review} />
               </div>
             </> : null}
-            <ApplyImportForm organizationId={organizationId} runId={runId} readyCount={readyCount} blocked={summary.review > 0} />
-            {run.status === 'pending' ? (
-              <form action={resumeImportStagingAction}>
-                <input type="hidden" name="organizationId" value={organizationId} />
-                <input type="hidden" name="runId" value={runId} />
-                <Button type="submit" tone="secondary">Resume staging</Button>
-              </form>
-            ) : null}
+            <ApplyImportForm organizationId={organizationId} runId={runId} readyCount={readyCount} blocked={summary.review > 0} record={record} />
           </div>
         </Card>
       ) : (
@@ -372,6 +384,11 @@ export function ImportRunDetail({
             ]}
           />
         </div>
+        {pageCount > 1 ? <nav aria-label="Row pages" className="mt-3 flex items-center justify-between gap-3 text-sm text-muted">
+          {page > 1 ? <ButtonLink href={libraryImportHref(organizationId, runId, `?${status ? `status=${status}&` : ''}page=${page - 1}`)} tone="secondary">Previous</ButtonLink> : <span />}
+          <span>Page {page} of {pageCount}</span>
+          {page < pageCount ? <ButtonLink href={libraryImportHref(organizationId, runId, `?${status ? `status=${status}&` : ''}page=${page + 1}`)} tone="secondary">Next</ButtonLink> : <span />}
+        </nav> : null}
       </section>
     </>
   );

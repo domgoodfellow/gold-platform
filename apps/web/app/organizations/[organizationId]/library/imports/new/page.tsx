@@ -27,6 +27,7 @@ import { findSavedPlan } from '@/lib/domain/integrations/mappings';
 import { Card } from '@/components/surfaces/card';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 export default async function NewImportPage({
   params,

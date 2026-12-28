@@ -36,6 +36,7 @@ export const WORKFLOW_SOURCES: Readonly<Record<string, { code: readonly string[]
   'onboarding.launch': { code: ['apps/web/lib/domain/configuration/configure.ts', 'apps/web/lib/domain/tenancy/lifecycle.ts'] },
   'platform.clock': { code: ['apps/api/api/tasks/automation.py'], routes: ['/tasks/automation-tick'] },
   'platform.notification_worker': { code: ['apps/api/api/tasks/customer_notifications.py'], routes: ['/tasks/customer-notifications'] },
+  'platform.import_worker': { code: ['apps/api/api/tasks/imports.py', 'supabase/migrations/20261228150000_large_imports_finish.sql'], routes: ['/tasks/imports'] },
   'platform.sync_worker': { code: ['apps/api/api/tasks/integration_sync.py'], routes: ['/tasks/integration-sync'] },
   'platform.provider_check': { code: ['supabase/migrations/20261204062936_platform_machine_delegation.sql'] },
   'platform.provision': { code: ['supabase/migrations/20261106000001_a_business_can_start_from_an_industry_template.sql'] },

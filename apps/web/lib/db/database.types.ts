@@ -5333,8 +5333,12 @@ export type Database = {
           mapping_id: string | null
           mapping_snapshot: Json
           organization_id: string
+          queue_error: string | null
+          queued_at: string | null
+          queued_by: string | null
           resource_id: string | null
           rows_created: number
+          rows_expected: number | null
           rows_failed: number
           rows_seen: number
           rows_skipped: number
@@ -5352,8 +5356,12 @@ export type Database = {
           mapping_id?: string | null
           mapping_snapshot: Json
           organization_id: string
+          queue_error?: string | null
+          queued_at?: string | null
+          queued_by?: string | null
           resource_id?: string | null
           rows_created?: number
+          rows_expected?: number | null
           rows_failed?: number
           rows_seen?: number
           rows_skipped?: number
@@ -5371,8 +5379,12 @@ export type Database = {
           mapping_id?: string | null
           mapping_snapshot?: Json
           organization_id?: string
+          queue_error?: string | null
+          queued_at?: string | null
+          queued_by?: string | null
           resource_id?: string | null
           rows_created?: number
+          rows_expected?: number | null
           rows_failed?: number
           rows_seen?: number
           rows_skipped?: number
@@ -17725,6 +17737,23 @@ export type Database = {
           p_title: string
         }
         Returns: string[]
+      }
+      advance_import_queue: { Args: never; Returns: Json }
+      expect_import_rows: {
+        Args: { p_organization_id: string; p_rows: number; p_run_id: string }
+        Returns: undefined
+      }
+      import_run_summary: {
+        Args: { p_organization_id: string; p_run_id: string }
+        Returns: Json
+      }
+      queue_import_run: {
+        Args: { p_organization_id: string; p_run_id: string }
+        Returns: undefined
+      }
+      stop_import_run: {
+        Args: { p_organization_id: string; p_run_id: string }
+        Returns: undefined
       }
       classify_contacts: {
         Args: {

@@ -29,6 +29,17 @@ export const SYSTEM_WORKFLOWS: readonly SystemWorkflowDefinition[] = [
     ],
   },
   {
+    key: 'platform.import_worker', revision: 1, ownership: 'system', domain: 'integrations', name: 'Import worker',
+    purpose: 'Applies the contact and price book imports people have queued.',
+    trigger: { kind: 'clock', label: 'Every minute' },
+    requires: { platform: 'platform.health' }, records: ['failures'],
+    steps: [
+      { key: 'claim', kind: 'action', label: 'Take the import that has waited longest' },
+      { key: 'apply', kind: 'action', label: 'Apply 100 rows', detail: 'As the person who queued it, so losing permission stops it.' },
+      { key: 'finish', kind: 'outcome', label: 'Continue, or leave the queue', next: [] },
+    ],
+  },
+  {
     key: 'platform.sync_worker', revision: 1, ownership: 'system', domain: 'integrations', name: 'Source synchronization worker',
     purpose: 'Refreshes connected sources that are due and sends calendar changes to Google.',
     trigger: { kind: 'clock', label: 'Every 15 minutes' },

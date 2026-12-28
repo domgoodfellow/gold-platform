@@ -66,6 +66,7 @@ const INVENTORY: { file: string; route: string; trust: Trust; runtime?: 'node' }
   { file: 'webhooks/voice_agent/events', route: '/voice/agent/events', trust: 'voice-agent-signature' },
   { file: 'tasks/automation', route: '/tasks/automation-tick', trust: 'cron-secret' },
   { file: 'tasks/customer_notifications', route: '/tasks/customer-notifications', trust: 'cron-secret' },
+  { file: 'tasks/imports', route: '/tasks/imports', trust: 'cron-secret' },
   { file: 'tasks/integration_sync', route: '/tasks/integration-sync', trust: 'cron-secret' },
   { file: 'commands/ai/ask', route: '/ai/ask', trust: 'bearer-token' },
   { file: 'commands/ai/draft_configuration', route: '/ai/draft-configuration', trust: 'bearer-token' },

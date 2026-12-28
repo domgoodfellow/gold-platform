@@ -11,9 +11,24 @@ import {
 } from '@/features/integrations/imports/actions';
 
 const UPLOAD_INITIAL: UploadState = { error: null };
+/** The host refuses a request over about 4.5 MB, so anything near it is compressed first. */
+const COMPRESS_OVER = 3 * 1024 * 1024;
+
+/** A large CSV is sent compressed: text shrinks several times over, and the server opens it again. */
+export async function compressLargeFile(form: FormData): Promise<FormData> {
+  const file = form.get('file');
+  if (file instanceof File && file.size > COMPRESS_OVER && typeof CompressionStream !== 'undefined') {
+    const body = await new Response(file.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+    form.set('file', new File([body], file.name, { type: 'application/gzip' }));
+    form.set('compressed', 'gzip');
+  }
+  return form;
+}
+
+const upload = async (previous: UploadState, form: FormData) => uploadSourceAction(previous, await compressLargeFile(form));
 
 export function UploadSourceForm({ organizationId, into = 'contacts' }: { organizationId: string; into?: ImportDestination }) {
-  const [state, formAction, pending] = useActionState(uploadSourceAction, UPLOAD_INITIAL);
+  const [state, formAction, pending] = useActionState(upload, UPLOAD_INITIAL);
 
   return (
     <form action={formAction} className="mt-4 flex flex-col gap-3">
