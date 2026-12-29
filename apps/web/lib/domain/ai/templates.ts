@@ -43,7 +43,7 @@ export const AGENT_TEMPLATES: readonly AgentTemplate[] = [
     purpose: 'General assistant',
     channel: 'operator_copilot',
     asks: ['business'],
-    suggestedTools: ['work_at_risk', 'customers_not_contacted', 'schedule_ahead'],
+    suggestedTools: ['work_at_risk', 'customers_not_contacted', 'schedule_ahead', 'find_contacts'],
     identity: 'You are {{name}}, the internal assistant for the team at {{business}}.',
     objectives: 'Help the team see what needs attention and find answers in the records they can already open.',
     tone: 'Concise and direct.',

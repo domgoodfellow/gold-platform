@@ -11,7 +11,7 @@ import {
 } from '@/lib/adapters/answering';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
 import { requireActor } from '@/lib/domain/tenancy/actor';
-import { executorFor, reasonActionCannotRun, REVIEWED_ACTIONS } from './actions';
+import { executorFor, prepareAction, reasonActionCannotRun, REVIEWED_ACTIONS } from './actions';
 
 const reviewedActions: ReadonlySet<string> = new Set(REVIEWED_ACTIONS);
 import { getOrganization } from '@/lib/domain/tenancy/organizations';
@@ -106,6 +106,8 @@ export type Viewing = {
   /** What the record is when the page names one by selection rather than by its own address (a Work type). */
   recordKind?: 'Work type';
   administration?: AdministrationViewing;
+  /** The filters on the Contacts or Leads list the person has open; empty when it shows everyone. */
+  contactFilters?: Record<string, string>;
 };
 
 const RECORD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -120,12 +122,16 @@ export function describeViewing(viewing: Viewing | null | undefined): string {
         ? `, with one Work type selected (id ${viewing.recordId})`
         : `, on one record there (id ${viewing.recordId})`
       : '';
+  // The person's own filters, as data: quoted by JSON, each short, and without characters a filter has no use for.
+  const filters = viewing.contactFilters ? Object.fromEntries(Object.entries(viewing.contactFilters)
+    .map(([key, value]) => [key, value.replace(/[^\p{L}\p{N} &'’@.+/-]/gu, ' ').trim().slice(0, 80)]).filter(([, value]) => value)) : null;
+  const list = filters && !record ? ` It is a list of contacts, ${Object.keys(filters).length ? `filtered by ${JSON.stringify(filters)}` : 'with no filter'}. You are not told which rows are ticked.` : '';
   const administration=viewing.administration?{
     providerKey:viewing.administration.providerKey&&/^[a-z][a-z0-9_]*$/.test(viewing.administration.providerKey)?viewing.administration.providerKey:null,
     accountId:viewing.administration.accountId&&RECORD_ID.test(viewing.administration.accountId)?viewing.administration.accountId:null,
     targetOrganizationId:viewing.administration.targetOrganizationId&&RECORD_ID.test(viewing.administration.targetOrganizationId)?viewing.administration.targetOrganizationId:null,
   }:null;
-  return ` The person asking has the ${workspace} workspace open${record}.${administration?` Administrative context (identifiers only): ${JSON.stringify(administration)}.`:''}`;
+  return ` The person asking has the ${workspace} workspace open${record}.${list}${administration?` Administrative context (identifiers only): ${JSON.stringify(administration)}.`:''}`;
 }
 
 /**
@@ -435,6 +441,11 @@ export async function askQuestion(
     // by the whitelist rather than by whoever suggested it.
     action = answer.action;
     actionRefusal = action ? reasonActionCannotRun(action.name, action.arguments) : null;
+    if (action && !actionRefusal) {
+      const prepared = await prepareAction(db, input.organizationId, action);
+      action = { ...action, arguments: prepared.arguments };
+      actionRefusal = prepared.refusal;
+    }
   } catch (failure) {
     // Not holding the Agent is a fact about the business, not a run that went wrong: nothing was
     // spent, so no run is recorded and no conversation is started for it.

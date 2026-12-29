@@ -16,7 +16,7 @@ vi.mock('@/features/agent/actions', () => ({
   openConversationAction: openConversation, removeAttachmentAction: vi.fn(), uploadAttachmentAction: upload,
   workTypeNameAction: vi.fn(async () => 'Intake visit'),
 }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(place.search),
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }), useSearchParams: () => new URLSearchParams(place.search),
   usePathname: () => place.pathname }));
 
 const success: AgentBootstrapState = {

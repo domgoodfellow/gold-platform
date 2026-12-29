@@ -11,8 +11,8 @@ destinationLabel: Open AI
 pages: area:ai-agents, area:ai-activity
 status: published
 audience: operators
-revision: 3
-reviewed: 2026-12-26
+revision: 4
+reviewed: 2026-12-28
 owner: GildOps product
 locale: en
 ---
@@ -24,6 +24,14 @@ The Agent can read only what you are allowed to read and use only the tools it h
 ## Approvals
 
 Where an action needs approval, the Agent proposes it and an authorised person approves it. Only then is the action carried out through the normal operation.
+
+## Mark contacts by asking
+
+Ask for what you want, such as "set the roofing contacts in Ontario to leads". The Agent shows how many contacts that covers and what they become. Nothing changes until you approve it.
+
+On Contacts or Leads, filter the list first and say "these contacts". The Agent sees the filters, not the rows you ticked. For ticked rows, use **Mark as…**.
+
+An agent you created needs Find contacts and Mark contacts switched on.
 
 ## Create an agent
 

@@ -17755,6 +17755,10 @@ export type Database = {
         Args: { p_organization_id: string; p_run_id: string }
         Returns: undefined
       }
+      find_contacts: {
+        Args: { p_contact_type?: string; p_industry?: string; p_lifecycle?: string; p_needs_review?: boolean; p_organization_id: string; p_province?: string; p_search?: string; p_temperature?: string; p_website?: string }
+        Returns: { company: string; contact_id: string; contact_type: string; industry: string; lifecycle: string; matching: number; name: string; province: string; temperature: string; website: string }[]
+      }
       classify_contacts: {
         Args: {
           p_customer_ids: string[]

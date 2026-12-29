@@ -2,6 +2,8 @@ import type { Db } from '@/lib/db/types';
 import { DomainError } from '@/lib/domain/errors';
 import { scheduleWorkItem } from '@/lib/domain/scheduling/schedule';
 import { saveCalendarEvent } from '@/lib/domain/calendar/events';
+import { classifyContacts, CLASSIFY_LIMIT, countContacts, type ContactDirectoryFilter } from '@/lib/domain/contacts/contacts';
+import { classificationLabel, CONTACT_LIFECYCLES, LEAD_TEMPERATURES, type ContactLifecycle, type LeadTemperature } from '@/lib/domain/customers/classification';
 import { WORKSPACES, type WorkspaceKey } from '@/lib/navigation/workspaces';
 
 /**
@@ -20,6 +22,9 @@ export type ActionExecutor = (
 
 /** Run twice: once by the executor before it writes, once when recording the run — so a suggestion that could never work never reaches a person as a button that will fail on press. */
 export type ActionValidator = (values: Record<string, unknown>) => void;
+
+/** Looks up what the person must see before deciding, once, when the suggestion is recorded. A refusal records the suggestion as one that cannot be carried out. */
+export type ActionPreparer = (db: Db, input: { organizationId: string; arguments: Record<string, unknown> }) => Promise<Record<string, unknown>>;
 
 function requiredText(
   values: Record<string, unknown>,
@@ -177,10 +182,105 @@ const reviewOnly: ActionExecutor = async () => {
   throw new DomainError('Review the draft and approve it there.', 'assistant.review_required');
 };
 
-const ACTIONS: Record<string, { validate: ActionValidator; execute: ActionExecutor }> = {
+/** The most contacts a suggestion may name one by one; more are chosen with a filter. */
+const NAMED_CONTACTS = 100;
+
+const invalidContacts = (message: string) => new DomainError(message, 'assistant.action_invalid');
+
+function oneOf<T extends string>(values: Record<string, unknown>, key: string, allowed: readonly T[]): T | undefined {
+  const value = values[key];
+  if (value === undefined || value === null || value === '') return undefined;
+  const found = allowed.find((item) => item === value);
+  // Never passed over: a filter that is dropped covers more contacts than the person was told.
+  if (!found) throw invalidContacts('That suggestion names contacts in a way this platform cannot read.');
+  return found;
+}
+
+export type ContactClassification = {
+  lifecycle?: ContactLifecycle;
+  leadTemperature?: LeadTemperature;
+  target: { customerIds: string[] } | { filter: ContactDirectoryFilter };
+};
+
+/** What a suggestion about contacts means, or a refusal. The validator, the count, the card and the write all read it here. */
+export function readContactClassification(values: Record<string, unknown>): ContactClassification {
+  const lifecycle = oneOf(values, 'mark_as', CONTACT_LIFECYCLES);
+  const leadTemperature = oneOf(values, 'set_temperature', LEAD_TEMPERATURES);
+  if (!lifecycle && !leadTemperature) throw invalidContacts('That suggestion does not say what to mark the contacts.');
+
+  const text = (key: string) => {
+    const value = values[key];
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== 'string' || value.length > 200) throw invalidContacts('That suggestion names contacts in a way this platform cannot read.');
+    // Characters the search itself discards are not a condition: alone, they would match everyone.
+    return value.replace(/[%_,()\\]/g, ' ').trim() || undefined;
+  };
+  const filter: ContactDirectoryFilter = {
+    search: text('search'), industry: text('industry'), province: text('province'),
+    contactType: oneOf(values, 'contact_type', ['person', 'company', 'unspecified'] as const),
+    lifecycle: oneOf(values, 'lifecycle', [...CONTACT_LIFECYCLES, 'unclassified'] as const),
+    temperature: oneOf(values, 'temperature', LEAD_TEMPERATURES),
+    website: oneOf(values, 'website', ['with', 'without'] as const),
+    needsReview: values.needs_review === true || undefined,
+  };
+  const narrowed = Object.values(filter).some((value) => value !== undefined);
+
+  // Small models write a list as text; the ids are read out of it, and anything that is not one refuses the suggestion.
+  const raw = values.contact_ids;
+  const named = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/[\s,'"[\]]+/).filter(Boolean) : [];
+  if (named.length > 0) {
+    if (!named.every((id): id is string => typeof id === 'string' && ID.test(id))) throw invalidContacts('That suggestion does not name real contacts, so it cannot be carried out.');
+    if (named.length > NAMED_CONTACTS) throw invalidContacts(`That suggestion names more than ${NAMED_CONTACTS} contacts one by one.`);
+    return { lifecycle, leadTemperature, target: { customerIds: [...new Set(named.map((id) => id.toLowerCase()))] } };
+  }
+  if (!narrowed && values.everyone !== true) throw invalidContacts('That suggestion does not say which contacts.');
+  return { lifecycle, leadTemperature, target: { filter } };
+}
+
+const contactsCounted = (count: number) => `${count.toLocaleString('en-CA')} ${count === 1 ? 'contact' : 'contacts'}`;
+
+/**
+ * Counts who the suggestion covers, for the person to see before deciding. Written over anything the
+ * model put there: `matching` is this platform's number.
+ */
+const countClassification: ActionPreparer = async (db, input) => {
+  const { target } = readContactClassification(input.arguments);
+  const matching = await countContacts(db, { organizationId: input.organizationId, target });
+  if (matching === 0) throw invalidContacts('No contact matches that.');
+  if (matching > CLASSIFY_LIMIT) throw invalidContacts(`That covers ${contactsCounted(matching)}. At most ${CLASSIFY_LIMIT.toLocaleString('en-CA')} can be marked at once.`);
+  return { ...input.arguments, matching };
+};
+
+const markContacts: ActionExecutor = async (db, input) => {
+  const { lifecycle, leadTemperature, target } = readContactClassification(input.arguments);
+  // The person approved a number. If a different number matches now, it is not what they approved.
+  const matching = await countContacts(db, { organizationId: input.organizationId, target });
+  if (matching !== input.arguments.matching) throw new DomainError(`${contactsCounted(matching)} match now, not ${String(input.arguments.matching)}. Ask again.`, 'assistant.contacts_changed');
+  await classifyContacts(db, { organizationId: input.organizationId, target, lifecycle, leadTemperature });
+};
+
+function describeClassification(values: Record<string, unknown>): string {
+  const { lifecycle, leadTemperature, target } = readContactClassification(values);
+  const becomes = [lifecycle ? classificationLabel(lifecycle) : '', leadTemperature ? `${classificationLabel(leadTemperature)} temperature` : ''].filter(Boolean).join(', ');
+  const who = 'customerIds' in target ? [] : [
+    target.filter.search ? `matching “${target.filter.search}”` : '',
+    target.filter.contactType ? { person: 'people', company: 'companies', unspecified: 'no type yet' }[target.filter.contactType] : '',
+    target.filter.lifecycle ? `now ${classificationLabel(target.filter.lifecycle === 'unclassified' ? null : target.filter.lifecycle)}` : '',
+    target.filter.temperature ? `now ${classificationLabel(target.filter.temperature)} temperature` : '',
+    target.filter.industry ? `industry “${target.filter.industry}”` : '',
+    target.filter.province ? `province “${target.filter.province}”` : '',
+    target.filter.website ? `${target.filter.website} a website` : '',
+    target.filter.needsReview ? 'needing review' : '',
+  ].filter(Boolean);
+  const everyone = 'filter' in target && who.length === 0 ? ' Every active contact.' : '';
+  return `${contactsCounted(Number(values.matching) || 0)} → ${becomes}.${who.length ? ` ${who.join(', ').replace(/^./, (first) => first.toUpperCase())}.` : ''}${everyone}`;
+}
+
+const ACTIONS: Record<string, { validate: ActionValidator; execute: ActionExecutor; prepare?: ActionPreparer; describe?: (values: Record<string, unknown>) => string }> = {
   propose_reschedule: { validate: validateReschedule, execute: rescheduleWorkItem },
   propose_calendar_event: { validate: validateCalendarEvent, execute: createCalendarEvent },
   propose_work_item: { validate: validateWorkItemDraft, execute: reviewOnly },
+  propose_contact_classification: { validate: (values) => void readContactClassification(values), execute: markContacts, prepare: countClassification, describe: describeClassification },
 };
 
 /** Suggestions a person reviews and edits before approving; the plain Approve button never carries one out. */
@@ -207,9 +307,30 @@ export function reasonActionCannotRun(
   return null;
 }
 
+/** The suggestion as it will be kept, or why it cannot be carried out. Only a suggestion that passed `reasonActionCannotRun` comes here. */
+export async function prepareAction(db: Db, organizationId: string, action: { name: string; arguments: Record<string, unknown> }): Promise<{ arguments: Record<string, unknown>; refusal: string | null }> {
+  const prepare = ACTIONS[action.name]?.prepare;
+  if (!prepare) return { arguments: action.arguments, refusal: null };
+  try {
+    return { arguments: await prepare(db, { organizationId, arguments: action.arguments }), refusal: null };
+  } catch (error) {
+    return { arguments: action.arguments, refusal: error instanceof DomainError ? error.message : 'That cannot be carried out.' };
+  }
+}
+
+/** What approving does, from the arguments alone and never from the model's sentence. Null where the label says enough. */
+export function describeAction(name: string, values: Record<string, unknown>): string | null {
+  try {
+    return ACTIONS[name]?.describe?.(values) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Platform vocabulary — describes what the platform would do, not what the business calls anything. The model's own sentence explains why, shown alongside this. */
 export const ACTION_LABELS: Record<string, string> = {
   propose_reschedule: 'Move this job',
   propose_calendar_event: 'Add this event',
   propose_work_item: 'Add this Work item',
+  propose_contact_classification: 'Mark these contacts',
 };

@@ -13,7 +13,7 @@ ordinary one. A name this file invents and that whitelist does not know is a rec
 refusal rather than a dispatch, which is what lets the two sides disagree safely and is why this
 list needs no version.
 
-**Three entries, and it grows one per slice with a screen behind it.** A mapping over the domain
+**Four entries, and it grows one per slice with a screen behind it.** A mapping over the domain
 layer would be the abstraction with no caller this repository refuses everywhere, and here it has
 a second cost: every action is a sentence in a prompt, and a model given nine plausible ones
 chooses worse than one given the one that fits.
@@ -137,7 +137,50 @@ PROPOSE_WORK_ITEM = Tool(
     function="",
 )
 
-ACTIONS: tuple[Tool, ...] = (RESCHEDULE_WORK_ITEM, PROPOSE_CALENDAR_EVENT, PROPOSE_WORK_ITEM)
+# Contacts and Leads are the screens behind this one (Mark as…). The application counts who the
+# suggestion covers when it is made, shows that number beside it, and refuses to carry it out if the
+# number has changed since: nothing here can say how many.
+PROPOSE_CONTACT_CLASSIFICATION = Tool(
+    name="propose_contact_classification",
+    description=(
+        "Suggest marking contacts as leads, prospects or customers, setting their lead temperature, or "
+        "both. This does not change them: the person you are answering sees how many contacts it covers "
+        "and decides.\n\n"
+        "Say who in one of three ways. contact_ids: ids you saw in a tool result, or the id of the record "
+        "the person has open. Filters: the same ones you gave find_contacts, which cover everyone who "
+        "matches and not only the rows you saw. everyone: true, only when the person plainly asked for "
+        "every contact. When they say 'these contacts' with a filtered list open, use that list's filters. "
+        "If you cannot tell who they mean, ask.\n\n"
+        "mark_as and set_temperature are what they become. lifecycle and temperature are filters: what "
+        "they are now."
+    ),
+    schema={
+        "type": "object",
+        "properties": {
+            "mark_as": {"type": "string", "enum": ["lead", "prospect", "customer"], "description": "What to mark them."},
+            "set_temperature": {"type": "string", "enum": ["unrated", "cold", "warm", "hot"], "description": "The lead temperature to give them."},
+            "contact_ids": {"type": "array", "items": {"type": "string"}, "description": "Particular contacts, by id."},
+            "search": {"type": "string", "description": "Part of a name, email or phone number."},
+            "contact_type": {"type": "string", "enum": ["person", "company", "unspecified"]},
+            "lifecycle": {"type": "string", "enum": ["lead", "prospect", "customer", "unclassified"], "description": "What they are marked now."},
+            "temperature": {"type": "string", "enum": ["unrated", "cold", "warm", "hot"], "description": "Their lead temperature now."},
+            "industry": {"type": "string", "description": "Part of the industry, such as 'roof'."},
+            "province": {"type": "string", "description": "As stored, usually two letters, such as ON."},
+            "website": {"type": "string", "enum": ["with", "without"], "description": "Whether a website is recorded."},
+            "needs_review": {"type": "boolean", "description": "True for contacts not yet classified."},
+            "everyone": {"type": "boolean", "description": "True only for every active contact."},
+            "because": {
+                "type": "string",
+                "description": "One sentence for the person deciding, in their own terms.",
+            },
+        },
+        "required": ["because"],
+        "additionalProperties": False,
+    },
+    function="",
+)
+
+ACTIONS: tuple[Tool, ...] = (RESCHEDULE_WORK_ITEM, PROPOSE_CALENDAR_EVENT, PROPOSE_WORK_ITEM, PROPOSE_CONTACT_CLASSIFICATION)
 
 # A public visitor may ask for a person, but must never be handed an operational action or a
 # private-data tool.  This is still an *action proposal*, not a magic phrase interpreted by a

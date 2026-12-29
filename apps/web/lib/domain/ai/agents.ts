@@ -103,6 +103,13 @@ export const TOOL_CATALOGUE = [
     description: "Each Work type with the Work items, catalog items and workflows that use it.",
     capability: "assistant.ask",
   },
+  {
+    key: "find_contacts",
+    name: "Find contacts",
+    owner: "CRM",
+    description: "Contacts matching a search or filter, and how many match.",
+    capability: "assistant.ask",
+  },
 ] as const;
 
 /** What an agent may suggest; each waits for a person, who carries it out with their own permission. */
@@ -110,6 +117,7 @@ export const ACTION_CATALOGUE = [
   { key: "propose_work_item", name: "Draft a Work item", owner: "Work", permission: "work_item.create" },
   { key: "propose_reschedule", name: "Move a job", owner: "Work", permission: "work_item.schedule" },
   { key: "propose_calendar_event", name: "Add a calendar event", owner: "Calendar", permission: "calendar.event.create" },
+  { key: "propose_contact_classification", name: "Mark contacts", owner: "CRM", permission: "customer.update" },
 ] as const satisfies readonly { key: string; name: string; owner: string; permission: Capability }[];
 
 /** The actions a configuration lets an agent suggest: none when read only, every one when saved before the choice existed. */

@@ -228,6 +228,17 @@ export async function listContactPhonesMatching(
   return counted((data ?? []).map((row) => ({ id: row.id!, phone: row.phone, doNotCall: isDoNotCall(row.custom) })), count);
 }
 
+/** How many active contacts a target covers: the ones named that exist here, or everyone in a directory view. */
+export async function countContacts(db: Db, input: { organizationId: string; target: { customerIds: readonly string[] } | { filter: ContactDirectoryFilter } }): Promise<number> {
+  const base = db.from('contact_directory').select('id', { count: 'exact', head: true }).eq('organization_id', input.organizationId);
+  const query = 'filter' in input.target
+    ? applyDirectoryFilter(base, input.target.filter, await affiliatedPeople(db, input.organizationId, input.target.filter))
+    : base.is('archived_at', null).in('id', [...new Set(input.target.customerIds)]);
+  const { count, error } = await query;
+  if (error) throw fromDatabaseError(error, 'customers.list_failed');
+  return count ?? 0;
+}
+
 /** The most contacts one classification reaches. More than this is refused, never cut short. */
 export const CLASSIFY_LIMIT = 20_000;
 const CLASSIFY_BATCH = 1000;

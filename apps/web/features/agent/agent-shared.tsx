@@ -39,7 +39,7 @@ import { attachmentDescription, formatBytes } from './attachment-view';
 import { runEvents, type RunEvent } from './run-events';
 import { formatRecent } from './recent-time';
 import { AnswerText } from './answer-text';
-import { REVIEWED_ACTIONS } from '@/lib/domain/assistant/actions';
+import { describeAction, REVIEWED_ACTIONS } from '@/lib/domain/assistant/actions';
 
 /** The composer box shows the field's focus (the field is `data-focus-indicator="container"`); its own buttons keep theirs. */
 const COMPOSER_FOCUS = 'has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-solid has-[textarea:focus-visible]:outline-[color:var(--focus-color)]';
@@ -451,6 +451,7 @@ function TurnItems({
             {scopeIdHiddenField}
             <input type="hidden" name="runId" value={run.id} />
             <p className="text-xs font-medium">{ACTION_LABELS[run.proposedAction.name] ?? run.proposedAction.name}</p>
+            {describeAction(run.proposedAction.name, run.proposedAction.arguments) ? <p className="text-sm">{describeAction(run.proposedAction.name, run.proposedAction.arguments)}</p> : null}
             <p className="text-xs text-muted">{run.proposedAction.because}</p>
             <div className="flex gap-2">
               <Button type="submit" name="decision" value="decline" tone="secondary" size="small" disabled={decidePending}>

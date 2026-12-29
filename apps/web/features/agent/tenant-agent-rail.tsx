@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SlidersHorizontal } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/controls/button';
@@ -141,6 +141,7 @@ function TenantAgentPanel({
     composer.current.focus();
   }, [agentLaunch]);
 
+  const router = useRouter();
   const pathname = usePathname();
   const search=useSearchParams();
   const viewingPath=pathname+(search.size?`?${search.toString()}`:'');
@@ -197,6 +198,8 @@ function TenantAgentPanel({
     async (previous: AskActionState, formData: FormData) => {
       const result = await decideAction(previous, formData);
       apply(result, setDecideError);
+      // An approved suggestion changed the business: the page beside the rail shows it.
+      if (!result.error && formData.get('decision') === 'carry-out') router.refresh();
       return result;
     },
     INITIAL,
@@ -298,6 +301,7 @@ function TenantAgentPanel({
     { label: 'Business', value: organizationName },
     ...(agentName ? [{ label: 'Agent', value: agentName }] : []),
     ...(viewing.workspace ? [{ label: 'Current workspace', value: viewing.workspace }] : []),
+    ...(viewing.contactFilters && Object.keys(viewing.contactFilters).length ? [{ label: 'List filters', value: Object.values(viewing.contactFilters).map((value) => value === 'true' ? 'Needs review' : value).join(', ') }] : []),
     ...(viewing.recordId && viewing.workspace && !viewing.recordKind
       ? [
           {

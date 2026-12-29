@@ -20,7 +20,7 @@ An agent's page names the business it belongs to. Next Agent run states what the
 
 The drawer's Context names the agent that answers next. For someone with `organization.manage`, Agent settings opens that same saved agent's page in AI, carrying the page they were on, with its selection and tab, as the way back (`?from=`, accepted only as a path in the same business). The agent's page then offers Back to {page} in place of its back arrow, kept while its sections change. Someone who may only ask sees which agent answers and no Agent settings. The drawer, Agent settings and a new question all resolve the agent through `resolve_operator_agent`, so they cannot name different agents.
 
-Under a suggest or human-approval policy, Suggestions lists what the agent may propose (a Work item draft, moving a job, a calendar event), each with its owning workspace. An agent saved without the list keeps every suggestion its policy allows; the database refuses a suggestion it does not know. Suggestions never widen a read-only policy, and the person's own permissions still decide whether one can be carried out.
+Under a suggest or human-approval policy, Suggestions lists what the agent may propose (a Work item draft, moving a job, a calendar event, marking contacts), each with its owning workspace. An agent saved without the list keeps every suggestion its policy allows; the database refuses a suggestion it does not know. Suggestions never widen a read-only policy, and the person's own permissions still decide whether one can be carried out.
 
 ## Creating an agent
 

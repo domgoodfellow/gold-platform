@@ -1,6 +1,6 @@
 """Which questions this platform can be asked, and which function answers each.
 
-**Seven, and the list grows one entry per slice that has a screen behind it.** A tool list written ahead
+**Eight, and the list grows one entry per slice that has a screen behind it.** A tool list written ahead
 of its callers is a speculative abstraction: nothing is built before it has a caller, and here it has
 a second cost: every tool is a sentence in a prompt, and a model given nine plausible tools
 chooses worse than one given the few that fit. Two of these are the onboarding
@@ -238,6 +238,35 @@ WORK_TYPE_REVIEW = Tool(
     function="work_type_review",
 )
 
+# Written for "set these contacts to leads": the filters are the ones Contacts and Leads offer, named the
+# same in the suggestion that follows, so what was counted is what is marked.
+FIND_CONTACTS = Tool(
+    name="find_contacts",
+    description=(
+        "Contacts in this business's CRM that match every filter given: leads, prospects, customers and "
+        "contacts not yet classified. Returns up to 25 of them by name. matching, the same on every row, "
+        "is the exact number that match; give that number, never the number of rows. No rows means none "
+        "match. With no filter it covers every active contact. It does not return phone numbers or "
+        "email addresses.\n\n"
+        "Call this before suggesting a change to contacts, with the same filters."
+    ),
+    schema={
+        "type": "object",
+        "properties": {
+            "search": {"type": "string", "description": "Part of a name, email or phone number."},
+            "contact_type": {"type": "string", "enum": ["person", "company", "unspecified"]},
+            "lifecycle": {"type": "string", "enum": ["lead", "prospect", "customer", "unclassified"], "description": "What they are marked now."},
+            "temperature": {"type": "string", "enum": ["unrated", "cold", "warm", "hot"], "description": "Their lead temperature now."},
+            "industry": {"type": "string", "description": "Part of the industry, such as 'roof'."},
+            "province": {"type": "string", "description": "As stored, usually two letters, such as ON."},
+            "website": {"type": "string", "enum": ["with", "without"], "description": "Whether a website is recorded."},
+            "needs_review": {"type": "boolean", "description": "True for contacts not yet classified."},
+        },
+        "additionalProperties": False,
+    },
+    function="find_contacts",
+)
+
 TOOLS: tuple[Tool, ...] = (
     WORK_AT_RISK,
     CUSTOMERS_NOT_CONTACTED,
@@ -246,6 +275,7 @@ TOOLS: tuple[Tool, ...] = (
     WORK_MARKED_COMPLETE,
     TIME_COMMITTED,
     WORK_TYPE_REVIEW,
+    FIND_CONTACTS,
 )
 
 
