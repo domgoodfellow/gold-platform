@@ -170,7 +170,7 @@ export function DataTable<T>({
       </div>
       </TableFrame>
 
-      {select ? <div className={cx(TABLE_FROM[tableFrom].cards, 'mb-3 px-3')}>{select.cardHeader ?? select.header}</div> : null}
+      {select ? <div data-slot="table-select-all" className={cx(TABLE_FROM[tableFrom].cards, 'mb-3 px-3')}>{select.cardHeader ?? select.header}</div> : null}
       <TableFrame className={TABLE_FROM[tableFrom].cards}>
       <ul className="flex flex-col divide-y divide-border">
         {rows.map((row) => {

@@ -63,6 +63,7 @@ test('Person and Company identity, multiple affiliations, grouping and classific
   // V1.4: less frequent criteria live in the Filters panel.
   await page.getByText('Filters', { exact: true }).click();
   await chooseOption(page.getByLabel('Filter by company', { exact: true }), companyId);
+  await page.locator('summary', { hasText: 'View' }).click();
   await chooseOption(page.getByLabel('Contact grouping', { exact: true }), 'company');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`companyId=${companyId}`));

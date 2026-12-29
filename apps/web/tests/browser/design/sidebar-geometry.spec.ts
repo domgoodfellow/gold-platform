@@ -20,6 +20,8 @@ test.afterAll(() => writeFileSync(path.join(ARTIFACTS, 'hit-tests.json'), JSON.s
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'sets its own viewports');
   test.setTimeout(300_000);
+  // These checks are about the icon rail, which is this browser's choice rather than the default (ADR-081).
+  await page.context().addCookies([{ name: 'sidebar_closed', value: 'icons', domain: new URL(testInfo.project.use.baseURL ?? 'http://localhost').hostname, path: '/' }]);
   // One listener for the whole page: every mouse move, what it landed on and what it hovered.
   await page.addInitScript(() => {
     const state = window as unknown as { __moves: unknown[] };
@@ -375,4 +377,20 @@ test('captures: every width, both schemes, both densities, expanded and on the r
       }
     }
   }
+});
+
+test('a hidden sidebar stays put while the page slides over it, with the same rows', async ({ page }) => {
+  await page.context().clearCookies({ name: 'sidebar_closed' });
+  await open(page, '', 1440);
+  const at = () => page.evaluate(() => {
+    const hit = document.elementFromPoint(120, 300)!;
+    return { sidebar: document.querySelector('[data-slot=sidebar-container]')!.getBoundingClientRect().left, page: document.querySelector('main')!.getBoundingClientRect().left, under: hit.closest('main') ? 'page' : 'sidebar', rows: document.querySelectorAll('[data-slot=sidebar-menu-button]').length };
+  });
+  const shown = await at();
+  expect(shown).toMatchObject({ sidebar: 0, under: 'sidebar' });
+  await page.locator('main header').getByRole('button', { name: 'Toggle Sidebar' }).click();
+  await expect.poll(async () => (await at()).page).toBe(0);
+  expect(await at()).toEqual({ sidebar: 0, page: 0, under: 'page', rows: shown.rows });
+  await page.locator('main header').getByRole('button', { name: 'Toggle Sidebar' }).click();
+  await expect.poll(at).toEqual(shown);
 });

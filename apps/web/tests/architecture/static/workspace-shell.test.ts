@@ -165,7 +165,7 @@ describe('Agent is workspace-global and the support modes are page-level', () =>
       const source = readFileSync(`${root}/${PAGE_DIR[area] ?? area}/page.tsx`, 'utf8');
       expect(source, `${area} offers Activity`).toMatch(/\bactivity\b/);
       expect(source, `${area} registers Activity`).toContain('<SupportRegistrar mode="activity"');
-      expect(source, `${area} offers Insights`).toContain('insights={mayInsight &&');
+      expect(source, `${area} offers Insights`).toContain(area === 'work' ? 'insights={mayInsight &&' : "modes={mayInsight ? ['activity', 'insights'] : ['activity']}");
       expect(source, `${area} registers Insights`).toMatch(/<SupportRegistrar\s+mode="insights"/);
       expect(source, `${area} requires report access`).toContain(
         area === 'work' ? "can('report.read')" : "organization.capabilities.includes('report.read')",

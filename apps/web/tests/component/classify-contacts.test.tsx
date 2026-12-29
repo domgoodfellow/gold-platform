@@ -3,7 +3,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chooseOption } from '../support/select-field';
-import { ClassifyContacts, ContactSelection, ContactSelectionBar, SelectAllContacts } from '@/features/crm/customers/contact-selection';
+import { ClassifyContacts, ContactSelection, ContactSelectionBar, ContactsPanelMenu, SelectAllContacts } from '@/features/crm/customers/contact-selection';
+import { WorkspaceRailProvider } from '@/components/panels/workspace-right-rail';
 import { CustomerListToolbar, directoryHref, type CustomerDirectoryView } from '@/features/crm/customers/customer-list-toolbar';
 
 const classify = vi.hoisted(() => vi.fn());
@@ -13,6 +14,7 @@ vi.mock('@/features/crm/customers/contact-actions', () => ({ classifyContactsAct
 vi.mock('@/features/communications/voice/call-list-actions', () => ({}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('sonner', () => ({ toast }));
+Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }) });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('Mark as…', () => {
@@ -60,5 +62,44 @@ describe('the Leads view of the directory', () => {
     expect(screen.queryByLabelText('Source status')).toBeNull();
     expect(screen.queryByText('Needs review')).toBeNull();
     expect(screen.queryByLabelText('Filter by lifecycle')).toBeNull();
+  });
+});
+
+describe('the Contacts panel', () => {
+  const view: CustomerDirectoryView = { search: '', stage: '', industry: '', website: '', optional: [] };
+  const menu = (props: Partial<Parameters<typeof ContactsPanelMenu>[0]> = {}) => render(<WorkspaceRailProvider><ContactsPanelMenu organizationId="tenant" view={view} count={1061} mayClassify mayAddToList={false}
+    links={[{ key: 'board', label: 'Relationship board', href: '/board' }]} modes={['activity', 'insights']} settings={[{ key: 'sales-stages', label: 'Relationship stages', href: '/stages' }]} {...props} /></WorkspaceRailProvider>);
+
+  it('offers the panel’s actions, then its views, then its settings, last and under their own name', async () => {
+    const user = userEvent.setup();
+    menu();
+    await user.click(screen.getByRole('button', { name: 'More for Contacts' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Mark 1,061 contacts as…', 'Relationship board', 'Activity', 'Insights', 'Relationship stages']);
+    expect(screen.getByRole('group', { name: 'Settings' })).toContainElement(screen.getByRole('menuitem', { name: 'Relationship stages' }));
+  });
+
+  it('marks everyone in the view from its menu', async () => {
+    classify.mockResolvedValue({ error: null, matching: 1061, changed: 1061 });
+    const user = userEvent.setup();
+    menu();
+    await user.click(screen.getByRole('button', { name: 'More for Contacts' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Mark 1,061 contacts as…' }));
+    await chooseOption(await screen.findByRole('combobox', { name: 'Lifecycle' }), 'Lead');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(classify).toHaveBeenCalledWith('tenant', { view }, { lifecycle: 'lead', temperature: '' }));
+  });
+
+  it('draws no menu when there is nothing in it', () => {
+    menu({ mayClassify: false, links: [], modes: [], settings: [] });
+    expect(screen.queryByRole('button', { name: 'More for Contacts' })).toBeNull();
+  });
+
+  it('holds search, Filters, View and its actions in one bar, with the scopes as underlined tabs', () => {
+    render(<CustomerListToolbar organizationId="tenant" stages={[]} industries={[]} choices={[]} view={view} panelActions={<button type="button">Add contacts</button>} />);
+    expect(screen.getByRole('navigation', { name: 'Contact views' })).toHaveAttribute('data-variant', 'line');
+    const bar = screen.getByRole('search');
+    expect(bar).toHaveTextContent('Filters');
+    expect(bar).toHaveTextContent('View');
+    expect(bar).not.toContainElement(screen.getByRole('button', { name: 'Add contacts' }));
   });
 });

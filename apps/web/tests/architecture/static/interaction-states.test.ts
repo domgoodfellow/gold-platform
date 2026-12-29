@@ -61,7 +61,7 @@ describe('the shared variants own the states; a screen writes none', () => {
   it('Agent and the page-support modes show pressed through aria-pressed on the variant, not a class of their own', () => {
     const rail = read(`${WEB}/components/panels/workspace-right-rail.tsx`);
     expect(rail).toContain('aria-pressed={agentOpen}');
-    expect(rail).toContain('aria-pressed={supportMode === mode}');
+    expect(rail).toContain('aria-pressed={active}');
     expect(rail).not.toMatch(/&& 'bg-/);
   });
 

@@ -13,6 +13,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { sidebarPreferences } from '@/components/ui/sidebar-preferences';
 import { RecordViewportClass } from '@/components/ui/record-viewport-class';
 
 /** The responsive sidebar contract: phone sheet, tablet icon rail with a temporary overlay, desktop dock. */
@@ -35,10 +36,10 @@ function matchMedia(query: string) {
   };
 }
 
-function Shell({ defaultOpen, defaultViewport }: { defaultOpen?: boolean; defaultViewport?: 'phone' | 'tablet' | 'desktop' }) {
+function Shell({ defaultOpen, defaultViewport, defaultClosed }: { defaultOpen?: boolean; defaultViewport?: 'phone' | 'tablet' | 'desktop'; defaultClosed?: 'icons' | 'hidden' }) {
   return (
     <TooltipProvider>
-      <SidebarProvider defaultOpen={defaultOpen} defaultViewport={defaultViewport}>
+      <SidebarProvider defaultOpen={defaultOpen} defaultViewport={defaultViewport} defaultClosed={defaultClosed}>
         <Sidebar collapsible="icon">
           <SidebarContent>
             <nav aria-label="This business">
@@ -192,5 +193,30 @@ describe('phone (below 768px)', () => {
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     expect(screen.getByRole('link', { name: 'Customers' })).toBeVisible();
     expect(document.querySelector('[data-slot="sidebar"][data-mobile="true"]')).not.toBeNull();
+  });
+});
+
+describe('a sidebar that hides under the page', () => {
+  it('is what a browser with no choice gets, and the icon rail is kept only where it was chosen', () => {
+    expect(sidebarPreferences(undefined, undefined).closed).toBe('hidden');
+    expect(sidebarPreferences(undefined, undefined, 'icons').closed).toBe('icons');
+  });
+
+  it('stays where it is on a desktop, out of reach while covered, and comes back as it was', async () => {
+    render(<Shell defaultOpen defaultClosed="hidden" />);
+    const container = document.querySelector('[data-slot="sidebar-container"]') as HTMLElement;
+    const contents = () => document.querySelector('[data-slot="sidebar-inner"]')!.innerHTML;
+    const before = contents();
+    expect(sidebar()).toHaveAttribute('data-beneath');
+    expect(container.className).not.toMatch(/left-\[calc/);
+    const toggle = screen.getByRole('button', { name: 'Toggle Sidebar' });
+    await userEvent.click(toggle);
+    expect(sidebar()).toHaveAttribute('data-collapsible', 'offcanvas');
+    expect(container).toHaveAttribute('inert');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(contents()).toBe(before);
+    await userEvent.click(toggle);
+    expect(container).not.toHaveAttribute('inert');
+    expect(contents()).toBe(before);
   });
 });

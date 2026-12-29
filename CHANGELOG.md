@@ -32,6 +32,12 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2026-12-29
+
+- **Contacts is one panel.** Tabs, search, Filters, View and Add contacts sit on the list itself, and everything else, settings last, is in one ⋯ menu. The row of buttons above it is gone.
+- **The sidebar hides under the page.** The toggle slides the page over it and back, and nothing in it changes. Settings → Display still offers keeping its icons.
+- **A page's name is no longer cut short in the bar** when there is room for it.
+
 ## 2026-12-28
 
 - **How a business looks is all in Studio.** App & brand now has Look, Words and Public profile; Branding, Words & navigation and Appearance are gone from Settings. Old links still arrive.

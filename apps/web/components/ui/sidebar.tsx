@@ -264,14 +264,21 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
-  const { isMobile, state, openMobile, setOpenMobile, mobileTriggerRef, overlay, closeOverlay, closed, collapseHold } = useSidebar()
+  const { isMobile, viewport, state, openMobile, setOpenMobile, mobileTriggerRef, overlay, closeOverlay, closed, collapseHold } = useSidebar()
+  const context = React.useContext(SidebarContext)
   const containerRef = React.useRef<HTMLDivElement>(null)
   // Where the person asked for it, a sidebar that would collapse to its icon rail leaves the page
   // entirely. A collapse held for a wide drawer still keeps the rail: the person did not close it.
   const collapsible = collapses === "icon" && closed === "hidden" && collapseHold !== "held" ? "offcanvas" : collapses
+  // On a desktop that sidebar never moves: it lies beneath the page, which slides over it and back
+  // (`SidebarInset` is drawn above it and is opaque). A tablet's opens over the page instead.
+  const beneath = collapses === "icon" && closed === "hidden" && viewport === "desktop"
   // Off the page it is out of the tab order and the accessibility tree (`inert`), and focus inside it
   // moves to the header control that brings it back.
   const hidden = !isMobile && state === "collapsed" && collapsible === "offcanvas"
+  // What is inside draws an icon rail only where one is on screen: a sidebar that hides whole keeps its
+  // contents exactly as they were while the page covers it, and when it comes back.
+  const contents = React.useMemo(() => (context && hidden ? { ...context, state: "expanded" as const } : context), [context, hidden])
   React.useLayoutEffect(() => {
     if (hidden && containerRef.current?.contains(document.activeElement)) mobileTriggerRef.current?.focus()
   }, [hidden, mobileTriggerRef])
@@ -351,13 +358,14 @@ function Sidebar({
       className={cn(
         "group peer hidden text-sidebar-foreground md:block",
         variant === "sidebar" &&
-          "bg-sidebar data-[side=left]:not-data-[collapsible=offcanvas]:border-r data-[side=right]:not-data-[collapsible=offcanvas]:border-l"
+          "border-sidebar-border bg-sidebar data-[side=left]:not-data-[collapsible=offcanvas]:border-r data-[side=right]:not-data-[collapsible=offcanvas]:border-l"
       )}
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-overlay={overlay ? "true" : undefined}
       data-variant={variant}
       data-side={side}
+      data-beneath={beneath || undefined}
       data-slot="sidebar"
     >
       {/* This is what handles the sidebar gap on desktop. A tablet overlay keeps the rail's gap
@@ -388,7 +396,8 @@ function Sidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=right]:right-0 md:flex",
+          !beneath && "data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
           overlay && "z-30 shadow-xl",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
@@ -403,7 +412,7 @@ function Sidebar({
           data-slot="sidebar-inner"
           className="flex size-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1 group-data-[variant=floating]:ring-sidebar-border"
         >
-          {children}
+          <SidebarContext.Provider value={contents}>{children}</SidebarContext.Provider>
         </div>
       </div>
       {overlay ? (
@@ -486,6 +495,8 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
       data-slot="sidebar-inset"
       className={cn(
         "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
+        // Above a sidebar that lies beneath the page, with the edge shadow that says so.
+        "md:peer-data-[beneath]:z-[15] md:peer-data-[beneath]:shadow-[0_0_1.5rem_rgb(0_0_0/0.14)]",
         className
       )}
       {...props}

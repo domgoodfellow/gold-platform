@@ -37,19 +37,24 @@ export type { CallListStanding };
  *
  * Every entry opens the same task-details dialog, with a current preview of additions and skips.
  */
-export function AddToListMenu({ organizationId, target, standing, size, onAdded }: {
+export function AddToListMenu({ organizationId, target, standing, size, onAdded, open, onOpenChange }: {
   organizationId: string;
   target: CallListTarget;
   standing?: CallListStanding;
   size?: ButtonSize;
   /** After a successful add, such as clearing a selection. */
   onAdded?: () => void;
+  /** Opened by a row of a panel's own menu: the dialog alone, with no trigger here. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
+  const [own, setOwn] = useState(false);
+  const confirming = open ?? own;
+  const setConfirming = onOpenChange ?? setOwn;
   const note = standing === 'on-list' ? 'On the list' : standing === 'do-not-call' ? 'Do not call' : standing === 'no-phone' ? 'No phone number' : null;
   return <>
-    <DropdownMenu>
+    {open === undefined ? <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" tone="secondary" size={size}><ListPlus aria-hidden /> Add to…</Button>
       </DropdownMenuTrigger>
@@ -58,7 +63,7 @@ export function AddToListMenu({ organizationId, target, standing, size, onAdded 
           <span>Call list</span>{note ? <span className="text-xs text-muted">{note}</span> : null}
         </DropdownMenuItem>
       </DropdownMenuContent>
-    </DropdownMenu>
+    </DropdownMenu> : null}
       <GuardedDialog open={confirming} onOpenChange={setConfirming} size="compact" discardDescription="No one has been added yet.">
         {confirming ? <ConfirmAdd organizationId={organizationId} target={target} onAdded={() => { setConfirming(false); onAdded?.(); router.refresh(); }} /> : null}
       </GuardedDialog>

@@ -5,12 +5,16 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Tags } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { cx } from '@/components/class-names';
 import { Button, type ButtonSize } from '@/components/controls/button';
+import { PanelMenu } from '@/components/controls/panel-menu';
 import { FormError, FormField } from '@/components/controls/form';
 import { SelectField } from '@/components/controls/select-field';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
 import { GuardedDialog, useGuardedDialogClose } from '@/components/panels/guarded-dialog';
 import type { ContactDirectoryQuery } from '@/lib/application/crm/contact-directory';
+import type { ConfigureItem } from '@/lib/navigation/workspaces';
 import { CONTACT_LIFECYCLES, LEAD_TEMPERATURES, classificationLabel } from '@/lib/domain/customers/classification';
 import { classifyContactsAction } from './contact-actions';
 import { AddToListMenu } from '@/features/communications/voice/add-to-list-menu';
@@ -68,10 +72,12 @@ type ClassifyTarget = { customerIds: string[] } | { view: ContactDirectoryQuery 
 const people = (count: number) => `${count.toLocaleString('en-CA')} ${count === 1 ? 'contact' : 'contacts'}`;
 
 /** Mark as…: one lifecycle or temperature for the ticked contacts, or for everyone in the current view. */
-export function ClassifyContacts({ organizationId, target, count, size, onDone }: { organizationId: string; target: ClassifyTarget; count: number; size?: ButtonSize; onDone?: () => void }) {
-  const [open, setOpen] = useState(false);
+export function ClassifyContacts({ organizationId, target, count, size, onDone, open: controlled, onOpenChange }: { organizationId: string; target: ClassifyTarget; count: number; size?: ButtonSize; onDone?: () => void; /** Opened by a row of a panel's own menu: the dialog alone, with no button here. */ open?: boolean; onOpenChange?: (open: boolean) => void }) {
+  const [own, setOwn] = useState(false);
+  const open = controlled ?? own;
+  const setOpen = onOpenChange ?? setOwn;
   return <>
-    <Button type="button" tone="secondary" size={size} onClick={() => setOpen(true)}><Tags aria-hidden /> Mark as…</Button>
+    {controlled === undefined ? <Button type="button" tone="secondary" size={size} onClick={() => setOpen(true)}><Tags aria-hidden /> Mark as…</Button> : null}
     <GuardedDialog open={open} onOpenChange={setOpen} size="compact" discardDescription="No contact has been changed yet.">
       {open ? <ConfirmClassify organizationId={organizationId} target={target} count={count} onDone={() => { setOpen(false); onDone?.(); }} /> : null}
     </GuardedDialog>
@@ -112,14 +118,34 @@ function ConfirmClassify({ organizationId, target, count, onDone }: { organizati
 }
 
 /** Shown while anything is ticked: how many, what can be done with them, and Clear. */
-export function ContactSelectionBar({ organizationId, mayClassify = false, mayAddToList = true }: { organizationId: string; mayClassify?: boolean; mayAddToList?: boolean }) {
+export function ContactSelectionBar({ organizationId, mayClassify = false, mayAddToList = true, className = 'mb-3' }: { organizationId: string; mayClassify?: boolean; mayAddToList?: boolean; className?: string }) {
   const { selected, clear } = useSelection();
   const customerIds = useMemo(() => [...selected], [selected]);
   if (!selected.size) return null;
-  return <div role="region" aria-label="Selected contacts" className="mb-3 flex flex-wrap items-center gap-2">
+  return <div role="region" aria-label="Selected contacts" className={cx('flex flex-wrap items-center gap-2', className)}>
     <span className="text-sm font-medium tabular-nums">{selected.size} selected</span>
     {mayClassify ? <ClassifyContacts organizationId={organizationId} target={{ customerIds }} count={customerIds.length} size="small" onDone={clear} /> : null}
     {mayAddToList ? <AddToListMenu organizationId={organizationId} target={{ customerIds }} size="small" onAdded={clear} /> : null}
     <Button type="button" tone="text" size="small" onClick={clear}>Clear</Button>
   </div>;
+}
+
+/**
+ * The Contacts panel's ⋯. Mark as and Add to call list act on everyone the current search and filters
+ * match, so each names how many; the ticked rows have their own bar.
+ */
+export function ContactsPanelMenu({ organizationId, view, count, mayClassify, mayAddToList, links, modes, settings }: {
+  organizationId: string; view: ContactDirectoryQuery; count: number; mayClassify: boolean; mayAddToList: boolean;
+  links: { key: string; label: string; href: string }[]; modes: ('activity' | 'insights')[]; settings: ConfigureItem[];
+}) {
+  const [open, setOpen] = useState<'classify' | 'list' | null>(null);
+  const change = (next: boolean) => { if (!next) setOpen(null); };
+  return <>
+    <PanelMenu label="More for Contacts" links={links} modes={modes} settings={settings}>
+      {mayClassify ? <DropdownMenuItem onSelect={() => setOpen('classify')}>Mark {people(count)} as…</DropdownMenuItem> : null}
+      {mayAddToList ? <DropdownMenuItem onSelect={() => setOpen('list')}>Add {people(count)} to call list…</DropdownMenuItem> : null}
+    </PanelMenu>
+    {mayClassify ? <ClassifyContacts organizationId={organizationId} target={{ view }} count={count} open={open === 'classify'} onOpenChange={change} /> : null}
+    {mayAddToList ? <AddToListMenu organizationId={organizationId} target={{ view }} open={open === 'list'} onOpenChange={change} onAdded={() => setOpen(null)} /> : null}
+  </>;
 }

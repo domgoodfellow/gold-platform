@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { CONTACT_LIFECYCLES, LEAD_TEMPERATURES, classificationLabel } from '@/lib/domain/customers/classification';
 import { CheckboxField } from '@/components/controls/checkbox-field';
 import { CollectionToolbar, type ActiveFilter } from '@/components/patterns/collection-toolbar';
@@ -45,13 +46,16 @@ export function directoryHref(organizationId: string, view: CustomerDirectoryVie
   return `/organizations/${organizationId}/crm/${view.base ?? 'contacts'}${text ? `?${text}` : ''}`;
 }
 
+const SORTS = [{ value: '', label: 'Newest first' }, { value: 'name', label: 'Name' }, { value: 'company', label: 'Company' }];
+const GROUPINGS = [{ value: '', label: 'Flat list' }, { value: 'company', label: 'Group by company' }];
+
 /**
  * The directory's controls: quick scopes (All, People, Companies, Needs review) and search first,
  * then sort and display, with the less frequent criteria inside Filters. Active filters show as
  * removable chips. A plain GET form over the URL view model, so the database stays the one filter
  * engine and counts and pagination always agree with the rows.
  */
-export function CustomerListToolbar({ organizationId, stages, industries, choices, view, companies = [], fields = [] }: {
+export function CustomerListToolbar({ organizationId, stages, industries, choices, view, companies = [], fields = [], panelActions }: {
   organizationId: string;
   stages: CustomerStage[];
   /** Industry values recorded in this business's own field options. */
@@ -61,8 +65,12 @@ export function CustomerListToolbar({ organizationId, stages, industries, choice
   companies?: { id: string; name: string }[];
   /** Keys of the contact fields this business has, so a filter is offered only for one that exists. */
   fields?: readonly string[];
+  /** Contacts draws this as the top of its panel, with these as the panel's main action and menu. */
+  panelActions?: ReactNode;
 }) {
   const leads = view.base === 'leads';
+  const panel = panelActions !== undefined;
+  const columns = choices.map(choice => <CheckboxField key={choice.id} id={`column-${choice.id.replace(':', '-')}`} name="column" value={choice.id} label={choice.label} defaultChecked={view.optional.includes(choice.id)} />);
   const href = (overrides: Parameters<typeof directoryHref>[2]) => directoryHref(organizationId, view, overrides);
   const scope = view.review === '1' ? 'review' : view.contactType ?? 'all';
   const scopes = [
@@ -91,6 +99,8 @@ export function CustomerListToolbar({ organizationId, stages, industries, choice
   ];
   return (
     <CollectionToolbar
+      panel={panel}
+      actions={panelActions}
       action={`/organizations/${organizationId}/crm/${view.base ?? 'contacts'}`}
       scopes={scopes} scopeLabel={leads ? 'Lead views' : 'Contact views'}
       search={{ name: 'q', value: view.search, label: leads ? 'Search leads' : 'Search contacts' }}
@@ -109,14 +119,17 @@ export function CustomerListToolbar({ organizationId, stages, industries, choice
         <label className="flex flex-col gap-1 text-sm">Added<SelectField name="added" aria-label="Filter by date added" defaultValue={view.added ?? ''} options={[{ value: '', label: 'Any time' }, { value: '30d', label: 'In the last 30 days' }]} /></label>
         <label className="flex flex-col gap-1 text-sm">Status<SelectField name="archived" aria-label="Filter by status" defaultValue={view.archived ?? ''} options={[{ value: '', label: 'Active' }, { value: '1', label: 'Archived' }]} /></label>
       </>}
-      sort={<SelectField name="sort" aria-label="Sort contacts" defaultValue={view.sort ?? ''} className="w-full md:w-40" options={[{ value: '', label: 'Newest first' }, { value: 'name', label: 'Name' }, { value: 'company', label: 'Company' }]} />}
-      display={<>
-        <SelectField name="group" aria-label="Contact grouping" defaultValue={view.group ?? ''} className="w-full md:w-44" options={[{ value: '', label: 'Flat list' }, { value: 'company', label: 'Group by company' }]} />
+      sort={panel ? <label className="flex flex-col gap-1 text-sm">Sort<SelectField name="sort" aria-label="Sort contacts" defaultValue={view.sort ?? ''} options={SORTS} /></label> : <SelectField name="sort" aria-label="Sort contacts" defaultValue={view.sort ?? ''} className="w-full md:w-40" options={SORTS} />}
+      display={panel ? <>
+        <label className="flex flex-col gap-1 text-sm">Grouping<SelectField name="group" aria-label="Contact grouping" defaultValue={view.group ?? ''} options={GROUPINGS} /></label>
+        {choices.length > 0 ? <fieldset className="grid gap-2"><legend className="mb-1 text-sm">Columns</legend>{columns}</fieldset> : null}
+      </> : <>
+        <SelectField name="group" aria-label="Contact grouping" defaultValue={view.group ?? ''} className="w-full md:w-44" options={GROUPINGS} />
         {choices.length > 0 ? <details className="relative">
           <summary className="flex min-h-[var(--control-height,2.25rem)] cursor-pointer list-none items-center rounded-[var(--visual-radius,0.625rem)] border border-border bg-surface px-3 text-sm font-medium hover:bg-hover [&::-webkit-details-marker]:hidden">Columns{view.optional.length > 0 ? ` (${view.optional.length})` : ''}</summary>
           <fieldset className="z-30 mt-2 grid gap-2 rounded-[var(--visual-radius,0.625rem)] border border-border bg-popover p-3 shadow-[var(--visual-overlay-shadow)] sm:grid-cols-2 md:absolute md:right-0 md:w-80">
             <legend className="sr-only">Optional columns</legend>
-            {choices.map(choice => <CheckboxField key={choice.id} id={`column-${choice.id.replace(':', '-')}`} name="column" value={choice.id} label={choice.label} defaultChecked={view.optional.includes(choice.id)} />)}
+            {columns}
           </fieldset>
         </details> : null}
       </>}

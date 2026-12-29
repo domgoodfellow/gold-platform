@@ -35,7 +35,6 @@ export function WorkspaceHeader({
       ) : null}
       {context}
       <WorkspaceCrumbSlot />
-      <span className="hidden flex-1 md:block" />
       {beforeAgent}
       {agent ? <AgentTrigger /> : null}
     </header>

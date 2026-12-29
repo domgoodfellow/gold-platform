@@ -104,7 +104,8 @@ test('drawers preserve the collection, contextual Activity, resizing and phone a
   await discard.getByRole('button', { name: 'Discard changes' }).click();
   await expect(preview.getByRole('heading', { name: contactName, exact: true })).toBeVisible();
   await page.goto(contacts);
-  await page.getByRole('button', { name: 'Activity', exact: true }).click();
+  await page.getByRole('button', { name: 'More for Contacts', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Activity', exact: true }).click();
   const activity = page.getByRole('dialog', { name: baseline ? 'Contact activity' : 'Organization activity' });
   await expect(activity.getByRole('heading', { name: baseline ? 'Contact activity' : 'Activity: Contacts' })).toBeVisible();
   await expect(activity.getByText('Loading activity...')).toHaveCount(0);
@@ -120,7 +121,8 @@ test('drawers preserve the collection, contextual Activity, resizing and phone a
   await expect(globalActivity.getByText('Loading activity...')).toHaveCount(0);
   await guardedShot(page, { url: /^\/organizations\//, content: globalActivity }, { path: path.join(out, 'organization-activity-1440.png') });
   await globalActivity.getByRole('button', { name: baseline ? 'Close organization activity' : 'Close', exact: true }).click();
-  await page.getByRole('button', { name: 'Insights', exact: true }).click();
+  await page.getByRole('button', { name: 'More for Contacts', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Insights', exact: true }).click();
   if (!baseline) await expect(page.getByRole('separator', { name: 'Resize panel' })).toBeVisible();
   await capture(page, 'contacts-insights-1440');
   await page.goto(`/organizations/${organizationId}/work`);

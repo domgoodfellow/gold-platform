@@ -1,9 +1,10 @@
-import { ConfigureMenu } from '@/components/controls/configure-menu';
+import { PanelMenu } from '@/components/controls/panel-menu';
 import { workspaceConfigureDoors } from '@/features/settings/workspace-configure';
 import { BusinessLabel } from '@/lib/context/business-vocabulary';
 import { AppPage } from '@/components/layout/app-page';
 import { SupportRegistrar } from '@/components/panels/support-registrar';
 import { CollectionHeader } from '@/components/patterns/collection-header';
+import { CollectionPanel } from '@/components/patterns/collection-toolbar';
 import { ButtonLink } from '@/components/controls/button';
 import { AddContactsTrigger, ContactIntakeProvider } from '@/features/crm/intake/contact-intake';
 import { anyIntake, contactIntakeOptions } from '@/lib/application/crm/contact-intake';
@@ -35,8 +36,7 @@ import { notFound } from 'next/navigation';
 import { requireOrganization } from '@/lib/route/organization';
 import { directoryFilter, directoryFiltered } from '@/lib/application/crm/contact-directory';
 import { callListAvailable } from '@/lib/application/communications/call-list';
-import { AddToListMenu } from '@/features/communications/voice/add-to-list-menu';
-import { ClassifyContacts, ContactSelection, ContactSelectionBar } from '@/features/crm/customers/contact-selection';
+import { ContactSelection, ContactSelectionBar, ContactsPanelMenu } from '@/features/crm/customers/contact-selection';
 import { Card } from '@/components/surfaces/card';
 import { ContactInspector, ContactInspectorFocusReturn } from '@/features/crm/customers/contact-inspector';
 import { loadInspectedContact } from '@/lib/application/crm/contact-inspector';
@@ -135,19 +135,7 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
   return (
     <AppPage>
       <ContactIntakeProvider organizationId={organizationId} definitions={definitions} options={intake} initialType={query.type==='company'?'company':query.type==='person'?'person':''} defaultOpen={mayCreate && query.create === '1'} initialImport={query.import === '1'} initialAccountId={single(query.connection)} oauthError={single(query.oauth_error)}>
-        <CollectionHeader
-          location={{}}
-          actions={<> <ConfigureMenu items={configureItems} label="Contact settings" compact />{!emptyCollection ? (
-            <>
-              {relationshipBoardAvailable ? <ButtonLink tone="secondary" href={`/organizations/${organizationId}/crm/contacts/stages`}>Relationship stages</ButtonLink> : null}
-              {mayClassify && filtered ? <ClassifyContacts organizationId={organizationId} target={{ view: directoryView }} count={customers.total} /> : null}
-              {mayAddToList ? <AddToListMenu organizationId={organizationId} target={{ view: directoryView }} /> : null}
-              {mayIntake ? <AddContactsTrigger /> : null}
-            </>
-          ) : null}</>}
-          activity={!emptyCollection}
-          insights={mayInsight && !emptyCollection}
-        />
+        <CollectionHeader location={{}} />
         <SupportRegistrar mode="activity" title="Contact activity" activityContext={{ label: 'Contacts', scope: 'customers' }}>
           <WorkspaceActivity
             db={db}
@@ -180,11 +168,11 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {mayIntake ? <AddContactsTrigger /> : null}
+              <PanelMenu label="More for Contacts" settings={configureItems} />
             </div>
           </Card>
         ) : (
-          <>
-          <div>
+          <CollectionPanel label="Contacts" className="[&_section>h2]:px-4 [&_section>h2]:pt-4">
             <CustomerListToolbar
               organizationId={organizationId}
               stages={visibleStages}
@@ -193,36 +181,47 @@ export default async function CustomersPage({ params, searchParams }: PageProps<
               choices={choices}
               view={view}
               companies={companies}
+              panelActions={<>
+                {mayIntake ? <AddContactsTrigger /> : null}
+                <ContactsPanelMenu
+                  organizationId={organizationId}
+                  view={directoryView}
+                  count={customers.total}
+                  mayClassify={mayClassify && filtered}
+                  mayAddToList={mayAddToList}
+                  links={relationshipBoardAvailable ? [{ key: 'board', label: 'Relationship board', href: `/organizations/${organizationId}/crm/contacts/stages` }] : []}
+                  modes={mayInsight ? ['activity', 'insights'] : ['activity']}
+                  settings={configureItems}
+                />
+              </>}
             />
-          </div>
-          <div>
-          <ContactSelection pageIds={mayAddToList || mayClassify ? customers.map((customer) => customer.id) : []}>
-          {mayAddToList || mayClassify ? <ContactSelectionBar organizationId={organizationId} mayClassify={mayClassify} mayAddToList={mayAddToList} /> : null}
-          <CustomerTable
-            organizationId={organizationId}
-            customers={customers}
-            groupByCompany={view.group==='company'}
-            reviewMode={view.review === '1'}
-            definitions={definitions}
-            stages={visibleStages}
-            locationLabels={locationLabels}
-              lastActivity={lastActivity}
-              timezone={organization.timezone}
-            optional={view.optional}
-            empty={filtered ? 'No contacts match these filters.' : 'No contacts yet.'}
-            selectable={mayAddToList || mayClassify}
-            previewHref={previewHref}
-          />
-          </ContactSelection>
-          </div>
-          {customers.total > CONTACT_PAGE_SIZE ? (
-            <nav aria-label="Contact pages" className="flex items-center justify-between gap-3 text-sm text-muted">
-              {page > 1 ? <ButtonLink href={hrefFor(page - 1)} tone="secondary">Previous</ButtonLink> : <span />}
-              <span>Page {page} of {lastPage} · {customers.total} contacts</span>
-              {page < lastPage ? <ButtonLink href={hrefFor(page + 1)} tone="secondary">Next</ButtonLink> : <span />}
-            </nav>
-          ) : null}
-          </>
+            <ContactSelection pageIds={mayAddToList || mayClassify ? customers.map((customer) => customer.id) : []}>
+              {mayAddToList || mayClassify ? <ContactSelectionBar className="border-b border-border px-3 py-2" organizationId={organizationId} mayClassify={mayClassify} mayAddToList={mayAddToList} /> : null}
+              <CustomerTable
+                organizationId={organizationId}
+                // The page controls below state the total, so the table does not repeat it.
+                customers={[...customers]}
+                groupByCompany={view.group==='company'}
+                reviewMode={view.review === '1'}
+                definitions={definitions}
+                stages={visibleStages}
+                locationLabels={locationLabels}
+                lastActivity={lastActivity}
+                timezone={organization.timezone}
+                optional={view.optional}
+                empty={filtered ? 'No contacts match these filters.' : 'No contacts yet.'}
+                selectable={mayAddToList || mayClassify}
+                previewHref={previewHref}
+              />
+            </ContactSelection>
+            {customers.total > CONTACT_PAGE_SIZE ? (
+              <nav aria-label="Contact pages" className="flex items-center justify-between gap-3 border-t border-border p-3 text-sm text-muted">
+                {page > 1 ? <ButtonLink href={hrefFor(page - 1)} tone="secondary">Previous</ButtonLink> : <span />}
+                <span>Page {page} of {lastPage} · {customers.total} contacts</span>
+                {page < lastPage ? <ButtonLink href={hrefFor(page + 1)} tone="secondary">Next</ButtonLink> : <span />}
+              </nav>
+            ) : null}
+          </CollectionPanel>
         )}
         <ContactInspectorFocusReturn />
         {inspected ? <ContactInspector key={inspected.contact.id} organizationId={organizationId} inspected={inspected} closeHref={here} mayCall={salesEnabled && organization.capabilities.includes('call.place')} timezone={organization.timezone} /> : null}

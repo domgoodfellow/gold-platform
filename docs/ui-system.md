@@ -1178,7 +1178,7 @@ Do not maintain a separate lossy “phone navigation” information architecture
 
 Use an icon-focused/collapsed rail or equivalent compact shell while preserving the same navigation hierarchy.
 
-From 768 to 1279 px the sidebar is the icon rail by default, whatever the desktop preference, and names its items as tooltips. The header toggle expands it as a temporary overlay: the page keeps its rail-width layout beneath a dimmed backdrop, focus moves into the navigation, and Escape, the visible Close navigation control, a click on the backdrop, choosing a destination or leaving the tablet width close it, returning focus to the toggle where the person closed it. The overlay is never saved. Its destinations, workspace heading and Configuration group are the same projection as at desktop, so a configuration-only member sees exactly what the desktop sidebar offers them.
+A closed sidebar is hidden unless this browser chose its icons (Settings › Display, ADR-081): on a desktop it lies under the page, which slides over it and back, its contents unchanged; on a tablet it opens over the page. The rest of this section describes the icons choice. From 768 to 1279 px the sidebar is then the icon rail by default, whatever the desktop preference, and names its items as tooltips. The header toggle expands it as a temporary overlay: the page keeps its rail-width layout beneath a dimmed backdrop, focus moves into the navigation, and Escape, the visible Close navigation control, a click on the backdrop, choosing a destination or leaving the tablet width close it, returning focus to the toggle where the person closed it. The overlay is never saved. Its destinations, workspace heading and Configuration group are the same projection as at desktop, so a configuration-only member sees exactly what the desktop sidebar offers them.
 
 ### Desktop
 
@@ -1712,6 +1712,13 @@ Primary action
 The primary action should be visually and spatially stable across similar collections.
 
 Do not scatter collection actions above and below the data.
+
+**An option lives on the thing it acts on** (owner decision, 2026-12-29). The names: the *app bar* is the global strip (`WorkspaceHeader`: navigation toggle, location, Agent); the *page header* is `PageHeader`; the *toolbar* is the top of a panel.
+
+- **A collection page** is one panel (`CollectionPanel` with `CollectionToolbar panel`) and draws nothing in its page header. The scopes are underlined tabs along the panel's top edge, in the business's accent. One bar holds search, Filters, View (sort, grouping and columns), one main action and the panel's menu; a phone gives search its own line. The rows, the bar for ticked rows and the page controls are inside the same panel.
+- **The panel's menu** (`PanelMenu`, ⋯) is always the bar's last control and has one order: the panel's own actions, links to its other views, Activity and Insights, then a Settings group of the registered doors the member may open. A page with nothing to offer has no menu.
+- **A page header stays** on a dashboard, for what belongs to no single panel, and on a record, for its name, state and actions.
+- **Adoption** is page by page. Contacts is the first; every other collection still uses its page header until it moves.
 
 ---
 

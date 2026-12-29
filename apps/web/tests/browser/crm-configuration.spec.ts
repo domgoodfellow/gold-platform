@@ -60,7 +60,7 @@ test.describe('an owner', () => {
     const { organizationId } = loadDemoContext();
     const base = `/organizations/${organizationId}`;
     await page.goto(`${base}/crm/contacts`);
-    await page.getByRole('button', { name: 'Contact settings', exact: true }).click();
+    await page.getByRole('button', { name: 'More for Contacts', exact: true }).click();
     await expect(page.getByRole('menuitem', { name: 'Relationship stages', exact: true })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Contact fields', exact: true })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Opportunity stages', exact: true })).toHaveCount(0);
@@ -77,7 +77,7 @@ test.describe('an owner', () => {
     for (const width of [390, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`${base}/crm/contacts`);
-      const configure = page.getByRole('button', { name: 'Contact settings', exact: true });
+      const configure = page.getByRole('button', { name: 'More for Contacts', exact: true });
       await configure.focus(); await page.keyboard.press('Enter');
       await page.getByRole('menuitem', { name: 'Contact fields', exact: true }).click();
       await expect(page).toHaveURL(`${base}/crm/configuration/fields`);

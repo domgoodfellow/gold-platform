@@ -33,7 +33,7 @@ test.describe('CRM reference vertical', () => {
 
     await page.goto(`${base}/crm/contacts`);
     await page.getByRole('searchbox', { name: 'Search contacts' }).fill(customerName);
-    await page.getByRole('button', { name: 'Apply', exact: true }).click();
+    await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`/crm/contacts\\?.*q=${encodeURIComponent(customerName).replace(/%20/g, '\\+')}`));
     const customerLink = page.getByRole('link', { name: customerName, exact: true }).first();
     await expect(customerLink).toBeVisible();
@@ -55,7 +55,8 @@ test.describe('CRM reference vertical', () => {
     await expect(selectFieldValue(page.getByRole('combobox', { name: `Move ${customerName} to a different stage` }))).toHaveValue(target!);
 
     await page.goto(`${base}/crm/contacts`);
-    await page.getByRole('button', { name: 'Insights', exact: true }).click();
+    await page.getByRole('button', { name: 'More for Contacts', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Insights', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Contact insights', exact: true })).toBeVisible();
     await page.goto(`${base}/crm`);
     await page.getByRole('button', { name: 'Configure', exact: true }).click();

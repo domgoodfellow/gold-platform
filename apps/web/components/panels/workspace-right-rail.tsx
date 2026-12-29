@@ -141,7 +141,7 @@ export type SecondaryUtility = 'activity' | 'help';
 export const SUPPORT_MODES = ['activity', 'insights', 'configure'] as const;
 export type SupportMode = (typeof SUPPORT_MODES)[number];
 
-const SUPPORT_MODE_LABELS: Record<SupportMode, { label: string; icon: LucideIcon }> = {
+export const SUPPORT_MODE_LABELS: Record<SupportMode, { label: string; icon: LucideIcon }> = {
   activity: { label: 'Activity', icon: History },
   insights: { label: 'Insights', icon: BarChart3 },
   configure: { label: 'Settings', icon: Settings },
@@ -511,15 +511,13 @@ export function AgentTrigger() {
 }
 
 /**
- * The trigger for one page-support mode, placed by `PageHeader` and nowhere else, beside the
- * registrar (`SupportRegistrar`) whose drawer it opens. Pressing the open mode closes it; pressing
+ * The trigger for one page-support mode, placed by `PageHeader` and nowhere else (a panel
+ * offers the same modes as rows of its `PanelMenu`), beside the registrar (`SupportRegistrar`) whose drawer it opens. Pressing the open mode closes it; pressing
  * another switches the rail to that one. The page decides which modes it offers; that is
  * presentation, never the guard — the panel's own reads and writes are refused by RLS regardless.
  */
 export function SupportTrigger({ mode, size }: { mode: SupportMode; size?: import('../controls/button').ButtonSize }) {
-  const { supportMode, toggleSupport, organizationActivity, activityContext, activityFilter, showActivity, openActivity, closeActivity } = useWorkspaceRail();
-  const sharedActivity = mode === 'activity' && organizationActivity && activityContext;
-  const active = sharedActivity ? showActivity && JSON.stringify(activityFilter) === JSON.stringify(activityContext) : supportMode === mode;
+  const { active, toggle } = useSupportToggle(mode);
   const { label, icon: Icon } = SUPPORT_MODE_LABELS[mode];
 
   return (
@@ -528,13 +526,21 @@ export function SupportTrigger({ mode, size }: { mode: SupportMode; size?: impor
       tone="secondary"
       size={size}
       aria-pressed={active}
-      onClick={() => { if (sharedActivity) { if (active) closeActivity(); else openActivity(activityContext); } else toggleSupport(mode); }}
+      onClick={toggle}
       className="gap-1.5"
     >
       <Icon aria-hidden size={16} />
       {label}
     </Button>
   );
+}
+
+/** Whether a support mode's panel is on show, and the press that opens or closes it: a header button or a menu row. */
+export function useSupportToggle(mode: SupportMode): { active: boolean; toggle: () => void } {
+  const { supportMode, toggleSupport, organizationActivity, activityContext, activityFilter, showActivity, openActivity, closeActivity } = useWorkspaceRail();
+  const sharedActivity = mode === 'activity' && organizationActivity && activityContext;
+  const active = sharedActivity ? showActivity && JSON.stringify(activityFilter) === JSON.stringify(activityContext) : supportMode === mode;
+  return { active, toggle: () => { if (sharedActivity) { if (active) closeActivity(); else openActivity(activityContext); } else toggleSupport(mode); } };
 }
 
 /**

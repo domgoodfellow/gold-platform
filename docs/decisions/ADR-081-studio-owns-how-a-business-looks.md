@@ -18,7 +18,7 @@ Branding had two addresses drawing one editor, one in Settings and one in Studio
 5. **Settings' groups** are You, Business, People and System. Invitations is a view of Members.
 6. **Sensitive or rare changes open in a dialog** from a row showing what is set: sign-in email, password, public booking address. Ordinary fields stay on the page. A code field appears only when a code is needed.
 7. **In *All destinations*, a workspace's heading opens its Dashboard** and carries the selection there. On the rail the group's first glyph does.
-8. **A closed sidebar may leave nothing.** *When the sidebar is closed* is this browser's choice, in every layout: its icons (the default) or nothing.
+8. **A closed sidebar leaves nothing.** On a desktop it lies under the page, which slides over it and back; its contents do not change (owner correction, 2026-12-29: nothing is the default, not the icons). *When the sidebar is closed* is this browser's choice, in every layout: hidden, or its icons.
 
 ## Consequences
 

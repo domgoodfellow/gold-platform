@@ -6,7 +6,7 @@
 
 /** The desktop preference: "true" (docked, expanded) or "false" (icon rail). Written only by an explicit desktop choice. */
 export const SIDEBAR_COOKIE_NAME = "sidebar_state"
-/** What a closed sidebar leaves on screen: "hidden" (nothing) or the icon rail when absent. Chosen in Settings › Display. */
+/** What a closed sidebar leaves on screen: "icons" (the icon rail), or nothing when absent. Chosen in Settings › Display. */
 export const SIDEBAR_CLOSED_COOKIE_NAME = "sidebar_closed"
 /** The viewport class last seen in this browser. */
 export const SIDEBAR_VIEWPORT_COOKIE_NAME = "sidebar_viewport"
@@ -18,7 +18,7 @@ export const SIDEBAR_VIEWPORT_COOKIE_NAME = "sidebar_viewport"
  */
 export type SidebarViewport = "phone" | "tablet" | "desktop"
 
-/** `icons` keeps the icon rail; `hidden` gives the page the whole width, and the header's control brings the sidebar back. */
+/** `hidden`, the default, tucks the sidebar under the page, and the header's control brings it back; `icons` keeps the icon rail. */
 export type SidebarClosed = "icons" | "hidden"
 
 export type SidebarPreferences = { open: boolean; viewport: SidebarViewport; closed?: SidebarClosed }
@@ -44,6 +44,6 @@ export function sidebarPreferences(open: string | undefined, viewport: string | 
   return {
     open: open !== "false",
     viewport: viewport === "phone" || viewport === "tablet" ? viewport : "desktop",
-    closed: closed === "hidden" ? "hidden" : "icons",
+    closed: closed === "icons" ? "icons" : "hidden",
   }
 }

@@ -207,6 +207,7 @@ test.describe.serial('CRM workflow refinement', () => {
       await chips.getByRole('link', { name: /Lifecycle: Prospect/ }).click();
       await expect(page).not.toHaveURL(/lifecycle=/);
 
+      await page.locator('summary', { hasText: 'View' }).click();
       await chooseOption(page.getByLabel('Contact grouping'), 'company');
       await page.getByRole('button', { name: 'Apply', exact: true }).click();
       await expect(page).toHaveURL(/group=company/);

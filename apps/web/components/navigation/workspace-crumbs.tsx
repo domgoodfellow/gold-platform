@@ -142,8 +142,9 @@ export function useLocationNavigation(): LocationNavigation | undefined {
 export function WorkspaceCrumbSlot() {
   const context = useContext(CrumbSlotContext);
   const pathname = usePathname();
+  // It takes the bar's free width: a crumb's longest width is a share of it, so a short trail is never cut to a share of itself.
   // A resolver-owned route draws its location here directly, so it stays in place while the page loads.
-  return <div ref={context?.setSlot} className="min-w-0 flex-1 md:flex-initial">{adoptsResolvedLocation(pathname) ? <ResolvedPageLocation /> : null}</div>;
+  return <div ref={context?.setSlot} className="min-w-0 flex-1">{adoptsResolvedLocation(pathname) ? <ResolvedPageLocation /> : null}</div>;
 }
 
 export function MobilePageLocation({ current, navigation }: { current: ReactNode; navigation: PageNavigation }) {
