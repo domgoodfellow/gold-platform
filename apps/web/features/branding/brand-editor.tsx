@@ -19,7 +19,7 @@ import {
   organizationPalette,
   type FontKey,
 } from '@/lib/domain/branding/palette';
-import { AppearanceControls } from '@/features/appearance/appearance-editor';
+import { AppStyleControls } from '@/features/appearance/appearance-editor';
 import type { OrganizationDesignDefaults } from '@/lib/design-system';
 import { BrandPreview } from './brand-preview';
 import { LogoControls } from './logo-controls';
@@ -91,8 +91,7 @@ export function BrandEditor({
           <Card>
           <fieldset disabled={readOnly} className="flex flex-col gap-4">
             <legend className="mb-2 text-sm font-medium">App style</legend>
-            <Hint>Where everyone’s app starts. Each person can still change their own under Appearance.</Hint>
-            <AppearanceControls business idPrefix="app-style" draft={style} change={(key, value) => setStyle(current => ({ ...current, [key]: value }))} />
+            <AppStyleControls draft={style} change={(key, value) => setStyle(current => ({ ...current, [key]: value }))} />
           </fieldset>
           </Card>
 
@@ -173,7 +172,7 @@ export function BrandEditor({
             <div className="sticky bottom-3 z-10 rounded-lg border border-border bg-surface p-3 shadow-md">
               <div className="flex flex-wrap items-center gap-2">
                 <Button type="submit" size="small" disabled={pending || invalid || !dirty}>
-                  {pending ? 'Saving…' : 'Save appearance'}
+                  {pending ? 'Saving…' : 'Save look'}
                 </Button>
                 <Button
                   type="button"

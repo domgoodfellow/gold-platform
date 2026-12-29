@@ -409,7 +409,7 @@ describe('responsive page-location projection', () => {
     const settings = { organizationId: ORG, sections: projectSettingsNav(ORG, gate([])) };
     const location = pageNavigation(settings, '/settings/account/security', []);
     expect(location.activeKey).toBe('settings-security');
-    expect(location.groups.flatMap((group) => group.items).map((item) => item.key)).toEqual(['settings-profile', 'settings-security', 'settings-appearance']);
+    expect(location.groups.flatMap((group) => group.items).map((item) => item.key)).toEqual(['settings-profile', 'settings-security', 'settings-display']);
     expect(location.groups.flatMap((group) => group.items).every((item) => item.href.includes(ORG))).toBe(true);
     expect(location.parentHref).toBeUndefined();
   });
@@ -633,7 +633,9 @@ describe('entered-workspace destinations by role', () => {
   it('keeps detail routes on their destination for Finance and Support, and Studio pages for managers only', () => {
     expect(activeItemKey(workspaceNavigation(project(), `${base}/finance/invoices/invoice-1`)!.sections, `${base}/finance/invoices/invoice-1`)).toBe('finance-invoices');
     expect(activeItemKey(workspaceNavigation(project(), `${base}/support/cases/case-1`)!.sections, `${base}/support/cases/case-1`)).toBe('support-cases');
-    expect(destinations(ALL_CAPABILITIES, 'studio')).toEqual(['workspace-dashboard', 'studio-website', 'studio-app', 'studio-portal', 'studio-forms', 'studio-templates']);
+    expect(destinations(ALL_CAPABILITIES, 'studio')).toEqual(['workspace-dashboard', 'studio-website', 'studio-app', 'studio-portal', 'studio-forms', 'studio-templates', 'workspace-configuration']);
+    // Studio's one door into Organization Settings is named for its page (ADR-081).
+    expect(workspaceNavigation(project(), `${base}/studio`)!.workspace.configuration).toMatchObject({ label: 'Domains', href: `${base}/settings/domains` });
     expect(destinations([], 'studio')).toEqual(['workspace-dashboard']);
   });
 });
@@ -705,12 +707,11 @@ describe('contextual configuration of an existing destination', () => {
 
 describe('Organization Settings: one authoritative editor per setting', () => {
   const labels = (capabilities: readonly Capability[], overrides: Partial<ShellInput> = {}) => projectSettingsNav(ORG, gate(capabilities, overrides)).find(section => section.key === 'settings-organization')?.items.map(item => item.label) ?? [];
-  it('gives customer payments and business words their own pages beside General', () => {
-    expect(labels(['organization.manage', 'feature.manage'])).toEqual(['General', 'Customer payments', 'Branding', 'Domains', 'Email sending', 'Features', 'Words & navigation']);
+  it('gives customer payments its own page beside General, and leaves how the business looks to Studio', () => {
+    expect(labels(['organization.manage', 'feature.manage'])).toEqual(['General', 'Customer payments', 'Domains', 'Email sending', 'Features']);
   });
-  it('offers Customer payments only to a business that bills, and neither page to a member who cannot manage the business', () => {
+  it('offers Customer payments only to a business that bills, and never to a member who cannot manage the business', () => {
     expect(labels(['organization.manage'], { enabledModules: new Set(), featureAvailability: new Set() })).not.toContain('Customer payments');
-    expect(labels(['organization.manage'], { enabledModules: new Set(), featureAvailability: new Set() })).toContain('Words & navigation');
     expect(labels(['feature.manage'])).toEqual(['Features']);
   });
   it('keeps payment collection out of Plan & usage, the GildOps subscription', () => {

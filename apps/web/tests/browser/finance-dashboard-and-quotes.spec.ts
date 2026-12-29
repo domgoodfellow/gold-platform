@@ -9,7 +9,8 @@ import { readFinanceInvoices, readFinancePayments } from '../../lib/domain/billi
 import { addPricedLine, listPricedLines } from '../../lib/domain/pricing/prices';
 import { createWorkItem } from '../../lib/domain/work-items/work-items';
 import { setModuleEnabled } from '../../lib/domain/tenancy/modules';
-import { resetAppearance, saveAppearance } from '../../lib/domain/identity/appearance';
+import { setAppStyle } from '../../lib/domain/branding/brand';
+import { saveAppearance } from '../../lib/domain/identity/appearance';
 import { chooseOption, selectFieldValue } from './select-field';
 
 /**
@@ -322,7 +323,7 @@ test.describe.serial('Finance V2.0', () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       try {
         for (const preset of ['minimal', 'layered', 'expressive'] as const) {
-          await saveAppearance(owner.db, { preset });
+          await setAppStyle(owner.db, { organizationId: fx.organizationId, style: { preset } });
           await page.goto(`/organizations/${fx.organizationId}/finance`);
           await expect(page.getByRole('region', { name: 'Needs attention' })).toBeVisible();
           await shot(page, `dashboard-${preset}-desktop`);
@@ -333,7 +334,7 @@ test.describe.serial('Finance V2.0', () => {
           await page.keyboard.press('Escape');
         }
       } finally {
-        await resetAppearance(owner.db);
+        await saveAppearance(owner.db, {}); await setAppStyle(owner.db, { organizationId: fx.organizationId, style: {} });
       }
     });
   });

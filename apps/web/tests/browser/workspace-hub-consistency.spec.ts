@@ -86,20 +86,20 @@ for (const scheme of ['light', 'dark'] as const) {
 test('a custom brand colours primary actions while shared view selection and semantic roles remain independent', async ({ page }) => {
   test.setTimeout(240_000);
   const ctx = loadDemoContext();
-  const branding = `/organizations/${ctx.organizationId}/settings/branding`;
+  const branding = `/organizations/${ctx.organizationId}/studio/app`;
   const reset = async () => {
     await page.goto(branding);
     const use = page.getByRole('button', { name: 'Use platform default' });
     if (await use.isEnabled()) {
       await use.click();
-      await page.getByRole('button', { name: 'Save appearance' }).click();
+      await page.getByRole('button', { name: 'Save look' }).click();
       await expect(page.getByText('Saved.')).toBeVisible();
     }
   };
   try {
     await reset();
     await page.getByRole('button', { name: 'Teal', exact: true }).click();
-    await page.getByRole('button', { name: 'Save appearance' }).click();
+    await page.getByRole('button', { name: 'Save look' }).click();
     await expect(page.getByText('Saved.')).toBeVisible();
 
     for (const scheme of ['light', 'dark'] as const) {

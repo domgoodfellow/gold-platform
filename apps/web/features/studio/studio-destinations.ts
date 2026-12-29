@@ -31,6 +31,6 @@ export function studioAttentionHref(organizationId: string, key: string, booking
   if (key.startsWith('form')) return `${base}/studio/forms`;
   if (key.startsWith('booking')) return studioBookingDestination(organizationId, booking, capabilities).href;
   if (key === 'brand-logo') return `${base}/studio/app`;
-  if (key === 'profile-incomplete') return `${base}/settings/public-profile`;
+  if (key === 'profile-incomplete') return `${base}/studio/app/profile`;
   return undefined;
 }

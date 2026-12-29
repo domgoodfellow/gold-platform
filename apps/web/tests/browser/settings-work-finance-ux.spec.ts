@@ -7,15 +7,15 @@ import { guardedShot } from './visual-guard';
 import { Client } from 'pg';
 import { COLLEAGUE_STORAGE_STATE, OWNER_STORAGE_STATE, loadDemoContext } from './helpers';
 import { createWorkItemType } from '../../lib/domain/work-items/types';
-import { saveAppearance } from '../../lib/domain/identity/appearance';
+import { setAppStyle } from '../../lib/domain/branding/brand';
 import type { Db } from '../../lib/db/types';
 import { selectFieldValue } from './select-field';
 
 /**
  * Settings, Work and Finance UX correction, in a real browser against disposable businesses:
  * General holds only the business profile and regional settings (the stored currency shows even
- * with no country, and is never replaced); Customer payments and Words & navigation are their own
- * Settings pages; New work recovers from a type with no
+ * with no country, and is never replaced); Customer payments is its own Settings page, and the business's
+ * words are in Studio; New work recovers from a type with no
  * starting stage in place; Work has no Configuration row; Finance's first run offers one setup
  * action. Every capture passes `assertCapturable`. Screenshots land in `.artifacts/ux-correction`.
  */
@@ -92,18 +92,18 @@ test.describe.serial('Settings, Work and Finance UX correction', () => {
     await captureAll(page, 'settings-payments', `${base}/settings/payments`, p => main(p).getByRole('heading', { name: 'Card payments' }));
   });
 
-  test('3. Words & navigation edits the business profile on its own page', async ({ page }) => {
+  test('3. Studio’s Words edits the business profile beside the sidebar it changes', async ({ page }) => {
     const base = `/organizations/${fresh}`;
-    await page.goto(`${base}/settings/terminology`);
-    await expect(main(page).getByRole('heading', { level: 1, name: 'Words & navigation' })).toBeVisible();
-    await expect(sidebar(page).getByRole('link', { name: 'Words & navigation' })).toHaveAttribute('aria-current', 'page');
-    await captureAll(page, 'settings-terminology', `${base}/settings/terminology`, p => main(p).getByRole('heading', { name: 'Record names' }), p => main(p).getByRole('button', { name: 'Save business words and navigation' }));
+    await page.goto(`${base}/studio/app/words`);
+    await expect(main(page).getByRole('navigation', { name: 'App & brand' }).getByRole('link', { name: 'Words' })).toHaveAttribute('aria-current', 'page');
+    await captureAll(page, 'studio-words', `${base}/studio/app/words`, p => main(p).getByRole('heading', { name: 'Record names' }), p => main(p).getByRole('button', { name: 'Save words' }));
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${base}/settings/terminology`);
-    const label = main(page).getByLabel('Work items navigation label');
+    await page.goto(`${base}/studio/app/words`);
+    const label = main(page).getByLabel('Work items page name');
     await label.fill('Jobs');
-    await main(page).getByRole('button', { name: 'Save business words and navigation' }).click();
-    await expect(main(page).getByRole('status').filter({ hasText: 'Business profile saved.' })).toBeVisible();
+    await expect(page.locator('[data-words-preview]')).toContainText('Jobs');
+    await main(page).getByRole('button', { name: 'Save words' }).click();
+    await expect(page.getByText('Words saved')).toBeVisible();
     await page.goto(`${base}/field`);
     await expect(sidebar(page).getByRole('link', { name: 'Jobs', exact: true })).toBeVisible();
   });
@@ -207,7 +207,7 @@ test.describe.serial('Settings, Work and Finance UX correction', () => {
   });
 
   test('6. Ambient 3D stays a soft background behind the Dashboard header', async ({ page }) => {
-    await saveAppearance(owner.db as unknown as Db, { background: 'ambient3d' });
+    for (const id of [untouched, populated]) await setAppStyle(owner.db as unknown as Db, { organizationId: id, style: { background: 'ambient3d' } });
     try {
       for (const id of [untouched, populated]) for (const viewport of [{ width: 1440, height: 900 }, { width: 2000, height: 995 }]) {
         await page.setViewportSize(viewport);
@@ -220,7 +220,7 @@ test.describe.serial('Settings, Work and Finance UX correction', () => {
         await guardedShot(page, { url: `/organizations/${id}/finance`, content: intro }, { path: path.join(OUT, `finance-ambient3d-${id === untouched ? 'empty' : 'populated'}-${viewport.width}.png`) });
       }
     } finally {
-      await saveAppearance(owner.db as unknown as Db, { background: 'none' });
+      for (const id of [untouched, populated]) await setAppStyle(owner.db as unknown as Db, { organizationId: id, style: {} });
     }
   });
 });

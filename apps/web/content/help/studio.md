@@ -8,11 +8,11 @@ keywords: website, forms, booking, publish, domains, branding
 related: knowledge-sources
 destination: area:studio
 destinationLabel: Open Studio
-pages: area:studio-website, area:studio-forms, area:studio-portal, settings:branding, settings:domains, settings:public-profile
+pages: area:studio-website, area:studio-forms, area:studio-portal, area:studio-app, settings:domains
 status: published
 audience: operators
-revision: 2
-reviewed: 2026-12-21
+revision: 3
+reviewed: 2026-12-28
 owner: GildOps product
 locale: en
 ---
@@ -23,7 +23,7 @@ Studio is where you write, review and publish your public website, forms and tem
 
 ## Brand and domains
 
-Your logo and colours are in Settings → Branding, and your GildOps address and any domain you own are in Settings → Domains. Studio uses them; it does not keep its own copies.
+Studio → App & brand holds how your business looks (Look), what it calls its records and pages (Words) and what customers read about it (Public profile). Everyone in the business sees the same look; each person sets only light or dark, density, motion and their sidebar in Settings → Display. Your GildOps address and any domain you own are in Settings → Domains. Studio uses them; it does not keep its own copies.
 
 ## What is public
 

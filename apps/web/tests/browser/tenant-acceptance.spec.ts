@@ -48,16 +48,16 @@ test('each owner signs in on their own, configures their own business, and canno
   expect(fs.url()).toContain(fsOwner.organizationId);
 
   // Settings are reachable and editable by the owner of that business.
-  await cs.goto(`/organizations/${csOwner.organizationId}/settings/branding`);
+  await cs.goto(`/organizations/${csOwner.organizationId}/studio/app`);
   await cs.getByRole('button', { name: 'Teal', exact: true }).click();
-  await cs.getByRole('button', { name: 'Save appearance' }).click();
+  await cs.getByRole('button', { name: 'Save look' }).click();
   await expect(cs.getByText('Saved.')).toBeVisible();
   await cs.reload();
   await expect(cs.getByLabel('Hex value')).toHaveValue('#0f766e');
 
-  await fs.goto(`/organizations/${fsOwner.organizationId}/settings/branding`);
+  await fs.goto(`/organizations/${fsOwner.organizationId}/studio/app`);
   await fs.getByRole('button', { name: 'Orange', exact: true }).click();
-  await fs.getByRole('button', { name: 'Save appearance' }).click();
+  await fs.getByRole('button', { name: 'Save look' }).click();
   await expect(fs.getByText('Saved.')).toBeVisible();
 
   // Each business renders its own colour, and not the other's.
@@ -68,13 +68,13 @@ test('each owner signs in on their own, configures their own business, and canno
   expect(await accent(fs)).toBe('#c2410c');
 
   // Naming the other business's address gives an owner nothing: no data, no settings.
-  const response = await cs.goto(`/organizations/${fsOwner.organizationId}/settings/branding`);
+  const response = await cs.goto(`/organizations/${fsOwner.organizationId}/studio/app`);
   expect(response?.status() === 404 || /not found|not available|choose|don.t have access/i.test(await cs.locator('body').innerText()) || !cs.url().includes(fsOwner.organizationId)).toBe(true);
-  await expect(cs.getByRole('button', { name: 'Save appearance' })).toHaveCount(0);
+  await expect(cs.getByRole('button', { name: 'Save look' })).toHaveCount(0);
   await expect(cs.getByLabel('Hex value')).toHaveCount(0);
 
   // The other business's branding was never changed by the first owner's session.
-  await fs.goto(`/organizations/${fsOwner.organizationId}/settings/branding`);
+  await fs.goto(`/organizations/${fsOwner.organizationId}/studio/app`);
   await expect(fs.getByLabel('Hex value')).toHaveValue('#c2410c');
 
   await csContext.close();

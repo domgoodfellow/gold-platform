@@ -223,7 +223,7 @@ test.describe('account menu and icon-bearing Settings', () => {
         await page.keyboard.press('Control+b');
         await expect(page.locator('[data-slot="sidebar"]')).toHaveAttribute('data-state', 'collapsed');
       }
-      for (const label of ['Profile', 'Security & sign-in', 'Appearance', 'General', 'Branding', 'Domains', 'Features', 'Members', 'Invitations', 'Roles & permissions', 'Access history', 'Connections', 'Plan & usage']) {
+      for (const label of ['Profile', 'Security & sign-in', 'Display', 'General', 'Domains', 'Features', 'Members', 'Roles & permissions', 'Access history', 'Connections', 'Plan & usage']) {
         const link = settings.getByRole('link', { name: label, exact: true });
         await expect(link).toBeVisible();
         await expect(link.locator('svg')).toHaveCount(1);
@@ -231,8 +231,8 @@ test.describe('account menu and icon-bearing Settings', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`settings-${width}-${colorScheme}.png`) });
       await open();
-      await settings.getByRole('link', { name: 'Appearance', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Appearance', exact: true })).toBeVisible();
+      await settings.getByRole('link', { name: 'Display', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Display', exact: true })).toBeVisible();
       await open();
       await settings.getByRole('link', { name: 'Back to app', exact: true }).click();
       await expect(page).toHaveURL(`/organizations/${organizationId}/crm/contacts`);

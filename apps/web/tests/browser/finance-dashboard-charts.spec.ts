@@ -6,7 +6,8 @@ import { COLLEAGUE_STORAGE_STATE, OWNER_STORAGE_STATE, loadDemoContext } from '.
 import { populateFinanceBusiness, provisionFinanceBusiness, signInOwner, ZONE, type FinanceFixture } from './finance-fixtures';
 import { getInvoiceForWorkItem } from '../../lib/domain/billing/invoices';
 import { readFinanceInvoices, readFinanceSummary } from '../../lib/domain/billing/finance-reads';
-import { resetAppearance, saveAppearance } from '../../lib/domain/identity/appearance';
+import { setAppStyle } from '../../lib/domain/branding/brand';
+import { saveAppearance } from '../../lib/domain/identity/appearance';
 import { setBrand } from '../../lib/domain/branding/brand';
 import { startOfMonth, shiftMonth, todayInZone } from '../../lib/domain/scheduling/window';
 import { formatMoney } from '../../lib/domain/work-items/consumption';
@@ -148,12 +149,13 @@ test.describe.serial('Finance V2.1', () => {
         await page.emulateMedia({ colorScheme: scheme });
         try {
           for (const preset of ['minimal', 'layered', 'expressive'] as const) {
-            await saveAppearance(owner.db, { preset, appearance: scheme });
+            await saveAppearance(owner.db, { appearance: scheme });
+            await setAppStyle(owner.db, { organizationId: fx.organizationId, style: { preset } });
             await page.reload();
             await expect(widget(page, 'payments-trend').getByRole('group', { name: /Payments received/ })).toBeVisible();
             await shot(page, `dashboard-${preset}-${scheme}`);
           }
-        } finally { await resetAppearance(owner.db); }
+        } finally { await saveAppearance(owner.db, {}); await setAppStyle(owner.db, { organizationId: fx.organizationId, style: {} }); }
       }
       await page.emulateMedia({ colorScheme: 'light' });
       for (const [name, brand] of [['teal', { accent: '#0f766e', secondary: '#7c3aed', highlight: '#f59e0b' }], ['monochrome', { accent: '', secondary: '', highlight: '' }]] as const) {

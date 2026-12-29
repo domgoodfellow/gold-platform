@@ -244,7 +244,8 @@ test('Administration account disclosure and reduced-role workspaces', async () =
     console.log(JSON.stringify({sharedChecks:true,retainedAfterRefresh:true,trigger:'human',providerEvidence:'simulated GET only'}));
     await page.goto(`${base}/organizations/${org}/administration/providers/deepgram`);
     if(await page.getByRole('button',{name:'Add account',exact:true}).count())throw Error('Unsupported account adapter was offered');
-    await pg.query("insert into public.account_appearance_preferences(user_id,appearance,preset,density) values($1,'dark','expressive','compact') on conflict(user_id) do update set appearance='dark',preset='expressive',density='compact'",[user]);
+    await pg.query("insert into public.account_appearance_preferences(user_id,appearance,density) values($1,'dark','compact') on conflict(user_id) do update set appearance='dark',density='compact'",[user]);
+    await pg.query("insert into public.app_style_settings(organization_id,preset) values($1,'expressive') on conflict(organization_id) do update set preset='expressive'",[org]);
     await page.goto(`${base}/organizations/${org}/administration/providers/twilio/configure?account=${id}`);
     await expect(page.locator('[data-visual-preset="expressive"]').first()).toBeVisible();
     for(const width of [1440,768,390]) {
@@ -252,6 +253,7 @@ test('Administration account disclosure and reduced-role workspaces', async () =
       await page.screenshot({path:path.join(output,`appearance-dark-${width}.png`),fullPage:true});
     }
     await pg.query('delete from public.account_appearance_preferences where user_id=$1',[user]);
+    await pg.query('delete from public.app_style_settings where organization_id=$1',[org]);
     const caller = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, {auth:{persistSession:false,autoRefreshToken:false}});
     const signedIn = await caller.auth.signInWithPassword({email,password});
     if (signedIn.error || !signedIn.data.session) throw Error('Synthetic API caller could not sign in');

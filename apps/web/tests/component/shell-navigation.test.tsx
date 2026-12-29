@@ -272,7 +272,7 @@ describe('persistent application controls and Settings', () => {
     await user.click(screen.getByRole('button', { name: /Switch context/ }));
     expect(screen.getByRole('menuitem', { name: /Other/ })).toHaveAttribute('target', '_blank');
     await user.keyboard('{Escape}');
-    expect(screen.getByRole('link', { name: 'Appearance' })).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: 'Display' })).toHaveAttribute('target', '_blank');
     expect(screen.getByRole('link', { name: 'General' })).not.toHaveAttribute('target');
   });
   it('keeps Settings, Help, Contact Support and Sign out in the account menu, closed until opened', async () => {
@@ -303,7 +303,7 @@ describe('persistent application controls and Settings', () => {
     expect(screen.queryByRole('menuitem', { name: /Help|Contact/ })).not.toBeInTheDocument();
   });
   it('renders every authorized Settings destination with a real icon and validates return paths', () => {
-    route.pathname = `/settings/account/appearance`;
+    route.pathname = `/settings/account/display`;
     const sections = projectSettingsNav(org, { capabilities: new Set(ALL_CAPABILITIES) });
     sessionStorage.setItem(`gildops.lastAppPath.${org}`, `/platform/providers`);
     const { rerender } = render(wrap(<SettingsNav organizationId={org} organizationName="Test" sections={sections} search={[]} returnHrefs={[`/organizations/${org}/calls`]} />));
@@ -312,7 +312,7 @@ describe('persistent application controls and Settings', () => {
       expect(link).toHaveAttribute('href', item.href);
       expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     }
-    expect(screen.getByRole('link', { name: 'Appearance' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Display' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Back to app' })).toHaveAttribute('href', `/organizations/${org}`);
     sessionStorage.setItem(`gildops.lastAppPath.${org}`, `/organizations/${org}/calls/record`);
     rerender(wrap(<SettingsNav organizationId={org} organizationName="Test" sections={sections} search={[]} returnHrefs={[`/organizations/${org}/calls`]} />));

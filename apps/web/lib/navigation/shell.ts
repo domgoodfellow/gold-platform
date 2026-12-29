@@ -115,10 +115,10 @@ const SECTION_LABELS: Record<ShellSectionKey, string | null> = {
   operations: null,
   creation: null,
   administration: null,
-  'settings-personal': 'Personal',
-  'settings-organization': 'Organization',
-  'settings-access': 'Access',
-  'settings-administration': 'Administration',
+  'settings-personal': 'You',
+  'settings-organization': 'Business',
+  'settings-access': 'People',
+  'settings-administration': 'System',
 };
 
 export const SHELL_SECTION_ORDER: readonly ShellSectionKey[] = ['home', 'library', 'workspaces'];
@@ -239,7 +239,8 @@ export function projectShell(input: ShellInput): ShellSection[] {
     }).map(concern => concern.href.split('#')[0]);
     // One page is a direct link; several are a group that expands and collapses, never a page that lists them again.
     const configuration: NavItem | undefined = branch.length === 1
-      ? { key: 'workspace-configuration', label: 'Settings', href: branch[0].href, activeHrefs: [configurationHref, ...ownPages], section: 'workspaces' }
+      // A lone door into Organization Settings is named for its page: "Settings" would promise the workspace's own.
+      ? { key: 'workspace-configuration', label: branch[0].owner === 'settings' ? branch[0].label : 'Settings', href: branch[0].href, activeHrefs: [configurationHref, ...ownPages], section: 'workspaces' }
       : branch.length ? {
         key: 'workspace-configuration', label: 'Settings', href: configurationHref, group: true,
         activeHrefs: ownPages,

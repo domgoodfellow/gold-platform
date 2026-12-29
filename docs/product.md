@@ -168,11 +168,11 @@ This is the approved information architecture (ADR-046). `docs/ui-system.md` own
 - Entering a workspace changes the contextual sidebar to that workspace's navigation: its Home, its eligible operating destinations and its applicable configuration entry points.
 - Inside each accessible workspace, Dashboard is the first explicit destination and links to the existing canonical landing route. It uses Gauge and the normal selected state. The workspace heading identifies the context without a competing link or selected state (ADR-049 supersedes ADR-047 point 1); it also opens the workspace switcher, which lists the same workspaces as the Home directory and opens the chosen workspace's Dashboard (ADR-063). The page header never reproduces the workspace's destinations; the sidebar owns them (ADR-048). A member who may only configure the workspace gets no operating Home link. In the continuous layout (*All destinations*) there is one organization Dashboard instead, and a workspace's landing is its detail view: `Dashboard › Finance`, headed Finance (ADR-064 point 11, accepted 2026-12-22); the focused and visible layouts keep the workspace Dashboard above.
 - Workspace destinations are never flattened into the organization-level list.
-- Labels, routes, hierarchy, visibility and permissions derive from the canonical projections. A business profile may relabel destinations and reorder a workspace's operating destinations after Dashboard, except CRM retains Contacts then Pipeline; it never grants access, adds destinations or moves a destination to another workspace.
+- Labels, routes, hierarchy, visibility and permissions derive from the canonical projections. A business profile may rename destinations and never reorders them (ADR-081); it never grants access, adds destinations or moves a destination to another workspace.
 - The page header communicates location and offers page-specific actions; it never defines workspace navigation of its own.
 - Phone, tablet and desktop present the same authorized hierarchy.
 
-**Navigation layouts (ADR-063).** Every operator chooses between two presentations of the same authorized hierarchy: *One workspace at a time* (the contextual layout above) and *Keep workspaces visible* (the unified layout below). Which one draws is resolved per request: this account's override in the current browser, then the account's saved default (across organizations), then the application default, *One workspace at a time* (*All destinations* on the preview branch, ADR-064). Both offer Home, the organization switcher and Settings unchanged. Choices live in Settings › Appearance › Sidebar navigation (*Default navigation*; *This browser*, with *Use account default*) and in a short first-run personal setup offered once to accounts created after it existed. The account menu opens Settings and holds no navigation choice (ADR-068).
+**Navigation layouts (ADR-063).** Every operator chooses between two presentations of the same authorized hierarchy: *One workspace at a time* (the contextual layout above) and *Keep workspaces visible* (the unified layout below). Which one draws is resolved per request: this account's override in the current browser, then the account's saved default (across organizations), then the application default, *One workspace at a time* (*All destinations* on the preview branch, ADR-064). Both offer Home, the organization switcher and Settings unchanged. Choices live in Settings › Display › Sidebar navigation (*Default navigation*; *This browser*, with *Use account default*; *When the sidebar is closed*, its icons or nothing) and in a short first-run personal setup offered once to accounts created after it existed. The account menu opens Settings and holds no navigation choice (ADR-068).
 
 **Unified layout (ADR-056).** The application has three scopes. *Operations*: CRM, Communications, Marketing, Support, Work and Finance are collapsible groups in one persistent sidebar; moving between them never replaces the sidebar, opening a destination opens its group, and any group collapses without changing the address. Each group heading opens that workspace's Dashboard, which is not repeated as a child. *Creation*: Automations and AI are groups of the same kind beneath the operating groups, then *Studio*, an entered context with Overview, Experiences (Website, Customer portal, Forms, Templates) and Studio's shared-Settings links; each tool keeps its route, records and engine. *Administration*: the existing separate privileged scope. Home, Search, Calendar and Library stay shared above them. Both layouts offer the same workspaces by the same names, in the same order, each opening its own Dashboard, with each workspace's pages under that workspace (ADR-063). The layout is arranged from the same authorized projection and grants nothing. Any operator may choose it (ADR-063); Administration → Developer → Navigation design compares every layout for GildOps staff and sets the same browser override.
 
@@ -264,9 +264,9 @@ Settings configures the environment in which work happens.
 
 It is not a workspace and is not a second application shell.
 
-Settings is one contextual navigation of the shell, grouped as **Personal** (Profile, Security & sign-in, Appearance), **Organization** (General, Customer payments, Branding, Domains, Email sending, Features, Words & navigation), **Access** (Members, Invitations, Roles & permissions, Access history) and **Administration** (Connections, Plan & usage). Settings, Help & documentation and Contact GildOps Support are destinations in the Account menu; product support remains separate from the organization Support workspace. Account owns person/session information and Sign out. Opening Settings lands on the first destination the member may use. The five scopes below keep their separate owners.
+Settings is one contextual navigation of the shell, grouped as **You** (Profile, Security & sign-in, Display), **Business** (General, Customer payments, Domains, Email sending, Features), **People** (Members with Invitations beside it, Roles & permissions, Access history) and **System** (Connections, Plan & usage). Settings, Help & documentation and Contact GildOps Support are destinations in the Account menu; product support remains separate from the organization Support workspace. Account owns person/session information and Sign out. Opening Settings lands on the first destination the member may use. The five scopes below keep their separate owners.
 
-Configuration that controls how one workspace performs its work is configured in that workspace, never in Settings. Settings search reaches it and routes to its owner.
+Configuration that controls how one workspace performs its work is configured in that workspace, never in Settings. Settings search reaches it and routes to its owner. What is judged by looking at it (the app's look, the brand, the words on it and the public profile) is Studio's, under App & brand; facts, access and money are Settings' (ADR-081).
 
 #### Organization
 
@@ -277,11 +277,10 @@ Organization owns business-wide configuration:
 - general business contact details;
 - regional settings: time zone and trading currency, suggested from the business location and never replaced by a later suggestion;
 - customer payments: how this business's own customers pay it (manual recording and card collection), never the GildOps subscription, which is Plan & usage;
-- business words and workspace page labels (Words & navigation);
-- brand and domains;
+- domains;
 - enabled product features.
 
-Each setting has one editor. General holds identity, address, contact and regional settings; Customer payments and Words & navigation are their own pages.
+Each setting has one editor. General holds identity, address, contact and regional settings; Customer payments is its own page.
 
 #### Account
 
@@ -1003,4 +1002,4 @@ Platform Administration remains independently authorized system administration. 
 
 ## Business vocabulary and destination choices
 
-An organization may save singular/plural nouns, authored destination labels and an ordered workspace page labels in one versioned business profile. Setup and Settings → Words & navigation edit the same record. An absent profile retains neutral labels; it does not assert onboarding completion. Canonical permissions, entitlements, routes and stored record names remain independent. Administration is a privileged context of GildOps' organization shell.
+An organization may save singular/plural nouns, authored page names in one versioned business profile. Setup and Studio → App & brand → Words edit the same record. It renames only; pages keep the product's order. An absent profile retains neutral labels; it does not assert onboarding completion. Canonical permissions, entitlements, routes and stored record names remain independent. Administration is a privileged context of GildOps' organization shell.

@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
 import { createWebsite, listSiteTemplates } from '../../lib/domain/public-site/public-site';
 import { createCustomer } from '../../lib/domain/customers/customers';
-import { setBrand } from '../../lib/domain/branding/brand';
+import { setAppStyle, setBrand } from '../../lib/domain/branding/brand';
 import { saveAppearance } from '../../lib/domain/identity/appearance';
 import type { Db } from '../../lib/db/types';
 import { chooseOption } from './select-field';
@@ -34,15 +34,16 @@ test('application canvas, draft preview and shared interaction hierarchy', async
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-      const saved = await db.from('account_appearance_preferences').upsert({ user_id: signed.data.user!.id, appearance: scheme, preset: 'expressive', background: 'grid', motion: 'reduced' });
+      const saved = await db.from('account_appearance_preferences').upsert({ user_id: signed.data.user!.id, appearance: scheme, motion: 'reduced' });
       if (saved.error) throw saved.error;
+      await setAppStyle(db as Db, { organizationId, style: { preset: 'expressive', background: 'grid' } });
       for (const [name, route, text] of [
-        ['appearance', `/settings/account/appearance?org=${organizationId}`, 'Visual style'],
+        ['display', `/settings/account/display?org=${organizationId}`, 'Theme'],
         ['home', `${org}/home`, 'Needs attention'],
         ['contacts', `${org}/crm/contacts`, 'Sample contact 01'],
         ['studio', `${org}/studio`, 'Website'],
         ['website', `${org}/studio/website`, 'Canvas'],
-        ['branding', `${org}/settings/branding`, 'Primary'],
+        ['branding', `${org}/studio/app`, 'Primary'],
       ]) {
         await page.goto(route);
         await expect(page.getByRole('main')).toContainText(text);
@@ -61,28 +62,24 @@ test('application canvas, draft preview and shared interaction hierarchy', async
           expect(Math.abs(start!.y - end!.y)).toBeLessThan(2);
           await page.getByRole('main').evaluate(element => { element.scrollTop = 0; });
         }
-        if (name === 'appearance') {
-          await expect(page.getByLabel('Theme', { exact: true })).toContainText(scheme === 'light' ? 'Light' : 'Dark');
-          await shot(`${name}-${scheme}-${width}`);
-          await page.getByTestId('appearance-preview').scrollIntoViewIfNeeded();
-          await shot(`appearance-preview-${scheme}-${width}`);
-        } else await shot(`${name}-${scheme}-${width}`);
+        if (name === 'display') await expect(page.getByLabel('Theme', { exact: true })).toContainText(scheme === 'light' ? 'Light' : 'Dark');
+        await shot(`${name}-${scheme}-${width}`);
       }
     }
   }
   console.log(`${phase} console warning types: ${JSON.stringify([...warnings])}`);
   if (phase === 'before') return;
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/settings/account/appearance?org=${organizationId}`);
+  await page.goto(`${org}/studio/app`);
   const shell = page.locator('[data-account-appearance]');
-  const preview = page.getByTestId('appearance-preview');
+  const preview = page.locator('[data-visual-scope]').filter({ has: page.locator('[data-slot=preview-main]') }).last();
   const axe = readFileSync(createRequire(`${process.cwd()}/package.json`).resolve('axe-core/axe.min.js'), 'utf8');
   for (const preset of ['Minimal', 'Layered', 'Expressive']) {
     await page.getByRole('radio', { name: preset, exact: true }).locator('..').click();
     await expect(preview).toHaveAttribute('data-visual-preset', preset.toLowerCase());
     await expect(shell).toHaveAttribute('data-visual-preset', 'expressive');
     for (const scheme of ['light', 'dark']) {
-      await chooseOption(page.getByLabel('Preview theme', { exact: true }), scheme);
+      await page.getByRole('group', { name: 'Preview appearance' }).getByRole('button', { name: scheme === 'light' ? 'Light' : 'Dark', exact: true }).click();
       await preview.scrollIntoViewIfNeeded();
       const selected = preview.getByRole('button', { name: 'All', exact: true });
       expect(await selected.evaluate(el => getComputedStyle(el).boxShadow)).toBe('none');
@@ -124,14 +121,14 @@ test('application canvas, draft preview and shared interaction hierarchy', async
   await expect(page.getByRole('button', { name: 'Open preview dialog' })).toBeFocused();
   await page.getByRole('button', { name: 'Discard changes' }).click();
   await chooseOption(page.getByLabel('Background', { exact: true }), 'gradient');
-  await page.getByRole('button', { name: 'Save appearance' }).click();
+  await page.getByRole('button', { name: 'Save look' }).click();
   await expect(shell).toHaveAttribute('data-background', 'gradient');
   await page.reload();
   await expect(shell).toHaveAttribute('data-background', 'gradient');
-  expect((await db.from('account_appearance_preferences').select('background').single()).data?.background).toBe('gradient');
+  expect((await db.from('app_style_settings').select('background').eq('organization_id', organizationId).single()).data?.background).toBe('gradient');
   for (const value of ['none', 'grid', 'ambient3d']) {
     await chooseOption(page.getByLabel('Background', { exact: true }), value);
-    await page.getByRole('button', { name: 'Save appearance' }).click();
+    await page.getByRole('button', { name: 'Save look' }).click();
     if (value === 'none') await expect(shell).not.toHaveAttribute('data-background');
     else await expect(shell).toHaveAttribute('data-background', value);
     await page.goto(`${org}/home`);
@@ -140,19 +137,19 @@ test('application canvas, draft preview and shared interaction hierarchy', async
     if (value !== 'none') expect(await page.locator('main > [data-slot=application-canvas-background]').evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none');
     await shot(`home-background-${value}`);
     if (value === 'ambient3d') console.log(`Ambient 3D renderer: ${await page.locator('main > [data-slot=application-canvas-background] [data-decorative-background]').getAttribute('data-decorative-background')}`);
-    await page.goto(`/settings/account/appearance?org=${organizationId}`);
+    await page.goto(`${org}/studio/app`);
   }
   for (const preset of ['Minimal', 'Layered', 'Expressive']) {
     const radio = page.getByRole('radio', { name: preset, exact: true });
     await radio.locator('..').click();
-    if (await page.getByRole('button', { name: 'Save appearance' }).isEnabled()) {
-      await page.getByRole('button', { name: 'Save appearance' }).click();
+    if (await page.getByRole('button', { name: 'Save look' }).isEnabled()) {
+      await page.getByRole('button', { name: 'Save look' }).click();
       await expect(shell).toHaveAttribute('data-visual-preset', preset.toLowerCase());
     }
     await page.goto(`${org}/crm/contacts`);
     await expect(page.getByRole('main')).toContainText('Sample contact 01');
     await shot(`contacts-${preset.toLowerCase()}`);
-    await page.goto(`/settings/account/appearance?org=${organizationId}`);
+    await page.goto(`${org}/studio/app`);
   }
   await page.goto(`${org}/studio/website`);
   await expect(page.locator('[data-public-design]').first()).toBeVisible();
@@ -160,11 +157,10 @@ test('application canvas, draft preview and shared interaction hierarchy', async
   expect(await page.locator('[data-public-design]').first().evaluate(el => getComputedStyle(el).getPropertyValue('--visual-selected-mix').trim())).toBe('0%');
   await page.goto('/portal/unavailable');
   await expect(page.locator('[data-account-appearance], [data-slot=application-canvas-background]')).toHaveCount(0);
-  await page.goto(`/settings/account/appearance?org=${organizationId}`);
-  await page.getByRole('button', { name: 'Reset to defaults' }).click();
+  await setAppStyle(db as Db, { organizationId, style: {} });
+  await page.goto(`${org}/home`);
   await expect(shell).not.toHaveAttribute('data-background');
   await expect(shell).not.toHaveAttribute('data-visual-preset');
-  expect((await db.from('account_appearance_preferences').select()).data).toEqual([]);
   expect(errors).toEqual([]);
 });
 
@@ -179,7 +175,8 @@ test('canvas preserves operator dialogs, nested selects and pressed feedback', a
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
     for (const appearance of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: appearance, reducedMotion: 'reduce' });
-      await saveAppearance(db as Db, { appearance, background: 'grid', preset: 'expressive', motion: 'reduced' });
+      await saveAppearance(db as Db, { appearance, motion: 'reduced' });
+      await setAppStyle(db as Db, { organizationId, style: { preset: 'expressive', background: 'grid' } });
       await page.goto(`/organizations/${organizationId}/crm/configuration/fields`);
       const trigger = page.getByRole('button', { name: /New field/ });
       await trigger.click();
@@ -198,8 +195,8 @@ test('canvas preserves operator dialogs, nested selects and pressed feedback', a
       await expect(trigger).toBeFocused();
     }
   }
-  await page.goto(`/settings/account/appearance?org=${organizationId}`);
-  const choice = page.getByTestId('appearance-preview').getByRole('button', { name: 'Customers', exact: true });
+  await page.goto(`/organizations/${organizationId}/studio/app`);
+  const choice = page.locator('[data-slot=preview-main]').getByRole('button', { name: 'Customers', exact: true });
   await choice.scrollIntoViewIfNeeded();
   const idle = await choice.evaluate(el => getComputedStyle(el).backgroundColor);
   await choice.hover();

@@ -105,7 +105,7 @@ reaching the carrier. `provider-labels.test.ts` keeps stored codes off the scree
 
 `pnpm --filter @gold/web exec playwright test visual-system.spec.ts --config tests/browser/configs/isolated.config.ts`
 uses the verified loopback server and manifest-owned disposable fixtures described below. It
-checks Appearance, Home, Contacts, Studio, Website and Branding at desktop/tablet/phone widths
+checks Display, Home, Contacts, Studio, Website and App & brand at desktop/tablet/phone widths
 in both schemes, canvas coverage during scrolling, presets, keyboard/pressed states, scoped
 overlays, preview accessibility, preference persistence and public isolation. Screenshots stay
 under ignored `.artifacts/visual-system/`; `VISUAL_SYSTEM_PHASE=before` captures the baseline.

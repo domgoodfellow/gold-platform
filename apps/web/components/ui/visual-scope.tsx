@@ -1,10 +1,10 @@
 'use client';
 
 import { createContext, useContext, useState, type ComponentProps, type CSSProperties } from 'react';
-import { designProperties, type PersonalAppearancePreferences } from '@/lib/design-system';
+import { designProperties, type ResolvedAppearance } from '@/lib/design-system';
 
 const PortalContainer = createContext<HTMLElement | null>(null);
-const AppearanceContext = createContext<PersonalAppearancePreferences>({});
+const AppearanceContext = createContext<ResolvedAppearance>({});
 export function useVisualPortalContainer() { return useContext(PortalContainer); }
 export function useVisualAppearance() { return useContext(AppearanceContext); }
 
@@ -14,7 +14,7 @@ export function VisualPortalScope({ container, children }: { container: HTMLElem
 }
 
 /** Opt-in boundary; portal children inherit the same tokens and forced color scheme. */
-export function VisualScope({ selection, brand, children, ...props }: Omit<ComponentProps<'div'>, 'style'> & { selection: PersonalAppearancePreferences; /** A brand that is not saved yet, for a preview (`brandStyleProperties`). */ brand?: CSSProperties }) {
+export function VisualScope({ selection, brand, children, ...props }: Omit<ComponentProps<'div'>, 'style'> & { selection: ResolvedAppearance; /** A brand that is not saved yet, for a preview (`brandStyleProperties`). */ brand?: CSSProperties }) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   // The governed layer (corners, depth, type size) follows a preset or shape. Density alone changes spacing only.
   const active = Boolean(selection.preset || selection.shape);

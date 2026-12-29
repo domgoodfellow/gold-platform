@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { businessLabel, type BusinessProfile } from '@/lib/domain/tenancy/business-profile';
+import { businessLabel, RENAMABLE_PAGES, type BusinessProfile } from '@/lib/domain/tenancy/business-profile';
 import { workspaceNavigation } from '@/lib/navigation/shell';
 import { businessDestinations, projectBusinessNavigation } from '@/lib/application/shell/business-navigation';
 import { ALL_CAPABILITIES } from '@/lib/domain/tenancy/capabilities';
@@ -30,12 +32,17 @@ describe('business vocabulary and navigation',()=>{
     const restricted = projectBusinessNavigation({ ...input, capabilities: new Set() }, profile);
     expect(restricted.find(section => section.key === 'workspaces')!.items.flatMap(item => item.destinations ?? []).map(item => item.key)).not.toContain('calls');
   });
-  it('keeps Dashboard first and CRM Contacts before Pipeline despite an older saved order',()=>{
+  it('renames pages and never reorders them, whatever order an older profile saved (ADR-081)',()=>{
     const input={organizationId:'org',enabledModules:new Set(['reception']),featureAvailability:new Set(AREAS.flatMap(area=>area.featureKeys??[])),capabilities:new Set(ALL_CAPABILITIES)};
     const sections=projectBusinessNavigation(input,{...profile,navigation:['opportunity-pipeline','customers'],labels:{'workspace-dashboard':'Old overview'}});
     const crm=sections.flatMap(section=>section.items).find(item=>item.key==='workspace-crm')!;
     expect(crm.destinations?.map(item=>item.key)).toEqual(['workspace-dashboard','customers','crm-leads','opportunity-pipeline']);
     expect(crm.destinations?.[0].label).toBe('Dashboard');
+  });
+  it('offers names only for pages the database accepts one for', () => {
+    const sql = readFileSync(fileURLToPath(new URL('../../../../supabase/migrations/20261022000093_profile_conflict_responses.sql', import.meta.url)), 'utf8');
+    const accepted = new Set([.../v_keys constant text\[\] := array\[([^\]]+)\]/.exec(sql)![1].matchAll(/'([^']+)'/g)].map((match) => match[1]));
+    for (const key of RENAMABLE_PAGES) expect(accepted, key).toContain(key);
   });
 
 });

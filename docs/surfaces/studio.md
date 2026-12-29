@@ -59,4 +59,8 @@ A form's Sharing section holds Answers become leads in CRM, a switch saved at on
 
 ## App & brand
 
-`/studio/app` edits what the app looks like for everybody in the business: its style, corners, spacing and background (`app_style_settings`), and its logo, colours and typefaces (`brand_settings`), with one picture that switches between App, Customer portal and Booking page. It is the same editor as Settings → Branding. The brand reaches every surface; the style reaches only the app. Each person's Settings → Appearance starts from it (Same as the business) and changes only their own app; theme and motion are theirs alone.
+App & brand has three views, each at its own address, and is the only editor of what it holds (ADR-081).
+
+- **Look** (`/studio/app`): the app's style, corners, spacing and background (`app_style_settings`), and the logo, colours and typefaces (`brand_settings`), with one picture that switches between App, Customer portal and Booking page. The brand reaches every surface; the style reaches only the app, and is the same for everybody in the business. A person keeps only theme, density and motion (Settings › Display).
+- **Words** (`/studio/app/words`): what the business calls its records and pages, beside its sidebar, which changes as the words are typed. It renames and never reorders. An empty page name is the standard one. Only pages `save_business_profile` accepts a name for are offered (`RENAMABLE_PAGES`): Leads, Pipeline, Support, AI and newer pages are not among them yet.
+- **Public profile** (`/studio/app/profile`): the name, tagline, description and contact details customers read.

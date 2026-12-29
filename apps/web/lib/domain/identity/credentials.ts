@@ -170,6 +170,7 @@ export async function changePassword(
       password: input.password,
       ...(input.nonce ? { nonce: input.nonce } : {}),
     });
+    if (error?.code === 'reauthentication_needed') throw new DomainError('You signed in a while ago. Enter a code sent to your email to continue.', 'identity.password_code_required');
     if (error) throw new DomainError('Unable to change your password. Check your verification code and try again.', 'identity.password_change_failed');
   } finally {
     if (proof.data.session) await verifier.auth.signOut({ scope: 'local' });

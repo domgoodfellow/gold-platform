@@ -34,7 +34,7 @@ describe('BrandEditor', () => {
 
   it('updates the preview from a draft before anything is saved, and enables Save', async () => {
     mount();
-    const save = screen.getByRole('button', { name: 'Save appearance' });
+    const save = screen.getByRole('button', { name: 'Save look' });
     expect(save).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Teal' }));
     expect(previewAccent()).toBe('#0f766e');
@@ -47,7 +47,7 @@ describe('BrandEditor', () => {
     await userEvent.clear(hex);
     await userEvent.type(hex, '#12');
     expect(screen.getByText(/That is not a colour/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save appearance' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save look' })).toBeDisabled();
     expect(previewAccent()).toBe('#2563eb');
   });
 
@@ -71,14 +71,14 @@ describe('BrandEditor', () => {
     expect(screen.queryByLabelText('Motion')).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: 'Expressive' }));
     expect(screen.getByTestId('brand-preview').querySelector('[data-visual-preset="expressive"]')).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Save appearance' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save look' })).toBeEnabled();
     await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
     expect(screen.getByTestId('brand-preview').querySelector('[data-visual-preset]')).toBeNull();
   });
 
   it('is read-only without the capability', () => {
     mount({}, true);
-    expect(screen.queryByRole('button', { name: 'Save appearance' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save look' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Blue' })).toBeDisabled();
   });
 });

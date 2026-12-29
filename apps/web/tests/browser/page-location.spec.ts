@@ -390,9 +390,8 @@ function crmRoutes() {
     // Settings (A6): "Settings" is plain text because it has no index page; Access groups its views.
     ...Object.fromEntries(([
       ['target:general', 'settings/general', 'General'], ['target:payments', 'settings/payments', 'Customer payments'],
-      ['target:branding', 'settings/branding', 'Branding'], ['target:domains', 'settings/domains', 'Domains'],
+      ['target:domains', 'settings/domains', 'Domains'],
       ['target:email', 'settings/email', 'Email sending'], ['target:features', 'settings/features', 'Features'],
-      ['target:terminology', 'settings/terminology', 'Words & navigation'], ['target:public-profile', 'settings/public-profile', 'Public profile'],
       ['target:integrations', 'settings/connections', 'Connections'], ['target:mcp', 'settings/mcp', 'MCP servers'], ['target:plan', 'settings/plan', 'Plan & usage'],
     ] as const).map(([id, route, label]) => [id, { path: `${base}/${route}`, expected: { trail: [settings], current: label, heading: label } }])),
     ...Object.fromEntries(([
@@ -401,7 +400,7 @@ function crmRoutes() {
     ] as const).map(([id, view, label]) => [id, { path: `${base}/settings/access/${view}`, expected: { trail: [settings, access], current: label, heading: label } }])),
     'create:role': { path: `${base}/settings/access/roles/new`, expected: { trail: [settings, access, { label: 'Roles & permissions', href: `${base}/settings/access/roles` }], current: 'New role', heading: 'New role' } },
     ...Object.fromEntries(([
-      ['personal:profile', '', 'Profile'], ['personal:security', '/security', 'Security & sign-in'], ['personal:appearance', '/appearance', 'Appearance'],
+      ['personal:profile', '', 'Profile'], ['personal:security', '/security', 'Security & sign-in'], ['personal:display', '/display', 'Display'],
     ] as const).map(([id, route, label]) => [id, { path: `/settings/account${route}?org=${fixture.plain}`, expected: { trail: [settings], current: label, heading: label } }])),
   } as Record<string, { path: string; expected: Parameters<typeof expectLocation>[2] }>;
 }

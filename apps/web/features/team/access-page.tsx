@@ -1,6 +1,7 @@
 import { Hint } from '@/components/controls/inputs';
 import { Plus } from 'lucide-react';
 import { ButtonLink } from '@/components/controls/button';
+import { ViewNav } from '@/components/navigation/view-nav';
 import { SettingsPageFrame, SettingsPageHeader } from '@/features/settings/settings-page-frame';
 import { listInvitationDeliveryStatus, listPendingInvitations } from '@/lib/domain/tenancy/invitations';
 import { requireActor } from '@/lib/domain/tenancy/actor';
@@ -16,8 +17,8 @@ import { teamViewHref, type TeamView } from '@/features/team/team-views';
 export const dynamic = 'force-dynamic';
 
 /**
- * Access: who works here and what each role may do. Members, Invitations and Roles & permissions
- * are three Settings destinations, each its own address in the sidebar, sharing this page's data
+ * Access: who works here and what each role may do. Members and Roles & permissions are Settings
+ * destinations; Invitations is Members' second view, at its own address. All share this page's data
  * loading. Adding and inviting are a focused dialog; a role is created and edited on its own page.
  */
 type OrganizationAccess = Awaited<ReturnType<typeof requireOrganization>>;
@@ -70,6 +71,10 @@ export async function AccessPage({
           ) : null
         }
       />
+      {view === 'roles' ? null : <ViewNav label="Members" current={view} views={[
+        { key: 'members', label: 'Members', href: teamViewHref(organizationId, 'members') },
+        { key: 'invitations', label: invitations.length ? `Invitations (${invitations.length})` : 'Invitations', href: teamViewHref(organizationId, 'invitations') },
+      ]} />}
       {view === 'members' ? (
         <div>
           {!mayManage ? (

@@ -40,11 +40,11 @@ test('business vocabulary stays within contextual workspaces across responsive w
   const {data:before,error}=await db.from('organization_business_profiles').select('*').eq('organization_id',organizationId).maybeSingle();if(error)throw error;
   const page=await context.newPage();
   try{
-    await page.goto(`/organizations/${organizationId}/settings/general`);
+    await page.goto(`/organizations/${organizationId}/studio/app/words`);
     await page.getByRole('textbox',{name:'Customer singular',exact:true}).fill('Patient');
     await page.getByRole('textbox',{name:'Customer plural',exact:true}).fill('Patients');
-    await page.getByRole('button',{name:'Save business words and navigation',exact:true}).click();
-    await expect(page.getByRole('status').filter({hasText:'Business profile saved.'})).toBeVisible();
+    await page.getByRole('button',{name:'Save words',exact:true}).click();
+    await expect(page.getByText('Words saved')).toBeVisible();
     await page.goto(`/organizations/${organizationId}/crm/contacts`);
     await expect(page.getByRole('heading',{name:'Patients',exact:true})).toBeVisible();
     await expect(page.getByRole('button',{name:'New patient',exact:true})).toBeVisible();

@@ -252,12 +252,11 @@ continue applying their explicit derived brand properties over those neutral def
 
 Configuration contracts:
 
-- `PersonalAppearancePreferences`: Account/person-owned appearance, preset, density, shape,
-  motion. Account Appearance persists this contract as described below.
+- `PersonalAppearancePreferences`: Account/person-owned theme, density and motion (ADR-081). Settings › Display
+  persists this contract as described below. `ResolvedAppearance` is it over the business's `OrganizationDesignDefaults`.
 - `OrganizationDesignDefaults`: Organization-owned operational preset, density, shape,
   background. Stored in `app_style_settings`, read by `getAppStyle` and written by `setAppStyle`
-  (`organization.manage`), edited beside the brand in Studio → App & brand and Settings →
-  Branding. Theme and motion are each person's alone, so a business has no default for them.
+  (`organization.manage`), edited beside the brand in Studio → App & brand. Theme and motion are each person's alone, so a business has no default for them.
 - `StudioWebsiteDesignOverrides`: Studio-owned public website design and section overrides,
   scoped to section IDs. Future values must be validated, revisioned and snapshotted by the
   existing publication boundary. No public schema, renderer or publisher changes in Slice A.
@@ -271,15 +270,15 @@ section overrides. Personal operator preferences never enter public snapshots. S
 chrome consumes operational tokens; rendered website sections and form previews use the
 `data-public-design` boundary. Never put website overrides on the app shell.
 
-#### Personal appearance (Slice B)
+#### Personal display
 
-`/settings/account/appearance` is a personal Settings destination in `PERSONAL_SECTIONS`.
+`/settings/account/display` is a personal Settings destination in `PERSONAL_SECTIONS`.
 `projectSettingsNav` derives personal entries from that registry; `AccountSectionNav` uses it
 for accounts with no organization shell. The `org` query is only a return hint validated against
 the caller's memberships by `PersonalSettingsShell`. Profile remains the default destination.
 
 `lib/domain/identity/appearance.ts` owns validation, verified permanent-account identity, reads,
-saves and resets. `account_appearance_preferences` owns persisted selections, independently of
+and saves. `account_appearance_preferences` owns persisted selections, independently of
 profiles, memberships, brands and public website revisions. There is no automatic row creation.
 A successful missing-row read means legacy defaults; failed reads are errors, never defaults.
 Reset deletes the row. Save stores only closed choices; blank preset/density/shape values inherit.
@@ -288,7 +287,7 @@ gradient, grid or ambient3d. Last successful account save wins.
 
 #### Background treatments
 
-A background treatment is a personal Appearance choice, never part of a preset or of Branding.
+A background treatment is part of the business's app style (Studio › App & brand), never part of a preset or of the brand customers see.
 `DecorativeBackground` (`components/display/background-treatment.tsx`) is the only component that
 draws one. `ApplicationCanvasBackground` mounts it once in `AppShell`, beside the sidebar and
 beneath the global header, across Organization, personal Settings and Platform frames. The
@@ -312,17 +311,10 @@ websites, marketing, booking, forms and customer portals never mount the persona
   changes take effect while mounted, and a still scene redraws when its canvas resizes. Static
   gradient and grid treatments use CSS only, with no animation loop.
 
-`AppearanceEditor` owns a local draft. Visual style is one native radio group of compact tiles;
-the single Preview renders the draft through `VisualScope` with real shared components and is
-the only rendered sample on the page. Its bounded application frame shows a sidebar, sticky
-header, the same scrolling canvas layer, cards, an operational panel, a collection, inputs,
-buttons, selection and semantic feedback. It inherits the organization's canonical brand roles.
-Preview overlays portal outside the clipped frame into the draft scope. Changing controls
-does not persist or change the shell. Save and Reset are explicit server actions; Discard restores
-the saved selection. Independent light/dark preview controls never become saved preferences.
-Pending, unsaved, saved and refused-write states remain distinct, and rejected drafts survive.
-The action revalidates the root layout and the editor refreshes server components without a
-document reload. No cookies, localStorage or runtime CSS are preference authorities.
+`DisplayPreferences` saves each choice as it is made: the page is its own preview, a toast confirms it, and a refused choice
+goes back to what is saved with the reason beside it. `DisplayControls` is shared with the first-run setup. `AppStyleControls`
+(visual style as one native radio group, then density, shape and background) is drawn only by Studio's brand editor, which
+keeps its draft, preview and Save look.
 
 `AccountAppearance` reads under the caller's JWT and renders the semantic attributes during SSR.
 It wraps OrganizationShell (Administration included), personal Settings' organization/fallback
@@ -394,7 +386,7 @@ Use `bg-accent text-on-accent` for a branded action and `text-accent-text` for a
 
 Branding edits are a local draft over the persisted brand. An unfinished or malformed colour is rejected, blocks saving, and leaves the preview on the saved value. The secondary and highlight are optional, can be cleared individually and need a primary first. "Use platform default" clears every colour and resets both typefaces; it is saved like any other edit. Logos are uploaded and removed independently of colour and type.
 
-Configuration ownership: Branding owns the logo, palette and typography. Public profile (`settings/public-profile`) owns customer-facing name, tagline, description and contact details. Domains (`settings/domains`) owns the public booking address and connected domains. Studio may read the brand; it does not store a second one. A viewer's light/dark preference is personal and is never an Organization setting.
+Configuration ownership: Studio's App & brand (`studio/app`) owns the logo, palette, typography and the app's style, and its Words view (`studio/app/words`) what the business calls things. Its Public profile view (`studio/app/profile`) owns customer-facing name, tagline, description and contact details. Domains (`settings/domains`) owns the public booking address and connected domains. There is one brand editor, in Studio. A viewer's light/dark preference is personal and is never an Organization setting.
 
 Not yet supported: separate logo variants for dark backgrounds, advanced colour overrides, and optimistic-concurrency checks on simultaneous brand edits (the last save wins).
 
@@ -1070,7 +1062,7 @@ The unified layout (ADR-056; a personal choice, ADR-063) draws, below the same p
 
 Navigation glyphs have one owner, `components/navigation/navigation-icons.ts`, keyed by the projection's own keys and read by the sidebar, the collapsed rail, the phone Menu, Dashboard cards and destination shortcuts. Each glyph is chosen for what the destination is, and destinations that can be on screen together never share one; the few deliberate repeats are listed beside the map with their reason. The continuous layout's headings and selected rows (ADR-064, preview) are described in [docs/surfaces/shell.md](surfaces/shell.md).
 
-Workspace switching presents one list in three places (`workspaceSwitcher`): the heading's menu opens below the heading in the sidebar and to the right of the collapsed rail, where the heading's glyph is the trigger with the same accessible name; on a phone the page-location menu adds a labelled Workspaces group after the current workspace's pages, inside a workspace only. Escape closes the menu and returns focus to its trigger. The layout is resolved on the server before the first paint, so preference loading never changes the sidebar's shape after load. Layout choices (Settings › Appearance › Sidebar navigation and the first-run setup) are radio cards, each with an inert sample drawn by `OrgNav` from the person's own projection at the same address, so the samples differ only in arrangement. The account menu carries no layout choice; it opens Settings (ADR-068).
+Workspace switching presents one list in three places (`workspaceSwitcher`): the heading's menu opens below the heading in the sidebar and to the right of the collapsed rail, where the heading's glyph is the trigger with the same accessible name; on a phone the page-location menu adds a labelled Workspaces group after the current workspace's pages, inside a workspace only. Escape closes the menu and returns focus to its trigger. The layout is resolved on the server before the first paint, so preference loading never changes the sidebar's shape after load. Layout choices (Settings › Display › Sidebar navigation and the first-run setup) are radio cards, each with an inert sample drawn by `OrgNav` from the person's own projection at the same address, so the samples differ only in arrangement. The account menu carries no layout choice; it opens Settings (ADR-068).
 
 **Sidebar row geometry (ADR-068).** A navigation row's drawn box is exactly its hit area: one continuous rectangle that the row's own link or button receives, with the pointer cursor and hover state over every part of it, in every layout, width, density, scheme and rail state. No heading, separator, rail edge or decorative element overlaps a row. A label hidden on the icon rail is visually hidden (`sr-only`, no box), never transparent or pulled over a neighbour by a negative margin; it still names its group. Group separators are spacing and a rule between groups, never drawn over a row. Hover and the selected style change colour and weight only, never a row's position or size. Independent row actions keep their own hit areas. A temporary collapse for a drawer changes what is drawn, never the person's saved sidebar state. `tests/browser/design/sidebar-geometry.spec.ts` checks this with real pointer hit tests.
 
@@ -1487,10 +1479,10 @@ Purpose:
 Settings has no landing page and no directory page. Entering it swaps the shell's sidebar content, inside the same `Sidebar`, for Back to app, a settings search, and four groups:
 
 ```text
-Personal        Profile, Security & sign-in, Appearance
-Organization    General, Customer payments, Branding, Domains, Email sending, Features, Words & navigation
-Access          Members, Invitations, Roles & permissions, Access history
-Administration  Connections, MCP servers, Secrets & keys, Plan & usage
+You             Profile, Security & sign-in, Display
+Business        General, Customer payments, Domains, Email sending, Features
+People          Members (Invitations is its second view), Roles & permissions, Access history
+System          Connections, MCP servers, Secrets & keys, Plan & usage
 ```
 
 Opening Settings lands on the first destination the member may use. Every destination is a deep link and receives the Settings sidebar whether or not the person came through the menu. Back to app restores the appropriate workspace context and returns to the last page of the same business that was not Settings, validated as a path inside that business, otherwise Home.
@@ -2027,7 +2019,7 @@ The application interface and Studio use these distinct presentation owners:
 | Concern | Owner and effect |
 | --- | --- |
 | Semantic design tokens | Shared visual foundation for surfaces, typography, controls, focus, state and spacing |
-| Personal Appearance | Saved account preference applied by the account shell; affects the operator interface, including Administration |
+| Personal Display | Saved account preference (theme, density, motion) applied by the account shell; affects the operator interface, including Administration |
 | Density, shape, motion and appearance presets | Closed token choices resolved by `VisualScope`; never authorization, entitlements or business configuration |
 | Page/workbench layout | Shared page, navigation and panel contracts; a layout preference changes arrangement, not routes or capabilities |
 | Dashboard arrangement | The existing scoped dashboard preference or browser preference for that dashboard; never another theme or navigation registry |
@@ -2414,7 +2406,7 @@ task; a section groups content within it; a tab switches necessary alternate vie
 a position in the same document; a drawer supports a focused temporary interaction. Headings alone
 do not earn navigation. Avoid duplicate titles, context, destinations and generic decorative icons.
 
-Configuration roots, Words & navigation and General Settings: [docs/surfaces/settings.md](surfaces/settings.md#words--navigation-and-general-settings). Platform navigation and the business telephone: [docs/surfaces/shell.md](surfaces/shell.md#platform-navigation-and-the-business-telephone). Channel diagnostics: [docs/surfaces/communications.md](surfaces/communications.md#channel-diagnostics).
+Configuration roots and General Settings: [docs/surfaces/settings.md](surfaces/settings.md#configuration-roots-and-general-settings). Platform navigation and the business telephone: [docs/surfaces/shell.md](surfaces/shell.md#platform-navigation-and-the-business-telephone). Channel diagnostics: [docs/surfaces/communications.md](surfaces/communications.md#channel-diagnostics).
 
 ### CRM Contacts and opportunity Pipeline
 

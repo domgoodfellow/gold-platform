@@ -15,7 +15,7 @@ test('Settings is one contextual sidebar, and Back to app returns to where the p
   await expect(page).toHaveURL(`/organizations/${organizationId}/settings/general`);
 
   const nav = page.getByRole('navigation', { name: 'Settings' });
-  for (const name of ['Profile', 'Security & sign-in', 'General', 'Branding', 'Domains', 'Features', 'Members', 'Invitations', 'Roles & permissions', 'Access history', 'Connections', 'Plan & usage']) {
+  for (const name of ['Profile', 'Security & sign-in', 'General', 'Domains', 'Features', 'Members', 'Roles & permissions', 'Access history', 'Connections', 'Plan & usage']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
   // Workspaces are not drawn beside it, and the global bar says Settings once.
@@ -79,7 +79,7 @@ test('the business profile persists, proposes a clock without applying it, and k
   await chooseOption(page.getByLabel('Province or territory'), 'QC');
 
   // The address is private: the public profile does not carry it.
-  await page.goto(`/organizations/${organizationId}/settings/public-profile`);
+  await page.goto(`/organizations/${organizationId}/studio/app/profile`);
   await expect(page.getByLabel('Address')).not.toHaveValue(/123 Rue Example/);
 
   // Leave the shared demo business as it was found.

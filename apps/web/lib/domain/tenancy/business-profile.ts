@@ -8,6 +8,11 @@ export const BUSINESS_NOUNS = {
   quote: { singular: 'Quote', plural: 'Quotes' }, resource: { singular: 'Resource', plural: 'Resources' },
   location: { singular: 'Location', plural: 'Locations' }, service: { singular: 'Service', plural: 'Services' },
 } as const;
+/**
+ * The pages `save_business_profile` accepts a name for. A name for any other page is refused with the
+ * whole save, so the editor offers only these; widening it takes a migration of that function.
+ */
+export const RENAMABLE_PAGES: ReadonlySet<string> = new Set(['home', 'library', 'customers', 'pipeline', 'calls', 'comms-inbox', 'finance-quotes', 'finance-invoices', 'finance-payments', 'automation-rules', 'automation-messages', 'automation-activity', 'work', 'schedule', 'resources', 'locations', 'assets', 'studio-website', 'studio-portal', 'studio-forms', 'studio-templates', 'follow-ups', 'calendar']);
 export type BusinessEntity = keyof typeof BUSINESS_NOUNS;
 export type BusinessProfile = { revision: number; nouns: Partial<Record<BusinessEntity, { singular: string; plural: string }>>; navigation: string[]; labels: Record<string,string> };
 

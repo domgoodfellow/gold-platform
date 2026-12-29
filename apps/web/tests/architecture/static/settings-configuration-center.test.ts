@@ -44,7 +44,9 @@ describe('Settings, as the Configuration Center (source scan)', () => {
     expect(settings).toContain('projectSettingsNav');
     for (const path of [
       'settings/general',
-      'settings/branding',
+      'studio/app',
+      'studio/app/words',
+      'studio/app/profile',
       'comms/configuration/messaging',
       'settings/features',
       'settings/plan',
@@ -59,10 +61,8 @@ describe('Settings, as the Configuration Center (source scan)', () => {
     expect(nav).not.toContain('/settings/schedule');
   });
 
-  it('keeps Branding as Settings-owned while moving Work and Schedule configuration to their owners', () => {
-    expect(readFileSync(`${ROUTES}/settings/branding/page.tsx`, 'utf8')).toContain(
-      'BrandingSettingsPage',
-    );
+  it('keeps Work and Schedule configuration with their owners, and how the business looks in Studio', () => {
+    for (const moved of ['branding', 'terminology', 'public-profile']) expect(existsSync(`${ROUTES}/settings/${moved}`), moved).toBe(false);
     expect(readFileSync(`${ROUTES}/work/configuration/page.tsx`, 'utf8')).toContain(
       'WorkConfigurationPage',
     );
@@ -94,7 +94,7 @@ describe('configuration fields stay with their owning surfaces', () => {
 
   it('renders the public booking address in Domains, outside ProfileForm and Branding', () => {
     const domains = readFileSync(`${ROUTES}/settings/domains/page.tsx`, 'utf8');
-    const branding = readFileSync(`${ROUTES}/settings/branding/page.tsx`, 'utf8');
+    const branding = readFileSync(`${ROUTES}/studio/app/page.tsx`, 'utf8');
     const profile = readFileSync(`${WEB_FEATURES}/public-profile/profile-form.tsx`, 'utf8');
     expect(domains).toContain('PublicBookingAddressForm');
     expect(branding).not.toContain('PublicBookingAddressForm');
@@ -104,8 +104,8 @@ describe('configuration fields stay with their owning surfaces', () => {
   });
 
   it('renders the public profile in its own route, and Branding owns visual identity only', () => {
-    const publicProfile = readFileSync(`${ROUTES}/settings/public-profile/page.tsx`, 'utf8');
-    const branding = readFileSync(`${ROUTES}/settings/branding/page.tsx`, 'utf8');
+    const publicProfile = readFileSync(`${ROUTES}/studio/app/profile/page.tsx`, 'utf8');
+    const branding = readFileSync(`${ROUTES}/studio/app/page.tsx`, 'utf8');
     expect(publicProfile).toContain('ProfileForm');
     expect(branding).not.toContain('ProfileForm');
     expect(branding).toContain('BrandEditor');
@@ -136,7 +136,7 @@ describe('Pricing, Automations, Custom fields and Team are canonical, not Settin
     expect(section).toContain('id="getting-paid"');
     // Customer collection is never the GildOps subscription: that is Plan & usage, only linked.
     expect(section).not.toMatch(/subscription|platform_plans|getPlan/);
-    const terminology = readFileSync(`${ROUTES}/settings/terminology/page.tsx`, 'utf8');
+    const terminology = readFileSync(`${ROUTES}/studio/app/words/page.tsx`, 'utf8');
     expect(terminology).toContain('<BusinessProfileSettings');
     expect(terminology).toContain("requireConfigurationTarget(organizationId, 'terminology')");
     // Finance keeps no configuration address of its own: payments are configured here, in Settings.
@@ -199,7 +199,7 @@ describe('Pricing, Automations, Custom fields and Team are canonical, not Settin
 
   it('/roles is canonical and renders the Team workspace â€” Members, Invitations and Roles as URL-backed sibling views', () => {
     const page = readFileSync(fileURLToPath(new URL('../../../features/team/access-page.tsx', import.meta.url)), 'utf8');
-    expect(page).not.toContain('<ViewNav');
+    expect(page).toContain('<ViewNav label="Members"');
     expect(page).toContain('AddMemberDialogProvider');
     expect(page).toContain('MembersTable');
     expect(page).toContain('InvitationsTable');

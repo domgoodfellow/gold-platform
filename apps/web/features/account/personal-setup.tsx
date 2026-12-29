@@ -7,14 +7,14 @@ import { Button } from '@/components/controls/button';
 import { FormError } from '@/components/controls/form';
 import { DialogBody, DialogFooterBar, StepHeader } from '@/components/panels/dialog-layout';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { AppearanceControls, sameAppearance } from '@/features/appearance/appearance-editor';
+import { DisplayControls, sameDisplay } from '@/features/appearance/appearance-editor';
 import { finishPersonalSetupAction } from '@/features/account/navigation-actions';
 import { NavigationLayoutChoice } from '@/features/account/navigation-layout-choice';
 import type { PersonalAppearancePreferences } from '@/lib/design-system';
 import type { ShellSection } from '@/lib/navigation/shell';
 import { ACCOUNT_DEFAULT_LAYOUTS, DEFAULT_NAVIGATION_PREFERENCE, isAccountDefaultLayout, type AccountDefaultLayout, type NavigationPreference, type SidebarRenderer } from '@/lib/navigation/layout-preference';
 
-const STEPS = ['Navigation', 'Appearance'];
+const STEPS = ['Navigation', 'Display'];
 /** Closing the first-run setup without choosing puts it off for this tab only; it is offered again next session. */
 const LATER_KEY = 'gildops.personal-setup.later';
 
@@ -28,8 +28,8 @@ function readLater() {
 }
 
 /**
- * The short personal setup: navigation layout, then appearance, drawn with the same controls and
- * written by the same actions as Settings › Appearance.
+ * The short personal setup: navigation layout, then display, drawn with the same controls and
+ * written by the same actions as Settings › Display.
  *
  * - `first-run` opens by itself over whatever page the person arrived at, so the address they came
  *   for is kept. Use defaults saves nothing and is recorded, like Done, so it is not offered again
@@ -81,7 +81,7 @@ export function PersonalSetup({ mode, open: controlledOpen, onOpenChange, Naviga
       const result = await finishPersonalSetupAction(outcome === 'skipped' ? { outcome } : {
         outcome,
         ...(layout !== initialLayout ? { navigation: layout } : {}),
-        ...(!sameAppearance(draft, appearance) ? { appearance: draft } : {}),
+        ...(!sameDisplay(draft, appearance) ? { appearance: draft } : {}),
       }).catch(() => ({ ok: false as const, error: 'Unable to save your setup. Your choices are kept; try again.' }));
       if (!result.ok) {
         setError(result.error);
@@ -109,8 +109,8 @@ export function PersonalSetup({ mode, open: controlledOpen, onOpenChange, Naviga
             <NavigationLayoutChoice legend="Navigation layout" value={layout} layouts={ACCOUNT_DEFAULT_LAYOUTS} onChange={(next) => { setLayout(next); setError(undefined); }} Navigation={Navigation} sections={sections} organizationId={organizationId} disabled={pending} />
           ) : (
             <fieldset disabled={pending} className="min-w-0">
-              <legend className="sr-only">Appearance</legend>
-              <AppearanceControls idPrefix="personal-setup" draft={draft} change={change} />
+              <legend className="sr-only">Display</legend>
+              <DisplayControls idPrefix="personal-setup" draft={draft} change={change} />
             </fieldset>
           )}
           {error ? <FormError className="mt-4">{error}</FormError> : null}

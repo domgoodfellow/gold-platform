@@ -313,9 +313,9 @@ describe('nested Studio forms', () => {
 
 describe('Organization Settings', () => {
   it('shows Settings as a plain-text level, since it has no index page', () => {
-    const location = at(`${ORG}/settings/branding`);
+    const location = at(`${ORG}/settings/domains`);
     expect(trail(location)).toEqual(['Settings']);
-    expect(location.current.label).toBe('Branding');
+    expect(location.current.label).toBe('Domains');
     expect(location.scope).toBe('settings');
     expect(location.up).toBeUndefined();
   });
@@ -336,16 +336,19 @@ describe('Organization Settings', () => {
     expect(at(`${ORG}/settings/connections/apps/slack`, { records: { applicationKey: { state: 'ready', label: 'Slack' } } }).current.label).toBe('Connect Slack');
   });
 
-  it('places the public profile in Settings, not Studio (D3)', () => {
-    const location = at(`${ORG}/settings/public-profile`);
-    expect(trail(location)).toEqual(['Settings']);
-    expect(location.current.label).toBe('Public profile');
+  it('places words and the public profile in Studio, under App & brand (ADR-081)', () => {
+    for (const [path, label] of [['words', 'Words'], ['profile', 'Public profile']]) {
+      const location = at(`${ORG}/studio/app/${path}`);
+      expect(trail(location).at(-1)).toBe(`App & brand → ${ORG}/studio/app`);
+      expect(location.current.label).toBe(label);
+      expect(location.scope).toBe('organization');
+    }
   });
 
   it('places personal pages in Settings with or without an organization', () => {
-    const personal = resolved(resolveLocation({ pathname: '/settings/account/appearance', organizationId: 'o' }));
+    const personal = resolved(resolveLocation({ pathname: '/settings/account/display', organizationId: 'o' }));
     expect(trail(personal)).toEqual(['Settings']);
-    expect(personal.current.label).toBe('Appearance');
+    expect(personal.current.label).toBe('Display');
     expect(personal.scope).toBe('personal');
   });
 });
@@ -431,10 +434,10 @@ describe('the migration boundary', () => {
     }
     expect(adoptsResolvedLocation(`${ORG}/calls`)).toBe(false);
     // Settings (A6): every destination but Custom fields and Secrets, which wait for the configuration review (B-D5).
-    for (const path of ['/settings/general', '/settings/email', '/settings/access/members', '/settings/access/roles/new', '/settings/connections', '/settings/mcp', '/settings/plan', '/settings/public-profile']) {
+    for (const path of ['/settings/general', '/settings/email', '/settings/access/members', '/settings/access/roles/new', '/settings/connections', '/settings/mcp', '/settings/plan']) {
       expect(adoptsResolvedLocation(`${ORG}${path}`), path).toBe(true);
     }
-    expect(adoptsResolvedLocation('/settings/account/appearance')).toBe(true);
+    expect(adoptsResolvedLocation('/settings/account/display')).toBe(true);
     // Records with no business noun write the same trail themselves; Custom fields and Secrets wait for the review.
     for (const path of ['/settings/access/roles/r1', '/settings/connections/c1', '/settings/connections/apps/slack', '/settings/secrets', '/settings/custom-fields']) {
       expect(adoptsResolvedLocation(`${ORG}${path}`), path).toBe(false);

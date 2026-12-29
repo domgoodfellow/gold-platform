@@ -38,7 +38,7 @@ test.describe('an owner', () => {
       support: `${base}/support/configuration/queues`,
       field: `${base}/work/configuration`,
       finance: `${base}/settings/payments`,
-      studio: `${base}/settings/branding`,
+      studio: `${base}/settings/domains`,
     };
     for (const segment of LANDINGS) {
       const landed = await resolvesAway(page, base, segment);
@@ -141,7 +141,7 @@ test.describe('an owner', () => {
   test('no sidebar in any workspace links to a configuration landing', async ({ page }) => {
     const { organizationId } = loadDemoContext();
     const base = `/organizations/${organizationId}`;
-    for (const path of ['sales', 'comms', 'support', 'field', 'finance', 'studio', 'ai', 'comms/configuration/calling', 'settings/branding']) {
+    for (const path of ['sales', 'comms', 'support', 'field', 'finance', 'studio', 'ai', 'comms/configuration/calling', 'settings/domains']) {
       await page.goto(`${base}/${path}`);
       const hrefs = await page.locator('[data-slot="sidebar-container"] a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href')!));
       for (const href of hrefs) expect(href, path).not.toMatch(landingHref(base));

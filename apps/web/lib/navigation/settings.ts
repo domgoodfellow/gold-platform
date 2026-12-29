@@ -15,18 +15,14 @@ import { PERSONAL_SECTIONS, personalSettingsHref } from '@/lib/route/personal-se
 const ORGANIZATION: readonly { key: string; label: string; target: string }[] = [
   { key: 'settings-general', label: 'General', target: 'general' },
   { key: 'settings-payments', label: 'Customer payments', target: 'payments' },
-  { key: 'settings-branding', label: 'Branding', target: 'branding' },
   { key: 'settings-domains', label: 'Domains', target: 'domains' },
   { key: 'settings-email', label: 'Email sending', target: 'email' },
   { key: 'settings-features', label: 'Features', target: 'features' },
-  // Advanced: renaming records and reordering workspace pages changes no access or stored names.
-  { key: 'settings-terminology', label: 'Words & navigation', target: 'terminology' },
 ];
 
-/** Access is its own group: who is here, who has been asked, and what each role may do. */
-const ACCESS: readonly { key: string; label: string; view: string }[] = [
-  { key: 'settings-members', label: 'Members', view: 'members' },
-  { key: 'settings-invitations', label: 'Invitations', view: 'invitations' },
+/** People is its own group: who is here (and who has been asked), and what each role may do. */
+const ACCESS: readonly { key: string; label: string; view: string; with?: string }[] = [
+  { key: 'settings-members', label: 'Members', view: 'members', with: 'invitations' },
   { key: 'settings-roles', label: 'Roles & permissions', view: 'roles' },
   { key: 'settings-access-history', label: 'Access history', view: 'history' },
 ];
@@ -45,7 +41,7 @@ export function projectSettingsNav(organizationId: string, gate: ConfigGate): Sh
   const organization = ORGANIZATION.map((spec) => item(organizationId, spec, 'settings-organization', gate)).filter((entry): entry is NavItem => entry !== null);
   const team = configTarget('team');
   const access: NavItem[] = configTargetOffered(team, gate)
-    ? ACCESS.map((spec) => ({ key: spec.key, label: spec.label, href: `/organizations/${organizationId}/${team.path}/${spec.view}`, section: 'settings-access' as const }))
+    ? ACCESS.map((spec) => ({ key: spec.key, label: spec.label, href: `/organizations/${organizationId}/${team.path}/${spec.view}`, section: 'settings-access' as const, ...(spec.with ? { activeHrefs: [`/organizations/${organizationId}/${team.path}/${spec.with}`] } : {}) }))
     : [];
   // Connections, MCP servers and Secrets & keys are three destinations: signing in to an app, registering
   // a server for agents and storing a private value are different jobs with different permissions.
@@ -57,10 +53,10 @@ export function projectSettingsNav(organizationId: string, gate: ConfigGate): Sh
   ].filter((entry): entry is NavItem => entry !== null);
 
   return [
-    { key: 'settings-personal', label: 'Personal', items: personal },
-    { key: 'settings-organization', label: 'Organization', items: organization },
-    { key: 'settings-access', label: 'Access', items: access },
-    { key: 'settings-administration', label: 'Administration', items: administration },
+    { key: 'settings-personal', label: 'You', items: personal },
+    { key: 'settings-organization', label: 'Business', items: organization },
+    { key: 'settings-access', label: 'People', items: access },
+    { key: 'settings-administration', label: 'System', items: administration },
   ].filter((section) => section.items.length > 0) as ShellSection[];
 }
 
@@ -70,7 +66,7 @@ export function defaultSettingsHref(sections: readonly ShellSection[]): string {
 }
 
 /** Path segments under `/organizations/{id}/settings/` that belong to the Settings context. Workspace-owned configuration is deliberately absent. */
-const SETTINGS_SEGMENTS = ['general', 'payments', 'terminology', 'branding', 'domains', 'email', 'features', 'access', 'connections', 'mcp', 'secrets', 'plan', 'organization'];
+const SETTINGS_SEGMENTS = ['general', 'payments', 'domains', 'email', 'features', 'access', 'connections', 'mcp', 'secrets', 'plan', 'organization'];
 
 export function inSettingsContext(pathname: string, organizationId: string): boolean {
   const path = pathname.split(/[?#]/)[0].replace(/\/$/, '');

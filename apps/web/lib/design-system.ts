@@ -21,7 +21,7 @@ export const VISUAL_PRESETS = {
   expressive: { label: 'Expressive', radius: '1rem', elevation: '0 6px 16px rgb(0 0 0 / .12), 0 22px 44px rgb(0 0 0 / .10)', overlay: '0 12px 40px rgb(0 0 0 / .24)', duration: '220ms', feedback: '10%', border: '100%', selected: '8%', control: '0 1px 2px rgb(0 0 0 / .10), 0 4px 10px rgb(0 0 0 / .10)' },
 } as const;
 
-/** Optional application canvas backgrounds; a personal choice, never part of a preset or publication. */
+/** Optional application canvas backgrounds; the business's choice, never part of a preset or publication. */
 export const BACKGROUND_TREATMENTS = ['none', 'gradient', 'grid', 'ambient3d'] as const;
 export type BackgroundTreatment = (typeof BACKGROUND_TREATMENTS)[number];
 
@@ -32,8 +32,11 @@ export type DesignSelection = {
   shape?: Shape;
   motion?: MotionPreference;
 };
-export type PersonalAppearancePreferences = DesignSelection & { appearance?: Appearance; background?: BackgroundTreatment };
-/** Where a business's own app starts (`app_style_settings`); a member's own appearance comes first. */
+/** What an app is drawn with once the business's look and the person's display choices are put together. */
+export type ResolvedAppearance = DesignSelection & { appearance?: Appearance; background?: BackgroundTreatment };
+/** What is a person's own (Settings › Display): comfort, never the business's look (ADR-081). */
+export type PersonalAppearancePreferences = Pick<ResolvedAppearance, 'appearance' | 'density' | 'motion'>;
+/** The one look of a business's app (`app_style_settings`, Studio › App & brand). A member may change only its density. */
 export type OrganizationDesignDefaults = Omit<DesignSelection, 'motion'> & { background?: BackgroundTreatment };
 /** Future Studio-owned, publication-snapshotted website design. Never shell configuration. */
 export type StudioWebsiteDesignOverrides = DesignSelection & {
@@ -41,7 +44,7 @@ export type StudioWebsiteDesignOverrides = DesignSelection & {
   sections?: Readonly<Record<string, DesignSelection>>;
 };
 
-export function resolveDesignSelection(organization: OrganizationDesignDefaults = {}, personal: PersonalAppearancePreferences = {}): PersonalAppearancePreferences {
+export function resolveDesignSelection(organization: OrganizationDesignDefaults = {}, personal: PersonalAppearancePreferences = {}): ResolvedAppearance {
   return Object.fromEntries(Object.entries({ ...organization, ...Object.fromEntries(Object.entries(personal).filter(([, value]) => value !== undefined)) }));
 }
 

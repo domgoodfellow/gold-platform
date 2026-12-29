@@ -83,7 +83,7 @@ type LocationNode = {
 const REDIRECT_AREAS = new Set(['library', 'settings']);
 
 /** Labels for Settings pages the Settings projection does not list. */
-const SETTINGS_LABELS: Readonly<Record<string, string>> = { 'custom-fields': 'Custom fields', 'public-profile': 'Public profile', secrets: 'Secrets & keys', team: 'Access' };
+const SETTINGS_LABELS: Readonly<Record<string, string>> = { 'custom-fields': 'Custom fields', secrets: 'Secrets & keys', team: 'Access' };
 
 /** Outstanding ownership decisions, carried on the location until Batch 3 settles them. */
 const OPEN_TARGETS: Readonly<Record<string, string>> = {
@@ -149,9 +149,12 @@ const LOCATION_METADATA: readonly LocationNode[] = [
   { id: 'record:help-article', scope: 'organization', kind: 'record', pattern: 'help/[slug]', parent: 'area:help', record: 'slug' },
   { id: 'view:help-contact', scope: 'organization', kind: 'view', pattern: 'help/contact', parent: 'area:help', label: 'Contact GildOps Support' },
   { id: 'view:setup-proposal', scope: 'organization', kind: 'view', pattern: 'setup/proposal', parent: 'area:setup', label: 'Proposed setup' },
+  // Studio › App & brand: Look is the page itself, and these are its other two views (ADR-081).
+  { id: 'view:studio-words', scope: 'organization', kind: 'view', pattern: 'studio/app/words', parent: 'area:studio-app', workspace: 'studio', label: 'Words' },
+  { id: 'view:studio-profile', scope: 'organization', kind: 'view', pattern: 'studio/app/profile', parent: 'area:studio-app', workspace: 'studio', label: 'Public profile' },
   // Settings
   { id: 'view:access-members', scope: 'settings', kind: 'view', pattern: 'settings/access/members', parent: 'target:team', label: 'Members' },
-  { id: 'view:access-invitations', scope: 'settings', kind: 'view', pattern: 'settings/access/invitations', parent: 'target:team', label: 'Invitations' },
+  { id: 'view:access-invitations', scope: 'settings', kind: 'view', pattern: 'settings/access/invitations', parent: 'view:access-members', label: 'Invitations' },
   { id: 'view:access-roles', scope: 'settings', kind: 'view', pattern: 'settings/access/roles', parent: 'target:team', label: 'Roles & permissions' },
   { id: 'view:access-history', scope: 'settings', kind: 'view', pattern: 'settings/access/history', parent: 'target:team', label: 'Access history' },
   { id: 'create:role', scope: 'settings', kind: 'create', pattern: 'settings/access/roles/new', parent: 'view:access-roles', label: 'New role' },
@@ -318,10 +321,10 @@ export const RESOLVED_LOCATION_ROUTES: ReadonlySet<string> = new Set([
   'workspace:crm', 'area:pipeline', 'area:opportunity-pipeline', 'area:crm-leads', 'area:opportunities', 'record:opportunity', 'area:follow-ups', 'area:calendar', 'area:crm-search',
   // Settings (A6): `Settings › {Page}` in the bar and no printed title. Custom fields and Secrets keep
   // their own trails until the configuration review (B-D5).
-  'target:general', 'target:payments', 'target:branding', 'target:domains', 'target:email', 'target:features', 'target:terminology',
-  'target:public-profile', 'target:integrations', 'target:plan',
+  'target:general', 'target:payments', 'target:domains', 'target:email', 'target:features',
+  'target:integrations', 'target:plan',
   'view:access-members', 'view:access-invitations', 'view:access-roles', 'view:access-history', 'create:role', 'target:mcp',
-  'personal:profile', 'personal:security', 'personal:appearance',
+  'personal:profile', 'personal:security', 'personal:display',
 ]);
 
 export function adoptsResolvedLocation(pathname: string): boolean {

@@ -29,7 +29,7 @@ describe('first-run personal setup', () => {
 
   it('saves only the navigation the person changed, leaving appearance alone', async () => {
     action.mockResolvedValue({ ok: true });
-    render(<PersonalSetup mode="first-run" appearance={{ preset: 'layered' }} />);
+    render(<PersonalSetup mode="first-run" appearance={{ density: 'compact' }} />);
     await userEvent.click(await screen.findByRole('radio', { name: 'Keep workspaces visible' }));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));

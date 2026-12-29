@@ -16,7 +16,7 @@ test.describe.configure({ mode: 'serial' });
 
 test('brand journey: draft previews, saves, applies to shared controls, stays in its organization, resets', async ({ page }) => {
   const ctx = loadDemoContext();
-  const branding = `/organizations/${ctx.organizationId}/settings/branding`;
+  const branding = `/organizations/${ctx.organizationId}/studio/app`;
 
   await page.goto(branding);
   await expect(page.getByRole('heading', { name: 'Branding', level: 1 })).toBeVisible();
@@ -24,14 +24,14 @@ test('brand journey: draft previews, saves, applies to shared controls, stays in
   // A previous interrupted run may have left a brand saved; start from the platform default.
   if ((await page.getByLabel('Hex value').inputValue()) !== '' || (await page.getByRole('button', { name: 'Use platform default' }).isEnabled())) {
     await page.getByRole('button', { name: 'Use platform default' }).click();
-    await page.getByRole('button', { name: 'Save appearance' }).click();
+    await page.getByRole('button', { name: 'Save look' }).click();
     await expect(page.getByText('Saved.')).toBeVisible();
     await page.reload();
   }
   await shot(page, 'default-desktop');
 
   const preview = page.getByTestId('brand-preview');
-  const save = page.getByRole('button', { name: 'Save appearance' });
+  const save = page.getByRole('button', { name: 'Save look' });
   await expect(save).toBeDisabled();
 
   // Unsaved draft changes the preview and nothing else.
@@ -39,7 +39,7 @@ test('brand journey: draft previews, saves, applies to shared controls, stays in
   await expect(preview).toHaveCSS('--accent', '#2563eb');
   // The shared link variant reads the derived link role, not the neutral foreground.
   await expect(page.getByRole('button', { name: 'View all' })).toHaveCSS('color', 'rgb(37, 99, 235)');
-  expect(await computed(page, 'button:has-text("Save appearance")', 'background-color')).not.toBe('rgb(37, 99, 235)');
+  expect(await computed(page, 'button:has-text("Save look")', 'background-color')).not.toBe('rgb(37, 99, 235)');
 
   // A malformed hex is rejected, not drawn.
   const hex = page.getByLabel('Hex value');
@@ -58,7 +58,7 @@ test('brand journey: draft previews, saves, applies to shared controls, stays in
   // Survives reload; shared controls now carry the accent; body font reaches inherited text.
   await page.reload();
   await expect(page.getByLabel('Hex value')).toHaveValue('#2563eb');
-  expect(await computed(page, 'button:has-text("Save appearance")', 'background-color')).toBe('rgb(37, 99, 235)');
+  expect(await computed(page, 'button:has-text("Save look")', 'background-color')).toBe('rgb(37, 99, 235)');
   expect(await computed(page, '[data-brand] main', 'font-family')).toMatch(/Georgia/);
 
   // Another workspace, same organization: the primary control follows.
@@ -76,7 +76,7 @@ test('brand journey: draft previews, saves, applies to shared controls, stays in
   await page.goto(branding);
   await page.getByRole('button', { name: 'Use platform default' }).click();
   await expect(preview).toHaveCSS('--accent', '#171717');
-  await page.getByRole('button', { name: 'Save appearance' }).click();
+  await page.getByRole('button', { name: 'Save look' }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Hex value')).toHaveValue('');
@@ -87,7 +87,7 @@ test('branding page has no horizontal overflow on a phone and tablet, and previe
   const ctx = loadDemoContext();
   for (const [label, size] of [['phone', { width: 390, height: 844 }], ['tablet', { width: 820, height: 1180 }]] as const) {
     await page.setViewportSize(size);
-    await page.goto(`/organizations/${ctx.organizationId}/settings/branding`);
+    await page.goto(`/organizations/${ctx.organizationId}/studio/app`);
     await page.getByRole('button', { name: 'Violet', exact: true }).click();
     await page.getByRole('button', { name: 'Dark', exact: true }).click();
     await page.getByRole('button', { name: 'Booking page' }).click();
@@ -101,9 +101,9 @@ test('domains owns the booking address and public profile has its own page', asy
   const ctx = loadDemoContext();
   await page.goto(`/organizations/${ctx.organizationId}/settings/domains`);
   await expect(page.getByRole('heading', { name: 'Public booking address' })).toBeVisible();
-  await page.goto(`/organizations/${ctx.organizationId}/settings/public-profile`);
-  await expect(page.getByRole('heading', { name: 'Public profile', level: 1 })).toBeVisible();
+  await page.goto(`/organizations/${ctx.organizationId}/studio/app/profile`);
+  await expect(page.getByRole('navigation', { name: 'App & brand' }).getByRole('link', { name: 'Public profile' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save profile' })).toBeVisible();
-  await page.goto(`/organizations/${ctx.organizationId}/settings/branding`);
+  await page.goto(`/organizations/${ctx.organizationId}/studio/app`);
   await expect(page.getByLabel('Name shown to customers')).toHaveCount(0);
 });

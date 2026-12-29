@@ -92,7 +92,7 @@ describe('the account menu holds what the header no longer does', () => {
 describe('where first-run personal setup may open', () => {
   it('belongs to this business’s own pages only', () => {
     expect(showsSetupStatus(`/organizations/${ORG}/home`, ORG)).toBe(true);
-    expect(showsSetupStatus(`/organizations/${ORG}/settings/branding?x=1`, ORG)).toBe(true);
+    expect(showsSetupStatus(`/organizations/${ORG}/settings/domains?x=1`, ORG)).toBe(true);
     expect(showsSetupStatus(`/organizations/${ORG}/crm/contacts/`, ORG)).toBe(true);
   });
   it('never opens in Administration, on the Setup pages, on account pages or for another business', () => {

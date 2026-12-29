@@ -1,7 +1,6 @@
 import type { Db } from '@/lib/db/types';
 import { DomainError, fromDatabaseError } from '@/lib/domain/errors';
-import { validateAppearance } from '@/lib/domain/identity/appearance';
-import type { OrganizationDesignDefaults } from '@/lib/design-system';
+import { BACKGROUND_TREATMENTS, VISUAL_PRESETS, type OrganizationDesignDefaults } from '@/lib/design-system';
 import { requireActor } from '@/lib/domain/tenancy/actor';
 import { LOGO_MAX_BYTES, LOGO_TYPES } from './logo-rules';
 import { FONT_KEYS, isFontKey, normaliseBrandColour, type FontKey } from './palette';
@@ -227,20 +226,34 @@ export function logoUrl(db: Db, logoPath: string): string {
   return db.storage.from('brand').getPublicUrl(logoPath).data.publicUrl;
 }
 
+const STYLE_CHOICES = {
+  preset: Object.keys(VISUAL_PRESETS), density: ['compact', 'comfortable'], shape: ['square', 'rounded', 'soft'], background: BACKGROUND_TREATMENTS,
+} as const;
+
+/** Closed values only; absence is the platform's own look. */
+function validateAppStyle(input: object): OrganizationDesignDefaults {
+  const output: Record<string, string> = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (value === undefined || value === null) continue;
+    if (!Object.hasOwn(STYLE_CHOICES, key) || !(STYLE_CHOICES[key as keyof typeof STYLE_CHOICES] as readonly unknown[]).includes(value)) throw new DomainError('Choose a supported app style.', 'brand.app_style_invalid');
+    output[key] = value as string;
+  }
+  return output;
+}
+
 /**
- * Where the look of this business's own app starts. A member's Appearance comes first
- * (`resolveDesignSelection`). A style that cannot be read is the platform's: how an app looks is
+ * The look of this business's own app, for everybody in it (ADR-081). A style that cannot be read is the platform's: how an app looks is
  * never a reason for it not to open.
  */
 export async function getAppStyle(db: Db, input: { organizationId: string }): Promise<OrganizationDesignDefaults> {
   const { data, error } = await db.from('app_style_settings').select('preset, density, shape, background').eq('organization_id', input.organizationId).maybeSingle();
-  return error || !data ? {} : validateAppearance(data);
+  return error || !data ? {} : validateAppStyle(data);
 }
 
 /** `organization.manage`, like the brand; the database decides. */
 export async function setAppStyle(db: Db, input: { organizationId: string; style: OrganizationDesignDefaults }): Promise<void> {
   await requireActor(db);
-  const { preset, density, shape, background } = validateAppearance(input.style);
+  const { preset, density, shape, background } = validateAppStyle(input.style);
   const { error } = await db.rpc('set_app_style', { p_organization_id: input.organizationId, p_preset: preset ?? '', p_density: density ?? '', p_shape: shape ?? '', p_background: background ?? '' });
   if (!error) return;
   if (error.code === '42501') throw new DomainError('You cannot change how this business looks.', 'brand.forbidden');

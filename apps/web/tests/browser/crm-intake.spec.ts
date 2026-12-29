@@ -6,7 +6,8 @@ import { config as loadEnv } from 'dotenv';
 import { loadDemoContext, OWNER_STORAGE_STATE, COLLEAGUE_STORAGE_STATE } from './helpers';
 import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
 import { createContact } from '../../lib/domain/contacts/contacts';
-import { resetAppearance, saveAppearance } from '../../lib/domain/identity/appearance';
+import { setAppStyle } from '../../lib/domain/branding/brand';
+import { saveAppearance } from '../../lib/domain/identity/appearance';
 import { chooseOption, selectedLabel } from './select-field';
 
 /**
@@ -32,7 +33,7 @@ test.describe.serial('Add contacts intake', () => {
     const login = await owner.auth.signInWithPassword({ email: context.ownerEmail, password: DEMO_PASSWORD }); if (login.error) throw login.error;
     pg = new Client(process.env.SUPABASE_DB_URL); await pg.connect();
   });
-  test.afterAll(async () => { await resetAppearance(owner).catch(() => undefined); await pg?.end(); });
+  test.afterAll(async () => { await saveAppearance(owner, {}).catch(() => undefined); await setAppStyle(owner, { organizationId: organizationId, style: {} }).catch(() => undefined); await pg?.end(); });
 
   test.describe('owner', () => {
     test.use({ storageState: OWNER_STORAGE_STATE });
@@ -185,12 +186,13 @@ test.describe.serial('Add contacts intake', () => {
       expect(links.rows[0].n).toBe(2);
     });
 
-    test('the dialog follows the person’s Appearance preferences', async ({ page }) => {
+    test('the dialog follows the business’s look and the person’s display', async ({ page }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width: 1440, height: 900 });
       const measured: Record<string, { radius: string; background: string; appearance: string | null }> = {};
-      for (const [name, preference] of [['minimal-square-light', { appearance: 'light', preset: 'minimal', density: 'compact', shape: 'square' }], ['expressive-soft-dark', { appearance: 'dark', preset: 'expressive', density: 'comfortable', shape: 'soft', motion: 'reduced' }]] as const) {
-        await saveAppearance(owner, preference);
+      for (const [name, display, style] of [['minimal-square-light', { appearance: 'light', density: 'compact' }, { preset: 'minimal', shape: 'square' }], ['expressive-soft-dark', { appearance: 'dark', density: 'comfortable', motion: 'reduced' }, { preset: 'expressive', shape: 'soft' }]] as const) {
+        await saveAppearance(owner, display);
+        await setAppStyle(owner, { organizationId, style });
         await page.goto(`/organizations/${organizationId}/crm`);
         const intake = await openIntake(page);
         await intake.getByRole('button', { name: /Create manually/ }).click();
@@ -204,7 +206,7 @@ test.describe.serial('Add contacts intake', () => {
       expect(measured['expressive-soft-dark'].appearance).toBe('dark');
       expect(measured['minimal-square-light'].radius).not.toBe(measured['expressive-soft-dark'].radius);
       expect(measured['minimal-square-light'].background).not.toBe(measured['expressive-soft-dark'].background);
-      await resetAppearance(owner);
+      await saveAppearance(owner, {}); await setAppStyle(owner, { organizationId: organizationId, style: {} });
     });
   });
 

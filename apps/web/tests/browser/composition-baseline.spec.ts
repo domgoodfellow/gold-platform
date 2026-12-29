@@ -181,7 +181,7 @@ const contractPaths = [
   'support', 'support/cases', 'support/queues', 'support/service-levels', 'support/reports',
   'marketing', 'marketing/campaigns', 'crm/leads', 'marketing/audiences', 'marketing/performance',
   'library/files', 'library/sources', 'library/collections', 'library/knowledge', 'library/media', 'library/templates', 'library/trash',
-  'settings/general', 'settings/access/members', 'settings/access/roles', 'settings/access/invitations', 'settings/access/history', 'settings/branding', 'settings/email', 'settings/domains', 'settings/features', 'settings/payments', 'settings/plan', 'settings/public-profile', 'settings/terminology', 'settings/connections', 'settings/mcp', 'settings/secrets',
+  'settings/general', 'settings/access/members', 'settings/access/roles', 'settings/access/invitations', 'settings/access/history', 'studio/app', 'settings/email', 'settings/domains', 'settings/features', 'settings/payments', 'settings/plan', 'studio/app/profile', 'studio/app/words', 'settings/connections', 'settings/mcp', 'settings/secrets',
   'support/configuration/queues', 'support/configuration/service-levels',
 ];
 

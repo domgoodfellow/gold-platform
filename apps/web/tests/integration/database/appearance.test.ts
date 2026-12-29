@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { getAppearance, saveAppearance, resetAppearance } from '@/lib/domain/identity/appearance';
+import { getAppearance, saveAppearance } from '@/lib/domain/identity/appearance';
 import type { Db } from '@/lib/db/types';
 
 const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
@@ -22,24 +22,21 @@ beforeAll(async () => {
 });
 afterAll(async () => { for (const id of ids) await admin.auth.admin.deleteUser(id); });
 
-it('has no automatic row; persists across sessions and resets by deleting overrides', async () => {
+it('has no automatic row; persists across sessions and clears a choice by leaving it out', async () => {
   expect(await getAppearance(owner as Db)).toEqual({});
   expect((await owner.from('account_appearance_preferences').select()).data).toEqual([]);
-  await saveAppearance(owner as Db, { appearance: 'dark', preset: 'expressive', density: 'compact', shape: 'soft', motion: 'reduced' });
+  await saveAppearance(owner as Db, { appearance: 'dark', density: 'compact', motion: 'reduced' });
   const fresh = client(); await fresh.auth.signInWithPassword({ email, password });
-  expect(await getAppearance(fresh as Db)).toEqual({ appearance: 'dark', preset: 'expressive', density: 'compact', shape: 'soft', motion: 'reduced' });
-  await resetAppearance(owner as Db);
-  expect((await fresh.from('account_appearance_preferences').select()).data).toEqual([]);
+  expect(await getAppearance(fresh as Db)).toEqual({ appearance: 'dark', density: 'compact', motion: 'reduced' });
+  await saveAppearance(owner as Db, {});
+  expect(await getAppearance(fresh as Db)).toEqual({ appearance: 'system' });
 });
-it('stores the background treatment as a personal preference and refuses an unknown one', async () => {
-  expect(await saveAppearance(owner as Db, { background: 'ambient3d' })).toMatchObject({ background: 'ambient3d' });
-  expect(await getAppearance(owner as Db)).toMatchObject({ background: 'ambient3d' });
-  expect((await other.from('account_appearance_preferences').select('background').eq('user_id', ids[0])).data).toEqual([]);
+it('never writes or reads the business’s look from a person’s row (ADR-081)', async () => {
+  await expect(saveAppearance(owner as Db, { background: 'grid' })).rejects.toMatchObject({ code: 'identity.appearance_invalid' });
+  // A look an account saved before those choices left it is ignored, not an error.
+  expect((await owner.from('account_appearance_preferences').update({ preset: 'expressive', background: 'grid' }).eq('user_id', ids[0])).error).toBeNull();
+  expect(await getAppearance(owner as Db)).toEqual({ appearance: 'system' });
   expect((await owner.from('account_appearance_preferences').update({ background: 'video' }).eq('user_id', ids[0])).error).not.toBeNull();
-  await expect(saveAppearance(owner as Db, { background: 'video' })).rejects.toMatchObject({ code: 'identity.appearance_invalid' });
-  await saveAppearance(owner as Db, { preset: 'minimal' });
-  expect(await getAppearance(owner as Db)).toEqual({ appearance: 'system', preset: 'minimal' });
-  await resetAppearance(owner as Db);
 });
 it('enforces own-account read/insert/update/delete and immutable owner under real RLS', async () => {
   await saveAppearance(owner as Db, { appearance: 'light' });

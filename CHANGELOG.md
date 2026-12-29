@@ -34,6 +34,12 @@ Entries describe the product or operational change, not every file touched.
 
 ## 2026-12-28
 
+- **How a business looks is all in Studio.** App & brand now has Look, Words and Public profile; Branding, Words & navigation and Appearance are gone from Settings. Old links still arrive.
+- **One look per business.** Style, corners and background are set once for everyone. Each person keeps light or dark, density, motion and their sidebar in Settings → Display.
+- **Words show as you type them**, on a picture of your sidebar. Pages can be renamed, not reordered.
+- **The sidebar can be hidden completely.** Settings → Display → When the sidebar is closed. In All destinations, a workspace's name now opens its dashboard.
+- **Email, password and booking address change in a dialog**, one step at a time. Country, language and time zone are lists to pick from.
+- **Settings is grouped as You, Business, People and System**, with Invitations beside Members.
 - **Leads shows every lead.** CRM → Leads lists every contact marked Lead, however they arrived, with new website enquiries above them. Add or import leads there. Past enquiries are under Enquiries.
 - **Mark many contacts at once.** Tick contacts, or filter Contacts or Leads, and use Mark as… to set a lifecycle or temperature for all of them. Database update `20261228140000`; apply it before deploying.
 - **Filter by industry, province and source status.** Each is offered when the business has that field.

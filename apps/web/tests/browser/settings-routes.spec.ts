@@ -31,24 +31,32 @@ test.describe('canonical Settings routes', () => {
       };
       for (const [name, path, heading] of [
         ['Members', 'access/members', 'Members'],
-        ['Invitations', 'access/invitations', 'Invitations'],
         ['Roles & permissions', 'access/roles', 'Roles & permissions'],
         ['Access history', 'access/history', 'Access history'],
         ['Connections', 'connections', 'Connections'],
         ['MCP servers', 'mcp', 'MCP servers'],
         ['Secrets & keys', 'secrets', 'Secrets & keys'],
         ['Plan & usage', 'plan', 'Plan & usage'],
-        ['Branding', 'branding', 'Branding'],
+        ['Domains', 'domains', 'Domains'],
       ] as const) {
         await open(name);
         await expect(page).toHaveURL(`${root}/${path}`);
         await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
-        // Access pages, Connections, MCP servers and Secrets & keys are sidebar destinations; no tab strip repeats them.
+        // Roles, Connections, MCP servers and Secrets & keys are sidebar destinations; no tab strip repeats them.
         await expect(page.getByRole('navigation', { name: 'Access views' })).toHaveCount(0);
         await expect(page.getByRole('navigation', { name: 'Connections views' })).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       }
       await page.screenshot({ path: testInfo.outputPath(`settings-${viewport.width}.png`), fullPage: true });
+
+      // What left Settings still arrives (ADR-081), and Invitations is Members' second view.
+      for (const [old, path] of [['branding', 'studio/app'], ['terminology', 'studio/app/words'], ['public-profile', 'studio/app/profile']]) {
+        await page.goto(`${root}/${old}`);
+        await expect(page).toHaveURL(root.replace(/settings$/, path));
+      }
+      await page.goto(`${root}/access/members`);
+      await page.getByRole('navigation', { name: 'Members' }).getByRole('link', { name: /^Invitations/ }).click();
+      await expect(page).toHaveURL(`${root}/access/invitations`);
 
       // The old MCP address under Connections lands on MCP servers.
       await page.goto(`${root}/connections/mcp`);
@@ -56,6 +64,7 @@ test.describe('canonical Settings routes', () => {
 
       // Account is the person's own, reached from the same sidebar.
       await open('Security & sign-in');
+      await page.getByRole('button', { name: 'Change password', exact: true }).click();
       await expect(page.getByLabel('Current password', { exact: true })).toBeVisible();
       await page.getByLabel('Current password', { exact: true }).fill('incorrect password');
       await page.getByLabel('New password', { exact: true }).fill('a candidate password never installed');

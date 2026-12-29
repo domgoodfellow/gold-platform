@@ -3,7 +3,7 @@
 **Date:** 2026-12-20
 **Status:** Accepted (owner work order "Sidebar navigation, pointer interaction and account-menu cleanup", 2026-12-20)
 **Supersedes:** ADR-063 point 5, only "the account menu in an organization carries the same *Layout in this browser* choice"; ADR-063 point 9, only "the account menu makes immediate adjustments for this browser only"; ADR-064 point 2, only "the continuous layout is offered as *Layout in this browser* only"
-**Superseded by:** None
+**Superseded by:** ADR-081, in part
 
 ## Context
 

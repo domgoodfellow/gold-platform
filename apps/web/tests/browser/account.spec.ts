@@ -50,16 +50,17 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 1024, height: 90
       await expect(page.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
       await page.reload();
       await expect(city).toHaveValue(`Kyoto ${viewport.width}`);
-      await expect(page.getByRole('button', { name: 'Send email verification code' })).toBeVisible();
-      await expect(page.getByLabel('New email address')).toBeVisible();
+      await expect(page.getByLabel('New email address')).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Security & sign-in', exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.screenshot({ path: testInfo.outputPath(`profile-${viewport.width}.png`), fullPage: true });
-      for (const heading of ['Contact information', 'Regional preferences', 'Email verification / change email']) {
+      for (const heading of ['Contact information', 'Regional preferences', 'Sign-in email']) {
         const section = page.getByRole('region', { name: heading, exact: true });
         await section.screenshot({ path: testInfo.outputPath(`${heading.split(' ')[0].toLowerCase()}-${viewport.width}.png`) });
       }
-      await page.getByRole('button', { name: 'Change email address', exact: true }).click({ trial: true });
+      await page.getByRole('button', { name: 'Change sign-in email', exact: true }).click();
+      await expect(page.getByRole('dialog').getByRole('button', { name: 'Send code', exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
       expect(errors).toEqual([]);
     } finally {
       await city.fill(original);

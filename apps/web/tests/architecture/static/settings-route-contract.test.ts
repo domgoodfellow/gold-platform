@@ -62,7 +62,6 @@ describe('canonical Settings route contract', () => {
   it('names Settings once in the global bar and gives each destination its own title', () => {
     for (const [file, title] of [
       ['app/organizations/[organizationId]/settings/general/page.tsx', 'title="General"'],
-      ['app/organizations/[organizationId]/settings/branding/page.tsx', 'title="Branding"'],
       ['app/organizations/[organizationId]/settings/domains/page.tsx', 'title="Domains"'],
       ['app/organizations/[organizationId]/settings/features/page.tsx', 'title="Features"'],
       ['features/settings/plan-usage-screen.tsx', 'title="Plan & usage"'],
@@ -107,7 +106,6 @@ describe('Settings is one contextual sidebar, not a landing page or a directory'
 
   it('no detail page under Settings renders the retired global scope tab bar', () => {
     const pages = [
-      'app/organizations/[organizationId]/settings/branding/page.tsx',
       'app/organizations/[organizationId]/settings/general/page.tsx',
       'app/organizations/[organizationId]/settings/custom-fields/page.tsx',
       'app/organizations/[organizationId]/settings/features/page.tsx',
@@ -141,12 +139,12 @@ describe('Settings is one contextual sidebar, not a landing page or a directory'
     }
   });
 
-  it('Access has sidebar destinations with no local tab strip, and Account keeps Profile/Security', () => {
+  it('Access has sidebar destinations, with Invitations a view of Members, and Account keeps Profile/Security', () => {
     const access = read('features/team/access-page.tsx');
-    expect(access).not.toContain('<ViewNav');
+    expect(access).toContain('<ViewNav label="Members"');
     const nav = read('lib/navigation/settings.ts');
     expect(nav).toContain("label: 'Members', view: 'members'");
-    expect(nav).toContain("label: 'Invitations', view: 'invitations'");
+    expect(nav).not.toContain("label: 'Invitations'");
     expect(nav).toContain("label: 'Roles & permissions', view: 'roles'");
     expect(nav).toContain("label: 'Access history', view: 'history'");
 

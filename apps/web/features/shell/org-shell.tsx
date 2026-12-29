@@ -10,7 +10,7 @@ import { SIDEBAR_HEADER_HEIGHT } from '@/components/layout/workspace-geometry';
 import { WorkspaceShell } from '@/components/layout/workspace-shell';
 import { AccountMenu } from '@/components/navigation/account-menu';
 import { SettingsNav } from '@/components/navigation/settings-nav';
-import { NavigationLink } from '@/components/navigation/navigation-sample';
+import { NavigationLink, useNavigationSample } from '@/components/navigation/navigation-sample';
 import { inSettingsContext, type SettingsSearchItem } from '@/lib/navigation/settings';
 import type { SerializedLocationAccess } from '@/lib/route/page-location';
 import { lastAppPathKey } from '@/lib/route/app-return';
@@ -337,22 +337,35 @@ function WorkspaceHeading({ workspace, label, switcher }: { workspace: NavItem; 
 }
 
 /**
- * One workspace in the continuous layout: a plain heading naming the workspace, then its pages. The
- * heading is a label over its list, never a control: no link, chevron, hover or selected state. On
- * the collapsed rail the heading has no room: it is visually hidden (still the group's name), and a
- * rule with equal space on each side separates one workspace's glyphs from the next. Nothing of the
- * heading or the rule overlaps a row, so every row's whole box is its own link.
+ * One workspace in the continuous layout: its name, which opens the workspace's Dashboard, then its
+ * pages. A workspace whose Dashboard the person does not have keeps a plain heading. On the collapsed
+ * rail the name has no room, so the heading is visually hidden (still the group's name), the
+ * first glyph opens the Dashboard (one glyph for every workspace's, since a workspace's own would repeat
+ * one of its pages'), and a rule separates one workspace from the next. Nothing of
+ * the heading or the rule overlaps a row, so every row's whole box is its own link.
  */
-function ContinuousGroupSection({ group, active }: { group: ContinuousGroup; active: string | null }) {
+function ContinuousGroupSection({ group, active, current }: { group: ContinuousGroup; active: string | null; /** Whether this workspace's Dashboard is the page on screen. */ current: boolean }) {
   const id = `${useId()}-heading`;
+  const sidebar = useSidebar();
+  const sample = useNavigationSample();
+  const rail = !sample && !sidebar.isMobile && sidebar.state === 'collapsed';
   // The space above a heading follows the personal density's page gap (16px by default).
   return (
     <SidebarGroup role="group" aria-labelledby={id} data-continuous-group={group.key} className="pt-[var(--page-gap,1rem)] pb-0 group-data-[collapsible=icon]:mt-1.5 group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-sidebar-border group-data-[collapsible=icon]:pt-1.5">
-      <SidebarGroupLabel asChild variant="section">
-        <h2 id={id}>{group.label}</h2>
-      </SidebarGroupLabel>
+      {group.href && !rail ? (
+        <h2 id={id}>
+          <SidebarGroupLabel asChild variant="section" className="min-h-8 w-full pb-0 hover:bg-sidebar-accent max-md:min-h-11 aria-[current=page]:bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] dark:aria-[current=page]:bg-[color-mix(in_srgb,var(--accent)_14%,transparent)]">
+            <NavigationLink href={group.href} aria-current={current ? 'page' : undefined}>{group.label}</NavigationLink>
+          </SidebarGroupLabel>
+        </h2>
+      ) : (
+        <SidebarGroupLabel asChild variant="section">
+          <h2 id={id}>{group.label}</h2>
+        </SidebarGroupLabel>
+      )}
       <SidebarGroupContent>
         <SidebarMenu>
+          {group.href && rail ? <NavRow item={{ key: 'workspace-dashboard', label: `${group.label} dashboard`, href: group.href, section: 'workspaces' }} active={current ? 'workspace-dashboard' : null} /> : null}
           {group.items.map((item) => (
             <NavRow key={item.key} item={item} active={active} />
           ))}
@@ -391,7 +404,7 @@ export function OrgNav({ sections, organizationId, layout = 'contextual', pathna
     .map((section) => ({ ...section, label: section.key === 'home' ? 'Workspaces' : section.label, items: section.items.filter((item) => !['home', 'calendar', 'library'].includes(item.key)) }))
     .filter((section) => section.items.length);
   const active = flowing
-    ? flowing.overview ? home?.key ?? null : activeItemKey([...sections.filter((section) => section.key === 'home'), ...flowing.groups.map((group) => ({ key: 'workspaces' as const, label: null, items: group.items })), { key: 'administration', label: null, items: flowing.administration }], pathname)
+    ? flowing.overview ? null : activeItemKey([...sections.filter((section) => section.key === 'home'), ...flowing.groups.map((group) => ({ key: 'workspaces' as const, label: null, items: group.items })), { key: 'administration', label: null, items: flowing.administration }], pathname)
     : activeItemKey([...sections.filter((section) => section.key === 'home'), ...navigation], pathname);
   const switcher = context ? workspaceSwitcher(sections, pathname, layout) : undefined;
   const { setOpenMobile } = useSidebar();
@@ -428,7 +441,7 @@ export function OrgNav({ sections, organizationId, layout = 'contextual', pathna
       <PrimaryNavigation organizationId={organizationId} home={home} calendar={calendar} library={library} active={active} />
       {navigation.map(group)}
       {flowing ? <>
-        {flowing.groups.map((workspace) => <ContinuousGroupSection key={workspace.key} group={workspace} active={active} />)}
+        {flowing.groups.map((workspace) => <ContinuousGroupSection key={workspace.key} group={workspace} active={active} current={flowing.overview === workspace.key} />)}
         {flowing.administration.length ? (
           <SidebarGroup className="border-t border-sidebar-border">
             <SidebarMenu>{flowing.administration.map((item) => <NavRow key={item.key} item={{ ...item, destinations: undefined }} active={active} />)}</SidebarMenu>
@@ -445,7 +458,7 @@ export type { SwitchableOrganization };
 /**
  * The whole operator sidebar: identity and context switching in the header, Setup (while it
  * applies) and the projected sections in the content, the account menu in the footer.
- * `collapsible="icon"` and everything collapse-related is `Sidebar`'s own state, shared with every
+ * `collapsible="icon"` (nothing at all where the person hides a closed sidebar) and everything collapse-related is `Sidebar`'s own state, shared with every
  * other workspace shell rather than a second, `localStorage`-backed implementation beside it. On a phone
  * the same sidebar is the Menu: its own Sheet, opened from the right (`mobileSide`), drawing these same sections.
  */
@@ -467,7 +480,7 @@ export function OrgSidebar({
   ...props
 }: {
   organizationId: string;
-  /** This person's resolved layout (ADR-063): which arrangement draws. It is chosen in Settings › Appearance › Sidebar navigation. */
+  /** This person's resolved layout (ADR-063): which arrangement draws. It is chosen in Settings › Display. */
   navigation?: NavigationPreference;
   displayName?: string;
   /** True while the business is in SETUP: the switcher says so, quietly, beneath its name. */

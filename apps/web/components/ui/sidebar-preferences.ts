@@ -1,11 +1,13 @@
 /**
- * The sidebar's two browser-held preferences, readable on the server so the first render matches
- * what the browser will show. Neither holds anything about the account: one is a layout choice,
- * the other the device's viewport class.
+ * The sidebar's browser-held preferences, readable on the server so the first render matches
+ * what the browser will show. None holds anything about the account: two are layout choices, the
+ * other the device's viewport class.
  */
 
 /** The desktop preference: "true" (docked, expanded) or "false" (icon rail). Written only by an explicit desktop choice. */
 export const SIDEBAR_COOKIE_NAME = "sidebar_state"
+/** What a closed sidebar leaves on screen: "hidden" (nothing) or the icon rail when absent. Chosen in Settings › Display. */
+export const SIDEBAR_CLOSED_COOKIE_NAME = "sidebar_closed"
 /** The viewport class last seen in this browser. */
 export const SIDEBAR_VIEWPORT_COOKIE_NAME = "sidebar_viewport"
 
@@ -16,7 +18,10 @@ export const SIDEBAR_VIEWPORT_COOKIE_NAME = "sidebar_viewport"
  */
 export type SidebarViewport = "phone" | "tablet" | "desktop"
 
-export type SidebarPreferences = { open: boolean; viewport: SidebarViewport }
+/** `icons` keeps the icon rail; `hidden` gives the page the whole width, and the header's control brings the sidebar back. */
+export type SidebarClosed = "icons" | "hidden"
+
+export type SidebarPreferences = { open: boolean; viewport: SidebarViewport; closed?: SidebarClosed }
 
 export const TABLET_MIN_WIDTH = 768
 export const DESKTOP_MIN_WIDTH = 1280
@@ -35,9 +40,10 @@ export function recordViewportClass(viewport: SidebarViewport = viewportForWidth
 }
 
 /** Reads raw cookie values; anything missing or unrecognised falls back to an expanded desktop. */
-export function sidebarPreferences(open: string | undefined, viewport: string | undefined): SidebarPreferences {
+export function sidebarPreferences(open: string | undefined, viewport: string | undefined, closed?: string): SidebarPreferences {
   return {
     open: open !== "false",
     viewport: viewport === "phone" || viewport === "tablet" ? viewport : "desktop",
+    closed: closed === "hidden" ? "hidden" : "icons",
   }
 }

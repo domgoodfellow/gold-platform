@@ -6,13 +6,13 @@ import { DomainError } from '@/lib/domain/errors';
 import { changePassword } from '@/lib/domain/identity/credentials';
 import { requestEmailChange, requestEmailChangeProof, updatePersonalProfile } from '@/lib/domain/identity/profile';
 import { requireActor } from '@/lib/domain/tenancy/actor';
-import { saveAppearance, resetAppearance } from '@/lib/domain/identity/appearance';
+import { saveAppearance } from '@/lib/domain/identity/appearance';
 import type { PersonalAppearancePreferences } from '@/lib/design-system';
 
-export async function updateAppearanceAction(input: unknown, reset = false): Promise<{ selection?: PersonalAppearancePreferences; error?: string }> {
+export async function updateAppearanceAction(input: unknown): Promise<{ selection?: PersonalAppearancePreferences; error?: string }> {
   try {
     const db = await getDb();
-    const selection = reset ? await resetAppearance(db) : await saveAppearance(db, input);
+    const selection = await saveAppearance(db, input);
     revalidatePath('/', 'layout');
     return { selection };
   } catch (error) {
@@ -29,7 +29,7 @@ async function perform(work: () => Promise<void>, message: string): Promise<Acco
     revalidatePath('/settings/account', 'layout');
     return { error: null, message };
   } catch (error) {
-    if (error instanceof DomainError) return { error: error.message };
+    if (error instanceof DomainError) return { error: error.message, ...(error.code === 'identity.password_code_required' ? { needsCode: true } : {}) };
     throw error;
   }
 }

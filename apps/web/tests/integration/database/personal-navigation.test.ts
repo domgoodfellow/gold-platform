@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { getAccountPreferences, getAppearance, resetAppearance, saveAppearance, saveNavigationDefault } from '@/lib/domain/identity/appearance';
+import { getAccountPreferences, getAppearance, saveAppearance, saveNavigationDefault } from '@/lib/domain/identity/appearance';
 import { readPersonalSetup, recordPersonalSetup } from '@/lib/domain/identity/personal-setup';
 import type { Db } from '@/lib/db/types';
 
@@ -34,17 +34,15 @@ it('saves the navigation default without changing the look, and follows the acco
   expect((await getAccountPreferences(fresh as Db)).navigationLayout).toBe('unified');
 });
 
-it('keeps the navigation default through appearance saves and resets, and refuses an unknown layout', async () => {
+it('keeps the navigation default through appearance saves, and refuses an unknown layout', async () => {
   await saveAppearance(owner as Db, { density: 'compact' });
   expect((await getAccountPreferences(owner as Db)).navigationLayout).toBe('unified');
-  await resetAppearance(owner as Db);
+  await saveAppearance(owner as Db, {});
   expect(await getAppearance(owner as Db)).toEqual({ appearance: 'system' });
   expect((await getAccountPreferences(owner as Db)).navigationLayout).toBe('unified');
   expect((await owner.from('account_appearance_preferences').update({ navigation_layout: 'sideways' }).eq('user_id', ids[0])).error).not.toBeNull();
-  // With no navigation default left, a reset leaves no row at all, as before.
   await saveNavigationDefault(owner as Db, null);
-  await resetAppearance(owner as Db);
-  expect((await owner.from('account_appearance_preferences').select()).data).toEqual([]);
+  expect((await getAccountPreferences(owner as Db)).navigationLayout).toBeNull();
 });
 
 it('never lets another account read or change it', async () => {

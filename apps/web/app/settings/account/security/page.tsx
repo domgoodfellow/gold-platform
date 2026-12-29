@@ -1,7 +1,7 @@
 import { SettingsPageHeader } from '@/features/settings/settings-page-frame';
 import { CardSection } from '@/components/surfaces/card';
 import { Hint } from '@/components/controls/inputs';
-import { ChangePasswordForm } from '@/features/account/change-password-form';
+import { ChangePasswordDialog } from '@/features/account/change-password-form';
 import { AccountSectionNav } from '@/features/account/account-section-nav';
 import { PersonalSettingsShell } from '@/features/account/personal-settings-shell';
 
@@ -22,12 +22,8 @@ export default async function SecurityPage({ searchParams }: PageProps<'/setting
               {signInMethods.map((method) => <li key={method}>{method === 'email' ? 'Email and password' : method === 'google' ? 'Google' : method}</li>)}
             </ul>
           </CardSection>
-          <CardSection title="Password">
-            {hasPassword ? (
-              <ChangePasswordForm />
-            ) : (
-              <Hint className="mt-2">Manage your password with the service you sign in with, such as Google.</Hint>
-            )}
+          <CardSection title="Password" action={hasPassword ? <ChangePasswordDialog /> : undefined}>
+            {hasPassword ? null : <Hint className="mt-2">Manage your password with the service you sign in with, such as Google.</Hint>}
           </CardSection>
         </div>
       )}

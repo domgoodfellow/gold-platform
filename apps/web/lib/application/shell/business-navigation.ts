@@ -8,15 +8,20 @@ export function businessDestinations(input:ShellInput) {
   for(const key of ['follow-ups']) {const area=AREAS.find(area=>area.segment===key)!;if(areaAvailable(key,{enabled:input.enabledModules,capabilities:input.capabilities,featureAvailability:input.featureAvailability,schedulableWork:input.schedulableWork}))eligible.push(area);}
   return eligible.map(area=>({key:area.segment,label:HOME_LABELS[area.segment]??area.label,href:areaHref(input.organizationId,area.segment),workspace:WORKSPACES.find(workspace=>workspace.key===area.workspace)?.label??'Organization'}));
 }
-/** Business vocabulary decorates the canonical hierarchy; it never replaces workspace ownership. */
-export function projectBusinessNavigation(input: ShellInput, profile: BusinessProfile | null): ShellSection[] {
-  const rank = new Map((profile?.navigation ?? []).map((key, index) => [key, index]));
-  const ordered = (items: NavItem[]) => [...items].sort((a, b) => (rank.get(a.key) ?? Infinity) - (rank.get(b.key) ?? Infinity));
+/**
+ * The projection with the business's own words on it. It renames and nothing else: order, ownership
+ * and what a person may open stay the projection's (ADR-081).
+ */
+export function decorateBusinessNavigation(sections: readonly ShellSection[], profile: BusinessProfile | null): ShellSection[] {
   const decorate = (item: NavItem): NavItem => ({
     ...item,
     label: item.key.startsWith('workspace-') ? item.label : profile?.labels[item.key] ?? (item.key === 'customers' ? profile?.nouns.customer?.plural ?? item.label : businessLabel(profile, item.label)),
-    ...(item.destinations ? { destinations: item.key === 'workspace-crm' ? item.destinations.map(decorate) : [...item.destinations.filter(child => child.key === 'workspace-dashboard'), ...ordered(item.destinations.filter(child => child.key !== 'workspace-dashboard'))].map(decorate) } : {}),
+    ...(item.destinations ? { destinations: item.destinations.map(decorate) } : {}),
     ...(item.children ? { children: item.children.map(decorate) } : {}),
   });
-  return projectShell(input).map(section => ({ ...section, items: section.items.map(decorate) }));
+  return sections.map(section => ({ ...section, items: section.items.map(decorate) }));
+}
+
+export function projectBusinessNavigation(input: ShellInput, profile: BusinessProfile | null): ShellSection[] {
+  return decorateBusinessNavigation(projectShell(input), profile);
 }

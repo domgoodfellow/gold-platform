@@ -2,17 +2,18 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { NavigationSettings } from '@/features/account/navigation-settings';
 import type { NavigationPreference } from '@/lib/navigation/layout-preference';
 import { chooseOption } from '../support/select-field';
 
 /**
- * ADR-068: Settings › Appearance › Sidebar navigation is the one place the sidebar's arrangement is
+ * ADR-068: Settings › Display › Sidebar navigation is the one place the sidebar's arrangement is
  * chosen. The account default and this browser's choice stay apart; stored values are unchanged.
  */
 const action = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ usePathname: () => '/settings/account/appearance', useRouter: () => ({ refresh }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/settings/account/display', useRouter: () => ({ refresh }) }));
 vi.mock('@/features/account/navigation-actions', () => ({ saveNavigationAction: action, finishPersonalSetupAction: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 beforeEach(() => {
@@ -86,5 +87,16 @@ describe('Sidebar navigation settings', () => {
     expect(await screen.findByText('Unable to save your navigation. Your choices remain unsaved.')).toBeInTheDocument();
     expect(defaults().getByRole('radio', { name: 'Keep workspaces visible' })).toBeChecked();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('hides a closed sidebar completely in this browser, without an account write', async () => {
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })) });
+    render(<SidebarProvider><NavigationSettings preference={{ layout: 'continuous', accountDefault: null, browserOverride: null }} appearance={{}} /></SidebarProvider>);
+    await chooseOption(screen.getByRole('combobox', { name: 'When the sidebar is closed' }), 'Hide it completely');
+    expect(document.cookie).not.toContain('sidebar_closed=hidden');
+    await userEvent.click(screen.getByRole('button', { name: 'Save navigation' }));
+    expect(document.cookie).toContain('sidebar_closed=hidden');
+    expect(action).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Save navigation' })).toBeDisabled();
   });
 });

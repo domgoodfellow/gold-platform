@@ -553,7 +553,7 @@ export const CONFIG_TARGETS: readonly ConfigTarget[] = [
   // How this business's own customers pay it (ADR-037) — never what it pays GildOps, which is Plan & usage.
   { key: 'payments', scope: 'organization', path: 'settings/payments', entitledBy: 'finance-payments', permission: ['organization.manage'] },
   // The versioned business words and workspace page labels (business profile); Setup edits the same record.
-  { key: 'terminology', scope: 'organization', path: 'settings/terminology', permission: ['organization.manage'] },
+  { key: 'terminology', treatment: 'operating', scope: 'organization', workspace: 'studio', path: 'studio/app/words', permission: ['organization.manage'] },
   { key: 'resources', treatment: 'operating', scope: 'organization', workspace: 'field', path: 'resources', entitledBy: 'resources', permission: ['resource.create', 'resource.update'] },
   { key: 'locations', treatment: 'operating', scope: 'organization', workspace: 'field', path: 'locations', entitledBy: 'locations', permission: ['location.create'] },
   { key: 'website', treatment: 'operating', scope: 'organization', workspace: 'studio', path: 'studio/website', permission: ['organization.manage', 'website.edit'] },
@@ -575,8 +575,8 @@ export const CONFIG_TARGETS: readonly ConfigTarget[] = [
   // A dedicated settings route, never `calls#setup` — a fragment into an operational page is not a canonical destination.
   { key: 'call-setup', scope: 'organization', workspace: 'communications', path: 'comms/configuration/calling', entitledBy: 'calls', permission: ['field.manage', 'organization.manage'] },
   { key: 'team', scope: 'access', path: 'settings/access', permission: ['role.manage'] },
-  { key: 'branding', treatment: 'shared', scope: 'organization', workspace: 'studio', path: 'settings/branding', permission: ['organization.manage'] },
-  { key: 'public-profile', treatment: 'shared', scope: 'organization', workspace: 'studio', path: 'settings/public-profile', permission: ['organization.manage'] },
+  { key: 'branding', treatment: 'operating', scope: 'organization', workspace: 'studio', path: 'studio/app', permission: ['organization.manage'] },
+  { key: 'public-profile', treatment: 'operating', scope: 'organization', workspace: 'studio', path: 'studio/app/profile', permission: ['organization.manage'] },
   { key: 'domains', treatment: 'shared', scope: 'organization', workspace: 'studio', path: 'settings/domains', permission: ['organization.manage'] },
   { key: 'communications', scope: 'organization', workspace: 'communications', path: 'comms/configuration/messaging', permission: ['organization.manage'] },
   // Proving a sending domain is infrastructure readiness, not a Communications operating act, so
@@ -898,8 +898,6 @@ export const WORKSPACE_CONFIGURE: Partial<Record<WorkspaceKey, readonly Workspac
   studio: [
     { target: 'website', label: 'Website' },
     { target: 'forms', label: 'Forms' },
-    { target: 'branding', label: 'Branding' },
-    { target: 'public-profile', label: 'Public profile' },
     { target: 'domains', label: 'Domains' },
   ],
 };

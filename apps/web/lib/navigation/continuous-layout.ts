@@ -8,10 +8,10 @@ import { shellHomeItem, topLevelSections, workspaceNavigation, type ContextNavig
  * contextual layout offers the same person, with the same address and label, so it can never widen
  * what anybody may open.
  *
- * Every workspace's operating pages sit permanently under a plain, non-interactive heading, in the
- * projection's own workspace order. There is no workspace to enter, expand or leave, and no
- * per-workspace Dashboard row: the organization Dashboard (Home's address, named Dashboard here)
- * gathers each workspace's summary and opens its overview. Administration stays its own entered
+ * Every workspace's operating pages sit permanently under its heading, in the projection's own
+ * workspace order. There is no workspace to enter, expand or leave. The heading is the way to the
+ * workspace's Dashboard, so no second row is named Dashboard; the organization Dashboard (Home's
+ * address, named Dashboard here) gathers each workspace's summary. Administration stays its own entered
  * context, unchanged.
  */
 
@@ -20,6 +20,8 @@ export type ContinuousGroup = {
   key: string;
   /** The workspace's name, drawn as the group's heading. */
   label: string;
+  /** The workspace's Dashboard, which the heading opens. Absent where the person has none there. */
+  href?: string;
   items: NavItem[];
 };
 
@@ -30,8 +32,7 @@ export type ContinuousNavigation = {
   /** Administration's entry, drawn apart beneath the workspaces for staff who have it. */
   administration: NavItem[];
   /**
-   * The workspace whose overview (its existing Dashboard route) is the current address. There is no
-   * row for it, so the organization Dashboard row carries the selection: the overview is a view of it.
+   * The workspace whose Dashboard is the current address: its heading carries the selection.
    */
   overview: string | null;
 };
@@ -57,7 +58,8 @@ function workspaceGroup(row: NavItem): ContinuousGroup | null {
     ...pages,
     ...(pages.length === 0 && row.configuration ? [own(row.key, row.configuration)] : []),
   ];
-  return items.length ? { key: row.key, label: row.label, items } : null;
+  const dashboard = row.destinations?.find((page) => page.key === 'workspace-dashboard');
+  return items.length ? { key: row.key, label: row.label, ...(dashboard ? { href: dashboard.href } : {}), items } : null;
 }
 
 /**
@@ -67,10 +69,10 @@ function workspaceGroup(row: NavItem): ContinuousGroup | null {
  */
 export const CONTINUOUS_ADMINISTRATION_LANDING = 'Overview';
 
-/** The organization's landing row, named for what it is in this layout. */
+/** The organization's landing row, named for what it is in this layout unless the business named it. */
 export function continuousHome(sections: readonly ShellSection[]): NavItem | undefined {
   const home = shellHomeItem(sections);
-  return home ? { ...home, label: 'Dashboard' } : undefined;
+  return home ? { ...home, label: home.label === 'Home' ? 'Dashboard' : home.label } : undefined;
 }
 
 /** What the sidebar draws in the continuous layout at `pathname`. */

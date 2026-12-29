@@ -1480,7 +1480,8 @@ Classification precedes route migration. The routes in the "before" column are r
 | Rule authoring, templates, activity | Automations operations | automations/rules, messages, activity | retain operating surfaces; no invented execution policy |
 | Campaigns/acquisition | Marketing operations; no separate implemented policy editor | marketing | retain; shared form assets remain Studio-owned |
 | Website/forms/templates editing | Studio operations | studio/website, studio/forms, studio/templates | retain operating surfaces |
-| Branding/public profile/domains/publication boundary | Shared organization configuration | settings/branding, public-profile, domains | retain Settings owners; Studio links out |
+| Branding/words/public profile | Studio | studio/app, studio/app/words, studio/app/profile | one editor each, in Studio (ADR-081) |
+| Domains/publication boundary | Shared organization configuration | settings/domains | retain Settings owner; Studio links out |
 | Profile/security/appearance | Personal configuration | settings/account and subroutes | retain user-owned routes |
 | Providers/catalogue/runtime authority | Administration | GildOps organization/administration | retain independent platform guards |
 | GildOps' plans, subscriptions, costs and economics | Finance | GildOps organization/finance | Finance permissions in GildOps' organization (ADR-057) |

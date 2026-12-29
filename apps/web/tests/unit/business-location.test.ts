@@ -86,22 +86,22 @@ describe('business identity rules', () => {
 describe('the Settings context', () => {
   const everything = { capabilities: new Set(CAPABILITIES), enabledModules: new Set<string>(), featureAvailability: new Set<string>() };
 
-  it('groups cross-workspace administration under Personal, Organization, Access and Administration', () => {
+  it('groups cross-workspace administration under You, Business, People and System', () => {
     const sections = projectSettingsNav(ORG, everything);
     expect(sections.map((section) => [section.label, section.items.map((item) => item.label)])).toEqual([
-      ['Personal', ['Profile', 'Security & sign-in', 'Appearance']],
+      ['You', ['Profile', 'Security & sign-in', 'Display']],
       // No module is enabled here, so Customer payments (billing-entitled) is absent.
-      ['Organization', ['General', 'Branding', 'Domains', 'Email sending', 'Features', 'Words & navigation']],
-      ['Access', ['Members', 'Invitations', 'Roles & permissions', 'Access history']],
+      ['Business', ['General', 'Domains', 'Email sending', 'Features']],
+      ['People', ['Members', 'Roles & permissions', 'Access history']],
       // No module is enabled, so Connections and MCP servers (integrations-entitled) are absent; Secrets & keys needs none.
-      ['Administration', ['Secrets & keys', 'Plan & usage']],
+      ['System', ['Secrets & keys', 'Plan & usage']],
     ]);
   });
 
-  it('keeps Connections, MCP servers and Secrets & keys as separate Administration destinations', () => {
+  it('keeps Connections, MCP servers and Secrets & keys as separate System destinations', () => {
     const connected = { ...everything, enabledModules: new Set(['integrations']), featureAvailability: new Set(['app_connections']) };
     const sections = projectSettingsNav(ORG, connected);
-    const administration = sections.find((section) => section.label === 'Administration')!.items;
+    const administration = sections.find((section) => section.label === 'System')!.items;
     expect(administration.map((item) => [item.label, item.href])).toEqual([
       ['Connections', `/organizations/${ORG}/settings/connections`],
       ['MCP servers', `/organizations/${ORG}/settings/mcp`],
@@ -110,7 +110,7 @@ describe('the Settings context', () => {
     ]);
     // Each follows its own permission: a member who only stores keys sees only Secrets & keys.
     const keysOnly = projectSettingsNav(ORG, { ...connected, capabilities: new Set(['secret.manage' as const]) });
-    expect(keysOnly.find((section) => section.label === 'Administration')!.items.map((item) => item.label)).toEqual(['Secrets & keys']);
+    expect(keysOnly.find((section) => section.label === 'System')!.items.map((item) => item.label)).toEqual(['Secrets & keys']);
   });
 
   it('draws an icon for every Settings destination', () => {
@@ -127,7 +127,7 @@ describe('the Settings context', () => {
 
   it('shows a restricted member only what their role may configure, and always their own account', () => {
     const sections = projectSettingsNav(ORG, { ...everything, capabilities: new Set(['customer.create' as const]) });
-    expect(sections.map((section) => section.label)).toEqual(['Personal']);
+    expect(sections.map((section) => section.label)).toEqual(['You']);
     expect(defaultSettingsHref(sections)).toContain('/settings/account');
   });
 
@@ -138,7 +138,7 @@ describe('the Settings context', () => {
   it('knows Settings pages from workspace-owned configuration pages', () => {
     for (const path of ['settings', 'settings/general', 'settings/access/roles', 'settings/connections/mcp', 'settings/mcp', 'settings/secrets', 'settings/plan']) expect(inSettingsContext(`/organizations/${ORG}/${path}`, ORG), path).toBe(true);
     expect(inSettingsContext('/settings/account/security', ORG)).toBe(true);
-    for (const path of ['finance/catalog', 'comms/configuration/calling', 'work/configuration', 'finance', 'settings/public-profile']) expect(inSettingsContext(`/organizations/${ORG}/${path}`, ORG), path).toBe(false);
+    for (const path of ['finance/catalog', 'comms/configuration/calling', 'work/configuration', 'finance', 'studio/app/profile']) expect(inSettingsContext(`/organizations/${ORG}/${path}`, ORG), path).toBe(false);
   });
 
   it('searches both Settings destinations and the configuration workspaces own, each routed to its owner', () => {
@@ -148,7 +148,9 @@ describe('the Settings context', () => {
     expect(hours?.href).toBe(`/organizations/${ORG}/schedule/configuration`);
     expect(hours?.description).toBe('In Work');
     expect(items.find((item) => item.label === 'Roles & permissions')?.href).toBe(`/organizations/${ORG}/settings/access/roles`);
-    expect(items.find((item) => item.label === 'Members')?.description).toBe('Access');
+    expect(items.find((item) => item.label === 'Members')?.description).toBe('People');
+    expect(items.find((item) => item.label === 'App & brand')).toMatchObject({ description: 'In Studio', href: `/organizations/${ORG}/studio/app` });
+    expect(items.find((item) => item.label === 'Words')?.href).toBe(`/organizations/${ORG}/studio/app/words`);
     // The business profile is found once, as the Settings destination, not again as workspace configuration.
     expect(items.filter((item) => item.label === 'General')).toHaveLength(1);
   });

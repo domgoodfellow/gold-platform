@@ -224,7 +224,7 @@ describe('the header and footer every page shares', () => {
     await user.click(within(structure()).getByRole('button', { name: 'Footer' }));
     expect(screen.getByText('(416)555-0100')).toBeTruthy();
     expect(screen.getAllByText('Not set')).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Edit public profile' }).getAttribute('href')).toBe('/organizations/o1/settings/public-profile');
+    expect(screen.getByRole('link', { name: 'Edit public profile' }).getAttribute('href')).toBe('/organizations/o1/studio/app/profile');
   });
 
   it('does not offer navigation that GildOps\' own header would not draw', async () => {

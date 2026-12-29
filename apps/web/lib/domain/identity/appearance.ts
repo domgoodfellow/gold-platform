@@ -1,13 +1,11 @@
-import { BACKGROUND_TREATMENTS, type PersonalAppearancePreferences } from '@/lib/design-system';
+import type { PersonalAppearancePreferences } from '@/lib/design-system';
 import type { Db } from '@/lib/db/types';
 import { DomainError } from '@/lib/domain/errors';
 import { isAccountDefaultLayout, type AccountDefaultLayout } from '@/lib/navigation/layout-preference';
 
 export const DEFAULT_APPEARANCE: PersonalAppearancePreferences = {};
 const choices = {
-  appearance: ['system', 'light', 'dark'], preset: ['minimal', 'layered', 'expressive'],
-  density: ['compact', 'comfortable'], shape: ['square', 'rounded', 'soft'], motion: ['system', 'reduced'],
-  background: BACKGROUND_TREATMENTS,
+  appearance: ['system', 'light', 'dark'], density: ['compact', 'comfortable'], motion: ['system', 'reduced'],
 } as const;
 
 /** Absence is an override decision, not a fabricated preset. Closed values only. */
@@ -23,7 +21,8 @@ export function validateAppearance(input: unknown): PersonalAppearancePreference
   return output;
 }
 
-const APPEARANCE_COLUMNS = 'appearance,preset,density,shape,motion,background';
+// The table still has columns for a personal style, shape and background; since ADR-081 those are the business's alone, so they are neither read nor written.
+const APPEARANCE_COLUMNS = 'appearance,density,motion';
 
 async function accountId(db: Db) {
   const { data, error } = await db.auth.getUser();
@@ -67,24 +66,9 @@ export async function saveAppearance(db: Db, input: unknown): Promise<PersonalAp
   const id = await accountId(db);
   const selection = validateAppearance(input);
   const { error } = await db.from('account_appearance_preferences').upsert({
-    user_id: id, appearance: selection.appearance ?? 'system', preset: selection.preset ?? null,
-    density: selection.density ?? null, shape: selection.shape ?? null, motion: selection.motion ?? null,
-    background: selection.background ?? null, updated_at: new Date().toISOString(),
+    user_id: id, appearance: selection.appearance ?? 'system',
+    density: selection.density ?? null, motion: selection.motion ?? null, updated_at: new Date().toISOString(),
   }).select('user_id').single();
   if (error) throw new DomainError('Unable to save your appearance. Your changes remain unsaved.', 'identity.appearance_write_failed');
   return { ...selection, appearance: selection.appearance ?? 'system' };
-}
-
-/**
- * Clears the account's appearance overrides. The row goes only when it holds nothing else; a saved
- * navigation default stays, so resetting how things look never changes how the sidebar is arranged.
- */
-export async function resetAppearance(db: Db): Promise<PersonalAppearancePreferences> {
-  const id = await accountId(db);
-  const removed = await db.from('account_appearance_preferences').delete().eq('user_id', id).is('navigation_layout', null);
-  const cleared = removed.error ? removed : await db.from('account_appearance_preferences').update({
-    appearance: 'system', preset: null, density: null, shape: null, motion: null, background: null, updated_at: new Date().toISOString(),
-  }).eq('user_id', id);
-  if (cleared.error) throw new DomainError('Unable to reset your appearance. Try again.', 'identity.appearance_reset_failed');
-  return DEFAULT_APPEARANCE;
 }

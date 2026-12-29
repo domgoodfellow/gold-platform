@@ -122,7 +122,7 @@ describe('density is independent of the visual style', () => {
 
 describe('choosing a layout from samples', () => {
   it('names each choice by its layout alone and keeps the samples out of reach', async () => {
-    route.pathname = '/settings/account/appearance';
+    route.pathname = '/settings/account/display';
     const onChange = vi.fn();
     render(<TooltipProvider><SidebarProvider><NavigationLayoutChoice legend="My default layout" value="contextual" onChange={onChange} Navigation={OrgNav} sections={sections()} organizationId={org} /></SidebarProvider></TooltipProvider>);
     const group = screen.getByRole('group', { name: 'My default layout' });
@@ -143,7 +143,7 @@ describe('choosing a layout from samples', () => {
 
 describe('layout samples outside a business', () => {
   it('draws both layouts on one sample business when no business sidebar is at hand', () => {
-    route.pathname = '/settings/account/appearance';
+    route.pathname = '/settings/account/display';
     render(<TooltipProvider><SidebarProvider><NavigationLayoutChoice legend="My default layout" value="unified" onChange={vi.fn()} Navigation={OrgNav} /></SidebarProvider></TooltipProvider>);
     const samples = [...document.querySelectorAll('[data-layout-sample]')];
     expect(samples.map((sample) => sample.getAttribute('data-layout-sample'))).toEqual(['contextual', 'unified']);

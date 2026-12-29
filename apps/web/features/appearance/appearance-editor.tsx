@@ -2,16 +2,17 @@
 
 import { useId, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { Check, Home, PanelLeft, Users } from 'lucide-react';
-import { resolveDesignSelection, VISUAL_PRESETS, type OrganizationDesignDefaults, type BackgroundTreatment, type PersonalAppearancePreferences, type VisualPreset } from '@/lib/design-system';
+import { VISUAL_PRESETS, type OrganizationDesignDefaults, type BackgroundTreatment, type PersonalAppearancePreferences, type VisualPreset } from '@/lib/design-system';
 import { ApplicationCanvasBackground } from '@/components/display/background-treatment';
-import { VisualScope } from '@/components/ui/visual-scope';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/controls/button';
 import { TextInput } from '@/components/controls/inputs';
 import { FormField, FormActions, FormError } from '@/components/controls/form';
 import { RadioCard, SelectableCard } from '@/components/controls/selectable-card';
 import { Card } from '@/components/surfaces/card';
+import { SectionHeading } from '@/components/surfaces/section';
 import { Toolbar } from '@/components/display/data';
 import { OperationalPanel, StatePill } from '@/components/operational/primitives';
 import { NavigationList } from '@/components/navigation/navigation-list';
@@ -25,93 +26,75 @@ import { APPLICATION_PREVIEW_FRAME, HEADER_HEIGHT_STYLE, SIDEBAR_HEADER_HEIGHT }
 
 const PRESET_CHOICES = (Object.keys(VISUAL_PRESETS) as VisualPreset[]).map(value => ({ value, label: VISUAL_PRESETS[value].label }));
 
-function equal(a: PersonalAppearancePreferences, b: PersonalAppearancePreferences) {
-  return (['appearance', 'preset', 'density', 'shape', 'motion', 'background'] as const).every(key => a[key] === b[key]);
-}
-export { equal as sameAppearance };
+type DisplayChange = <K extends keyof PersonalAppearancePreferences>(key: K, value: PersonalAppearancePreferences[K]) => void;
+type StyleChange = <K extends keyof OrganizationDesignDefaults>(key: K, value: OrganizationDesignDefaults[K]) => void;
 
-export function AppearanceEditor({ saved, business }: { saved: PersonalAppearancePreferences; /** The business this person is in, and how its app looks before anybody changes it. */ business?: { name: string; style: OrganizationDesignDefaults } }) {
-  const [baseline, setBaseline] = useState(saved);
-  const [draft, setDraft] = useState(saved);
-  const [previewScheme, setPreviewScheme] = useState<'light' | 'dark'>('light');
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState<string>();
-  const [pending, startTransition] = useTransition();
-  const router = useRouter();
-  const dirty = !equal(draft, baseline);
-  // A save made elsewhere (the guided setup) arrives as new `saved` values: adopted while nothing here is unsaved.
-  const [seen, setSeen] = useState(saved);
-  if (!equal(seen, saved)) {
-    setSeen(saved);
-    if (!dirty) { setBaseline(saved); setDraft(saved); }
-  }
-  function change<K extends keyof PersonalAppearancePreferences>(key: K, value: PersonalAppearancePreferences[K]) {
-    setDraft(current => ({ ...current, [key]: value })); setMessage(''); setError(undefined);
-    if (key === 'appearance' && (value === 'light' || value === 'dark')) setPreviewScheme(value);
-  }
-  function persist(reset = false) {
-    setError(undefined); setMessage('');
-    startTransition(async () => {
-      try {
-        const result = await updateAppearanceAction(draft, reset);
-        if (result.error || !result.selection) { setError(result.error ?? 'Unable to save your appearance. Try again.'); return; }
-        setBaseline(result.selection); setDraft(result.selection);
-        setMessage(reset ? 'Defaults restored.' : 'Appearance saved.');
-        router.refresh();
-      } catch { setError('Unable to save your appearance. Your changes remain unsaved.'); }
-    });
-  }
-  return <div className="space-y-8 pb-6">
-    <p className="max-w-prose text-sm text-muted">{business ? `Your own version of the app. Whatever you leave alone follows ${business.name}, and what you change is only for you.` : 'Your own version of the app, in every business you work in.'}</p>
-    <fieldset disabled={pending} className="min-w-0">
-      <legend className="sr-only">Personal appearance settings</legend>
-      <AppearanceControls draft={draft} change={change} inheritLabel={business ? 'Same as business' : undefined} />
-    </fieldset>
-    <section aria-label="Appearance preview" className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="text-lg font-semibold">Preview</h2><div className="w-40"><FormField id="appearance-preview-scheme" label="Preview theme">{props => <SelectField {...props} value={previewScheme} onValueChange={(next) => setPreviewScheme(next as 'light' | 'dark')} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</FormField></div></div>
-      <VisualScope id="appearance-preview" selection={{ ...resolveDesignSelection(business?.style, draft), appearance: previewScheme }} data-brand="" data-testid="appearance-preview" className="rounded-xl border border-border">
-        <ApplicationPreview name={business?.name} />
-      </VisualScope>
-    </section>
-    <div className="space-y-3 border-t border-border pt-4">
-      <p role="status" aria-live="polite" className="text-sm text-muted">{pending ? 'Saving appearance…' : error ? 'Changes have not been saved.' : dirty ? 'Unsaved changes' : message || 'Using saved appearance'}</p>
-      {error && <FormError>{error}</FormError>}
-      <FormActions><Button type="button" disabled={!dirty} loading={pending} onClick={() => persist()}>Save appearance</Button>
-        <Button type="button" tone="secondary" disabled={!dirty || pending} onClick={() => { setDraft(baseline); setError(undefined); setMessage('Changes discarded.'); }}>Discard changes</Button>
-        <Button type="button" tone="text" disabled={pending} onClick={() => persist(true)}>Reset to defaults</Button></FormActions>
-    </div>
-  </div>;
+export function sameDisplay(a: PersonalAppearancePreferences, b: PersonalAppearancePreferences) {
+  return (['appearance', 'density', 'motion'] as const).every(key => a[key] === b[key]);
 }
 
 /**
- * The personal appearance choices, as one set of controls: the Appearance page and the first-run
- * personal setup draw these same ones, so a choice means the same thing in both. Studio draws them for
- * the business (`business`), without what is only ever a person's: their theme and their motion.
+ * Settings › Display: what is a person's own about how the app is drawn. Each choice is saved as it is
+ * made, and the page itself is the preview. A choice that could not be saved goes back to what is saved.
  */
-export function AppearanceControls({ draft, change, idPrefix = 'appearance', inheritLabel, business = false }: { idPrefix?: string; /** What leaving a choice alone follows, where that is not the platform. */ inheritLabel?: string; business?: boolean; draft: PersonalAppearancePreferences; change: <K extends keyof PersonalAppearancePreferences>(key: K, value: PersonalAppearancePreferences[K]) => void }) {
+export function DisplayPreferences({ saved, inheritLabel }: { saved: PersonalAppearancePreferences; inheritLabel?: string }) {
+  const [draft, setDraft] = useState(saved);
+  const [error, setError] = useState<string>();
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  // A save made elsewhere (the guided setup) arrives as new `saved` values.
+  const [seen, setSeen] = useState(saved);
+  if (!sameDisplay(seen, saved)) { setSeen(saved); setDraft(saved); }
+  const change: DisplayChange = (key, value) => {
+    const next = { ...draft, [key]: value };
+    setDraft(next); setError(undefined);
+    startTransition(async () => {
+      const result = await updateAppearanceAction(next).catch(() => ({ error: 'Unable to save your display settings. Try again.', selection: undefined }));
+      if (result.error || !result.selection) { setDraft(draft); setError(result.error ?? 'Unable to save your display settings. Try again.'); return; }
+      setDraft(result.selection);
+      toast.success('Display saved');
+      router.refresh();
+    });
+  };
+  return <Card as="section" aria-labelledby="display-heading">
+    <SectionHeading id="display-heading">Display</SectionHeading>
+    <fieldset disabled={pending} className="mt-4 min-w-0">
+      <legend className="sr-only">Display settings</legend>
+      <DisplayControls draft={draft} change={change} inheritLabel={inheritLabel} disabled={pending} />
+    </fieldset>
+    {error ? <FormError className="mt-3">{error}</FormError> : null}
+  </Card>;
+}
+
+const DENSITIES = [{ value: 'compact', label: 'Compact' }, { value: 'comfortable', label: 'Comfortable' }];
+
+/** The personal display choices, as one set of controls: Settings › Display and the first-run personal setup draw these same ones. */
+export function DisplayControls({ draft, change, idPrefix = 'display', inheritLabel = 'Platform default', disabled }: { idPrefix?: string; /** What leaving density alone follows. */ inheritLabel?: string; disabled?: boolean; draft: PersonalAppearancePreferences; change: DisplayChange }) {
+  return <div className="grid gap-4 sm:grid-cols-3">
+    <FormField id={`${idPrefix}-theme`} label="Theme">{props => <SelectField {...props} disabled={disabled} value={draft.appearance ?? 'system'} onValueChange={(next) => change('appearance', next as PersonalAppearancePreferences['appearance'])} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</FormField>
+    <FormField id={`${idPrefix}-density`} label="Density">{props => <SelectField {...props} disabled={disabled} value={draft.density ?? ''} onValueChange={(next) => change('density', (next || undefined) as PersonalAppearancePreferences['density'])} options={[{ value: '', label: inheritLabel }, ...DENSITIES]} />}</FormField>
+    <FormField id={`${idPrefix}-motion`} label="Motion">{props => <SelectField {...props} disabled={disabled} value={draft.motion ?? 'system'} onValueChange={(next) => change('motion', next as PersonalAppearancePreferences['motion'])} options={[{ value: 'system', label: 'System' }, { value: 'reduced', label: 'Reduced' }]} />}</FormField>
+  </div>;
+}
+
+/** The business's app style, drawn by Studio's brand editor: one look for everybody in it (ADR-081). */
+export function AppStyleControls({ draft, change }: { draft: OrganizationDesignDefaults; change: StyleChange }) {
   const name = useId();
-  const inherit = inheritLabel ?? 'Platform default';
-  // Nothing drawn is a choice of its own only where there is something else to follow.
-  const follows = Boolean(inheritLabel);
-  return <>
-      {/* Only the controls are a size container: containment on a preview ancestor would become its popover's containing block. */}
-      <div className="@container space-y-6">
-        <fieldset className="min-w-0"><legend className="mb-2 text-sm font-medium">Visual style</legend>
-          <div className="grid gap-2 @xs:grid-cols-2 @2xl:grid-cols-4">
-            {[{ value: undefined, label: inherit }, ...PRESET_CHOICES].map(({ value, label }) => (
-              <RadioCard key={label} name={name} value={value ?? ''} checked={draft.preset === value} onChange={() => change('preset', value)} label={label} data-preset-choice={value ?? 'default'} className="min-h-11 justify-center" />
-            ))}
-          </div>
-        </fieldset>
-        <div className="grid gap-4 @md:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-5">
-          {business ? null : <FormField id={`${idPrefix}-theme`} label="Theme">{props => <SelectField {...props} value={draft.appearance ?? 'system'} onValueChange={(next) => change('appearance', next as PersonalAppearancePreferences['appearance'])} options={[{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />}</FormField>}
-          <FormField id={`${idPrefix}-density`} label="Density">{props => <SelectField {...props} value={draft.density ?? ''} onValueChange={(next) => change('density', (next || undefined) as PersonalAppearancePreferences['density'])} options={[{ value: '', label: inherit }, { value: 'compact', label: 'Compact' }, { value: 'comfortable', label: 'Comfortable' }]} />}</FormField>
-          <FormField id={`${idPrefix}-shape`} label="Shape">{props => <SelectField {...props} value={draft.shape ?? ''} onValueChange={(next) => change('shape', (next || undefined) as PersonalAppearancePreferences['shape'])} options={[{ value: '', label: inheritLabel ?? 'Same as style' }, { value: 'square', label: 'Square' }, { value: 'rounded', label: 'Rounded' }, { value: 'soft', label: 'Soft' }]} />}</FormField>
-          {business ? null : <FormField id={`${idPrefix}-motion`} label="Motion">{props => <SelectField {...props} value={draft.motion ?? 'system'} onValueChange={(next) => change('motion', next as PersonalAppearancePreferences['motion'])} options={[{ value: 'system', label: 'System' }, { value: 'reduced', label: 'Reduced' }]} />}</FormField>}
-          <FormField id={`${idPrefix}-background`} label="Background">{props => <SelectField {...props} value={draft.background ?? (follows ? '' : 'none')} onValueChange={(next) => change('background', next === '' || (next === 'none' && !follows) ? undefined : next as BackgroundTreatment)} options={[...(follows ? [{ value: '', label: inherit }] : []), { value: 'none', label: 'None' }, { value: 'gradient', label: 'Ambient gradient' }, { value: 'grid', label: 'Fine grid' }, { value: 'ambient3d', label: 'Ambient 3D' }]} />}</FormField>
-        </div>
+  const inherit = 'Platform default';
+  return <div className="@container space-y-6">
+    <fieldset className="min-w-0"><legend className="mb-2 text-sm font-medium">Visual style</legend>
+      <div className="grid gap-2 @xs:grid-cols-2 @2xl:grid-cols-4">
+        {[{ value: undefined, label: inherit }, ...PRESET_CHOICES].map(({ value, label }) => (
+          <RadioCard key={label} name={name} value={value ?? ''} checked={draft.preset === value} onChange={() => change('preset', value)} label={label} data-preset-choice={value ?? 'default'} className="min-h-11 justify-center" />
+        ))}
       </div>
-  </>;
+    </fieldset>
+    <div className="grid gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
+      <FormField id="app-style-density" label="Density">{props => <SelectField {...props} value={draft.density ?? ''} onValueChange={(next) => change('density', (next || undefined) as OrganizationDesignDefaults['density'])} options={[{ value: '', label: inherit }, ...DENSITIES]} />}</FormField>
+      <FormField id="app-style-shape" label="Shape">{props => <SelectField {...props} value={draft.shape ?? ''} onValueChange={(next) => change('shape', (next || undefined) as OrganizationDesignDefaults['shape'])} options={[{ value: '', label: 'Same as style' }, { value: 'square', label: 'Square' }, { value: 'rounded', label: 'Rounded' }, { value: 'soft', label: 'Soft' }]} />}</FormField>
+      <FormField id="app-style-background" label="Background">{props => <SelectField {...props} value={draft.background ?? 'none'} onValueChange={(next) => change('background', next === 'none' ? undefined : next as BackgroundTreatment)} options={[{ value: 'none', label: 'None' }, { value: 'gradient', label: 'Ambient gradient' }, { value: 'grid', label: 'Fine grid' }, { value: 'ambient3d', label: 'Ambient 3D' }]} />}</FormField>
+    </div>
+  </div>;
 }
 
 /** A bounded application composition, not another shell or preference owner. Portal content

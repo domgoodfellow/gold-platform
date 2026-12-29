@@ -100,7 +100,7 @@ export function OrganizationSettingsForm({
               <Hint>
                 This address is private to your team.
                 To show an address on your website, add it to the{' '}
-                <Link href={`/organizations/${organizationId}/settings/public-profile`} className="text-accent-text hover:underline">public profile</Link>.
+                <Link href={`/organizations/${organizationId}/studio/app/profile`} className="text-accent-text hover:underline">public profile</Link>.
               </Hint>
             </div>
           </Card>

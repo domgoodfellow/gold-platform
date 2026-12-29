@@ -23,7 +23,7 @@ import {
 } from "./tooltip"
 import { MenuIcon, PanelLeftIcon, XIcon } from "lucide-react"
 
-import { DESKTOP_MIN_WIDTH, SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME, TABLET_MIN_WIDTH, recordViewportClass, viewportForWidth, type SidebarViewport } from "./sidebar-preferences"
+import { DESKTOP_MIN_WIDTH, SIDEBAR_CLOSED_COOKIE_NAME, SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME, TABLET_MIN_WIDTH, recordViewportClass, viewportForWidth, type SidebarClosed, type SidebarViewport } from "./sidebar-preferences"
 
 const SIDEBAR_WIDTH = "18rem"
 const SIDEBAR_WIDTH_MOBILE = "20rem"
@@ -67,6 +67,9 @@ type SidebarContextProps = {
    */
   collapseHold: "none" | "held" | "released"
   holdCollapsed: (hold: boolean) => void
+  /** What closing the sidebar leaves: the icon rail, or nothing. This browser's choice. */
+  closed: SidebarClosed
+  setClosed: (closed: SidebarClosed) => void
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
@@ -95,6 +98,7 @@ function useSidebar() {
 function SidebarProvider({
   defaultOpen = true,
   defaultViewport = "desktop",
+  defaultClosed = "icons",
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -106,6 +110,8 @@ function SidebarProvider({
   defaultOpen?: boolean
   /** The viewport class the server should render for (`sidebar_viewport`), before the browser reports its own. */
   defaultViewport?: SidebarViewport
+  /** What a closed sidebar leaves on screen (`sidebar_closed`); the icon rail when nothing is saved. */
+  defaultClosed?: SidebarClosed
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
@@ -158,6 +164,12 @@ function SidebarProvider({
     [setOpenProp, open, viewport]
   )
 
+  const [closed, _setClosed] = React.useState(defaultClosed)
+  const setClosed = React.useCallback((next: SidebarClosed) => {
+    _setClosed(next)
+    document.cookie = `${SIDEBAR_CLOSED_COOKIE_NAME}=${next}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; samesite=lax`
+  }, [])
+
   // Record the viewport class so a reload renders the right layout on the server, without a flash.
   React.useEffect(() => {
     recordViewportClass(viewport)
@@ -207,8 +219,10 @@ function SidebarProvider({
       mobileTriggerRef,
       collapseHold,
       holdCollapsed,
+      closed,
+      setClosed,
     }),
-    [state, open, setOpen, isMobile, viewport, overlay, closeOverlay, openMobile, setOpenMobile, toggleSidebar, collapseHold, holdCollapsed]
+    [state, open, setOpen, isMobile, viewport, overlay, closeOverlay, openMobile, setOpenMobile, toggleSidebar, collapseHold, holdCollapsed, closed, setClosed]
   )
 
   return (
@@ -238,7 +252,7 @@ function Sidebar({
   side = "left",
   mobileSide = side,
   variant = "sidebar",
-  collapsible = "offcanvas",
+  collapsible: collapses = "offcanvas",
   className,
   children,
   dir,
@@ -250,8 +264,17 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
-  const { isMobile, state, openMobile, setOpenMobile, mobileTriggerRef, overlay, closeOverlay } = useSidebar()
+  const { isMobile, state, openMobile, setOpenMobile, mobileTriggerRef, overlay, closeOverlay, closed, collapseHold } = useSidebar()
   const containerRef = React.useRef<HTMLDivElement>(null)
+  // Where the person asked for it, a sidebar that would collapse to its icon rail leaves the page
+  // entirely. A collapse held for a wide drawer still keeps the rail: the person did not close it.
+  const collapsible = collapses === "icon" && closed === "hidden" && collapseHold !== "held" ? "offcanvas" : collapses
+  // Off the page it is out of the tab order and the accessibility tree (`inert`), and focus inside it
+  // moves to the header control that brings it back.
+  const hidden = !isMobile && state === "collapsed" && collapsible === "offcanvas"
+  React.useLayoutEffect(() => {
+    if (hidden && containerRef.current?.contains(document.activeElement)) mobileTriggerRef.current?.focus()
+  }, [hidden, mobileTriggerRef])
 
   // Tablet overlay: focus moves into the navigation it opened, and Escape closes it again — from
   // inside the navigation, or from the page body when nothing else holds focus. A dialog, popover or
@@ -328,7 +351,7 @@ function Sidebar({
       className={cn(
         "group peer hidden text-sidebar-foreground md:block",
         variant === "sidebar" &&
-          "bg-sidebar data-[collapsible=offcanvas]:border-0 data-[side=left]:border-r data-[side=right]:border-l"
+          "bg-sidebar data-[side=left]:not-data-[collapsible=offcanvas]:border-r data-[side=right]:not-data-[collapsible=offcanvas]:border-l"
       )}
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
@@ -361,6 +384,7 @@ function Sidebar({
       ) : null}
       <div
         ref={containerRef}
+        inert={hidden || undefined}
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
@@ -407,12 +431,12 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar, isMobile, openMobile, mobileTriggerRef, viewport, overlay } = useSidebar()
+  const { toggleSidebar, isMobile, openMobile, mobileTriggerRef, viewport, overlay, open, closed } = useSidebar()
 
   return (
     <Button
       ref={mobileTriggerRef}
-      aria-expanded={isMobile ? openMobile : viewport === "tablet" ? overlay : undefined}
+      aria-expanded={isMobile ? openMobile : viewport === "tablet" ? overlay : closed === "hidden" ? open : undefined}
       aria-haspopup={isMobile ? "dialog" : undefined}
       data-sidebar="trigger"
       data-slot="sidebar-trigger"

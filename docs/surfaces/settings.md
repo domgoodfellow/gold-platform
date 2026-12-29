@@ -14,7 +14,7 @@ Every group on a Settings page is a shared card: `CardSection` (`components/surf
 
 ### Organization → General
 
-General is the business profile, one form with four sections: business identity (name, optional legal name, optional industry), primary business address, business contact, and Regional settings (time zone and trading currency). The same form is rendered in Setup and writes through the same action. Regional settings always shows the stored time zone and currency when editing, including when no country is set; a country only offers a suggestion, and a stored currency is never replaced by one. Customer payments (`settings/payments`: trading currency read-only with a link to General, manual recording, card collection) and Words & navigation (`settings/terminology`: the versioned business profile) are separate Settings pages.
+General is the business profile, one form with four sections: business identity (name, optional legal name, optional industry), primary business address, business contact, and Regional settings (time zone and trading currency). The same form is rendered in Setup and writes through the same action. Regional settings always shows the stored time zone and currency when editing, including when no country is set; a country only offers a suggestion, and a stored currency is never replaced by one. Customer payments (`settings/payments`: trading currency read-only with a link to General, manual recording, card collection) is a separate Settings page. How the business looks, its words and its public profile are Studio's (ADR-081).
 
 The address is private to members (`organization_identity`) and is never copied to the public profile; publishing an address is the public profile's own field. A location change proposes a time zone and currency and applies neither until the person accepts it.
 
@@ -48,20 +48,24 @@ Its local navigation should use the same shared sibling-view grammar as other sc
 
 Do not maintain a one-off tab implementation solely for Account.
 
+A change that is sensitive or rare opens from a row that shows what is set and a Change button; an ordinary field stays open on its page. Sign-in email (Profile) sends a code to the current address, then takes the new one. Password (Security & sign-in) asks for a code only where the sign-in is too old for the change to go through (`identity.password_code_required`), keeping what was typed. The public booking address (Domains) warns which links stop working. Language, time zone and country are pickers, never typed codes.
+
+Display holds theme, density and motion, saved as chosen, then Sidebar navigation. A person has no style, shape or background of their own (ADR-081).
+
 ---
 
 ### Access
 
-Access owns four Settings destinations, each its own entry in the sidebar's Access group. There is no tab strip repeating them.
+Access owns three Settings destinations in the sidebar's People group. Invitations is Members' second view, at its own address, with the number waiting in its label.
 
 ```text
 Members               settings/access/members
-Invitations           settings/access/invitations
+  Invitations         settings/access/invitations
 Roles & permissions   settings/access/roles
 Access history        settings/access/history
 ```
 
-“Team” may appear in descriptive copy if useful, but **Access** is the scope owner. All four are offered to a member who holds `role.manage`.
+“Team” may appear in descriptive copy if useful, but **Access** is the scope owner. All are offered to a member who holds `role.manage`.
 
 A member can only give permissions they hold themselves (docs/security.md). The role page therefore prevents adding a permission the person editing does not hold and says so in one line; existing permissions may still be removed. Members disables roles that hold more than the manager does; Add member offers only roles within reach. The database refuses the rest whatever the screen shows.
 
@@ -83,7 +87,7 @@ A role can be deleted only when no member holds it and no open invitation names 
 
 Connections owns external-system relationships: accounts the business itself has connected or authorised, and the credentials it has given GildOps to use. The services GildOps runs for every business (its calling, email and AI accounts, their credentials, provisioning and health) are administered only in Platform and appear nowhere in organization Settings (ADR-016). What a business was given from them, such as its phone number or sending domain, is set up in the feature that uses it. A test (`settings-route-contract.test.ts`) fails if organization Settings imports provider-administration code.
 
-Connections, MCP servers (`settings/mcp`) and Secrets & keys (`settings/secrets`) are three Settings destinations, each its own entry in the sidebar's Administration group, with no tab strip joining them. Signing in to an outside app, registering a server for agents and storing a private value are different jobs: Connections and MCP servers need `integration.manage` and the Connections module, Secrets & keys needs `secret.manage` and no module. An MCP server is still a Connection underneath (docs/integrations.md). The old address `settings/connections/mcp` redirects to MCP servers. The header's Connections shortcut is offered only to someone who can use Connections.
+Connections, MCP servers (`settings/mcp`) and Secrets & keys (`settings/secrets`) are three Settings destinations, each its own entry in the sidebar's System group, with no tab strip joining them. Signing in to an outside app, registering a server for agents and storing a private value are different jobs: Connections and MCP servers need `integration.manage` and the Connections module, Secrets & keys needs `secret.manage` and no module. An MCP server is still a Connection underneath (docs/integrations.md). The old address `settings/connections/mcp` redirects to MCP servers. The header's Connections shortcut is offered only to someone who can use Connections.
 
 A connection's own page has its status in the header, beside Check connection, Reconnect (only while it is not active and can be reconnected) and Disconnect. Its body is:
 
@@ -94,9 +98,9 @@ A connection's own page has its status in the header, beside Check connection, R
 Feedback follows the Core rules. A new connection is announced once in a toast and its flag is removed from the address, so a refresh does not repeat it. Every successful check confirms in a toast, a second one in a row included. A check whose sign-in failed, or whose sign-in worked but whose listing failed, is an alert in the body that stays until a later check resolves it; a failed listing is never reported as a refresh. Granting or withdrawing the assistant's access confirms in a toast; a refusal stays beside the switch.
 
 
-## Words & navigation and General Settings
+## Configuration roots and General Settings
 
-`CONFIG_TARGETS` and `WORKSPACE_CONFIGURE` retain canonical configuration ownership and authorization. Relevant operational pages link to their configuration roots; entering a workspace shows its own eligible destinations and Configuration, with Home returning to the organization-level directory. Configuration has no landing pages; the sidebar group and the Home's Configure control list its concerns directly. Settings → Words & navigation hosts the versioned business words/navigation editor, as two shared cards (Record names, Workspace pages) with one save; it does not fold that independent save into business identity.
+`CONFIG_TARGETS` and `WORKSPACE_CONFIGURE` retain canonical configuration ownership and authorization. Relevant operational pages link to their configuration roots; entering a workspace shows its own eligible destinations and Configuration, with Home returning to the organization-level directory. Configuration has no landing pages; the sidebar group and the Home's Configure control list its concerns directly.
 General Settings is one form, saved once, whose Business identity, Primary business address,
 Business contact and Regional settings groups are separate shared cards beneath the existing Settings sidebar; it has no
 section navigation. Settings groups use shared surfaces so Appearance shape, density and

@@ -241,7 +241,7 @@ export function FooterInspector({ clientDetails, organizationId, experience, pro
       <Facts rows={rows} />
       <div className="grid gap-2">
         <div>
-          {clientDetails ?? <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/settings/public-profile`}>Edit public profile</ButtonLink>}
+          {clientDetails ?? <ButtonLink tone="secondary" size="small" href={`/organizations/${organizationId}/studio/app/profile`}>Edit public profile</ButtonLink>}
         </div>
         {clientDetails ? null : <Hint className="text-xs">{LIVE_AT_ONCE}</Hint>}
       </div>

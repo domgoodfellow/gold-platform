@@ -47,7 +47,7 @@ export function AppShell({
   const rail = useOptionalWorkspaceRail();
   const pageCovered = rail?.pageCovered || rail?.utilityCovered || false;
   return (
-    <SidebarProvider className="h-svh overflow-hidden" defaultOpen={layout.open} defaultViewport={layout.viewport}>
+    <SidebarProvider className="h-svh overflow-hidden" defaultOpen={layout.open} defaultViewport={layout.viewport} defaultClosed={layout.closed}>
       <MobileNavigationDismissal>
         {/* `sidebar`, `header` and `bottomBar` are elements the calling layout created on the server. When
             the payload is large enough to stream in more than one piece they arrive as lazy siblings, which

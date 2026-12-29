@@ -1,14 +1,14 @@
 import { VerificationForm } from '@/features/sign-in/verification-form';
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AccountMenu } from '@/components/navigation/account-menu';
-import { PersonalProfileForm, ChangeEmailForm } from '@/features/account/profile-form';
-import { updateProfileAction } from '@/features/account/actions';
-import { ChangePasswordForm } from '@/features/account/change-password-form';
+import { PersonalProfileForm, EmailAddressCard } from '@/features/account/profile-form';
+import { changeEmailAction, changePasswordAction, updateProfileAction } from '@/features/account/actions';
+import { ChangePasswordDialog } from '@/features/account/change-password-form';
 
 vi.mock('@/features/sign-in/verify-email-actions', () => ({
   verifyEmailAction: vi.fn(async () => ({ error: 'That code is invalid, expired, or already used. Request a new code.' })),
@@ -48,12 +48,33 @@ describe('Settings interactions', () => {
     expect(trigger).toHaveAttribute('data-state', 'closed');
     expect(trigger).toHaveFocus();
   });
-  it('keeps current-password and new-password autocomplete separate', () => {
-    render(<ChangePasswordForm />);
+  it('opens the password change in a dialog, with current-password and new-password autocomplete separate', async () => {
+    render(<ChangePasswordDialog />);
+    expect(screen.queryByLabelText('Current password')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' }));
     expect(screen.getByLabelText('Current password')).toHaveAttribute('autocomplete', 'current-password');
     expect(screen.getByLabelText('New password')).toHaveAttribute('autocomplete', 'new-password');
     expect(screen.getByLabelText('New password')).toHaveAttribute('minlength', '15');
     expect(screen.getByLabelText('Confirm new password')).toHaveAttribute('autocomplete', 'new-password');
+    expect(screen.queryByLabelText('Verification code')).toBeNull();
+  });
+  it('asks for a code only when the change needs one, and keeps what was typed', async () => {
+    vi.mocked(changePasswordAction).mockResolvedValueOnce({ error: 'Enter a code sent to your email to continue.', needsCode: true });
+    const user = userEvent.setup();
+    render(<ChangePasswordDialog />);
+    await user.click(screen.getByRole('button', { name: 'Change password' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await user.type(dialog.getByLabelText('Current password'), 'current-password-1');
+    await user.type(dialog.getByLabelText('New password'), 'a-new-long-password');
+    await user.type(dialog.getByLabelText('Confirm new password'), 'a-new-long-password');
+    await user.click(dialog.getByRole('button', { name: 'Change password' }));
+    await user.type(await dialog.findByLabelText('Verification code'), '123456');
+    expect(dialog.getByLabelText('New password')).toHaveValue('a-new-long-password');
+    await user.click(dialog.getByRole('button', { name: 'Send code' }));
+    expect(await dialog.findByText('Verification code sent.')).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Change password' }));
+    expect(await dialog.findByText('Use your new password the next time you sign in.')).toHaveAttribute('role', 'status');
+    expect(vi.mocked(changePasswordAction).mock.calls.at(-1)![1].get('nonce')).toBe('123456');
   });
 });
 
@@ -76,8 +97,8 @@ const profile = { given_name: 'Pat', family_name: 'Lee', preferred_name: 'Patty'
   phone_e164: null, address_line_1: null, address_line_2: null, city: null, administrative_area: null, postal_code: null, country_code: null };
 
 describe('composed account profile', () => {
-  it('renders avatar, names, optional contact and regional fields with Auth email read-only', () => {
-    render(<PersonalProfileForm profile={profile} email="pat@example.test" />);
+  it('renders avatar, names, optional contact and regional fields, each a choice rather than a code', () => {
+    render(<PersonalProfileForm profile={profile} />);
     for (const label of ['Given name', 'Family name', 'Preferred name', 'Phone number', 'Address line 1', 'Address line 2', 'City', 'Province / State / Region', 'Postal code', 'Country', 'Language', 'Time zone']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
@@ -86,15 +107,16 @@ describe('composed account profile', () => {
     expect(screen.getByLabelText('Preferred name')).toHaveValue('Patty');
     expect(screen.queryByLabelText('Avatar URL')).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Profile photo for Patty' })).toHaveTextContent('P');
-    expect(screen.getByLabelText('Email')).toHaveAttribute('readonly');
-    expect(screen.getByLabelText('Email')).not.toHaveAttribute('name');
+    expect(screen.queryByLabelText('Email')).toBeNull();
     expect(screen.getByLabelText('Phone number')).toHaveAttribute('autocomplete', 'tel');
-    expect(screen.getByLabelText('Country')).toHaveAttribute('autocomplete', 'country');
+    expect(screen.getByLabelText('Country')).toHaveTextContent('Not set');
+    expect(screen.getByLabelText('Language')).toHaveTextContent('English');
+    expect(screen.getByLabelText('Time zone')).toHaveTextContent('UTC');
     expect(screen.getByRole('form', { name: 'Personal profile' })).toContainElement(screen.getByRole('button', { name: 'Save profile' }));
   });
   it('submits contact and preferences together, omits avatar and Auth email, and announces success', async () => {
     const user = userEvent.setup();
-    render(<PersonalProfileForm profile={profile} email="pat@example.test" />);
+    render(<PersonalProfileForm profile={profile} />);
     await user.type(screen.getByLabelText('City'), 'Kyoto');
     await user.click(screen.getByRole('button', { name: 'Save profile' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Profile saved.');
@@ -104,14 +126,21 @@ describe('composed account profile', () => {
     expect(submitted.has('email')).toBe(false);
     expect(submitted.has('avatar')).toBe(false);
   });
-  it('keeps proof request and email change separate from the profile form', async () => {
+  it('changes the sign-in email in a dialog: a code to the current address, then the new one', async () => {
     const user = userEvent.setup();
-    render(<><PersonalProfileForm profile={profile} email="pat@example.test" /><ChangeEmailForm email="pat@example.test" pendingEmail="next@example.test" /></>);
-    const emailForm = screen.getByRole('form', { name: 'Change email address' });
-    expect(emailForm).not.toContainElement(screen.getByLabelText('Given name'));
-    expect(emailForm).toContainElement(screen.getByLabelText('Code from your current email'));
-    expect(screen.getByText('Awaiting confirmation: next@example.test')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Send email verification code' }));
-    expect(await screen.findByText('Code sent to current email.')).toHaveAttribute('role', 'status');
+    render(<EmailAddressCard email="pat@example.test" pendingEmail="next@example.test" />);
+    expect(screen.getByText('pat@example.test')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for you to confirm next@example.test')).toBeInTheDocument();
+    expect(screen.queryByLabelText('New email address')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Change sign-in email' }));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.queryByLabelText('New email address')).toBeNull();
+    await user.click(dialog.getByRole('button', { name: 'Send code' }));
+    await user.type(await dialog.findByLabelText('Code from your current email'), '123456');
+    await user.type(dialog.getByLabelText('New email address'), 'new@example.test');
+    await user.click(dialog.getByRole('button', { name: 'Change email' }));
+    expect(await dialog.findByText('Check both addresses.')).toHaveAttribute('role', 'status');
+    const submitted = vi.mocked(changeEmailAction).mock.calls.at(-1)![1];
+    expect([submitted.get('code'), submitted.get('email')]).toEqual(['123456', 'new@example.test']);
   });
 });

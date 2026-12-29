@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import {
+  SIDEBAR_CLOSED_COOKIE_NAME,
   SIDEBAR_COOKIE_NAME,
   SIDEBAR_VIEWPORT_COOKIE_NAME,
   sidebarPreferences,
@@ -13,5 +14,5 @@ import {
  */
 export async function readShellLayout(): Promise<SidebarPreferences> {
   const store = await cookies();
-  return sidebarPreferences(store.get(SIDEBAR_COOKIE_NAME)?.value, store.get(SIDEBAR_VIEWPORT_COOKIE_NAME)?.value);
+  return sidebarPreferences(store.get(SIDEBAR_COOKIE_NAME)?.value, store.get(SIDEBAR_VIEWPORT_COOKIE_NAME)?.value, store.get(SIDEBAR_CLOSED_COOKIE_NAME)?.value);
 }

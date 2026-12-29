@@ -1,5 +1,5 @@
 import { SettingsPageHeader } from '@/features/settings/settings-page-frame';
-import { PersonalProfileForm, ChangeEmailForm } from '@/features/account/profile-form';
+import { PersonalProfileForm, EmailAddressCard } from '@/features/account/profile-form';
 import { Hint } from '@/components/controls/inputs';
 import { AccountSectionNav } from '@/features/account/account-section-nav';
 import { PersonalSettingsShell } from '@/features/account/personal-settings-shell';
@@ -17,8 +17,8 @@ export default async function ProfilePage({ searchParams }: PageProps<'/settings
           <SettingsPageHeader title="Profile" />
           {organizationId ? null : <AccountSectionNav organizationId={organizationId} />}
           {emailChange === 'failed' ? <Hint role="alert">That confirmation link is invalid or expired. Request a new change.</Hint> : null}
-          <PersonalProfileForm profile={profile} email={email} />
-          <ChangeEmailForm email={email} pendingEmail={pendingEmail} />
+          <EmailAddressCard email={email} pendingEmail={pendingEmail} />
+          <PersonalProfileForm profile={profile} />
           <Hint className="pb-6">
             Your identity belongs to you, not to any business, and applies across every business you belong to.
           </Hint>

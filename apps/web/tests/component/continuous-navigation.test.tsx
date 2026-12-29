@@ -9,13 +9,15 @@ import { AREAS, areaHref } from '@/lib/navigation/workspaces';
 import { projectShell } from '@/lib/navigation/shell';
 import { ALL_CAPABILITIES, type Capability } from '@/lib/domain/tenancy/capabilities';
 
-/** Preview branch: the continuous layout draws every destination under a plain workspace heading. */
+/** Preview branch: the continuous layout draws every destination under its workspace's name, which opens the workspace's Dashboard. */
 const route = vi.hoisted(() => ({ pathname: '/' }));
 vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));
 vi.mock('next/link', () => ({ default: ({ children, ...props }: { children: ReactNode }) => <a {...props}>{children}</a> }));
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   Element.prototype.scrollIntoView = vi.fn();
+  // Desktop: jsdom's own width is a tablet, where the sidebar starts as the icon rail.
+  vi.stubGlobal('innerWidth', 1440);
   Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn().mockImplementation((query: string) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })) });
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -32,7 +34,8 @@ describe('the continuous sidebar', () => {
     expect(nav().getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', areaHref(org, 'home'));
     expect(nav().queryByRole('link', { name: 'Home' })).toBeNull();
     const crm = nav().getByRole('group', { name: 'CRM' });
-    expect(within(crm).getAllByRole('link').map((link) => link.textContent)).toEqual(['Contacts', 'Leads', 'Pipeline']);
+    expect(within(crm).getAllByRole('link').map((link) => link.textContent)).toEqual(['CRM', 'Contacts', 'Leads', 'Pipeline']);
+    expect(within(crm).getByRole('link', { name: 'CRM' })).toHaveAttribute('href', `${base}/crm`);
     expect(within(crm).getByRole('link', { name: 'Contacts' })).toHaveAttribute('aria-current', 'page');
     const finance = nav().getByRole('group', { name: 'Finance' });
     expect(within(finance).getByRole('link', { name: 'Invoices' })).toHaveAttribute('href', `${base}/finance/invoices`);
@@ -41,20 +44,20 @@ describe('the continuous sidebar', () => {
     expect(nav().queryByText('Workspaces')).toBeNull();
   });
 
-  it('draws headings that are labels, never controls', () => {
+  it('opens a workspace’s Dashboard from its heading, and never collapses or switches from it', () => {
     route.pathname = `${base}/home`;
     sidebar();
-    for (const heading of nav().getAllByRole('heading', { level: 2 })) {
-      expect(heading.closest('a, button'), heading.textContent ?? '').toBeNull();
-      expect(heading.querySelector('a, button, svg'), heading.textContent ?? '').toBeNull();
+    for (const [name, path] of [['CRM', 'crm'], ['Communications', 'comms'], ['Finance', 'finance'], ['Studio', 'studio']]) {
+      expect(within(nav().getByRole('heading', { level: 2, name })).getByRole('link')).toHaveAttribute('href', `${base}/${path}`);
     }
     expect(nav().queryByRole('button', { name: /switch workspace|expand|collapse/i })).toBeNull();
   });
 
-  it('selects Dashboard while a workspace overview is open, since the overview has no row of its own', () => {
+  it('selects the workspace’s heading while its Dashboard is open, and only that', () => {
     route.pathname = `${base}/crm`;
     sidebar();
-    expect(nav().getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+    expect(nav().getByRole('link', { name: 'CRM' })).toHaveAttribute('aria-current', 'page');
+    expect(nav().getAllByRole('link').filter((link) => link.hasAttribute('aria-current'))).toHaveLength(1);
   });
 
   it('keeps every destination reachable on the collapsed rail, each with its name', () => {
@@ -62,6 +65,7 @@ describe('the continuous sidebar', () => {
     sidebar(false);
     expect(nav().getByRole('link', { name: 'Invoices' })).toHaveAttribute('aria-current', 'page');
     expect(nav().getByRole('link', { name: 'Dialer' })).toBeInTheDocument();
+    expect(nav().getByRole('link', { name: 'Finance dashboard' })).toHaveAttribute('href', `${base}/finance`);
   });
 
   it('draws nothing the person may not open', () => {

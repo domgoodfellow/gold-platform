@@ -102,7 +102,7 @@ describe('Retired configuration landings', () => {
     ['comms', 'comms/configuration/calling'],
     ['support', 'support/configuration/queues'],
     ['field', 'work/configuration'],
-    ['studio', 'settings/branding'],
+    ['studio', 'settings/domains'],
   ] as const)('sends the old %s/configuration address to the first page the member may open and never renders a list', async (segment, path) => {
     expect(await redirectOf(segment)).toBe(`REDIRECT:/organizations/org/${path}`);
   });

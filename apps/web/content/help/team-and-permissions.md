@@ -10,15 +10,15 @@ destination: settings:team
 destinationLabel: Open Members
 status: published
 audience: operators
-revision: 2
-reviewed: 2026-12-21
+revision: 3
+reviewed: 2026-12-28
 owner: GildOps product
 locale: en
 ---
 
 ## Members, invitations and roles
 
-Settings has an Access group with four pages: Members lists who can sign in to this business, Invitations lists the invitations still waiting, Roles & permissions lists the roles that decide what each person can do, and Access history lists who changed any of these and when.
+Settings has a People group with three pages: Members lists who can sign in to this business, with Invitations beside it for the ones still waiting, Roles & permissions lists the roles that decide what each person can do, and Access history lists who changed any of these and when.
 
 Open a role to change its name or permissions, see who has it, or delete it. A role can be deleted only when nobody has it.
 

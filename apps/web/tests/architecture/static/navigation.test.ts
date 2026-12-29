@@ -1005,8 +1005,9 @@ describe('the organization shell taxonomy', () => {
       expect(AREAS.some((area) => (area.route ?? area.segment) === old), `${old} is a registered address`).toBe(false);
       expect(existsSync(`${ROUTES}/${old}`), `${old} must not be a route beside its replacement`).toBe(false);
     }
-    // One address per page: no redirect stands in for a page that moved.
-    expect(readFileSync(`${WEB_ROOT}/next.config.ts`, 'utf8')).not.toContain('redirects()');
+    // One address per page. The only redirects are the four pages that left Settings (ADR-081).
+    const moved = [...readFileSync(`${WEB_ROOT}/next.config.ts`, 'utf8').matchAll(/\{ source: [`"]([^`"]+)[`"], destination/g)].map((match) => match[1]);
+    expect(moved).toEqual(['${settings}/branding', '${settings}/terminology', '${settings}/public-profile', '/settings/account/appearance']);
   });
 
   it('names the workspaces in the operator’s words', () => {
@@ -1125,12 +1126,13 @@ describe('sibling views are navigation, not page actions', () => {
     expect(code(list)).not.toMatch(/<Link\b/);
   });
 
-  it('Members, Invitations and Roles & permissions are Settings sidebar destinations, with no tab strip repeating them', () => {
+  it('Members and Roles & permissions are Settings sidebar destinations, and Invitations is a view of Members', () => {
     const page = read(fileURLToPath(new URL('../../../features/team/access-page.tsx', import.meta.url)));
-    expect(page).not.toMatch(/ViewNav|ViewTabs|TeamViewTabs/);
+    expect(page).toContain('<ViewNav label="Members"');
     expect(() => read(`${ROUTES}/settings/access/team-view-tabs.tsx`)).toThrow();
     const nav = read(`${WEB_ROOT}/lib/navigation/settings.ts`);
-    for (const label of ['Members', 'Invitations', 'Roles & permissions']) expect(nav).toContain(`label: '${label}'`);
+    for (const label of ['Members', 'Roles & permissions']) expect(nav).toContain(`label: '${label}'`);
+    expect(nav).not.toContain("label: 'Invitations'");
   });
 });
 

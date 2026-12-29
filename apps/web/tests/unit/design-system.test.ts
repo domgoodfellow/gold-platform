@@ -10,7 +10,7 @@ describe('visual configuration admission and precedence', () => {
     expect(resolveDesignSelection()).toEqual({});
   });
   it('personal explicit preferences win; absent fields inherit', () => {
-    expect(resolveDesignSelection({ preset: 'layered', density: 'compact' }, { preset: undefined, density: 'comfortable', appearance: 'dark' })).toEqual({ preset: 'layered', density: 'comfortable', appearance: 'dark' });
+    expect(resolveDesignSelection({ preset: 'layered', density: 'compact' }, { density: 'comfortable', motion: undefined, appearance: 'dark' })).toEqual({ preset: 'layered', density: 'comfortable', appearance: 'dark' });
   });
   it('never emits brand, status, CSS injection or unknown configuration values', () => {
     expect(designProperties({ preset: 'url(evil)', shape: '__proto__', density: 'calc(evil)', '--success': 'red' } as unknown as DesignSelection)).toEqual({});

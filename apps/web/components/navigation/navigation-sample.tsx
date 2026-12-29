@@ -15,6 +15,11 @@ export function NavigationSampleScope({ children }: { children: ReactNode }) {
   return <NavigationSample.Provider value>{children}</NavigationSample.Provider>;
 }
 
+/** True inside a drawing of the navigation, which never follows the real sidebar's own state. */
+export function useNavigationSample(): boolean {
+  return useContext(NavigationSample);
+}
+
 /** The shell navigation's link: an ordinary `Link`, except inside a sample, where it never prefetches. */
 export function NavigationLink(props: ComponentProps<typeof Link>) {
   const sample = useContext(NavigationSample);

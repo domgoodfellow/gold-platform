@@ -7,7 +7,8 @@ import { loadDemoContext, OWNER_STORAGE_STATE, COLLEAGUE_STORAGE_STATE } from '.
 import { DEMO_PASSWORD } from '../../scripts/demo/businesses';
 import { createContact, updateContact } from '../../lib/domain/contacts/contacts';
 import { createCustomer } from '../../lib/domain/customers/customers';
-import { resetAppearance, saveAppearance } from '../../lib/domain/identity/appearance';
+import { setAppStyle } from '../../lib/domain/branding/brand';
+import { saveAppearance } from '../../lib/domain/identity/appearance';
 import { createOpportunityStage, listOpportunityStages } from '../../lib/domain/opportunities/opportunities';
 import { chooseOption } from './select-field';
 
@@ -42,7 +43,7 @@ test.describe.serial('CRM workflow refinement', () => {
     // file gives its business a stage of its own rather than relying on another spec having made one.
     if (!(await listOpportunityStages(owner, { organizationId })).length) await createOpportunityStage(owner, { organizationId, name: `Qualify ${run}`, position: 1, kind: 'open' });
   });
-  test.afterAll(async () => { await resetAppearance(owner).catch(() => undefined); await pg?.end(); });
+  test.afterAll(async () => { await saveAppearance(owner, {}).catch(() => undefined); await setAppStyle(owner, { organizationId: organizationId, style: {} }).catch(() => undefined); await pg?.end(); });
 
   test.describe('owner', () => {
     test.use({ storageState: OWNER_STORAGE_STATE });
@@ -234,8 +235,9 @@ test.describe.serial('CRM workflow refinement', () => {
       test.setTimeout(150_000);
       await page.setViewportSize({ width: 1440, height: 900 });
       const measured: Record<string, { radius: string; padding: string; luminance: number; cardPadding: string }> = {};
-      for (const [name, preference] of [['minimal-square-compact-light', { appearance: 'light', preset: 'minimal', density: 'compact', shape: 'square' }], ['expressive-soft-comfortable-dark', { appearance: 'dark', preset: 'expressive', density: 'comfortable', shape: 'soft', motion: 'reduced' }]] as const) {
-        await saveAppearance(owner, preference);
+      for (const [name, display, style] of [['minimal-square-compact-light', { appearance: 'light', density: 'compact' }, { preset: 'minimal', shape: 'square' }], ['expressive-soft-comfortable-dark', { appearance: 'dark', density: 'comfortable', motion: 'reduced' }, { preset: 'expressive', shape: 'soft' }]] as const) {
+        await saveAppearance(owner, display);
+        await setAppStyle(owner, { organizationId, style });
         await page.goto(`/organizations/${organizationId}/crm/contacts`);
         const cell = page.locator('[data-slot=table-cell]').first();
         const padding = await cell.evaluate(element => getComputedStyle(element).paddingTop);
@@ -243,7 +245,7 @@ test.describe.serial('CRM workflow refinement', () => {
         await page.goto(`/organizations/${organizationId}/crm/pipeline`);
         const column = page.locator('[data-slot=board-column]').first();        // The rendered page background: its brightness, not an attribute, shows the theme took effect.
         // The column heading's own text colour shows which theme actually rendered: dark text on light, light text on dark.
-        const style = await column.evaluate(element => {
+        const drawn = await column.evaluate(element => {
           // Browsers report theme colours in lab()/oklch(); painting one pixel converts any notation to RGB.
           const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
           const context = canvas.getContext('2d')!; context.fillStyle = getComputedStyle(element.querySelector('h2')!).color; context.fillRect(0, 0, 1, 1);
@@ -252,7 +254,7 @@ test.describe.serial('CRM workflow refinement', () => {
         });
         const card = page.locator('[data-slot=board-card]').first();
         const cardPadding = (await card.count()) ? await card.evaluate(element => getComputedStyle(element).paddingTop) : '';
-        measured[name] = { ...style, padding, cardPadding };
+        measured[name] = { ...drawn, padding, cardPadding };
         await shot(page, `appearance-pipeline-${name}`);
       }
       const [light, dark] = [measured['minimal-square-compact-light'], measured['expressive-soft-comfortable-dark']];
@@ -260,7 +262,7 @@ test.describe.serial('CRM workflow refinement', () => {
       expect(light.radius).not.toBe(dark.radius);
       expect(Number.parseFloat(light.padding)).toBeLessThan(Number.parseFloat(dark.padding));
       if (light.cardPadding && dark.cardPadding) expect(Number.parseFloat(light.cardPadding)).toBeLessThan(Number.parseFloat(dark.cardPadding));
-      await resetAppearance(owner);
+      await saveAppearance(owner, {}); await setAppStyle(owner, { organizationId: organizationId, style: {} });
     });
   });
 

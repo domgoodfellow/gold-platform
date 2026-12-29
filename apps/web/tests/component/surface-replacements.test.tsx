@@ -271,7 +271,7 @@ describe('Configure menu separates Organization Settings pages', () => {
   });
 
   it('names a lone Settings door for its owner', () => {
-    render(<ConfigureMenu items={[{ key: 'branding', label: 'Branding', href: '/o/settings/branding', owner: 'settings' }]} />);
-    expect(screen.getByRole('link', { name: /Branding/ })).toHaveAttribute('title', 'Branding (Organization settings)');
+    render(<ConfigureMenu items={[{ key: 'domains', label: 'Domains', href: '/o/settings/domains', owner: 'settings' }]} />);
+    expect(screen.getByRole('link', { name: /Domains/ })).toHaveAttribute('title', 'Domains (Organization settings)');
   });
 });

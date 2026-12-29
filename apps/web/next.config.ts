@@ -18,6 +18,17 @@ const nextConfig: NextConfig = {
     "/organizations/[organizationId]/help": ["./content/help/**/*"],
     "/organizations/[organizationId]/help/[slug]": ["./content/help/**/*"],
   },
+  // Addresses that moved out of Settings (ADR-081), so a saved link still arrives.
+  async redirects() {
+    const settings = "/organizations/:organizationId/settings";
+    const studio = "/organizations/:organizationId/studio/app";
+    return [
+      { source: `${settings}/branding`, destination: studio, permanent: false },
+      { source: `${settings}/terminology`, destination: `${studio}/words`, permanent: false },
+      { source: `${settings}/public-profile`, destination: `${studio}/profile`, permanent: false },
+      { source: "/settings/account/appearance", destination: "/settings/account/display", permanent: false },
+    ];
+  },
   // The application may not be framed by another site — except the one fragment made to be: a
   // published form at `/embed/forms/{key}`, which shows only what the hosted page already shows.
   async headers() {
