@@ -59,6 +59,7 @@ Entries describe the product or operational change, not every file touched.
 - **Jobs made by a workflow or a booking get their checklist**, and the timeline names the stage and the workflow that moved a job.
 - **Only a real change to a job can start a workflow.**
 
+- **On a phone, every missing piece can be read before it is filled.** An open place waits until it has been seen, then its piece slides in, however fast the page is swiped.
 - **The mended website scrolls smoothly.** A frame of scrolling moves only the pieces on their way instead of restyling everything inside them, the page follows the wheel more closely, and a computer that cannot keep up gets a slightly coarser drawing.
 - **Forecast in Finance → Planning.** One set of assumptions (price, leads, share won, share who leave, hours, costs) drives sales, work, cost and profit figures for twelve months. Prices can start from a saved offering, competitor prices keep their source, and each save is kept as a revision. GildOps only for now. Database update `20261227130000`.
 - **The header holds only Agent.** On a phone its other buttons left no room for the page's name. Activity, Help for this page and Finish setup are in the account menu, Team and Connections are in Settings, and an account that stopped working is listed on the Dashboard under Needs attention.

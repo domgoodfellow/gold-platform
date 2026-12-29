@@ -63,8 +63,8 @@ interface Arrival { piece: number; surface: HTMLElement; stage: Stage; path?: Pa
 interface Path { x: number; y: number; turn: number; start: number; rate: number; even: boolean }
 /** What is seen to move: a piece's words, a section that arrives whole, or what an open place says. */
 interface Mover { element: HTMLElement; path: Path; says: 'moves' | 'whole' | 'gap'; drawn: number }
-interface Stage { element: HTMLElement; clock: number; progress: number; laid: number; /** Whether its pieces land one after another. */ turns: boolean; /** How far the page's camera says it has come. */ goal: number; /** What this file moves itself, when it drives the stage. */ movers: Mover[]; /** On a narrow screen, one piece of its own: what carries it, and between which scroll positions it comes. */ own?: Own }
-interface Own { parts: HTMLElement[]; from: number; to: number; start: number; span: number }
+interface Stage { element: HTMLElement; clock: number; progress: number; laid: number; /** Whether its pieces land one after another. */ turns: boolean; /** How far the page's camera says it has come. */ goal: number; /** What this file moves itself, when it drives the stage. */ movers: Mover[]; /** On a narrow screen, one piece of its own: what carries it, where it belongs on the page and how long its place stays open first. */ own?: Own }
+interface Own { parts: HTMLElement[]; name: string; top: number; bottom: number; start: number; span: number; /** Milliseconds its place stands open once it can be read, how long it has, and how far the piece has come since (0 to 1). */ waits: number; waited: number; came: number }
 
 /**
  * The mended look's surface: the whole page as one slab of broken stone joined with gold, behind
@@ -96,13 +96,18 @@ export function MendedSurface({ gold }: { gold?: string }) {
   return <div ref={host} className="mended-surface" aria-hidden="true" />;
 }
 
-/** Where a piece on a narrow screen sets off, as a share of the window from its top, and over how much of a window it comes home. */
-const LANDS = { enters: 0.94, over: 0.46 };
+/**
+ * On a narrow screen a piece comes in its own time, not the scroll's: one swipe carries the page
+ * further than a piece has to travel, and what an open place says would be gone unread. Its place
+ * stands open once its middle is within `seen` of the window (shares of its height): long enough to
+ * read what is missing where it says so, a moment where it does not. Then the piece comes home.
+ */
+const LANDS = { seen: [0.1, 0.8], read: 1700, moment: 300, after: 110, comes: 1000 };
 
 const WORDS = 'h1,h2,h3,h4,p,li,dt,dd,summary,figure,form,img,table,a,button';
 
 /** The page's pieces and words as they stand now, in the page's own pixels. */
-function survey(page: HTMLElement, reduced: boolean, each: boolean) {
+function survey(page: HTMLElement, reduced: boolean, each: boolean, landed: ReadonlySet<string>) {
   const view = page.ownerDocument.defaultView!;
   const origin = page.getBoundingClientRect();
   const within = (rect: DOMRect): Box => [rect.left - origin.left, rect.top - origin.top, rect.right - origin.left, rect.bottom - origin.top];
@@ -112,22 +117,20 @@ function survey(page: HTMLElement, reduced: boolean, each: boolean) {
   const arrivals: Arrival[] = [];
   const sheets: number[] = [];
   const tall = view.innerHeight;
-  const furthest = Math.max(0, origin.height - tall);
   let shown = 0;
   let groups = 0;
   /**
-   * On a narrow screen the pieces stand in one long column, so each comes when it is itself in view:
+   * On a narrow screen the pieces stand in one long column, so each comes once it is itself in view:
    * from the side, or, for those already in the first window, from where the page opens with them.
    */
-  const alone = (element: HTMLElement, parts: HTMLElement[], [x0, y0, x1]: Box, start: number, span: number): Stage => {
-    const enters = y0 - tall * LANDS.enters;
-    const opening = enters < 0;
-    const from = Math.min(opening ? tall * 0.07 * shown++ : enters, Math.max(0, furthest - tall * LANDS.over));
+  const alone = (element: HTMLElement, name: string, parts: HTMLElement[], [x0, y0, x1, y1]: Box, start: number, span: number): Stage => {
+    const opening = y0 < tall * 0.94;
+    const says = parts.some((part) => part.matches('.fg-gap'));
     if (!opening) {
       const right = x0 + x1 > origin.width * 1.1 || (x1 - x0 > origin.width * 0.6 && stages.length % 2 === 0);
       for (const part of parts) for (const [name, value] of [['--vc-dx', `${Math.round((right ? 1 : -1) * origin.width * 0.86)}px`], ['--vc-dy', '28px'], ['--vc-rot', right ? '6deg' : '-6deg']] as const) part.style.setProperty(name, value);
     }
-    const stage: Stage = { element, clock: stages.length, progress: -1, laid: 0, turns: false, goal: 0, movers: [], own: { parts, from, to: from + tall * LANDS.over, start, span } };
+    const stage: Stage = { element, clock: stages.length, progress: -1, laid: 0, turns: false, goal: 0, movers: [], own: { parts, name, top: y0, bottom: y1, start, span, waits: says ? LANDS.read : LANDS.moment + (opening ? LANDS.after * shown++ : 0), waited: 0, came: landed.has(name) ? 1 : 0 } };
     stages.push(stage);
     return stage;
   };
@@ -156,7 +159,7 @@ function survey(page: HTMLElement, reduced: boolean, each: boolean) {
       const piece: MendedPiece = { name: `${group.dataset.fragmentGroup}/${surface.dataset.fragment}`, outline: outlines[index]!, material: 1 + ((pieces.length * 3 + (each ? groups : stages.length)) % 4), arrives: null, pivot: [(x0 + x1) / 2, (y0 + y1) / 2] };
       if (moves && mover && arrivals.length < MOVING_LIMIT && (stage || stages.length < CLOCK_LIMIT)) {
         const values = view.getComputedStyle(mover);
-        if (each) stage = alone(stageElement, fragmentParts(group, mover), [x0, y0, x1, y1], Number(values.getPropertyValue('--vc-start')), 1 / Number(values.getPropertyValue('--vc-rate')));
+        if (each) stage = alone(stageElement, piece.name!, fragmentParts(group, mover), [x0, y0, x1, y1], Number(values.getPropertyValue('--vc-start')), 1 / Number(values.getPropertyValue('--vc-rate')));
         else if (!stage) { stage = { element: stageElement, clock: stages.length, progress: -1, laid: 0, turns: false, goal: 0, movers: [] }; stages.push(stage); }
         const end = Number(values.getPropertyValue('--vc-start')) + 1 / Number(values.getPropertyValue('--vc-rate'));
         if (Number(values.getPropertyValue('--vc-start')) > 0.2) stage.turns = true;
@@ -179,9 +182,9 @@ function survey(page: HTMLElement, reduced: boolean, each: boolean) {
     const cells = x1 - x0 < 40 || y1 - y0 < 40 ? [] : slabCells(slab, [x0, y0, x1, y1], within);
     if (stageElement) slab.style.removeProperty('--vc-away');
     let stage: Stage | null = null;
-    if (moves && cells.length && each) stage = alone(stageElement, [...slab.parentElement!.children] as HTMLElement[], [x0, y0, x1, y1], 0, 1);
-    else if (moves && cells.length) { stage = { element: stageElement, clock: stages.length, progress: -1, laid: 0, turns: false, goal: 0, movers: [] }; stages.push(stage); }
     const name = slab.dataset.slab || `slab-${pieces.length}`;
+    if (moves && cells.length && each) stage = alone(stageElement, name, [...slab.parentElement!.children] as HTMLElement[], [x0, y0, x1, y1], 0, 1);
+    else if (moves && cells.length) { stage = { element: stageElement, clock: stages.length, progress: -1, laid: 0, turns: false, goal: 0, movers: [] }; stages.push(stage); }
     const pivot: Pt = [(x0 + x1) / 2, (y0 + y1) / 2];
     for (const [index, outline] of cutPieces(cells, name, origin.width < 600).entries()) {
       const piece: MendedPiece = { name: `${name}/${index}`, outline, material: 1 + ((pieces.length * 3) % 4), arrives: null, pivot };
@@ -369,6 +372,8 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
   let slow = 0;
   let restless = true;
   let gone = false;
+  /** The pieces that have come home on a narrow screen: they stay when the page is measured again, as a phone's own bars coming and going make it. */
+  const landed = new Set<string>();
 
   const overview = overviewOf(view, page);
   const camera = cameraOf(view, page);
@@ -387,7 +392,7 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
     // A piece on its way is measured where it belongs: outlines come from the group, never the piece.
     const each = page.hasAttribute('data-scrolls') && !reducedMotion.matches && view.innerWidth < WIDE;
     page.toggleAttribute('data-lands', each);
-    laid = survey(page, reducedMotion.matches, each);
+    laid = survey(page, reducedMotion.matches, each, landed);
     poses.clear();
     clocks.fill(99);
     if (laid.width < 2 || laid.height < 2) return;
@@ -410,6 +415,20 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
     request();
   };
 
+  /** How far a piece on a narrow screen has come, in its own time from when its place could be read. */
+  const land = (own: Own, top: number, elapsed: number): number => {
+    if (own.came >= 1) return 1;
+    const tall = view.innerHeight;
+    const middle = ((own.top + own.bottom) / 2 - top) / tall;
+    const active = page.ownerDocument.activeElement;
+    // Gone past, drawn whole, or holding what the keyboard has reached: nothing to wait for.
+    if (own.bottom < top || tall > WHOLE_PAGE || (active && active !== page.ownerDocument.body && own.parts.some((part) => part.contains(active)))) own.came = 1;
+    else if (own.came > 0 || own.waited >= own.waits) own.came = Math.min(1, own.came + elapsed / LANDS.comes);
+    else if ((middle > LANDS.seen[0]! && middle < LANDS.seen[1]!) || (own.top < top + tall * 0.3 && own.bottom > top + tall * 0.7) || top >= laid!.height - tall - 4) own.waited += elapsed;
+    if (own.came >= 1) landed.add(own.name);
+    return own.came;
+  };
+
   /** Reads where the page has each arriving piece now; true while anything moved. */
   const follow = (elapsed: number): boolean => {
     let moving = false;
@@ -417,7 +436,7 @@ function lay(view: Window & typeof globalThis, page: HTMLElement, canvas: HTMLCa
     const top = driven ? 0 : -page.getBoundingClientRect().top;
     for (const stage of laid!.stages) {
       const { own } = stage;
-      const progress = own ? Math.min(1, Math.max(0, (top - own.from) / (own.to - own.from))) : driven ? stage.goal : Number(view.getComputedStyle(stage.element).getPropertyValue('--vc-progress')) || 0;
+      const progress = own ? land(own, top, elapsed) : driven ? stage.goal : Number(view.getComputedStyle(stage.element).getPropertyValue('--vc-progress')) || 0;
       const before = stage.laid;
       stage.laid = progress >= 0.999 ? Math.min(LAYING, stage.laid + elapsed / 900) : 0;
       clocks[stage.clock] = progress * CLOCK_END + stage.laid;
