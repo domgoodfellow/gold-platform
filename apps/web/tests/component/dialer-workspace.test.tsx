@@ -250,6 +250,29 @@ describe('dialer console presentation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Standard' }));
     expect(screen.getByRole('region', { name: 'Call list' })).toBeInTheDocument();
   });
+  it('opens one phone section at a time around the call, and choosing someone closes the list', () => {
+    render(<Dialer {...common} queue={[entry('alice', 'Alice', '+14165550101'), entry('bob', 'Bob', '+14165550102')]} history={<p>History rows</p>} />);
+    const section = (name: RegExp) => screen.getAllByRole('button', { name }).find(button => button.hasAttribute('aria-controls'))!;
+    const open = () => [/^Call list/, /^Contact details/, /^Call history/].map(name => section(name).getAttribute('aria-expanded'));
+    // jsdom applies no layout, so this holds the state; the widths are checked in the browser spec.
+    expect(open()).toEqual(['false', 'false', 'false']);
+    fireEvent.click(section(/^Call history/));
+    expect(open()).toEqual(['false', 'false', 'true']);
+    expect(screen.getByRole('tabpanel', { name: 'Call history' })).toHaveTextContent('History rows');
+    fireEvent.click(section(/^Call list/));
+    expect(open()).toEqual(['true', 'false', 'false']);
+    fireEvent.click(row('Bob'));
+    expect(open()).toEqual(['false', 'false', 'false']);
+    expect(within(workspace()).getByText('(416)555-0102')).toBeVisible();
+    fireEvent.click(section(/^Contact details/));
+    fireEvent.click(section(/^Contact details/));
+    expect(open()).toEqual(['false', 'false', 'false']);
+  });
+  it('shows an empty number field as empty, with no example number in it', () => {
+    render(<Dialer {...common} queue={[]} queueTotal={0} />);
+    expect(screen.getByLabelText('Number to call')).toHaveValue('');
+    expect(screen.getByLabelText('Number to call')).not.toHaveAttribute('placeholder');
+  });
   it('collapses the call list from the pane itself to a rail that brings it back', () => {
     render(<Dialer {...common} queue={[entry('alice', 'Alice', '+14165550101')]} />);
     fireEvent.click(within(screen.getByRole('region', { name: 'Call list' })).getByRole('button', { name: 'Collapse call list' }));

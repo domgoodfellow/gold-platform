@@ -6,14 +6,14 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from 'react';
 import { normalizePhoneNumber } from '@/lib/phone';
 import { toast } from 'sonner';
-import { ArrowDownLeft, CircleAlert, ExternalLink, Lock, MoreHorizontal, PanelLeftOpen, Settings2, X } from 'lucide-react';
+import { ArrowDownLeft, ChevronDown, CircleAlert, ExternalLink, Lock, MoreHorizontal, PanelLeftOpen, Settings2, X } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { tabListStyles, tabTriggerStyles } from '@/components/ui/tab-styles';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { surfaceVariants } from '@/lib/design-system';
 import { Button, ButtonLink } from '@/components/controls/button';
-import { cx } from '@/components/class-names';
+import { cx, FOCUS_RING } from '@/components/class-names';
 import { OwnerIdentity, StatePill } from '@/components/operational/primitives';
 import type { CallingBlocker, CallingOptions } from '@/lib/application/communications/calling-options';
 import type { DialerQueueEntry } from '@/lib/application/communications/dialer-queue';
@@ -53,7 +53,10 @@ export type CallingState = 'popped-out' | 'incoming' | 'live' | 'ended' | 'conta
 
 const FORM_ID = 'dialer-call-form';
 const BLOCKER_ICON = { restricted: Lock, 'not-configured': Settings2, unavailable: CircleAlert } as const;
-/** Below desktop width one region is shown at a time; the right-hand pane's two tabs are two choices here. */
+/**
+ * Below desktop width one region is shown at a time; the right-hand pane's two tabs are two choices here.
+ * On a phone there is no switcher: the call stays on the page and the others are sections that open around it.
+ */
 const REGIONS: { key: 'queue' | 'call' | SideTab; label: string }[] = [
   { key: 'queue', label: 'Call list' },
   { key: 'call', label: 'Current call' },
@@ -534,7 +537,7 @@ export function DialerWorkspace({
     }
     setRegion('call');
   };
-  const regionClass = (key: Region, shownOnDesktop: boolean) => cx(!focus && region === key ? 'flex' : 'hidden', shownOnDesktop ? '@min-[64rem]/dialer:flex' : '@min-[64rem]/dialer:hidden');
+  const regionClass = (key: Region, shownOnDesktop: boolean) => cx(!focus && region === key ? 'flex' : 'hidden', '@max-[40rem]/dialer:flex', shownOnDesktop ? '@min-[64rem]/dialer:flex' : '@min-[64rem]/dialer:hidden');
 
   // --- Calling readiness -------------------------------------------------------------------
   const BlockerIcon = blocker ? BLOCKER_ICON[blocker.kind] : null;
@@ -683,7 +686,7 @@ export function DialerWorkspace({
             </p>
           </div>
           {/* Clears who the call is for; the Call task stays on the list exactly as it was. */}
-          <Button type="button" tone="ghost" size="small" aria-label="Deselect contact" title="Deselect contact" className="-mr-1.5 -mt-1 shrink-0 px-1.5" disabled={live} onClick={deselect}><X aria-hidden /></Button>
+          <Button type="button" tone="ghost" size="small" aria-label="Deselect contact" title="Deselect contact" className="-mr-1.5 -mt-1 shrink-0 px-1.5 @max-[40rem]/dialer:size-11" disabled={live} onClick={deselect}><X aria-hidden /></Button>
         </div>
         {callForm}
       </div>
@@ -860,7 +863,7 @@ export function DialerWorkspace({
     return () => { clearTimeout(first); window.removeEventListener('hashchange', reveal); document.removeEventListener('click', onClick, true); };
   }, [history]);
   const sidePane = (
-    <Tabs value={history ? sideTab : 'contact'} onValueChange={value => setSideTab(value as SideTab)} className="min-h-0 flex-1 gap-0">
+    <Tabs id="dialer-side-section" value={history ? sideTab : 'contact'} onValueChange={value => setSideTab(value as SideTab)} className={cx('min-h-0 flex-1 gap-0', region !== 'side' && '@max-[40rem]/dialer:hidden')}>
       <section aria-label="Contact details and call history" data-slot="operational-panel" data-surface-variant="default" className={cx(surfaceVariants.default, 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-surface')}>
         <div className="hidden min-h-10 shrink-0 items-center border-b border-border px-2 py-1 @min-[64rem]/dialer:flex">
           <TabsList aria-label="Contact details and call history" className="p-0.5">
@@ -876,19 +879,32 @@ export function DialerWorkspace({
 
   // Pane-wide controls stay in their panes; this row holds only what changes the whole Dialer.
   const regionPressed = (key: 'queue' | 'call' | SideTab) => key === 'queue' || key === 'call' ? region === key : region === 'side' && sideTab === key;
+  /** A phone's section heading: opens its section in place, and closes it again to leave the call on its own. */
+  const phoneSection = (key: 'queue' | SideTab, label: string, className?: string, count?: number) => {
+    const open = regionPressed(key);
+    return (
+      <button type="button" aria-expanded={open} aria-controls={key === 'queue' ? 'dialer-list-section' : 'dialer-side-section'} onClick={() => (open ? setRegion('call') : key === 'queue' ? setRegion('queue') : showSide(key))}
+        className={cx('hidden min-h-11 w-full shrink-0 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-left text-sm font-semibold @max-[40rem]/dialer:flex', FOCUS_RING, className)}>
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {count !== undefined ? <span className="font-medium tabular-nums text-muted">{count}</span> : null}
+        <ChevronDown aria-hidden className={cx('size-4 shrink-0 text-muted transition-transform', open && 'rotate-180')} />
+      </button>
+    );
+  };
   return <DialerReturnContext.Provider value={{ live, callBack: callBackFrom }}><div data-presentation={focus ? 'focus' : poppedOut ? 'pop-out' : 'standard'} className="peer @container/dialer flex flex-col gap-3">
-    <div role="group" aria-label="Dialer toolbar" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div role="group" aria-label="Dialer toolbar" className="flex flex-wrap items-center gap-x-4 gap-y-2 @max-[40rem]/dialer:flex-nowrap @max-[40rem]/dialer:gap-x-2">
       {!blocker ? <RingThisBrowser /> : null}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-        <div role="group" aria-label="Presentation" data-slot="tabs-list" data-variant="segmented" className={tabListStyles()}>
+        {/* A phone has one column and one window, so neither choice is offered there unless it is already in effect. */}
+        <div role="group" aria-label="Presentation" data-slot="tabs-list" data-variant="segmented" className={cx(tabListStyles(), mode === 'standard' && '@max-[40rem]/dialer:hidden')}>
           <button type="button" data-slot="tabs-trigger" aria-pressed={mode === 'standard'} className={tabTriggerStyles} onClick={() => choosePresentation('standard')}>Standard</button>
           <button type="button" data-slot="tabs-trigger" aria-pressed={mode === 'focus'} className={tabTriggerStyles} onClick={() => choosePresentation('focus')}>Focus</button>
         </div>
-        {popout ? <Button type="button" tone="secondary" aria-label={poppedOut ? 'Show dialer window' : 'Pop out dialer'} data-dialer-popout-trigger onClick={openPopout}><ExternalLink aria-hidden /> {poppedOut ? 'Show dialer window' : 'Pop out'}</Button> : null}
+        {popout ? <Button type="button" tone="secondary" aria-label={poppedOut ? 'Show dialer window' : 'Pop out dialer'} data-dialer-popout-trigger className={cx(!poppedOut && '@max-[40rem]/dialer:hidden')} onClick={openPopout}><ExternalLink aria-hidden /> {poppedOut ? 'Show dialer window' : 'Pop out'}</Button> : null}
         {settings.length ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" tone="secondary" aria-label="More Dialer actions" title="More" className="px-2.5"><MoreHorizontal aria-hidden /></Button>
+              <Button type="button" tone="secondary" aria-label="More Dialer actions" title="More" className="px-2.5 @max-[40rem]/dialer:size-11"><MoreHorizontal aria-hidden /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-52">
               <DropdownMenuGroup aria-label="Calling settings">
@@ -904,10 +920,10 @@ export function DialerWorkspace({
     {gone ? <p role="status" className="text-sm text-muted">{gone} is no longer on the call list.</p> : null}
 
     {/* Below desktop width one region is shown at a time; a live call is never out of reach. */}
-    {!focus ? <div role="group" aria-label="Dialer region" data-slot="tabs-list" data-variant="segmented" className={cx(tabListStyles(), 'w-full @min-[64rem]/dialer:hidden')}>
+    {!focus ? <div role="group" aria-label="Dialer region" data-slot="tabs-list" data-variant="segmented" className={cx(tabListStyles(), 'w-full @max-[40rem]/dialer:hidden @min-[64rem]/dialer:hidden')}>
       {REGIONS.filter(({ key }) => key !== 'history' || history).map(({ key, label }) => <button key={key} type="button" data-slot="tabs-trigger" aria-pressed={regionPressed(key)} className={cx(tabTriggerStyles, 'flex-1')} onClick={() => (key === 'queue' || key === 'call' ? setRegion(key) : showSide(key))}>{label}</button>)}
     </div> : null}
-    {live && !focus && region !== 'call' ? <Card role="status" className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm @min-[64rem]/dialer:hidden flex-row">
+    {live && !focus && region !== 'call' ? <Card role="status" className={cx('flex flex-wrap items-center justify-between gap-2 p-3 text-sm @min-[64rem]/dialer:hidden flex-row', region === 'side' && '@max-[40rem]/dialer:hidden')}>
       <span>{incoming ? 'Incoming call' : `On a call with ${formatPhoneForDisplay(activeCall?.contactLabel ?? 'a caller')}`}</span>
       <Button type="button" tone="secondary" size="small" onClick={() => setRegion('call')}>Show call controls</Button>
     </Card> : null}
@@ -917,9 +933,12 @@ export function DialerWorkspace({
       className="grid min-w-0 gap-3 @min-[64rem]/dialer:max-h-(--dialer-available) @min-[64rem]/dialer:grid-cols-(--dialer-columns) @min-[64rem]/dialer:grid-rows-[minmax(0,1fr)]"
       style={{ '--dialer-columns': columns } as CSSProperties}
     >
-      {!focus ? <div className={cx(regionClass('queue', true), 'min-h-0 min-w-0 flex-col', (nobodyListed || !queueShown) && 'self-start')}>{queueShown ? queuePanel : queueRail}</div> : null}
+      {!focus ? <div className={cx(regionClass('queue', true), 'min-h-0 min-w-0 flex-col gap-2', (nobodyListed || !queueShown) && 'self-start')}>
+        {phoneSection('queue', 'Call list', undefined, queueAvailable ? list.total : undefined)}
+        <div id="dialer-list-section" className={cx('flex min-h-0 min-w-0 flex-1 flex-col', region !== 'queue' && '@max-[40rem]/dialer:hidden')}>{queueShown ? queuePanel : queueRail}</div>
+      </div> : null}
       {/* The same shared surface as the panes beside it, so Appearance presets reach all three alike. */}
-      <div data-slot="operational-panel" data-surface-variant="default" className={cx(focus ? 'flex' : region === 'call' ? 'flex' : 'hidden', surfaceVariants.default, '@container/calling min-h-0 min-w-0 flex-col self-start overflow-hidden rounded-lg border border-border bg-surface @min-[64rem]/dialer:flex @min-[64rem]/dialer:max-h-full @min-[64rem]/dialer:overflow-y-auto', focus && 'mx-auto w-full max-w-4xl')}>
+      <div data-slot="operational-panel" data-surface-variant="default" className={cx(focus ? 'flex' : region === 'call' ? 'flex' : 'hidden', '@max-[40rem]/dialer:flex', surfaceVariants.default, '@container/calling min-h-0 min-w-0 flex-col self-start overflow-hidden rounded-lg border border-border bg-surface @min-[64rem]/dialer:flex @min-[64rem]/dialer:max-h-full @min-[64rem]/dialer:overflow-y-auto', focus && 'mx-auto w-full max-w-4xl')}>
         {readiness}
         <section aria-label="Calling console" data-state={state} className="shrink-0">
           <div className="mx-auto w-full max-w-3xl">{surface}</div>
@@ -928,7 +947,12 @@ export function DialerWorkspace({
         {/* Between calls only: straight after one, that call's own wrap-up is already in front of the operator. */}
         {state === 'live' || state === 'incoming' || state === 'ended' || state === 'popped-out' ? null : needsWrapUp}
       </div>
-      {!focus ? <div className={cx(regionClass('side', true), 'min-h-0 min-w-0 flex-col')}>{sidePane}</div> : null}
+      {!focus ? <div className={cx(regionClass('side', true), 'min-h-0 min-w-0 flex-col gap-2')}>
+        {phoneSection('contact', 'Contact details')}
+        {/* Drawn after the open contact, and before its own rows when it is the one open. */}
+        {history ? phoneSection('history', 'Call history', regionPressed('contact') ? 'order-last' : undefined) : null}
+        {sidePane}
+      </div> : null}
     </div>
   </div></DialerReturnContext.Provider>;
 }

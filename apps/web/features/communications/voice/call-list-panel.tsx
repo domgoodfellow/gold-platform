@@ -106,9 +106,10 @@ export function CallListPanel({
       hrefLabel="All call tasks"
       action={!nobody || onCollapse ? <>
         {!nobody ? addToList : null}
-        {onCollapse ? <Button type="button" tone="ghost" size="small" aria-label="Collapse call list" title="Collapse call list" className="px-1.5" onClick={onCollapse}><PanelLeftClose aria-hidden /></Button> : null}
+        {onCollapse ? <Button type="button" tone="ghost" size="small" aria-label="Collapse call list" title="Collapse call list" className="px-1.5 @max-[40rem]/dialer:hidden" onClick={onCollapse}><PanelLeftClose aria-hidden /></Button> : null}
       </> : undefined}
-      className="min-h-0 flex-1"
+      // On a phone the Dialer's own section heading above already names the list and its count.
+      className="min-h-0 flex-1 @max-[40rem]/dialer:[&>div:first-child>div:first-child]:sr-only"
     >
       {!available ? <PanelState kind="not-configured">Tasks are not included for this business, so there is no call list.</PanelState> : nobody ? (
         <div className="space-y-3 p-3">

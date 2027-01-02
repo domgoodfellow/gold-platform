@@ -19,7 +19,7 @@ export function WrapUpCallSheet({ organizationId, call, outcomes, askDuration = 
   const formId = useId();
   return (
     <PageDrawer widthKey="communications.call.wrap-up" open={open} onOpenChange={setOpen}>
-      <PageDrawerTrigger asChild><Button type="button" tone="text" size="small"><ClipboardCheck aria-hidden /> Wrap up</Button></PageDrawerTrigger>
+      <PageDrawerTrigger asChild><Button type="button" tone="text" size="small" className="@max-[40rem]/dialer:min-h-11 @max-[40rem]/dialer:border-border @max-[40rem]/dialer:px-3"><ClipboardCheck aria-hidden /> Wrap up</Button></PageDrawerTrigger>
       <PageDrawerContent>
         <PageDrawerHeader><PageDrawerTitle>Wrap up call</PageDrawerTitle></PageDrawerHeader>
         <PageDrawerBody>

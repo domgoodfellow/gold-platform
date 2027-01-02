@@ -32,6 +32,10 @@ Entries describe the product or operational change, not every file touched.
 
 ---
 
+## 2027-01-01
+
+- **The Dialer on a phone is one page.** The call stays in view with the Call list, Contact details and Call history as sections that open around it, in place of the switcher. Standard/Focus, Pop out and the number field's keypad are not shown there. At every width the empty number field no longer shows an example number that read as one already entered.
+
 ## 2026-12-29
 
 - **Contacts is one panel.** Tabs, search, Filters, View and Add contacts sit on the list itself, and everything else, settings last, is in one ⋯ menu. The row of buttons above it is gone.

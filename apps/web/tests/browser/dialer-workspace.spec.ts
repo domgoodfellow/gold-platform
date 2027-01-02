@@ -54,11 +54,13 @@ test('Dialer lists the tenant’s open Call tasks and the global pop-out survive
       await page.setViewportSize({ width, height: 1000 });
       await page.goto(`${base}/calls`);
       await expect(page.getByRole('heading', { name: 'Dialer', exact: true })).toHaveCount(1);
-      // Below desktop width one region is shown at a time; choosing a row returns to Calling.
-      // Below the console's three-column width one region shows at a time; above it the right-hand pane has its own tabs.
+      // Below the console's three-column width one region shows at a time, and choosing a row returns to the call; on a
+      // phone each region is a section around the call; above both, the right-hand pane has its own tabs.
       const region = async (name: 'Call list' | 'Contact details' | 'Call history') => {
         const switcher = page.getByRole('group', { name: 'Dialer region' });
+        const section = page.locator('button[aria-controls^="dialer-"]').filter({ hasText: name });
         if (await switcher.isVisible()) await switcher.getByRole('button', { name, exact: true }).click();
+        else if (await section.isVisible()) { if (await section.getAttribute('aria-expanded') !== 'true') await section.click(); }
         else if (name !== 'Call list') await page.getByRole('tab', { name, exact: true }).click();
       };
       await region('Call list');
@@ -83,11 +85,13 @@ test('Dialer lists the tenant’s open Call tasks and the global pop-out survive
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       // The Dialer toolbar action opens the shared pop-out; the global telephone utility remains independent.
       const phone = page.getByRole('group', { name: 'Dialer toolbar' }).getByRole('button', { name: 'Pop out dialer' });
+      // A phone keeps one window, so it offers no pop-out.
+      if (width === 390) { await expect(phone).toBeHidden(); continue; }
       await expect(phone).toBeVisible(); const box = await phone.boundingBox();
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-      if (width >= 768) { const agent = await page.getByRole('button', { name: 'Agent', exact: true }).boundingBox(); expect(agent!.x + agent!.width).toBeLessThanOrEqual(width); }
+      const agent = await page.getByRole('button', { name: 'Agent', exact: true }).boundingBox(); expect(agent!.x + agent!.width).toBeLessThanOrEqual(width);
       const popupEvent = page.waitForEvent('popup');
-      if (width === 390) await phone.tap(); else await phone.press('Enter');
+      await phone.press('Enter');
       const popup = await popupEvent;
       await expect(popup.getByLabel('Number to call')).toBeVisible();
       await expect(popup.getByRole('button', { name: 'Call', exact: true })).toBeDisabled();
@@ -102,9 +106,11 @@ test('Dialer lists the tenant’s open Call tasks and the global pop-out survive
     const openAddToList = async () => {
       const switcher = page.getByRole('group', { name: 'Dialer region' });
       const addToList = page.getByRole('region', { name: 'Call list' }).getByRole('button', { name: 'Add to list', exact: true });
+      const closedList = page.locator('button[aria-controls="dialer-list-section"][aria-expanded="false"]');
       // Until the page is interactive a tap on the region switch can be lost, so it is repeated until the list shows.
       await expect(async () => {
         if (await switcher.isVisible()) await switcher.getByRole('button', { name: 'Call list', exact: true }).click();
+        else if (await closedList.isVisible()) await closedList.click();
         await expect(addToList).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: 15_000 });
       await addToList.click();
@@ -173,9 +179,11 @@ test('Dialer lists the tenant’s open Call tasks and the global pop-out survive
       await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
       await page.goto(`${base}/calls`);
       const switcher = page.getByRole('group', { name: 'Dialer region' });
+      const closedList = page.locator('button[aria-controls="dialer-list-section"][aria-expanded="false"]');
       const actions = page.getByRole('button', { name: `Actions for ${name}`, exact: true });
       await expect(async () => {
         if (await switcher.isVisible()) await switcher.getByRole('button', { name: 'Call list', exact: true }).click();
+        else if (await closedList.isVisible()) await closedList.click();
         await expect(actions).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: 15_000 });
       await actions.click();

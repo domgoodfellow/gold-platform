@@ -35,7 +35,7 @@ import { AUTOMATIC_REASON, LINE_GROUP_LABEL, OUTBOUND_USE_LABEL, lineLabel, line
  *
  * **The number.** With `destination="contact"` the number is the selected contact's and is shown,
  * not edited; `onChangeNumber` is how the operator asks for manual entry instead. Otherwise the
- * number is typed, with a keypad on request.
+ * number is typed, with a keypad on request; on a phone the device's own keypad is the only one.
  *
  * **Attribution follows the number.** A call is tied to a contact only while the number being
  * dialed is the one that contact was resolved from; any other number is simply a call.
@@ -186,14 +186,14 @@ export function NewCallForm({
           {missingNumber
             ? <p id={`${id}-no-number`} className="text-sm text-muted">No phone number is recorded for this contact.</p>
             : <p data-slot="destination-number" className="text-2xl font-semibold tabular-nums tracking-tight">{formatPhoneForDisplay(toNumber)}</p>}
-          {onChangeNumber ? <Button type="button" tone="secondary" size="small" disabled={busy} onClick={onChangeNumber}>Dial a number</Button> : null}
+          {onChangeNumber ? <Button type="button" tone="secondary" size="small" className="@max-[40rem]/dialer:min-h-11" disabled={busy} onClick={onChangeNumber}>Dial a number</Button> : null}
         </div>
       ) : (
         <div className="flex flex-col gap-1">
           <FieldLabel htmlFor={`${id}-to`}>Number to call</FieldLabel>
           <div className="flex gap-2">
-            <PhoneInput id={`${id}-to`} value={toNumber} onChange={(event) => setToNumber(event.target.value)} type="tel" inputMode="tel" required disabled={busy} className="h-11 min-w-0 flex-1 text-lg font-medium tabular-nums" placeholder="(438)503-5265" />
-            <Button type="button" tone="secondary" className="h-11 shrink-0" aria-pressed={keypad} aria-expanded={keypad} aria-controls={`${id}-pad`} onClick={() => setKeypad((open) => !open)}>
+            <PhoneInput id={`${id}-to`} value={toNumber} onChange={(event) => setToNumber(event.target.value)} type="tel" inputMode="tel" required disabled={busy} className="h-11 min-w-0 flex-1 text-lg font-medium tabular-nums" autoComplete="off" />
+            <Button type="button" tone="secondary" className="h-11 shrink-0 @max-[40rem]/dialer:hidden" aria-pressed={keypad} aria-expanded={keypad} aria-controls={`${id}-pad`} onClick={() => setKeypad((open) => !open)}>
               <Grid3x3 aria-hidden /> Keypad
             </Button>
           </div>
@@ -218,7 +218,7 @@ export function NewCallForm({
             value={phoneNumberId}
             onValueChange={(next) => setPhoneNumberId(next)}
             disabled={unavailable || busy}
-            className="h-11 w-full"
+            className="h-11 w-full @max-[40rem]/dialer:[&>button]:min-h-11"
             aria-describedby={lineNote ? `${id}-line-note` : undefined}
             options={[
               { value: '', label: automaticLine ? `Automatic · ${lineLabel(automaticLine)}` : unavailable ? 'No outbound number' : 'Select a number', disabled: !automaticLine },

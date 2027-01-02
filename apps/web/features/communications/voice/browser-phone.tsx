@@ -18,7 +18,7 @@ export function RingThisBrowser({ className }: { className?: string }) {
   return (
     <div className={cx('flex items-center gap-2 text-sm', className)}>
       <Switch id={id} checked={ringHere} onCheckedChange={setRingHere} aria-describedby={ringState === 'starting' ? `${id}-state` : undefined} />
-      <label htmlFor={id} className="cursor-pointer select-none">Ring this browser for incoming calls</label>
+      <label htmlFor={id} className="cursor-pointer select-none @max-[40rem]/dialer:py-3">Ring this browser for incoming calls</label>
       {ringState === 'starting' ? <span id={`${id}-state`} role="status" className="text-muted">Connecting…</span> : null}
     </div>
   );

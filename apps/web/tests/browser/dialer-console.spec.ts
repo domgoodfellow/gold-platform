@@ -38,6 +38,14 @@ const shot = (path: string) => ({ path, caret: 'initial' as const });
 /** The right-hand pane's Contact details tab: the chosen contact, or the call's own. */
 const contactPane = (page: Page) => page.getByRole('tabpanel', { name: 'Contact details', exact: true });
 
+/** Shows one of the Dialer's regions: the switcher on a tablet, or its own section on a phone, where the call is always on the page. */
+async function openRegion(page: Page, name: 'Call list' | 'Contact details' | 'Call history') {
+  const switcher = page.getByRole('group', { name: 'Dialer region', exact: true });
+  if (await switcher.isVisible()) { await switcher.getByRole('button', { name, exact: true }).click(); return; }
+  const section = page.locator('button[aria-controls^="dialer-"]').filter({ hasText: name });
+  if (await section.getAttribute('aria-expanded') !== 'true') await section.click();
+}
+
 async function noHorizontalScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
@@ -110,12 +118,14 @@ test('Dialer console keeps its operating composition empty, populated, focused a
 
     for (const { name, width, height } of WIDTHS) {
       await page.setViewportSize({ width, height });
+      // A phone has one column and one window: no presentation choice, no pop-out, and the device's own keypad.
+      const phone = width < 640;
       let desktop = false;
       await page.goto(`/organizations/${empty}/calls`);
       // One page title for assistive technology; the workspace bar already shows it, so it is not printed again.
       await expect(page.getByRole('heading', { name: 'Dialer', exact: true })).toHaveCount(1);
       await expect(page.getByRole('heading', { name: 'Dialer', exact: true })).not.toBeInViewport();
-      await expect(page.getByRole('group', { name: 'Presentation' })).toBeVisible();
+      await expect(page.getByRole('group', { name: 'Presentation' })).toBeVisible({ visible: !phone });
       // No calling account: said as that, with nothing for the business to configure.
       await expect(page.getByRole('region', { name: 'Calling readiness' })).toHaveText('Calling is not set up for this business yet.');
       await expect(page.getByRole('region', { name: 'Calling readiness' }).getByRole('link')).toHaveCount(0);
@@ -124,13 +134,18 @@ test('Dialer console keeps its operating composition empty, populated, focused a
       await expect(workspace).toHaveAttribute('data-state', 'manual');
       await expect(page.getByRole('textbox', { name: 'Number to call' })).toBeVisible();
       await expect(page.getByRole('group', { name: 'Dial pad' })).toHaveCount(0);
-      await expect(async () => {
-        if (!await page.getByRole('group', { name: 'Dial pad' }).count()) await workspace.getByRole('button', { name: 'Keypad', exact: true }).click();
-        await expect(page.getByRole('group', { name: 'Dial pad' })).toBeVisible({ timeout: 1_000 });
-      }).toPass({ timeout: 15_000 });
-      await noHorizontalScroll(page);
-      await page.screenshot(shot(testInfo.outputPath(`empty-keypad-${name}.png`)));
-      await workspace.getByRole('button', { name: 'Keypad', exact: true }).click();
+      // An empty field looks empty: no example number that reads as one already entered.
+      await expect(page.getByRole('textbox', { name: 'Number to call' })).not.toHaveAttribute('placeholder');
+      if (phone) await expect(workspace.getByRole('button', { name: 'Keypad', exact: true })).toBeHidden();
+      else {
+        await expect(async () => {
+          if (!await page.getByRole('group', { name: 'Dial pad' }).count()) await workspace.getByRole('button', { name: 'Keypad', exact: true }).click();
+          await expect(page.getByRole('group', { name: 'Dial pad' })).toBeVisible({ timeout: 1_000 });
+        }).toPass({ timeout: 15_000 });
+        await noHorizontalScroll(page);
+        await page.screenshot(shot(testInfo.outputPath(`empty-keypad-${name}.png`)));
+        await workspace.getByRole('button', { name: 'Keypad', exact: true }).click();
+      }
       await expect(page.getByRole('group', { name: 'Dial pad' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Call', exact: true })).toBeDisabled();
       desktop = await page.locator('[data-presentation]:not([data-slot])').filter({ visible: true }).evaluate(element => element.clientWidth >= 1024);
@@ -148,7 +163,7 @@ test('Dialer console keeps its operating composition empty, populated, focused a
       await noHorizontalScroll(page);
 
       await page.goto(`/organizations/${populated}/calls`);
-      await expect(page.getByRole('group', { name: 'Presentation' })).toBeVisible();
+      await expect(page.getByRole('group', { name: 'Presentation' })).toBeVisible({ visible: !phone });
       // Someone chosen from the call list: who, why, their number, the line and one Call. No number field, no keypad.
       const calling = page.getByRole('region', { name: 'Calling console' });
       await expect(calling).toHaveAttribute('data-state', 'contact');
@@ -182,16 +197,22 @@ test('Dialer console keeps its operating composition empty, populated, focused a
       if (desktop) await expect(contactPane(page)).toContainText('sarah@northshore.example.test');
       desktop = await page.locator('[data-presentation]:not([data-slot])').filter({ visible: true }).evaluate(element => element.clientWidth >= 1024);
       const toolbar = page.getByRole('group', { name: 'Dialer toolbar', exact: true });
-      await expect(toolbar.getByRole('button', { name: 'Standard', exact: true })).toBeVisible();
-      await expect(toolbar.getByRole('button', { name: 'Pop out dialer', exact: true })).toBeVisible();
+      await expect(toolbar.getByRole('button', { name: 'Standard', exact: true })).toBeVisible({ visible: !phone });
+      await expect(toolbar.getByRole('button', { name: 'Pop out dialer', exact: true })).toBeVisible({ visible: !phone });
       // Pane controls live in their panes: the toolbar holds no history link and no panel buttons.
       await expect(toolbar.getByRole('link', { name: 'Call history', exact: true })).toHaveCount(0);
       await expect(toolbar.getByRole('button', { name: 'Dial a number', exact: true })).toHaveCount(0);
       await expect(toolbar.getByRole('button', { name: 'More Dialer actions', exact: true })).toBeVisible();
-      if (desktop) await expect(page.getByRole('group', { name: 'Dialer region', exact: true })).toBeHidden();
+      if (desktop || phone) await expect(page.getByRole('group', { name: 'Dialer region', exact: true })).toBeHidden();
       else await expect(page.getByRole('group', { name: 'Dialer region', exact: true })).toBeVisible();
+      if (phone) {
+        // Opening a section leaves the call where it was.
+        await openRegion(page, 'Contact details');
+        await expect(contactPane(page)).toContainText('sarah@northshore.example.test');
+        await expect(page.getByRole('button', { name: 'Call', exact: true })).toBeVisible();
+      }
       if (!desktop) {
-        await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Call list', exact: true }).click();
+        await openRegion(page, 'Call list');
         await expect(page.getByRole('region', { name: 'Call list', exact: true })).toBeVisible();
         await page.getByRole('button', { name: /Mike Chen.*Confirm/ }).click();
         await expect(calling).toContainText('(438)555-0123');
@@ -370,13 +391,15 @@ test('Dialer console keeps its operating composition empty, populated, focused a
         await expect(page.getByRole('region', { name: 'Call task' })).toHaveCount(0);
       }
       // The live controls survive a change of presentation.
-      await page.getByRole('button', { name: 'Focus', exact: true }).click();
-      await expect(controls).toBeVisible();
-      await page.getByRole('button', { name: 'Standard', exact: true }).click();
-      await expect(controls).toBeVisible();
+      if (width >= 640) {
+        await page.getByRole('button', { name: 'Focus', exact: true }).click();
+        await expect(controls).toBeVisible();
+        await page.getByRole('button', { name: 'Standard', exact: true }).click();
+        await expect(controls).toBeVisible();
+      }
       if (width < 1024) {
-        await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Call list', exact: true }).click();
-        await expect(controls).toBeHidden();
+        await openRegion(page, 'Call list');
+        if (width >= 640) await expect(controls).toBeHidden();
         await page.getByRole('button', { name: 'Show call controls', exact: true }).click();
         await expect(controls).toBeVisible();
       }
@@ -386,15 +409,15 @@ test('Dialer console keeps its operating composition empty, populated, focused a
       // A call with someone on no call list: the call's own record still names them and their business.
       await page.goto(`/dev/dialer?organizationId=${populated}&callId=${offListCall}&contact=%2B14385550171`);
       await expect(controls).toBeVisible();
-      if (width < 1024) await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Contact details', exact: true }).click();
+      if (width < 1024) await openRegion(page, 'Contact details');
       const context = contactPane(page);
       // The first read of a call's contact compiles its server action on a development server.
       await expect(context.getByRole('link', { name: 'Priya Nair', exact: true })).toBeVisible({ timeout: 30_000 });
       await expect(context).toContainText('Facilities manager');
       // The call itself is named by them too, not left as the number that was dialed.
-      if (width < 1024) await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Current call', exact: true }).click();
+      if (width >= 640 && width < 1024) await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Current call', exact: true }).click();
       await expect(calling.locator('[data-slot="live-call"]')).toContainText('Priya Nair');
-      if (width < 1024) await page.getByRole('group', { name: 'Dialer region', exact: true }).getByRole('button', { name: 'Contact details', exact: true }).click();
+      if (width < 1024) await openRegion(page, 'Contact details');
       await expect(context.getByRole('link', { name: 'Harbour Mechanical', exact: true })).toHaveAttribute('href', `/organizations/${populated}/crm/contacts/${offListCompany}`);
       await expect(context).toContainText('priya@harbour.example.test');
       await expect(page.getByRole('region', { name: 'Call list' }).getByText('Priya Nair')).toHaveCount(0);
